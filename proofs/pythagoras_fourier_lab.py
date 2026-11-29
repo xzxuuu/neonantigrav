@@ -78,3 +78,53 @@ print(json.dumps({
     "parseval_theorem_err": abs(parseval_space - parseval_freq),
     "pentagram_top10_epicycles_energy_pct": round(top10_energy_frac * 100.0, 3)
 }, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+denoms = [row["notes_per_octave_q"] for row in convergents[2:7]]
+assert denoms == [2, 5, 12, 41, 53]
+assert abs(comma_cents - 23.46) < 0.005
+# each convergent denominator beats every smaller number of fifths
+dist = lambda k: abs(k * math.log2(1.5) - round(k * math.log2(1.5)))
+for q in denoms:
+    assert all(dist(q) < dist(k) for k in range(1, q))
+assert abs(parseval_space - parseval_freq) < 1e-12
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "pythagoras_fourier_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        cut("    const LOG2_32", "    // Optional Web Audio"),
+        r"""
+        const out = { good: GOOD, cents12: centsFromC(12), shapes: {} };
+        for (const kind of ['star', 'trefoil', 'inf']) {
+          const list = buildEpicycles(kind), pts = sampleShape(kind, 160);
+          // rebuild the curve from every circle and compare with the samples
+          let worst = 0;
+          for (let n = 0; n < 160; n++) {
+            const t = 2 * Math.PI * n / 160;
+            let x = 0, y = 0;
+            for (const e of list) { x += e.amp * Math.cos(e.freq * t + e.phase); y += e.amp * Math.sin(e.freq * t + e.phase); }
+            worst = Math.max(worst, Math.hypot(x - pts[n][0], y - pts[n][1]));
+          }
+          out.shapes[kind] = { worst, gap: list.parsevalGap, top10: list.slice(0, 10).reduce((a, e) => a + e.amp ** 2, 0) / list.totE, pts };
+        }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert got["good"] == [1, 2, 5, 12, 41, 53, 306] and abs(got["cents12"] - comma_cents) < 1e-6
+    for kind, d in got["shapes"].items():
+        z = np.array([complex(x, y) for x, y in d.pop("pts")])
+        c = np.fft.fft(z) / len(z)
+        mine = np.sum(np.sort(np.abs(c) ** 2)[::-1][:10]) / np.mean(np.abs(z) ** 2)
+        assert d["worst"] < 1e-9 and d["gap"] < 1e-12 and abs(mine - d["top10"]) < 1e-12, kind
+    print(json.dumps({"page_convergents": got["good"], "page_shapes": got["shapes"]}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #39 checks passed")

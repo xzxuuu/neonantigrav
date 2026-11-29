@@ -15,9 +15,9 @@
           <input id="fifthsSlider" type="range" min="1" max="53" step="1" value="12" class="w-20 accent-[var(--primary)]" />
           <span id="fifthsVal" class="text-[var(--foreground)] w-5">12</span>
         </label>
-        <button id="f12Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">12 (Comma)</button>
+        <button id="f12Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">12 (comma)</button>
         <button id="f53Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">53 (Jing Fang)</button>
-        <button id="hearBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Hear Comma</button>
+        <button id="hearBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Hear the comma</button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button data-sh="star" class="sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">★</button>
@@ -36,8 +36,8 @@
       <!-- Left: Pythagorean Spiral of Fifths -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Pythagorean Spiral of Fifths (3/2)^k</span>
-          <span id="commaReadout" class="font-mono text-[var(--muted-foreground)]">+23.46¢ gap (never closes)</span>
+          <span class="font-medium text-[var(--foreground)]">Stacked fifths (3/2)^k, folded into one octave</span>
+          <span id="commaReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="spiralCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -45,8 +45,8 @@
       <!-- Right: Live Fourier Epicycles -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Fourier Epicycles: Σ c_k e^{ikt}</span>
-          <span id="epiReadout" class="font-mono text-[var(--muted-foreground)]">10 circles · 99.97% energy</span>
+          <span class="font-medium text-[var(--foreground)]">Rotating circles Σ c_k e^{ikt}</span>
+          <span id="epiReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="epiCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -54,10 +54,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>log₂(3) = 1.584963 (= Sierpiński dim!) · Best scales: 5, 12, 41, 53</span>
-      <span>Parseval err: 5.6×10⁻¹⁷ · Any curve = nested Euler circles</span>
+      <span id="scaleLine">…</span>
+      <span id="parsevalLine">…</span>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: turning a circle by whole-number rates closes up; turning it by an irrational step never does.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A pure fifth multiplies a pitch by 3/2. Going up by fifths and folding back into one octave is a turn of log₂(3/2) of a circle each time. That number is irrational, so no stack of fifths ever lands back on the start: twelve miss seven octaves by 23.46 cents (the Pythagorean comma). Some counts come unusually close, and they are the denominators of the continued fraction of log₂3: 5, 12, 41, 53. Hence twelve-note scales; 53 was noticed by Jing Fang about two thousand years ago.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> A closed curve written as circles turning at whole-number rates, largest first. They all return together after one period, so the drawing closes. More circles give a better copy; for corners, such as the star’s, only in the limit. The percentage is the share of the curve’s mean squared size that the chosen circles carry.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The panels share the idea of rotation, not data. log₂3 is also the dimension of the Sierpiński triangle; that is the same number turning up, with no musical meaning. The curve is sampled at 160 points.</p>
+  </section>
 
   <script>
     const LOG2_32 = Math.log2(1.5); // 0.5849625007...
@@ -111,8 +118,10 @@
       const pts = sampleShape(kind, 160);
       const N = pts.length;
       const list = [];
-      let totE = 0;
-      for (let k = -36; k <= 36; k++) {
+      // Parseval: the curve's mean squared size equals the sum of |c_k|² over all N frequencies
+      const meanSq = pts.reduce((a, [x, y]) => a + x * x + y * y, 0) / N;
+      let sumSq = 0;
+      for (let k = -N / 2; k < N / 2; k++) {
         let re = 0, im = 0;
         for (let n = 0; n < N; n++) {
           const ang = -(2 * Math.PI * k * n) / N;
@@ -123,15 +132,32 @@
         re /= N; im /= N;
         const amp = Math.hypot(re, im);
         const phase = Math.atan2(im, re);
-        totE += amp * amp;
+        sumSq += amp * amp;
         list.push({ freq: k, amp, phase });
       }
       list.sort((a, b) => b.amp - a.amp);
       epicycles = list;
-      epicycles.totE = totE;
+      epicycles.totE = meanSq;
+      epicycles.parsevalGap = Math.abs(meanSq - sumSq);
       epiTrail = [];
       tEpi = 0;
+      return epicycles;
     }
+
+    // Denominators of the continued-fraction convergents of log₂3: the numbers of fifths that come closest to whole octaves
+    function convergentDenominators(count) {
+      let x = Math.log2(3), qPrev = 1, q = 0;
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const a = Math.floor(x);
+        [qPrev, q] = [q, a * q + qPrev];
+        out.push(q);
+        x = 1 / (x - a);
+      }
+      return out;
+    }
+    const GOOD = [...new Set(convergentDenominators(8))];   // 1, 2, 5, 12, 41, 53, 306
+    const centsFromC = k => (k * LOG2_32 - Math.round(k * LOG2_32)) * 1200;
 
     // Optional Web Audio: hear C (261.63 Hz) vs B# after 12 pure fifths (265.20 Hz -> +23.46 cents beat!)
     let audioCtx = null;
@@ -228,7 +254,7 @@
       // Highlight key points: Start C (k=0), End k, and Comma ray!
       pts.forEach(([px, py, k]) => {
         const isEnd = k === numFifths, isStart = k === 0;
-        const isConv = k === 5 || k === 12 || k === 53;
+        const isConv = k > 1 && GOOD.includes(k);
         ctx.fillStyle = isEnd ? c.c3 : (isStart ? c.c2 : (isConv ? c.c4 : c.c1));
         ctx.beginPath(); ctx.arc(px, py, isEnd || isStart ? 4.8 : (isConv ? 3.5 : 2.2), 0, Math.PI * 2); ctx.fill();
       });
@@ -241,10 +267,8 @@
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.restore();
 
-      const rawOct = numFifths * LOG2_32;
-      const nearestOct = Math.round(rawOct);
-      const errCents = (rawOct - nearestOct) * 1200;
-      commaReadout.textContent = `k=${numFifths}: ${errCents >= 0 ? '+' : ''}${errCents.toFixed(2)}¢ from C`;
+      const errCents = centsFromC(numFifths);
+      commaReadout.textContent = `${numFifths} fifths: ${errCents >= 0 ? '+' : ''}${errCents.toFixed(2)}¢ from C`;
       commaReadout.style.color = Math.abs(errCents) < 25 ? c.c3 : c.muted;
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.c2;
@@ -296,8 +320,8 @@
       }
       ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2); ctx.fill();
 
-      const pct = ((capE / epicycles.totE) * 100).toFixed(2);
-      epiReadout.textContent = `${M} circles · ${pct}% energy`;
+      const pct = Math.floor((capE / epicycles.totE) * 1e5) / 1e3;   // never rounded up to 100
+      epiReadout.textContent = `${M} circles · ${pct.toFixed(3)}% of the energy`;
     }
 
     document.getElementById('fifthsSlider').addEventListener('input', (e) => {
@@ -323,6 +347,7 @@
             : 'sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
         });
         buildEpicycles(curShape);
+        showParseval();
       });
     });
     document.getElementById('epiSlider').addEventListener('input', (e) => {
@@ -334,7 +359,14 @@
     window.addEventListener('resize', () => { drawSpiral(); });
     window.addEventListener('themechange', () => { drawSpiral(); });
 
+    function showParseval() {
+      document.getElementById('parsevalLine').textContent =
+        `All 160 circles: energy matches the curve’s to ${epicycles.parsevalGap.toExponential(0)} (Parseval)`;
+    }
+    document.getElementById('scaleLine').textContent =
+      'Closest so far: ' + GOOD.filter(q => q > 2 && q <= 53).map(q => `${q} (${centsFromC(q) >= 0 ? '+' : ''}${centsFromC(q).toFixed(1)}¢)`).join(' · ');
     buildEpicycles('star');
+    showParseval();
     drawSpiral();
     function tick() {
       tEpi += (Math.PI * 2) / 220;

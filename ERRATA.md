@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37 and 38 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38 and 39 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -474,6 +474,16 @@ The single slit map, the dimension formula 1 + κ/8, the lattice names at κ = 2
 | E153 | “Slope −1/(2π)”; “R² = 0.99975” | Typed. The page now computes its lattice’s correlation slope (−0.1589) | Page, `data/` |
 | E154 | “γ”; “Random 2D spacetime metric” | The slider’s γ was √(2π) times smaller than in the usual convention (its 1.6 was 0.64). It now uses the usual one. What is drawn is a random area weight, not a metric | Page |
 | E155 | Script: “exact_tip_radius_check”, an ODE check “< 1e-14”, dimensions against Beffara; title “(#50)” | The check could not fail, the error is about 1e-7, and the box counts do not measure the dimension. This is lab 38 | Script, title, `data/` |
+
+### Lab 39 (fifths and Fourier circles)
+
+The 23.46-cent comma, every cents readout, the good scale sizes 5, 12, 41, 53 and the circle sums are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E156 | “Parseval err: 5.6×10⁻¹⁷” | Typed from the script’s 256-point run, while the page kept only 73 of its frequencies. The page now uses all 160 and computes the figure for the shape shown | Page, `data/` |
+| E157 | “M circles · X% energy”, reaching “100.00%” | It was the share of the kept frequencies, rounded up. It is now the share of the curve’s own energy, never rounded to 100 | Page |
+| E158 | “Any curve = nested Euler circles”; the spiral marks 5, 12, 53 | Closed curves, in the limit of many circles. 41 is now marked too | Page |
 
 ### Concept pass on labs 1–8
 
