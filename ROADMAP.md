@@ -1,6 +1,8 @@
 # ⊙ NeonAntigrav · Master Observatory Roadmap (Phases I–V)
 
-> **Corrections (2026-11-29).** The entries below are the original record and have not been rewritten. Claims marked “proves” or “verified” may be withdrawn, and speedups over FP32 are overstated (the ternary 16.3× is 2.7× against a vectorized baseline; 114× is 15.7×; several are about 1×): see [ERRATA.md](ERRATA.md).
+> **Corrections (2026-11-29).** The entries below are the original record and have not been rewritten. Claims marked “proves” or “verified” may be withdrawn, and speedups over FP32 are overstated (the ternary 16.3× is 2.0× against a tuned vectorized baseline; 114× is 15.7×; several are about 1×): see [ERRATA.md](ERRATA.md).
+>
+> Also withdrawn or corrected: the ZK-STARK and its 129-bit security (E9), the value of the d=3 neural decoder (E10), the 1 µs latency framing (E11), the 9.78 h run time (E12), compression accounting (E13), several advertised checks (E14), undisclosed seed selection (E15) and what the verifiers establish (E16).
 
 **Verified Observatory State:**
 - **100-Lab Centennial Observatory *(Complete ✓ — Immutable Seal `14b9b66e9c3d3bc6`)*:** **100 live simulations** (`71,415` HTML/JS LOC) · **102 verified Python proof & synthesis scripts** (`22,956` Python LOC) · **8 constellations** · **5 hidden mathematical spines** · **494 cross-domain bridges** (`558` total edges · `Fiedler λ₂ = 0.28488` [`+90.5%` vs 50-lab baseline] · `Diameter = 4` · `Mean Path = 2.2752 hops` · `Modularity Q = 0.3091`).

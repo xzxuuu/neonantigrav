@@ -1,3 +1,7 @@
+// RETRACTED 2026-11-29 (ERRATA.md E9): not a zero-knowledge STARK and no 129-bit security. fri_verify only checks low degree of a
+// committed vector and accepts an all-zero one; there is no trace or constraint check and no extension field.
+// The constraint-compression ratio uses assumed constants. The original description follows.
+//
 // Discovery #44: The Zero-Knowledge Crystallographic Singularity
 // Bare-Metal 1-Core C++17 Post-Quantum ZK-STARK Prover & Verifier over F_65537
 //

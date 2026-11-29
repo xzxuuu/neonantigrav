@@ -144,7 +144,7 @@ By Barrington's Theorem \citep{barrington1989}, any triple $(\sigma, U, V) \in \
 \end{equation}
 computes every Boolean circuit in $\mathrm{NC}^1$ via recursive depth-$D$ conjugation ($4^D$ matrix multiplications per NAND tree: Depth~$1 = 4$ ops, Depth~$4 = 256$ ops, Depth~$7 = 16{,}384$ ops).
 
-Starting from pure Gaussian noise in $\mathfrak{so}(5)^3$, we optimize $(\sigma, U, V)$ via Adam solely on Depth-$1$/Depth-$2$ Boolean AND truth-table closure plus a gentle Quartimax ramp $\mathcal{L}_Q(M) = 5 - \|M\|_4^4$ \citep{neuhaus1954quartimax}, followed by global $\SO(5)$ gauge alignment $M \mapsto Q^\top M Q$. The continuous \texttt{FP32} neural solution reaches commutator error $0.009593$ and Quartimax energy $\mathcal{L}_Q = 0.016838$. We then quantize this single neurally discovered computer onto six radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ and execute random balanced NAND circuits at Depths~$1$, $4$, and $7$ (Table~\ref{tab:barrington}, Fig.~\ref{fig:barrington}).
+Starting from pure Gaussian noise in $\mathfrak{so}(5)^3$, we optimize $(\sigma, U, V)$ via Adam solely on Depth-$1$/Depth-$2$ Boolean AND truth-table closure plus a gentle Quartimax ramp $\mathcal{L}_Q(M) = 5 - \|M\|_4^4$ \citep{neuhaus1954quartimax}, followed by global $\SO(5)$ gauge alignment $M \mapsto Q^\top M Q$. The continuous \texttt{FP32} neural solution reaches commutator error $0.009593$ and Quartimax energy $\mathcal{L}_Q = 0.016838$. We then quantize this single neurally discovered computer onto six radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ and execute random balanced NAND circuits at Depths~$1$, $4$, and $7$ (Table~\ref{tab:barrington}, Fig.~\ref{fig:barrington}). The triple used is the best of five training restarts followed by the best of five gauge alignments. Across $20$ seeds of the same procedure, only $3$ reached a triple whose rounding is an exact solution ($1$ of the $5$ used here); without the Quartimax term $0$ of $20$ did, too few runs to estimate that term's effect.
 
 \begin{proposition}[Snapping Radius]
 \label{prop:ec_paradox}
@@ -234,6 +234,8 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
   \end{tabular}
 \end{table}
 
+\noindent Tighter baselines (four-row-blocked NEON for \texttt{FP32} and \texttt{SDOT} for \texttt{INT8}; \texttt{errata/tc\_fair\_kernels.cpp}, same predictions on all $2{,}000$ inputs) lower the advantage over \texttt{FP32} to $2.0\times$, and \texttt{INT8} then takes $0.72\times$ the ternary time.
+
 \begin{table}[t]
   \centering
   \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. \textbf{As originally measured:} speedups are against a scalar \texttt{FP32} kernel; see Table~\ref{tab:silicon_corrected}.}
@@ -275,7 +277,7 @@ Nothing here establishes that $b=3$ is a unique fixed point of exact computation
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Non-Crystallographic Continuous Spectra \& Quantum Magic:} As shown in Preprint \#7 (Discovery \#40), non-Clifford quantum gates ($T$, Fibonacci anyons with Stabilizer Magic $M_2 > 0$) and irrational continuous rotations lie strictly outside $B_k$ and cannot be represented by a single ternary matrix without multi-layer composition or continuous phases.
   \item \textbf{Activation Quantization \& Training Warmup:} While inference in \texttt{TL1} is zero-float and zero-multiplier, gradient-based crystallization of $\SO(5)$ Barrington triples still uses continuous Lie-algebra warmup before snapping to $B_5^+$; designing purely discrete ternary training dynamics remains open.
-  \item \textbf{Hardware Microarchitecture:} On CPUs with dedicated \texttt{INT8} dot-product pipelines (such as Apple M4), \texttt{TL1} matches \texttt{INT8} latency ($363.66$ vs.\ $358.93\text{ ns}$) rather than exceeding it on small L1D-resident layers; its speed advantage over \texttt{INT8} widens once model weights exceed L1/L2 cache bandwidth (due to its $3.67\times$ memory reduction).
+  \item \textbf{Hardware Microarchitecture:} In the original run \texttt{TL1} and compiler-vectorized \texttt{INT8} were close ($363.66$ vs.\ $358.93\text{ ns}$); a hand-written \texttt{SDOT} \texttt{INT8} kernel is clearly faster than \texttt{TL1}. Whether the smaller footprint helps once weights exceed cache has not been measured.
 \end{enumerate}
 
 \paragraph{Reproducibility.} All experiments execute locally on Apple M4 in $5.91\text{ s}$ with zero cloud compute via \texttt{python3 research/ternary\_completeness\_discovery.py}, exporting verified telemetry to \texttt{research/ternary\_completeness\_data.json}. A script checks that selected numbers appear somewhere in the text and that references resolve; it does not check that any statement is correct: \texttt{python3 paper/ternary\_completeness\_circumpunct/verify\_paper\_numbers.py} under the immutable NeonAntigrav Centennial Seal \texttt{14b9b66e9c3d3bc6}.

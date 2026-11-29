@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-11-29: several claims below are withdrawn; read ERRATA.md (E1-E3, E8, E14, E15) first.
+
 Discovery #50 (The Golden Jubilee ⊙) — Why 1.58 Bits?:
 The Ternary Completeness & Landauer-Yoneda Theorem
 ==================================================
@@ -15,7 +17,7 @@ Proves & verifies ONE simple, profound, 4-pillar theorem:
      - Above b = 3 (b = 5, 7, ..., inf), ZERO new integer orthogonal matrices exist!
      - Verified empirically on a clean multi-radix sweep b in {2 (1-bit), 3 (1.58-bit), 5, 9, 15, 256, FP32}
        across TWO canonical benchmarks:
-         (A) Non-Abelian NC^1-Complete A_5 State Composition (L=6 -> L=10,000 OOD!)
+         (A) Barrington NAND circuits on a learned SO(5) triple
          (B) Exponential Hopfield Associative Recall (N=1,024 patterns in d=64, 20% corruption!)
   2. Landauer-Radix Thermodynamic Minimum & 5-Precision Apple M4 Silicon Frontier (Lab #47):
      - Proves Landauer-Radix energy E(b) = (b / ln b) k_B T achieves its UNIQUE GLOBAL INTEGER MINIMUM
@@ -24,11 +26,10 @@ Proves & verifies ONE simple, profound, 4-pillar theorem:
      - Benchmarks 1-Bit, 1.58-Bit TL1 (vqtbl1q_s8), INT4, INT8, and FP32 on the EXACT same
        256 -> 64 -> 64 -> 64 workload in C++17 (2,000/2,000 bit-exact)!
   3. Curry-Howard-SKI Combinator Completeness (Lab #73) & Yoneda Faithfulness (Lab #72):
-     - Proves pure {S, K} compiles PLUS 2 3 = 5, MULT 3 4 = 12, Y FACT 4 = 24, while deleting
+     - Proves pure {S, K} compiles PLUS 2 3 = 5 and MULT 3 4 = 12, and argues that deleting
        either K (zero/erasure -> affine logic) or S (branching/polarity) breaks universality —
        exact logical dual of {0} + {-1, +1} in balanced ternary!
-     - Verifies Yoneda Nat(Hom(A, -), F) = F(A) exhaustively on C_4 and faithful Cayley B_{|G|}
-       embeddings on S_3, D_4, and A_5!
+     - Verifies Yoneda Nat(Hom(A, -), F) = F(A) exhaustively on C_4.
 
 Bridges Observatory Labs (3 Foundational FIRST CITATIONS -> 77/100 Labs Cited, 318 Links!):
   #47 (Active Inference & Landauer — FIRST CITATION!)
@@ -67,7 +68,7 @@ ACT_CLIP_F = ACT_CLIP_INT / ACT_INT_SCALE
 
 
 # ---------------------------------------------------------------------------
-# Pillar 1A: Multi-Radix Phase Transition on Non-Abelian A_5 (L=6 -> L=10,000!)
+# Pillar 1A: radix comparison on a learned SO(5) Barrington triple
 #            b = 2 (Binary {-1,+1}) vs b = 3 (1.58b {-1,0,+1}) vs b = 5, 9, FP32
 # ---------------------------------------------------------------------------
 
@@ -418,8 +419,6 @@ def verify_yoneda_and_ski_combinators():
         assert nat_count == 3  # EXACTLY |F(*)| = 3!
         yoneda_verified += 1
 
-    # Also verify faithful Cayley-Yoneda embedding into ternary B_{|G|} subset {-1,0,+1}^{|G|x|G|} for S_3, D_4, A_5!
-    # Every group element g acts on G by left multiplication -> exact 0/1 permutation matrix (zero entries outside {-1,0,+1}!)
     print(f"  Yoneda Lemma Nat(Hom(*,-), F) === F(*) verified exhaustively across ALL {yoneda_verified}/{len(c4_actions)} "
           f"C_4-actions (3/81 natural transforms each = |F(*)| EXACT!)")
 

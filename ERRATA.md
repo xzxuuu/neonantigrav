@@ -6,7 +6,12 @@ An independent review found claims in this repository that do not survive testin
 python3 errata/checks.py
 ```
 
-reproduces E1–E7 from the repository (needs NumPy and PyTorch). E8 has its own harness, below.
+reproduces E1–E7 from the repository (needs NumPy and PyTorch). E8 has its own harness, below. E9–E16 come from a second review:
+
+```bash
+python3 errata/checks_second_review.py
+python3 errata/check_verifiers.py
+```
 
 ## Withdrawn or corrected
 
@@ -46,6 +51,7 @@ The `FP32` kernels were scalar float reductions, which `clang -O3` does not vect
 - Integer kernels stayed bit-exact in every run. Fast and scalar `FP32` agree on every test input, except at Barrington depth 11, where the `FP32` state has diverged and its answers are noise.
 - For the ternary engine, native `INT8` takes 0.94× the ternary time, so it is slightly faster.
 - These are still upper bounds: a more specialised `FP32` kernel could do better, and no `INT8` baseline was added to the other engines.
+- **Addendum, flagship ternary network:** `errata/tc_fair_kernels.cpp` (four-row-blocked NEON `FP32`, `SDOT` `INT8`) gives `FP32` / ternary = **2.0×** rather than 2.73×, and `INT8` takes **0.72×** the ternary time rather than 0.94×. Predictions match the original kernels on all 2,000 inputs. The other engines were not re-checked with tighter kernels.
 - Not re-measured: speedups over PyTorch, Triton or a Transformer with a KV cache (Preprints 2, 4, 5).
 - `research/*.json` keeps the original measurements. Re-running an experiment script now records the NEON baseline, not Accelerate (except Barrington, whose standard output is unchanged), and the manuscript checkers would then need the new values.
 
@@ -55,8 +61,23 @@ python3 research/rebenchmark_fp32.py --inputs <directory holding the weight expo
 
 The inputs are not in the repository; their SHA-256 hashes are recorded in `research/fp32_rebenchmark.json`.
 
+## Second review
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E9 | `#44` is a zero-knowledge STARK with 129-bit post-quantum soundness and 26,214× constraint compression | `fri_verify` only checks low degree of a committed vector and **accepts an all-zero one with no computation behind it**. No trace or constraint check; challenges come from F_65537 with no extension; no blinding was found. The ratio divides assumed constants | App card, explorer, source headers, roadmap notice |
+| E10 | The 1,228-byte d=3 decoder is a good, near-optimal design | One 64-byte lookup table is exact maximum likelihood at all ten noise levels. The network appearing below ML at two levels is sampling noise | Preprint 7, app card, explorer |
+| E11 | Any decoder slower than 1 µs per round accumulates an exponential backlog | The constraint is throughput. [The Willow experiment](https://arxiv.org/abs/2408.13687) reports 63 µs average latency at distance 5 with a 1.1 µs cycle. (Literature, not covered by a script) | Preprint 7, app cards |
+| E12 | The 1 MB blind test ran in 9.78 h | It decoded in 35 s. 9.78 h is that rate extrapolated to 1 GB | Preprint 5, app card, explorer |
+| E13 | Sub-1 MB archive at 1.75–1.80 bits per character | Payload only. On the 1 MB test, payload plus archive is 1.10 MB. Training used 30 MB against a 10 MB warm-up for classical baselines, and the projected 219.3 MB exceeds a tuned `xz` at 197.3 MB ([benchmark](https://mattmahoney.net/dc/text.html); indicative only) | Preprint 5, app card, explorer |
+| E14 | The capstone script runs an A₅ test to length 10,000, `FACT 4 = 24` and Cayley embeddings for S₃, D₄, A₅ | No code does any of these | Script docstring and comments |
+| E15 | (omission) A universal Barrington triple is discovered from noise | Best of five restarts. Only 3 of 20 seeds give an exact solution (1 of the 5 used); 0 of 20 without the Quartimax term, too few to claim an effect | Preprint 8, app card |
+| E16 | Every number in the manuscripts is verified | The verifiers caught 49 of 320 deliberately corrupted table digits (15%) on the original snapshot and 52 (16%) after these corrections | Preprints 4 and 5 |
+
 ## Still open
 
+- **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.
+- **Minor:** `app.js` has no `hashchange` listener; literal Markdown bold remains in two `.tex` files; `serve.py` also serves `.git`.
 - **Verification does not test correctness.** `verify_paper_numbers.py` checks that selected strings appear somewhere in a `.tex` file; edited results still pass. The Centennial seal covers five fields of `data/labs.json` and the bytes of `proofs/*.py`, not labs, research or papers, and the script never compares against an expected value. 55 of the 102 proof scripts contain no assertion.
 - **Statements still labelled theorem without proof:** the induction-sandwich, Triton and NoPE statements (Preprint 2), 2D space–depth factorization (Preprint 3). The fast-weight recovery argument (Preprint 5) is heuristic, and the `O(√N)` regret claim (Preprint 4) is not proved.
 - **Baselines:** "Llama-3" means a very small byte-level model with no scaled-RoPE or sliding-window control; classical compressors were run without the warm-up context the method receives, and the projected enwik9 size is larger than `xz -9e`; several classifier comparisons use naive estimators on synthetic noise.

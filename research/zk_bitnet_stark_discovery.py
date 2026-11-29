@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """
+RETRACTED 2026-11-29 (ERRATA.md E9): not a zero-knowledge STARK and no 129-bit security. fri_verify only checks low degree of a
+committed vector and accepts an all-zero one; there is no trace or constraint check and no extension field.
+The constraint-compression ratio uses assumed constants. The original description follows.
+
 Discovery #44 — The Zero-Knowledge Crystallographic Singularity (ZK-BitNet-⊙)
 =============================================================================
 Post-Quantum STARKs/FRI over F_65537 for 1.58-Bit BitNet-⊙, Dyadic 24-Cell F_4^+,
