@@ -37,7 +37,8 @@ def generate_apollonian(seed_quad, max_b=500):
             bi, wi = quad[i]
             b_new = 2 * sum(o[0] for o in others) - bi
             w_new = 2 * sum(o[1] for o in others) - wi
-            if b_new > bi and b_new <= max_b:
+            # ">=" keeps the mirror twin of equal curvature; ">" silently dropped half the packing
+            if b_new >= bi and b_new <= max_b:
                 k = key_of(b_new, w_new)
                 if k not in circles:
                     max_int_err = max(
@@ -173,3 +174,13 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+assert len(circs_sym) == 1723, len(circs_sym)  # (-1,2,2,3), b <= 600, outer circle included
+above = sum(1 for b, w in circs_sym if b > 0 and w.imag > 1e-6)
+below = sum(1 for b, w in circs_sym if b > 0 and w.imag < -1e-6)
+assert above == below > 800, (above, below)
+assert int_err_sym == 0.0 and tang_err_sym < 1e-9
+assert abs(slope_DH - 1.3057) < 0.015, slope_DH
+assert overlaps == 0 and iff_mismatches == 0 and max_descartes_mediant_err == 0
+print("Lab #05 checks passed")

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -122,6 +122,17 @@ What holds: the √2 walk is trapped (100 primes, r ≤ 11.70), n²+n+41 gives 4
 | E33 | Steps 2 and √8 “escape”, with primes “beyond the moat” | Both walks are also trapped: 720 primes to r = 45.31 and 2,996 to r = 93.47. The page counted only what was inside its box | Page computes the whole walk |
 | E34 | Script: largest radius 43.46 and 51.86 for those steps | Cut off by the script’s ±40 box; 45.31 and 93.47 | Script has no box; asserted |
 | E35 | “SO⁺(3,1) ≅ PSL(2,ℂ) to 1.2e-16” | The isomorphism is a theorem; the number checks one boost direction on 60 points | App text |
+
+### Lab 5 (Apollonian and Ford circles)
+
+What holds: integer curvatures, tangency, the (−1,2,2,3) centres b·z in ℤ[i], and Ford circles tangent exactly when |ps − qr| = 1.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E36 | The drawn gaskets (−1,2,2,3) and (−2,3,6,7) | The lower half was missing: the generator kept only strictly larger curvatures and so dropped the mirror twin and everything under it | Page and script |
+| E37 | “863 exact integer circles” | 1,723 in the complete (−1,2,2,3) packing with b ≤ 600 | App text; asserted in the script |
+| E38 | Tagged “Heegner −163”; “Complex Descartes ℤ[i]” over all three gaskets | ℤ[i] belongs to ℚ(√−1); nothing here involves −163. Only the first gasket, as placed, has Gaussian-integer b·z | Tag and spine text removed; page heading |
+| E39 | “D ≈ 1.306” beside the circle count | A known value, not computed on the page | Page says “known” |
 
 ### Lab 30 (vortices and double pendulum)
 

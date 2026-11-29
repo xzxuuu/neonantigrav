@@ -25,7 +25,7 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Apollonian Gasket · Complex Descartes ℤ[i]</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Apollonian Gasket · complex Descartes theorem</div>
           <div class="text-[11px] text-[var(--muted-foreground)] truncate">Every nested circle has exact integer curvature b ∈ ℤ</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -183,13 +183,14 @@
     for (const c of G.seed) seen.set(keyOf(c), c);
     const queue = [G.seed.slice()];
 
-    while (queue.length > 0 && seen.size < 950) {
+    while (queue.length > 0 && seen.size < 3000) {
       const q = queue.pop();
       for (let i = 0; i < 4; i++) {
         const o0 = q[(i + 1) & 3], o1 = q[(i + 2) & 3], o2 = q[(i + 3) & 3];
         const ci = q[i];
         const bNew = 2 * (o0.b + o1.b + o2.b) - ci.b;
-        if (bNew > ci.b && bNew <= limitB) {
+        // ">=" keeps the mirror twin, which has the same curvature as the circle it is reflected from
+        if (bNew >= ci.b && bNew <= limitB) {
           const nc = {
             b: bNew,
             wx: 2 * (o0.wx + o1.wx + o2.wx) - ci.wx,
@@ -227,13 +228,14 @@
     gBtns.forEach(b => styleBtn(b, b.dataset.g === curGasket));
     const scaleMult = curGasket === 'asym' ? 2.2 : (curGasket === 'mid' ? 1.4 : 1.0);
     maxBVal.textContent = Math.round(maxB * scaleMult);
+    apolStat.title = curGasket === 'sym' ? 'every curvature × centre (bz) is a Gaussian integer' : '';
     if (hoveredApol && hoveredApol.b > 0) {
       const bzStr = curGasket === 'sym'
         ? ` · bz=${Math.round(hoveredApol.wx)}${hoveredApol.wy >= 0 ? '+' : ''}${Math.round(hoveredApol.wy)}i`
         : '';
       apolStat.textContent = `b=${hoveredApol.b}${bzStr}`;
     } else {
-      apolStat.textContent = `${apolCircles.length} circles · D≈1.306`;
+      apolStat.textContent = `${apolCircles.length} circles · known D≈1.306`;
     }
   }
 
@@ -384,6 +386,8 @@
     styleBtn(btnZoomFull, !zoomPhi);
     styleBtn(btnZoomPhi, zoomPhi);
     qVal.textContent = zoomPhi ? Math.max(qMax, 34) : qMax;
+    qSlider.disabled = zoomPhi; // the zoomed view always uses Q ≥ 34
+    qSlider.style.opacity = zoomPhi ? '0.4' : '1';
     if (hoveredFord) {
       fordStat.textContent = `${hoveredFord.label} · b=2q²=${2 * hoveredFord.q * hoveredFord.q}`;
     } else {
