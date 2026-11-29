@@ -16,9 +16,9 @@
           <input id="noiseSlider" type="range" min="0.05" max="0.90" step="0.05" value="0.30" class="w-20 accent-[var(--primary)]" />
           <span id="noiseVal" class="text-[var(--foreground)] w-8">0.30</span>
         </label>
-        <button id="shockBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Jump Oasis ⚡</button>
+        <button id="shockBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Jump the target</button>
       </div>
-      <span id="landauerBadge" class="text-[var(--muted-foreground)]">Landauer Q_min = 0.0 k_B T</span>
+      <span id="avgBadge" class="text-[var(--muted-foreground)]">…</span>
     </div>
 
     <!-- Dual Panels -->
@@ -26,8 +26,8 @@
       <!-- Left: 2D World + Living Markov Blanket Agent ⊙ -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Markov Blanket Agent ⊙ (Click to Move Oasis)</span>
-          <span id="agentReadout" class="font-mono text-[var(--muted-foreground)]">F = 0.48 nats</span>
+          <span class="font-medium text-[var(--foreground)]">Agent and target (click to move the target)</span>
+          <span id="agentReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="worldCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
       </div>
@@ -35,8 +35,8 @@
       <!-- Right: Live Scrolling Variational Free Energy F(t) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Live Variational Free Energy F(t)</span>
-          <span class="font-mono text-[var(--muted-foreground)]">34.5× lower than passive</span>
+          <span class="font-medium text-[var(--foreground)]">Free energy F and surprise −ln p(s)</span>
+          <span class="font-mono text-[var(--muted-foreground)]">nats, 15-step average</span>
         </div>
         <canvas id="feCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
@@ -44,10 +44,16 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Green ⊙ = Active Inference · Dashed cross = internal belief μ · Pink = Passive matter</span>
-      <span>F = D_KL(q‖p) − ln p(s) · ΔQ ≥ k_B T ln 2 / bit</span>
+      <span>Ringed dot: the agent · dashed cross: where it believes the target is · small dot: senses but does not act</span>
+      <span>F = KL(q‖posterior) − ln p(s) ≥ −ln p(s)</span>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: perceiving and acting can both be described as keeping one quantity, free energy, low.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The agent.</strong> It gets a noisy reading s of where the target is relative to itself. It keeps a belief about that offset and expects, as a built-in preference, that the offset is small. Perceiving moves the belief towards what best explains the reading; acting moves the body so that readings match the expectation. F is computed from the reading and the belief alone. It can never be below the surprise −ln p(s), and the gap is how far the belief is from the best one. A second particle senses and perceives in the same way but only wanders: its F stays high because it does nothing about what it learns.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The inequality is a theorem. The agent is a toy: with these Gaussian assumptions it is a simple filter and a controller. That brains or living things in general work this way (Friston’s free-energy principle) is a proposal, not an established fact; the framework calls the sensing and acting variables a Markov blanket. Landauer’s principle, that erasing a bit costs at least k<sub>B</sub>T ln 2 of heat, is physics, but nothing in this simulation measures it.</p>
+  </section>
 
   <script>
     let autoDrift = true;
@@ -59,16 +65,40 @@
     let agent = { x: -1.4, y: -0.6, muX: 0.0, muY: 0.0, trail: [] };
     let passive = { x: -1.2, y: 0.8, trail: [] };
 
-    let feActiveHist = [];
-    let fePassiveHist = [];
-    let totalBits = 0;
+    // The agent's model: the target's offset η from the agent is expected near zero, p(η) = N(0, PRIOR_VAR) per axis,
+    // and the senses report s = η + noise. Its belief is q(η) = N(μ, Σ).
+    const PRIOR_VAR = 1.0;
+    const WINDOW = 150, SMOOTH = 15;
+    let history = [];            // [free energy, surprise, free energy without action]
     let lastSensory = { x: 0, y: 0 };
+    let still = { muX: 0, muY: 0 };
+
+    const beliefVar = noise => 1 / (1 / (noise * noise) + 1 / PRIOR_VAR);
+    // F = E_q[−ln p(s, η)] − entropy of q, in nats, for the two axes together
+    function freeEnergy(sx, sy, mx, my, noise) {
+      const v = noise * noise, S = beliefVar(noise);
+      return ((sx - mx) ** 2 + (sy - my) ** 2 + 2 * S) / (2 * v) + Math.log(2 * Math.PI * v)
+        + (mx * mx + my * my + 2 * S) / (2 * PRIOR_VAR) + Math.log(2 * Math.PI * PRIOR_VAR)
+        - Math.log(2 * Math.PI * Math.E * S);
+    }
+    // −ln p(s): how unexpected the reading is under the agent's model. F can never be below it.
+    function surprise(sx, sy, noise) {
+      const V = noise * noise + PRIOR_VAR;
+      return (sx * sx + sy * sy) / (2 * V) + Math.log(2 * Math.PI * V);
+    }
 
     function randn() {
       let u = 0, v = 0;
       while (u === 0) u = Math.random();
       while (v === 0) v = Math.random();
       return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    // Perception: a step down the gradient of F, towards the exact posterior mean
+    function perceive(state, sx, sy, noise) {
+      const gain = PRIOR_VAR / (PRIOR_VAR + noise * noise);
+      state.muX += 0.22 * (gain * sx - state.muX);
+      state.muY += 0.22 * (gain * sy - state.muY);
     }
 
     function stepSim() {
@@ -78,22 +108,15 @@
         oasis.y = 0.95 * Math.sin(tStep * 0.95);
       }
 
-      // 1. Sensory state s on the Markov Blanket ○ (noisy observation of offset)
-      const trueDx = oasis.x - agent.x;
-      const trueDy = oasis.y - agent.y;
-      const sx = trueDx + randn() * noiseStd;
-      const sy = trueDy + randn() * noiseStd;
+      // 1. Sense: a noisy reading of the target's offset from the agent
+      const sx = oasis.x - agent.x + randn() * noiseStd;
+      const sy = oasis.y - agent.y + randn() * noiseStd;
       lastSensory = { x: agent.x + sx, y: agent.y + sy };
 
-      // 2. Perception (Internal state • minimizes KL divergence to sensory evidence)
-      const dmuX = 0.22 * (sx - agent.muX);
-      const dmuY = 0.22 * (sy - agent.muY);
-      agent.muX += dmuX;
-      agent.muY += dmuY;
-      const dBits = 0.5 * Math.log2(1.0 + (dmuX * dmuX + dmuY * dmuY) / (noiseStd * noiseStd + 0.01));
-      totalBits += dBits;
+      // 2. Perceive: update the belief
+      perceive(agent, sx, sy, noiseStd);
 
-      // 3. Action (Blanket active state steers down -grad_a F toward preferred homeostasis)
+      // 3. Act: move so that the next readings are closer to what the model expects (offset zero)
       agent.x += 0.075 * agent.muX + randn() * 0.012;
       agent.y += 0.075 * agent.muY + randn() * 0.012;
       agent.x = Math.max(-2.4, Math.min(2.4, agent.x));
@@ -101,31 +124,38 @@
       agent.trail.push([agent.x, agent.y]);
       if (agent.trail.length > 75) agent.trail.shift();
 
-      // 4. Passive dead Brownian particle (no perception, no action)
+      // 4. The comparison: the same senses and perception, but it only wanders
       passive.x += randn() * 0.065;
       passive.y += randn() * 0.065;
       if (passive.x < -2.35 || passive.x > 2.35) passive.x *= 0.92;
       if (passive.y < -1.80 || passive.y > 1.80) passive.y *= 0.92;
       passive.trail.push([passive.x, passive.y]);
       if (passive.trail.length > 75) passive.trail.shift();
+      const px = oasis.x - passive.x + randn() * noiseStd, py = oasis.y - passive.y + randn() * noiseStd;
+      perceive(still, px, py, noiseStd);
 
-      // 5. Compute Variational Free Energy F = Prediction Error + Homeostatic Surprise
-      const predErr = 0.5 * ((sx - agent.muX) ** 2 + (sy - agent.muY) ** 2) / (noiseStd * noiseStd + 0.05);
-      const surpAct = 0.65 * (trueDx * trueDx + trueDy * trueDy);
-      const fAct = Math.min(18, predErr * 0.35 + surpAct);
+      history.push([
+        freeEnergy(sx, sy, agent.muX, agent.muY, noiseStd),
+        surprise(sx, sy, noiseStd),
+        freeEnergy(px, py, still.muX, still.muY, noiseStd),
+      ]);
+      if (history.length > WINDOW + SMOOTH) history.shift();
+    }
 
-      const pdx = oasis.x - passive.x, pdy = oasis.y - passive.y;
-      const fPas = Math.min(18, 0.65 * (pdx * pdx + pdy * pdy) + 1.2);
-
-      feActiveHist.push(fAct);
-      fePassiveHist.push(fPas);
-      if (feActiveHist.length > 150) { feActiveHist.shift(); fePassiveHist.shift(); }
+    // Running averages of one column over the last SMOOTH steps
+    function smoothed(column) {
+      const out = [];
+      for (let i = Math.max(0, history.length - WINDOW); i < history.length; i++) {
+        const part = history.slice(Math.max(0, i - SMOOTH + 1), i + 1);
+        out.push(part.reduce((a, row) => a + row[column], 0) / part.length);
+      }
+      return out;
     }
 
     const worldCanvas = document.getElementById('worldCanvas');
     const feCanvas = document.getElementById('feCanvas');
     const agentReadout = document.getElementById('agentReadout');
-    const landauerBadge = document.getElementById('landauerBadge');
+    const avgBadge = document.getElementById('avgBadge');
 
     function getColors() {
       const s = getComputedStyle(document.documentElement);
@@ -214,7 +244,7 @@
       ctx.restore();
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.c3;
-      ctx.fillText('Oasis', ox + 7, oy - 6);
+      ctx.fillText('target', ox + 7, oy - 6);
     }
 
     function drawFE() {
@@ -224,12 +254,13 @@
 
       const padL = 32, padR = 12, padT = 18, padB = 24;
       const pw = w - padL - padR, ph = h - padT - padB;
-      const maxF = 12.0;
+      const maxF = 8.0;
+      const act = smoothed(0), sur = smoothed(1), idle = smoothed(2);
       const xm = (i) => padL + (i / 149) * pw;
       const ym = (v) => padT + ph - (Math.min(maxF, v) / maxF) * ph;
 
       ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
-      for (const yv of [3, 6, 9]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
+      for (const yv of [2, 4, 6]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
       ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
 
       const plot = (arr, col, lw, dash = []) => {
@@ -239,20 +270,23 @@
         arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(i), ym(v)) : ctx.lineTo(xm(i), ym(v)));
         ctx.stroke(); ctx.restore();
       };
-      plot(fePassiveHist, c.c4, 1.4, [4, 3]);
-      plot(feActiveHist, c.c2, 2.2);
+      plot(idle, c.c4, 1.4);
+      plot(act, c.c2, 2.2);
+      plot(sur, c.fg, 1.1, [4, 3]);
 
-      const curF = feActiveHist.length ? feActiveHist[feActiveHist.length - 1] : 0;
-      const qLand = totalBits * Math.LN2;
-      agentReadout.textContent = `F = ${curF.toFixed(2)} nats`;
-      landauerBadge.textContent = `Landauer Q_min = ${qLand.toFixed(1)} k_B T (${totalBits.toFixed(1)} bits)`;
+      const mean = column => history.reduce((a, row) => a + row[column], 0) / Math.max(1, history.length);
+      if (history.length) {
+        agentReadout.textContent = `F ${history[history.length - 1][0].toFixed(2)} nats`;
+        avgBadge.textContent = `average F: acting ${mean(0).toFixed(1)}, only sensing ${mean(2).toFixed(1)} nats`;
+      }
 
       ctx.font = '10px ui-monospace, monospace';
       ctx.fillStyle = c.muted;
-      ctx.fillText('9', 14, ym(9) + 3); ctx.fillText('3', 14, ym(3) + 3);
+      ctx.fillText('6', 14, ym(6) + 3); ctx.fillText('2', 14, ym(2) + 3);
       ctx.fillText('live time window →', w - 120, h - 7);
-      ctx.fillStyle = c.c4; ctx.fillText('Passive Matter F(t)', padL + 8, padT + 12);
-      ctx.fillStyle = c.c2; ctx.fillText('Active Inference ⊙ F(t)', padL + 8, padT + 25);
+      ctx.fillStyle = c.c4; ctx.fillText('F, only sensing', padL + 8, padT + 12);
+      ctx.fillStyle = c.c2; ctx.fillText('F, acting agent', padL + 8, padT + 25);
+      ctx.fillStyle = c.fg; ctx.fillText('- - its surprise', padL + 8, padT + 38);
     }
 
     worldCanvas.addEventListener('pointerdown', (e) => {

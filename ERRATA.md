@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45 and 46 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46 and 47 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -562,6 +562,17 @@ The counts, the topic ring, the fitted figures as stated for their ranges and th
 | E183 | “37,774 session tokens”, “Our Own Output” | Letter strings from the whole source of 34 web pages and scripts, mostly code; not any model’s tokens | Page, `data/` |
 | E184 | “Zipf α = 0.855”, “Heaps β = 0.668 (⅔)” | The exponent holds for ranks 5–250 only (0.7–1.1 elsewhere), and the Heaps figure depends on the order of the files (0.52–0.67) | Page |
 | E185 | “Quine eval(Q) ≡ Q: true”; “Hover” | Fixed text with no quine on the page, and no hover handler. The page now runs a quine | Page |
+
+### Lab 47 (active inference)
+
+The agent’s tracking of the target, the controls and Landauer’s bound as a statement are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E186 | “Live Variational Free Energy F(t)” in nats | It used the true position, which an agent cannot know, and had no KL or surprise term. F is now computed from the reading and the belief, and plotted with the surprise it bounds | Page, script |
+| E187 | “34.5× lower than passive”; “34.5× lower surprise” | Typed, from one run: over 200 starts it ranged from 12 to 545, the live page averaged about 14, and the other particle was charged for a belief it never updated. Both averages are now live and the particle perceives the same way | Page, script, `data/` |
+| E188 | “Landauer Q_min = … (… bits)” | Nothing is erased and the total grew with the frame count. Removed; the principle is stated, and the lab is renamed | Page, `data/` |
+| E189 | “Green = Active Inference · Pink = Passive” | The theme draws the agent amber and the other particle green. They are now told apart by shape | Page |
 
 ### Concept pass on labs 1–8
 

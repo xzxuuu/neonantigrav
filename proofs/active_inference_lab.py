@@ -1,80 +1,115 @@
+"""Lab #47: a toy active-inference agent in two dimensions.
+
+Model: the target's offset eta from the agent is expected near zero, eta ~ N(0, 1) per axis; the sensory reading
+is s = eta + noise. Belief q(eta) = N(mu, Sigma). Variational free energy F = E_q[-ln p(s, eta)] - H[q], in nats,
+satisfies F = KL(q || posterior) - ln p(s) >= -ln p(s).
+
+Earlier versions used the hidden state in "F", compared with a particle charged for a belief it never updated,
+and reported a "Landauer heat" that grew with the number of animation frames; those figures are gone.
+"""
 import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
-# ============================================================
-# ACTIVE INFERENCE AGENT WITH MARKOV BLANKET (FRISTON FEP)
-#   External world: hidden oasis at x_target(t) in R^2
-#   Blanket sensory state: noisy relative signal s = (x_target - x_agent) + noise
-#   Internal state mu: agent's variational belief about (x_target - x_agent)
-#   Preferred homeostatic prior: s_pref = (0, 0) with precision pi_p
-#   Variational Free Energy:
-#     F(mu, s) = 0.5 * pi_s * ||s - mu||^2 + 0.5 * pi_p * ||mu||^2 + const
-#   Perception: dmu/dt = -grad_mu F = pi_s*(s - mu) - pi_p*mu  (or pure inference: pi_s*(s - mu))
-#   Action:     da/dt  = -grad_a F  = +pi_s*(s - mu_pref) -> moves x_agent toward inferred target!
-# ============================================================
-rng = np.random.default_rng(2026)
+PRIOR_VAR = 1.0
 
-sigma_s = 0.35      # sensory noise std
-pi_s = 1.0 / (sigma_s ** 2)
-pi_p = 1.2          # homeostatic prior precision around preferred state (0,0)
-steps = 240
-dt = 0.12
 
-def run_agent(mode="active"):
-    x = np.array([-2.2, 1.8], dtype=np.float64)
-    mu = np.array([0.0, 0.0], dtype=np.float64)  # internal belief of target offset
-    F_hist = []
-    dist_hist = []
-    bits_erased = 0.0
+def free_energy(s, mu, noise, Sigma=None):
+    v = noise ** 2
+    S = Sigma if Sigma is not None else 1 / (1 / v + 1 / PRIOR_VAR)
+    return float(((s - mu) @ (s - mu) + 2 * S) / (2 * v) + math.log(2 * math.pi * v)
+                 + (mu @ mu + 2 * S) / (2 * PRIOR_VAR) + math.log(2 * math.pi * PRIOR_VAR)
+                 - math.log(2 * math.pi * math.e * S))
 
-    for t in range(steps):
-        # Slowly drifting hidden oasis (external world dynamics)
-        ang = 0.025 * t
-        target = np.array([1.2 * math.cos(ang), 0.9 * math.sin(1.3 * ang)])
-        true_offset = target - x
-        # Noisy sensory observation across the Markov blanket ○
-        s = true_offset + rng.normal(0.0, sigma_s, size=2)
 
-        # Perception update (minimizing KL divergence between belief q(eta) and posterior p(eta|s))
-        if mode in ("perception_only", "active"):
-            dmu = 0.45 * (s - mu)
-            mu = mu + dmu
-            # Information update (in bits) ~ 0.5 * log2(1 + SNR_update)
-            bits_erased += 0.5 * math.log2(1.0 + float(np.dot(dmu, dmu)) / (sigma_s ** 2))
+def surprise(s, noise):
+    V = noise ** 2 + PRIOR_VAR
+    return float(s @ s / (2 * V) + math.log(2 * math.pi * V))
 
-        # Action update across the Markov blanket ○ (minimizing expected surprise)
-        if mode == "active":
-            vel = 0.38 * mu
-            x = x + dt * vel * 3.2 + rng.normal(0.0, 0.04, size=2)
-        elif mode == "passive":
-            # Dead Brownian diffusion
-            x = x + rng.normal(0.0, 0.14, size=2)
-        else:
-            # Perception-only: stationary observer with tiny thermal jitter
-            x = x + rng.normal(0.0, 0.04, size=2)
 
-        # Compute Variational Free Energy F = Prediction Error (KL proxy) + Homeostatic Surprise
-        err_pred = 0.5 * float(np.sum((s - mu) ** 2)) / (sigma_s ** 2)
-        surprise = 0.5 * pi_p * float(np.sum((target - x) ** 2))
-        F_hist.append(err_pred + surprise)
-        dist_hist.append(float(np.linalg.norm(target - x)))
+def run(seed, noise=0.30, steps=1500):
+    rng = np.random.default_rng(seed)
+    x, y = np.array([-1.4, -0.6]), np.array([-1.2, 0.8])
+    mu, mu_still = np.zeros(2), np.zeros(2)
+    gain = PRIOR_VAR / (PRIOR_VAR + noise ** 2)
+    acting, still, bound_gap = [], [], []
+    t = 0.0
+    for _ in range(steps):
+        t += 0.032
+        target = np.array([1.35 * math.cos(0.72 * t), 0.95 * math.sin(0.95 * t)])
+        s = target - x + rng.normal(0, noise, 2)
+        mu = mu + 0.22 * (gain * s - mu)
+        x = np.clip(x + 0.075 * mu + rng.normal(0, 0.012, 2), [-2.4, -1.85], [2.4, 1.85])
+        y = y + rng.normal(0, 0.065, 2)
+        y = np.where(np.abs(y) > [2.35, 1.80], 0.92 * y, y)
+        s2 = target - y + rng.normal(0, noise, 2)
+        mu_still = mu_still + 0.22 * (gain * s2 - mu_still)
+        F = free_energy(s, mu, noise)
+        acting.append(F)
+        still.append(free_energy(s2, mu_still, noise))
+        bound_gap.append(F - surprise(s, noise))
+    return float(np.mean(acting[100:])), float(np.mean(still[100:])), float(min(bound_gap))
 
-    return {
-        "mean_free_energy_nats": round(float(np.mean(F_hist[40:])), 4),
-        "final_distance_to_oasis": round(float(np.mean(dist_hist[-30:])), 4),
-        "info_bits_processed": round(bits_erased, 2),
-        "landauer_min_heat_kBT": round(bits_erased * math.log(2.0), 2),
+
+out = {}
+for noise in (0.05, 0.30, 0.90):
+    rows = [run(seed, noise) for seed in range(40)]
+    out[f"noise_{noise}"] = {
+        "mean_F_acting_nats": round(float(np.mean([r[0] for r in rows])), 3),
+        "mean_F_only_sensing_nats": round(float(np.mean([r[1] for r in rows])), 3),
+        "starts_where_acting_is_lower": sum(r[0] < r[1] for r in rows),
+        "smallest_F_minus_surprise": round(min(r[2] for r in rows), 8),
     }
+out["landauer_bound_per_bit_in_kBT"] = round(math.log(2), 6)
+print(json.dumps(out, indent=2))
 
-res_passive = run_agent("passive")
-res_percept = run_agent("perception_only")
-res_active  = run_agent("active")
+# ---------------------------------------------------------------- Checks that can fail
+rng = np.random.default_rng(3)
+for _ in range(200):
+    s, mu, noise = rng.normal(0, 2, 2), rng.normal(0, 2, 2), rng.uniform(0.05, 0.9)
+    v = noise ** 2
+    post_mu, post_S = s * PRIOR_VAR / (PRIOR_VAR + v), 1 / (1 / v + 1 / PRIOR_VAR)
+    assert abs(free_energy(s, post_mu, noise) - surprise(s, noise)) < 1e-9      # equality at the exact posterior
+    kl = (post_mu - mu) @ (post_mu - mu) / (2 * post_S)                          # same variance
+    assert abs(free_energy(s, mu, noise) - surprise(s, noise) - kl) < 1e-8
+for key, r in out.items():
+    if key.startswith("noise_"):
+        assert r["smallest_F_minus_surprise"] >= -1e-9
+        assert r["mean_F_acting_nats"] < r["mean_F_only_sensing_nats"] and r["starts_where_acting_is_lower"] >= 36
 
-print(json.dumps({
-    "passive_dead_matter": res_passive,
-    "perception_only_observer": res_percept,
-    "active_inference_markov_blanket": res_active,
-    "free_energy_reduction_ratio_vs_passive": round(res_passive["mean_free_energy_nats"] / res_active["mean_free_energy_nats"], 2),
-    "landauer_1bit_kBT": round(math.log(2.0), 6)
-}, indent=2))
+page = (Path(__file__).resolve().parent.parent / "labs" / "active_inference_viz.html").read_text()
+assert "34.5" not in page and "totalBits" not in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "let seed = 8; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;",
+        cut("    let autoDrift", "    const worldCanvas"),
+        r"""
+        const out = { pairs: [], runs: [] };
+        for (const [s, m, n] of [[[0.4, -1.1], [0.2, -0.7], 0.3], [[2, 1], [-1, 0.5], 0.9]]) {
+          out.pairs.push([s, m, n, freeEnergy(s[0], s[1], m[0], m[1], n), surprise(s[0], s[1], n)]);
+        }
+        let low = Infinity, a = 0, b = 0, n = 0;
+        for (let i = 0; i < 6000; i++) {
+          stepSim();
+          const row = history[history.length - 1];
+          low = Math.min(low, row[0] - row[1]);
+          if (i >= 100) { a += row[0]; b += row[2]; n++; }
+        }
+        out.runs = [low, a / n, b / n, smoothed(0).length];
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for s, m, n, F, S in got["pairs"]:
+        assert abs(F - free_energy(np.array(s), np.array(m), n)) < 1e-9 and abs(S - surprise(np.array(s), n)) < 1e-9
+    low, acting, still, length = got["runs"]
+    assert low >= -1e-9 and acting < still and length == 150
+    print(json.dumps({"page_mean_F_acting": round(acting, 3), "page_mean_F_only_sensing": round(still, 3)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #47 checks passed")

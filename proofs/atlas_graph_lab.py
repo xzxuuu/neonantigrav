@@ -47,7 +47,7 @@ LABS = [
     ("loop",       "Strange Loop Self-Audit",    "strange_loop_viz.html",        "AI & Mind",     ["fe"]),
     ("mandel",     "Mandelbrot, Siegel & π",     "mandelbrot_julia_viz.html",    "Randomness",    ["phi"]),
     ("higgs",      "Noether-Higgs Vortices",     "noether_higgs_viz.html",       "Topology",      []),
-    ("active",     "Active Inference & Landauer","active_inference_viz.html",    "AI & Mind",     ["fe"]),
+    ("active",     "Active Inference Agent","active_inference_viz.html",    "AI & Mind",     ["fe"]),
     ("e8",         "E₈ Mandala & Moonshine",     "e8_mandala_viz.html",          "Number Theory", ["phi", "h163"]),
     ("maxwell",    "Maxwell FDTD & OAM Vortex",  "maxwell_vortex_viz.html",      "Relativity",    []),
     ("threebody",  "3-Body Fig-8 & Lorenz",      "threebody_lorenz_viz.html",    "Chaos",         []),
