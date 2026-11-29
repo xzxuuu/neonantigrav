@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Centroidal Voronoi Honeycomb &amp; Wasserstein-2 Optimal Transport</title>
+<title>Voronoi cells and optimal transport</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Centroidal Voronoi · Lloyd W₂ Descent</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Random noise crystallizes into 6-sided honeycomb inside ⊙</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Lloyd relaxation of Voronoi cells</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Each point moves to its cell’s centre</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnLloyd" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Relax</button>
@@ -51,8 +51,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Wasserstein-2 Optimal Transport</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Exact Hungarian Brenier geodesics · 0 monotonicity violations</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Optimal point-to-point transport</div>
+          <div id="otSub" class="text-[11px] text-[var(--muted-foreground)] truncate"></div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-m="ringCirc" class="morph-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">○→⊙</button>
@@ -73,6 +73,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: ask for the least total squared distance, and orderly patterns appear.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> 54 points split the disk into cells (each cell: the places nearest that point). Moving every point to its cell’s centre, again and again, lowers the average squared distance from a place in the disk to its point (Lloyd’s method). The cells become mostly six-sided. E/E<sub>hex</sub> compares that average with the value for perfect hexagons of the same area; it ends a few per cent above 1, at a local optimum that depends on the start. The run stops after 140 steps.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> 84 points must each be sent to one of 84 targets so that the total squared distance is smallest, then moved along straight lines. The best matching is monotone: no two points swap their relative direction, and so no two particles ever meet, even though their paths on paper may cross. A random matching costs several times more and can break both.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The link.</strong> Both are optimal transport with squared-distance cost: on the left the targets are free to move and take whatever share of the disk is nearest; on the right the targets are fixed and each takes exactly one point. The matching is computed exactly; the relaxation only finds a local optimum.</p>
+</section>
 
 <script>
 (() => {
@@ -394,7 +401,7 @@
   btnScatter.addEventListener('click', scatterSites);
 
   // =========================================================================
-  // RIGHT PANEL: EXACT HUNGARIAN WASSERSTEIN-2 OPTIMAL TRANSPORT
+  // RIGHT PANEL: OPTIMAL ASSIGNMENT FOR SQUARED DISTANCE (Hungarian algorithm)
   // =========================================================================
   const N_OT = 84;
 
@@ -499,6 +506,31 @@
     return count;
   }
 
+  // Pairs with (x_i − x_j)·(y_i − y_j) < 0: an optimal matching for squared distance has none
+  function monotonicityViolations(from, to) {
+    let count = 0;
+    for (let i = 0; i < from.length; i++) {
+      for (let j = i + 1; j < from.length; j++) {
+        const dot = (from[i][0] - from[j][0]) * (to[i][0] - to[j][0]) + (from[i][1] - from[j][1]) * (to[i][1] - to[j][1]);
+        if (dot < -1e-10) count++;
+      }
+    }
+    return count;
+  }
+  // Smallest distance two moving particles ever have, with everyone at the same time t in [0, 1]
+  function closestApproach(from, to) {
+    let best = Infinity;
+    for (let i = 0; i < from.length; i++) {
+      for (let j = i + 1; j < from.length; j++) {
+        const ax = from[i][0] - from[j][0], ay = from[i][1] - from[j][1];
+        const dx = to[i][0] - to[j][0] - ax, dy = to[i][1] - to[j][1] - ay;
+        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / Math.max(1e-30, dx * dx + dy * dy)));
+        best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    }
+    return best;
+  }
+
   let otPreset = 'ringCirc';
   let useRandom = false;
   let playingOT = true;
@@ -554,6 +586,9 @@
   const otStat = document.getElementById('otStat');
 
   function updateOTUI() {
+    const shown = useRandom ? dstRand : dstOpt;
+    document.getElementById('otSub').textContent =
+      `${monotonicityViolations(srcPts, shown)} non-monotone pairs · closest pass ${closestApproach(srcPts, shown).toFixed(3)}`;
     morphBtns.forEach(b => styleBtn(b, b.dataset.m === otPreset));
     styleBtn(btnRandOT, useRandom);
     styleBtn(btnPlayOT, false);
@@ -562,7 +597,7 @@
       otStat.textContent = `W₂=${w2OptVal.toFixed(2)} · ${optCrossings} crossings`;
     } else {
       const ratio = (w2RandVal / w2OptVal) ** 2;
-      otStat.textContent = `Rand ${ratio.toFixed(1)}× action`;
+      otStat.textContent = `random: ${ratio.toFixed(1)}× the cost`;
     }
   }
 
@@ -603,7 +638,7 @@
       octx.fill();
     }
 
-    // Moving McCann displacement particles
+    // Particles part of the way along their straight lines (McCann’s displacement interpolation)
     for (let i = 0; i < N_OT; i++) {
       const x = (1 - otT) * srcPts[i][0] + otT * target[i][0];
       const y = (1 - otT) * srcPts[i][1] + otT * target[i][1];
@@ -617,7 +652,7 @@
     // HUD tag
     octx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     octx.fillStyle = useRandom ? '#fb7185' : (t.isDark ? '#38bdf8' : '#0284c7');
-    octx.fillText(useRandom ? 'Random bijection (tangled)' : 'Brenier W₂ geodesic (monotone)', 8 * dpr, 14 * dpr);
+    octx.fillText(useRandom ? 'random matching' : 'optimal matching', 8 * dpr, 14 * dpr);
     octx.fillStyle = t.muted;
     octx.textAlign = 'right';
     octx.fillText(`t = ${otT.toFixed(2)}`, w - 8 * dpr, 14 * dpr);

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39 and 40 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40 and 41 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -495,6 +495,17 @@ The golden-angle spacing and its spirals, the descent times 0.936 and 1.258 s wi
 | E160 | “Nudge α by 0.2° to shatter Fibonacci spirals (21, 34)” | The spacing worsens, but at −0.2° the 21 spirals survive | Page |
 | E161 | Legend “Arc 1.02s, Par 1.05s” | The arc and parabola beads actually arrived at 1.009 and 1.031 s: their time tables were inaccurate at the start from rest. Fixed, and the legend is computed | Page |
 | E162 | “EXACT SIMULTANEOUS HIT!” | The beads followed the closed-form formula, so the arrival was built in. Each is now integrated along the track and its arrival time shown | Page |
+
+### Lab 41 (Voronoi cells and optimal transport)
+
+The exact assignment, its cost, the random-matching comparison, the live E/E_hex and six-sided share are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E163 | “Brenier W₂ geodesic” on the right panel; “0 crossings” | The panel drew nothing, because of a type error, and “0 crossings” was typed; for ••→○ the optimal matching has 52 crossing paths. Both were fixed in an earlier round | Page (earlier fix) |
+| E164 | “0 monotonicity violations”; script docstring “0 spacetime collisions” | Typed, and collisions were never computed. The page now counts non-monotone pairs and the closest two particles ever come | Page, script |
+| E165 | “Random noise crystallizes into 6-sided honeycomb” | The cells become mostly six-sided (about 70%), at a local optimum | Page |
+| E166 | “Lloyd W₂ hits 2.86% of Fejes Tóth hex floor; 0/7140 violations” | It means a few per cent above the bound, and both figures are from the script’s larger runs, not the page | `data/` |
 
 ### Concept pass on labs 1–8
 

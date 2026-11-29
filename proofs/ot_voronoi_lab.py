@@ -4,7 +4,7 @@ Verification lab for Optimal Transport & Centroidal Voronoi Geometry:
    vs. exact Fejes Toth hexagonal lower bound, Delaunay empty-circumcircle check, hex fraction)
 2. Exact Wasserstein-2 Optimal Transport (Monge-Kantorovich linear_sum_assignment):
    - Ring -> Circumpunct, Square -> Circle, Twin Disks -> Ring
-   - Exact W2 cost vs random coupling, exact Brenier monotonicity (0/7140 violations), 0 spacetime collisions
+   - W2 cost vs a random coupling; pairwise monotonicity of the optimal assignment (which rules out two\n     particles being at one place at one time)
 """
 import json
 import numpy as np
@@ -199,3 +199,67 @@ out = {
     "optimal_transport_W2": ot_results,
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+lv = out["lloyd_voronoi"]
+assert lv["E_after_40_lloyd"] < lv["E_initial_random"] and 1.0 < lv["ratio_to_hex_floor"] < 1.06
+assert lv["delaunay_empty_circle_violations"] == 0
+for r in ot_results.values():
+    assert r["brenier_monotonicity_violations_opt"] == 0 and r["W2_optimal"] < r["W2_random"]
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "ot_voronoi_viz.html").read_text()
+assert "0 monotonicity violations" not in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "let hud = ''; const document = { getElementById: () => ({ set textContent(v) { hud = v; } }) };",
+        "const updateVorButtons = () => {}, updateOTUI = () => {};",
+        cut("  const N_VOR", "  const vorCanvas"),
+        cut("  const N_OT", "  const otCanvas"),
+        r"""
+        const out = { lloyd: [], ot: {} };
+        for (let run = 0; run < 6; run++) {
+          scatterSites();
+          const first = hud;
+          while (lloydActive) stepLloyd();
+          out.lloyd.push({ first, last: hud, edges: dualEdges.length, sites: sites.map(p => [p.x, p.y]), dual: dualEdges });
+        }
+        for (const key of ['ringCirc', 'sqRing', 'twinRing']) {
+          buildOT(key);
+          out.ot[key] = { src: srcPts, dst: dstOpt, rand: dstRand, mono: monotonicityViolations(srcPts, dstOpt),
+                          monoRand: monotonicityViolations(srcPts, dstRand), gap: closestApproach(srcPts, dstOpt),
+                          crossings: optCrossings, w2: w2OptVal };
+        }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    ratios = []
+    for run in got["lloyd"]:
+        before = float(run["first"].split("=")[1].split(" ")[0])
+        after = float(run["last"].split("=")[1].split(" ")[0])
+        ratios.append(after)
+        assert 1.0 <= after < 1.06 and after < before
+        mine = Delaunay(np.array(run["sites"]))
+        edges = {tuple(sorted((int(a), int(b)))) for tri in mine.simplices for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0]))}
+        assert {tuple(e) for e in run["dual"]} <= edges            # every drawn dual edge is a Delaunay edge
+    for key, d in got["ot"].items():
+        X, Y = np.array(d["src"]), np.array(d["dst"])
+        C = ((X[:, None, :] - Y[None, :, :]) ** 2).sum(-1)
+        r, c = linear_sum_assignment(C)
+        assert abs(np.sqrt(C[r, c].mean()) - d["w2"]) < 1e-9 and d["mono"] == 0 and d["monoRand"] > 0
+        ts = np.linspace(0, 1, 2001)[:, None, None]
+        path = (1 - ts) * X + ts * Y
+        gap = min(np.min(np.linalg.norm(path[k][:, None, :] - path[k][None, :, :], axis=-1) + 9 * np.eye(len(X))) for k in range(0, 2001, 20))
+        assert d["gap"] > 0.001 and d["gap"] <= gap + 1e-9
+    print(json.dumps({"page_lloyd_E_over_hex": ratios,
+                      "page_ot": {k: {q: d[q] for q in ("w2", "mono", "monoRand", "gap", "crossings")} for k, d in got["ot"].items()}}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #41 checks passed")
