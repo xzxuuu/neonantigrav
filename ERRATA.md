@@ -381,10 +381,12 @@ The figure-eight orbit, the Lorenz volume contraction −(σ + 1 + β) and the d
 |---|---|---|---|
 | E17 | The page's two vortex clusters merge into one (“Vortex Merger 2→1”, “Inverse Cascade: 2 → 1”) | What looked like merging was an artifact of a stepper that moved one vortex at a time. Stepped together, the cluster centres stay 1.03–1.04 apart for 36,000 frames (10 minutes at 60 frames/s) and begin exchanging vortices only after about 10.5 minutes | Page labels and source comments; lab title in `data/` |
 | E18 | The page shows “2D Euler / Navier–Stokes vortices” | It advances softened point vortices. There is no vorticity field and no viscosity | Page heading and source comments |
-| E19 | “2D Navier–Stokes 6× vortex merger” | The figures are from the script's own run, not the page. It stops at t = 5.6 with two vorticity maxima still present (one remains from t ≈ 10 if continued). The 6× is ω at the midpoint, which starts in the gap; peak ω falls 27% | Page footer; `data/` description. **Script wording left in place** (see below) |
+| E19 | “2D Navier–Stokes 6× vortex merger” | The figures are from the script's own run, not the page. It stops at t = 5.6 with two vorticity maxima still present (one remains from t ≈ 10 if continued). The 6× is ω at the midpoint, which starts in the gap; peak ω falls 27% | Page text; `data/` description; script wording and output names |
 | E20 | Double pendulum energy drift is 10⁻⁹ | That is the script's low-energy regular run. The chaotic run beside it drifts 1.5×10⁻⁴ in the script and 3.5×10⁻⁴ at the page's step, over 14 s | Page footer |
+| E123 | Pendulum gap “Δθ” | It subtracted unwrapped angles, so after a few flips it read tens of radians. Angles are now compared on the circle | Page |
+| E124 | Footer “E drift 3.5×10⁻⁴ … split at t ≈ 8.8 s” | Typed, and shown also beside the small swing. Both are now measured live for the pair on screen | Page |
 
-`proofs/vortex_pendulum_lab.py` still says the two vortices “merge into ONE” and names its output `center_vorticity_after_merge` and `mean_k_after_inverse_cascade`. `proofs/atlas_graph_lab.py` still carries the old lab title. Neither was edited, because the Centennial seal covers the bytes of `proofs/*.py`.
+The first round of fixes to this lab left the script wording and the lab title in `proofs/atlas_graph_lab.py` alone because of the Centennial seal. Both are corrected now.
 
 ### Concept pass on labs 1–8
 

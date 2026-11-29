@@ -10,13 +10,13 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="mergeBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Two Vortex Clusters</button>
-        <button id="dipBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dipole (+/−)</button>
-        <button id="quadBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">4-Vortex Star</button>
+        <button id="mergeBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Two same-sign clusters</button>
+        <button id="dipBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Opposite pair (+/−)</button>
+        <button id="quadBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Four vortices</button>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="chaBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Chaos Twins</button>
-        <button id="regBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Regular (T²)</button>
+        <button id="chaBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Large swing</button>
+        <button id="regBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Small swing</button>
       </div>
     </div>
 
@@ -26,7 +26,7 @@
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
           <span class="font-medium text-[var(--foreground)]">Softened Point Vortices (Click)</span>
-          <span id="vortReadout" class="font-mono text-[var(--muted-foreground)]">Co-orbiting, no quick merger</span>
+          <span id="vortReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="vortCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
       </div>
@@ -34,8 +34,8 @@
       <!-- Right: Twin Double Pendulum -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Twin Double Pendulums (Δθ₀ = 0.001 rad)</span>
-          <span id="dpReadout" class="font-mono text-[var(--muted-foreground)]">t = 0.0s · Δθ = 0.001</span>
+          <span class="font-medium text-[var(--foreground)]">Two double pendulums, 0.001 rad apart</span>
+          <span id="dpReadout" class="font-mono text-[var(--muted-foreground)]">t 0.0 s · gap 0.001 rad</span>
         </div>
         <canvas id="dpCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
@@ -43,10 +43,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Python script's Navier–Stokes run, not this page (stopped mid-merger): midpoint ω ×6, peak ω −27% · 93% energy kept, 28% enstrophy shed</span>
-      <span>Chaos Twins: E drift 3.5×10⁻⁴ in first 14 s · split at t ≈ 8.8s</span>
+      <span id="vortLine">…</span>
+      <span id="dpLine">…</span>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: a few simple, exact rules can give very steady motion or motion that cannot be forecast for long.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Point vortices: each one is carried round by the swirl of all the others, and the small dots are carried passively. Two like clusters orbit each other; an opposite pair travels sideways at a fixed spacing; Σ g r² stays put, which a faulty calculation would not manage. These are softened, ideal vortices with no viscosity, not a solution of the fluid equations, and the clusters do not merge in any quick way. A separate run in the proof script does solve the Navier–Stokes equations for two blobs: at t = 5.6 they are still merging (vorticity at the midpoint up 6 times as the gap fills, peak down 27%, 93% of the energy kept).</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Two double pendulums started 0.001 rad apart. With a large swing the gap grows until they behave quite differently; with a small swing they stay together. The equations are exact for ideal rods and masses; the paths are computed numerically.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two panels are unrelated systems, side by side for contrast. Nothing on the left shows chaos.</p>
+  </section>
 
   <script>
     // ========================================================
@@ -64,11 +71,12 @@
       tracers = [];
       if (mode === 'merge') {
         // Two same-sign clusters of 7 point vortices each: they orbit each other without a quick merger
+        // (k marks which cluster a vortex started in)
         for (const cx of [-0.52, 0.52]) {
           for (let k = 0; k < 7; k++) {
             const r = k === 0 ? 0 : 0.16;
             const a = (k / 6) * Math.PI * 2;
-            vortices.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), g: 0.24, c: cx < 0 ? 0 : 1 });
+            vortices.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), g: 0.24, c: cx < 0 ? 0 : 1, k: cx < 0 ? 0 : 1 });
           }
         }
         for (let i = 0; i < 320; i++) {
@@ -78,7 +86,6 @@
           const a = Math.random() * Math.PI * 2;
           tracers.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), col: left ? 0 : 1 });
         }
-        document.getElementById('vortReadout').textContent = 'Co-orbiting, no quick merger';
       } else if (mode === 'dipole') {
         vortices = [
           { x: -1.1, y:  0.34, g:  1.65, c: 0 },
@@ -90,7 +97,6 @@
           const a = Math.random() * Math.PI * 2;
           tracers.push({ x: -1.1 + r * Math.cos(a), y: (top ? 0.34 : -0.34) + r * Math.sin(a), col: top ? 0 : 2 });
         }
-        document.getElementById('vortReadout').textContent = 'Self-Propelling Dipole (+/−)';
       } else {
         for (let k = 0; k < 4; k++) {
           const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
@@ -102,7 +108,6 @@
           const r = Math.sqrt(Math.random()) * 0.34, a = Math.random() * Math.PI * 2;
           tracers.push({ x: 0.72 * Math.cos(a0) + r * Math.cos(a), y: 0.72 * Math.sin(a0) + r * Math.sin(a), col: k % 2 });
         }
-        document.getElementById('vortReadout').textContent = '4-Vortex Kelvin Dance';
       }
       document.querySelectorAll('.v-btn').forEach((b) => {
         const on = (mode === 'merge' && b.id === 'mergeBtn') || (mode === 'dipole' && b.id === 'dipBtn') || (mode === 'quad' && b.id === 'quadBtn');
@@ -152,16 +157,34 @@
 
     function stepFluid(dt) {
       // 4 substeps: a single step of this size is too coarse for the tight merger clusters
-      for (let s = 0; s < 4; s++) vortices = stepVortices(vortices, dt / 4);
+      const start = vortices;
+      let middle = vortices;
+      for (let s = 0; s < 4; s++) {
+        vortices = stepVortices(vortices, dt / 4);
+        if (s === 1) middle = vortices;
+      }
       if (vMode === 'dipole') vortices = vortices.map((v) => ({ ...v, x: wrapX(v.x) }));
       // Advect tracers
       for (let i = 0; i < tracers.length; i++) {
         const p = tracers[i];
-        const [vx1, vy1] = fluidVel(p.x, p.y);
-        const [vx2, vy2] = fluidVel(p.x + 0.5 * dt * vx1, p.y + 0.5 * dt * vy1);
+        const [vx1, vy1] = fluidVel(p.x, p.y, -1, start);
+        const [vx2, vy2] = fluidVel(p.x + 0.5 * dt * vx1, p.y + 0.5 * dt * vy1, -1, middle);
         p.x += dt * vx2; p.y += dt * vy2;
         if (vMode === 'dipole') p.x = wrapX(p.x);
       }
+    }
+
+    // Σ g (x² + y²): unchanged by the vortices' own motion (not meaningful for the periodic pair)
+    const angularImpulse = list => list.reduce((p, v) => p + v.g * (v.x * v.x + v.y * v.y), 0);
+    function clusterDistance(list) {
+      const c = [0, 1].map(k => {
+        const m = list.filter(v => v.k === k);
+        return [m.reduce((p, v) => p + v.x, 0) / m.length, m.reduce((p, v) => p + v.y, 0) / m.length];
+      });
+      return Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]);
+    }
+    function pairSpacing(list) {
+      return Math.hypot(wrapX(list[0].x - list[1].x), list[0].y - list[1].y);
     }
 
     // ========================================================
@@ -169,6 +192,17 @@
     // ========================================================
     const G_ACC = 9.81;
     let dpA = null, dpB = null, dpT = 0, dpMode = 'chaos';
+
+    let dpSplit = null, dpE0 = 0;
+    const DP_SPLIT = 0.8;   // rad
+    const dpEnergy = p => p.w1 * p.w1 + 0.5 * p.w2 * p.w2 + p.w1 * p.w2 * Math.cos(p.t1 - p.t2)
+      - G_ACC * (2 * Math.cos(p.t1) + Math.cos(p.t2));
+    const angleDiff = d => Math.atan2(Math.sin(d), Math.cos(d));
+    const dpGap = () => Math.hypot(angleDiff(dpA.t1 - dpB.t1), angleDiff(dpA.t2 - dpB.t2));
+    function stepPendulums() {
+      rk4DP(dpA, 0.006); rk4DP(dpB, 0.006); dpT += 0.006;
+      if (dpSplit === null && dpGap() > DP_SPLIT) dpSplit = dpT;
+    }
 
     function initDP(mode) {
       dpMode = mode;
@@ -180,6 +214,8 @@
         dpA = { t1: 0.35,  t2: 0.35, w1: 0, w2: 0, trail: [] };
         dpB = { t1: 0.351, t2: 0.35, w1: 0, w2: 0, trail: [] };
       }
+      dpSplit = null;
+      dpE0 = dpEnergy(dpA);
       document.querySelectorAll('.p-btn').forEach((b) => {
         const on = (mode === 'chaos' && b.id === 'chaBtn') || (mode === 'reg' && b.id === 'regBtn');
         b.className = on
@@ -258,21 +294,37 @@
       ctx.beginPath(); ctx.arc(cx, cy, sc * 1.15, 0, Math.PI * 2); ctx.stroke();
 
       // Advected fluid tracer filaments
+      const copies = vMode === 'dipole' ? [-PERIOD, 0, PERIOD] : [0];
       for (const p of tracers) {
-        const [px, py] = toPx(p.x, p.y);
-        if (px < -4 || px > w + 4 || py < -4 || py > h + 4) continue;
-        ctx.fillStyle = pal[p.col];
-        ctx.globalAlpha = 0.72;
-        ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+        for (const shift of copies) {
+          const [px, py] = toPx(p.x + shift, p.y);
+          if (px < -4 || px > w + 4 || py < -4 || py > h + 4) continue;
+          ctx.fillStyle = pal[p.col];
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
 
       // Vortex cores
       for (const v of vortices) {
-        const [vx, vy] = toPx(v.x, v.y);
-        ctx.fillStyle = pal[v.c];
-        ctx.beginPath(); ctx.arc(vx, vy, vMode === 'merge' ? 2.8 : 4.6, 0, Math.PI * 2); ctx.fill();
+        for (const shift of copies) {
+          const [vx, vy] = toPx(v.x + shift, v.y);
+          ctx.fillStyle = pal[v.c];
+          ctx.beginPath(); ctx.arc(vx, vy, vMode === 'merge' ? 2.8 : 4.6, 0, Math.PI * 2); ctx.fill();
+        }
       }
+      const vortReadout = document.getElementById('vortReadout'), vortLine = document.getElementById('vortLine');
+      if (vMode === 'merge') {
+        vortReadout.textContent = `cluster centres ${clusterDistance(vortices).toFixed(2)} apart`;
+      } else if (vMode === 'dipole') {
+        vortReadout.textContent = `pair spacing ${pairSpacing(vortices).toFixed(3)}`;
+      } else {
+        vortReadout.textContent = 'four unequal vortices';
+      }
+      vortLine.textContent = vMode === 'dipole'
+        ? 'The pair moves sideways, repeating every 3.9 units'
+        : `Σ g r² = ${angularImpulse(vortices).toFixed(3)} (should not change between clicks)`;
     }
 
     function drawDP() {
@@ -308,9 +360,12 @@
       renderOne(dpB, c.c3, 0.85);
       ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(ox, oy, 3.2, 0, Math.PI * 2); ctx.fill();
 
-      const sep = Math.hypot(dpA.t1 - dpB.t1, dpA.t2 - dpB.t2);
-      dpReadout.textContent = `t=${dpT.toFixed(1)}s · Δθ=${sep < 1 ? sep.toFixed(3) : sep.toFixed(1)} ${sep > 0.8 ? '⚡ SPLIT' : ''}`;
-      dpReadout.style.color = sep > 0.8 ? c.c3 : c.muted;
+      const sep = dpGap();
+      dpReadout.textContent = `t ${dpT.toFixed(1)} s · gap ${sep < 1 ? sep.toFixed(3) : sep.toFixed(1)} rad`;
+      dpReadout.style.color = sep > DP_SPLIT ? c.c3 : c.muted;
+      const split = dpSplit === null ? `not yet ${DP_SPLIT} rad apart` : `first ${DP_SPLIT} rad apart at t = ${dpSplit.toFixed(1)} s`;
+      document.getElementById('dpLine').textContent =
+        `Twins ${split} · energy drift ${Math.abs(dpEnergy(dpA) - dpE0).toExponential(0)}`;
     }
 
     vortCanvas.addEventListener('pointerdown', (e) => {
@@ -339,7 +394,7 @@
     initDP('chaos');
     function tick() {
       stepFluid(0.026);
-      for (let s = 0; s < 3; s++) { rk4DP(dpA, 0.006); rk4DP(dpB, 0.006); dpT += 0.006; }
+      for (let s = 0; s < 3; s++) stepPendulums();
       drawVortices();
       drawDP();
       requestAnimationFrame(tick);

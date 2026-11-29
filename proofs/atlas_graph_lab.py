@@ -54,7 +54,7 @@ LABS = [
     ("gauss",      "Gauss-Bonnet & Minkowski",   "gauss_minkowski_viz.html",     "Topology",      []),
     ("pythag",     "Pythagoras & Epicycles",     "pythagoras_fourier_viz.html",  "Optima",        []),
     ("conway",     "Conway Life & Percolation",  "conway_percolation_viz.html",  "Randomness",    []),
-    ("vortex",     "Vortex Merger & Pendulum",   "vortex_pendulum_viz.html",     "Chaos",         []),
+    ("vortex",     "Point Vortices & Pendulum",  "vortex_pendulum_viz.html",     "Chaos",         []),
     ("gaussian",   "Gaussian Moat & Penrose Sky","gaussian_celestial_viz.html",  "Number Theory", ["h163"]),
     ("tunnel",     "Tunneling & Wigner Neg.",    "tunneling_wigner_viz.html",    "Quantum",       ["fe"]),
     ("knot",       "BZ Spirals & Jones Knots",   "knot_bz_viz.html",             "Topology",      ["phi"]),
