@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">1982 Hopfield Memory (N=100 Spins)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click neurons or Corrupt · Recall fails past α_c ≈ 0.138</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Hopfield memory, 100 on/off units</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Add noise, then recall the ⊙ picture</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnCorrupt" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Noise</button>
@@ -49,8 +49,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Modern Hopfield = Self-Attention</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click to drop query q · Bifurcates into 6 basins at β_c = 2</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Modern Hopfield = attention step</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click to place q · six keys, split at β = 2</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-b="1.4" class="b-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">β=1.4</button>
@@ -69,6 +69,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: a memory can be a landscape; recalling is sliding downhill from a damaged cue into the nearest valley.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Hopfield’s network of 1982. The pictures are stored together in one table of weights; each unit in turn takes the sign of its input, which never raises the energy E. The more pictures stored, the less often the ⊙ comes back (the rate is measured for your choice). For random patterns and very large networks the limit is about 0.138 patterns per unit; with 100 units and these similar pictures recall is already unreliable well below that.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> A modern continuous version: replace q by the average of the stored keys weighted by softmax(β q·key). That step is the attention operation of a Transformer without its learned projections (Ramsauer and others, 2020). With these six keys on a circle there is one valley at the centre for β ≤ 2 and six beyond.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The link, and its price.</strong> Both go downhill on an energy. The modern one can tell apart far more memories, but it keeps every one of them, while the 1982 network has a fixed table of weights however many it is given; the two capacities are not like for like.</p>
+</section>
 
 <script>
 (() => {
@@ -247,6 +254,23 @@
     return { overlap: Math.abs(dot) / N_HOP, E };
   }
 
+  // Share of tries in which recall from 30% noise ends within 2 units of the ⊙ picture
+  function recallRate(tries) {
+    const keep = state.slice();
+    let good = 0;
+    for (let t = 0; t < tries; t++) {
+      for (let i = 0; i < N_HOP; i++) state[i] = Math.random() < 0.30 ? -PAT_CIRC[i] : PAT_CIRC[i];
+      for (let sweep = 0; sweep < 20 && hopfieldStepBatch(N_HOP); sweep++);
+      let dot = 0;
+      for (let i = 0; i < N_HOP; i++) dot += state[i] * PAT_CIRC[i];
+      if (dot >= N_HOP - 4) good++;
+    }
+    state.set(keep);
+    return good / tries;
+  }
+  const TRIES = 100;
+  let rateNow = 0;
+
   const hopCanvas = document.getElementById('hopCanvas');
   const hctx = hopCanvas.getContext('2d');
   const pMemSlider = document.getElementById('pMemSlider');
@@ -262,9 +286,7 @@
     const { overlap } = hopfieldMetrics();
     const alpha = numMemories / N_HOP;
     const pct = Math.round(overlap * 100);
-    hopStat.textContent = alpha > 0.145
-      ? `α=${alpha.toFixed(2)} · m=${pct}%`
-      : `α=${alpha.toFixed(2)} · m=${pct}%`;
+    hopStat.textContent = `α=${alpha.toFixed(2)} · m=${pct}%`;
   }
 
   function drawHopfield() {
@@ -300,10 +322,9 @@
     }
 
     const { overlap, E } = hopfieldMetrics();
-    const alpha = numMemories / N_HOP;
     hctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
-    hctx.fillStyle = alpha > 0.14 ? '#fb7185' : '#34d399';
-    hctx.fillText(alpha > 0.14 ? 'Overloaded (>α_c 0.138)' : 'Below capacity (≤0.138)', 8 * dpr, 13 * dpr);
+    hctx.fillStyle = rateNow > 0.5 ? '#34d399' : '#fb7185';
+    hctx.fillText(`recall works in ${Math.round(100 * rateNow)}% of ${TRIES} tries`, 8 * dpr, 13 * dpr);
     hctx.textAlign = 'right';
     hctx.fillStyle = t.muted;
     hctx.fillText(`E=${E.toFixed(1)}`, w - 8 * dpr, 13 * dpr);
@@ -340,6 +361,7 @@
   pMemSlider.addEventListener('input', () => {
     numMemories = parseInt(pMemSlider.value, 10);
     trainHopfield();
+    rateNow = recallRate(TRIES);
     corruptState(0.30);
     recalling = true;
     recallTickCount = 0;
@@ -456,9 +478,9 @@
     bBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.b) - betaAtt) < 0.15));
     const last = traj[traj.length - 1];
     const rFinal = Math.hypot(last[0], last[1]);
-    attStat.textContent = betaAtt < 2.0
-      ? `Merged ⊙ (|q*|=${rFinal.toFixed(2)})`
-      : `6 basins (${traj.length - 1} hops)`;
+    attStat.textContent = betaAtt <= 2.0
+      ? `one valley (|q|=${rFinal.toFixed(2)})`
+      : `six valleys (|q|=${rFinal.toFixed(2)})`;
   }
 
   function drawAttention() {
@@ -534,7 +556,7 @@
     actx.fillText('● Query q₀', 8 * dpr, 13 * dpr);
     actx.fillStyle = '#fbbf24';
     actx.textAlign = 'right';
-    actx.fillText(betaAtt < 2.0 ? 'β < βc=2: Global Avg' : 'β > βc=2: Sharp Keys', w - 8 * dpr, 13 * dpr);
+    actx.fillText(betaAtt <= 2.0 ? 'β ≤ 2: pulled to the average' : 'β > 2: pulled to keys', w - 8 * dpr, 13 * dpr);
     actx.textAlign = 'left';
 
     updateAttUI();
@@ -583,6 +605,7 @@
 
   // ---------- Boot & animation loop ----------
   trainHopfield();
+  rateNow = recallRate(TRIES);
   corruptState(0.34);
   recalling = true;
   drawHopfield();

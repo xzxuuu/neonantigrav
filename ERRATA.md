@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46 and 47 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47 and 48 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -573,6 +573,15 @@ The agent’s tracking of the target, the controls and Landauer’s bound as a s
 | E187 | “34.5× lower than passive”; “34.5× lower surprise” | Typed, from one run: over 200 starts it ranged from 12 to 545, the live page averaged about 14, and the other particle was charged for a belief it never updated. Both averages are now live and the particle perceives the same way | Page, script, `data/` |
 | E188 | “Landauer Q_min = … (… bits)” | Nothing is erased and the total grew with the frame count. Removed; the principle is stated, and the lab is renamed | Page, `data/` |
 | E189 | “Green = Active Inference · Pink = Passive” | The theme draws the agent amber and the other particle green. They are now told apart by shape | Page |
+
+### Lab 48 (Hopfield memory and attention)
+
+Energy descent in both forms, the 0.138 limit as a large-network result, the attention identity and the split at β = 2 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E190 | “Below capacity (≤0.138)” | 0.138 is the large-network limit for random patterns. Here recall from 30% noise fails often even with 3 pictures and usually with 8. The page now measures the success rate | Page |
+| E191 | “72.5× capacity” | A tested load divided by 0.138; the attention form keeps every pattern (400,000 numbers against 19,900 weights), so the two are not comparable | Script, `data/` |
 
 ### Concept pass on labs 1–8
 
