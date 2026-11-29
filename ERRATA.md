@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -312,6 +312,17 @@ The page’s wavefunctions and orbit integration were correct.
 | E94 | “Virial 1e-17” | That is the best of six rows; the errors run up to 1.5×10⁻¹⁵ (all round-off) | `data/` description |
 | E95 | Script: “exact Einstein precession Δφ = 6πε/(a(1−e²))” | It is the first-order formula. At ε = 0.035 the script itself measured 94.4° against 54.2° | Script wording and checks; page now shows measured, exact and first-order advance and says ε = 0.032 is a very strong field |
 | E96 | Dragging ε keeps showing an orbit of eccentricity 0.55 | The planet kept its state, so the orbit’s shape depended on when the slider was moved | Page restarts the orbit |
+
+### Lab 24 (caustics and the Arago spot)
+
+The caustic curves and the diffraction theory were correct.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E97 | “86.9× dark shadow” | 86.9 came from a 40-point grid that missed the darkest ring (a fine grid finds 313×). The shadow as a whole (r < 0.85) averages 0.085 I₀, about 12× below the spot at F = 3.5 | `data/` description; page now shows the average |
+| E98 | “I(0) = … (exact!)” and a fixed “Center = 1.00 I₀” label | A 112-point quadrature showed 1.01 at 35 slider positions (F ≥ 4.3), beside the fixed label | Page: finer integration, both figures computed |
+| E99 | “1.5 cusps”, “2.5 cusps” in chord mode | (m − 1) cusps holds for whole m only | Page readout |
+| E100 | “Tangency 1.6e-16” | The test only checked that a point lay on a line, which the chord points do by construction. The curves are right; the test now also checks direction | Script; figure dropped from the description |
 
 ### Lab 30 (vortices and double pendulum)
 

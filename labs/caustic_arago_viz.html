@@ -57,7 +57,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate" id="fresTitle">1818 Arago–Poisson Spot (● → ⊙)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="fresSub">Solid disk casts bright I=1.00 spot dead-center in its shadow</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="fresSub">Opaque disk: the centre of its shadow is as bright as no disk</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnDisk" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Disk ⊙</button>
@@ -76,6 +76,13 @@
       </div>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Where light piles up, by rays and by waves.</strong> The left panel is what thinking in rays explains well; the right is a thing it gets completely wrong.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: caustics.</strong> Light reflecting inside a circle crowds along the curve that every reflected ray touches: a nephroid for parallel light (the coffee-cup curve), a cardioid for a lamp on the rim, a single point for a lamp at the centre. The <em>m·k</em> mode draws chords from point k to point m·k round the circle. For m = 3 and m = 2 they trace the same two shapes (turned or mirrored); for a whole number m they trace a curve with m − 1 cusps.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: the Arago–Poisson spot.</strong> Rays say the shadow of an opaque disk is dark. Wave theory says its exact centre is as bright as with no disk at all. Poisson raised this in 1818 as an objection to Fresnel’s wave theory; Arago looked and found the spot. The numbers show the centre and the average over the shadow around it. For a hole instead of a disk the centre swings between 4 I₀ and 0 as F changes.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Both are classical theory. The curves are exact geometry. The diffraction uses the paraxial (Fresnel) approximation with F = a²/(λz) and a perfectly round disk, integrated numerically. The two panels share no calculation.</p>
+  </section>
 
 <script>
 (() => {
@@ -168,8 +175,8 @@
         : (distSrc < 0.05 ? 'Point Focus ⊙' : (Math.abs(distSrc - 1) < 0.05 ? 'Cardioid (d=R)' : `d=${distSrc.toFixed(2)}R`));
     } else {
       causTitle.textContent = 'Modular Chord Caustic · k → m·k mod N';
-      causSub.textContent = 'm=2 Cardioid · m=3 Nephroid · (m−1) cusps';
-      causStat.textContent = Math.abs(modMult - 2) < 0.03 ? 'Cardioid (2×)' : (Math.abs(modMult - 3) < 0.03 ? 'Nephroid (3×)' : `${(modMult - 1).toFixed(1)} cusps`);
+      causSub.textContent = 'Whole m: m−1 cusps (m=2 cardioid, m=3 nephroid)';
+      causStat.textContent = Math.abs(modMult - 2) < 0.03 ? 'Cardioid (2×)' : (Math.abs(modMult - 3) < 0.03 ? 'Nephroid (3×)' : (Math.abs(modMult - Math.round(modMult)) < 0.01 ? `${Math.round(modMult) - 1} cusps` : 'm not whole'));
     }
   }
 
@@ -388,51 +395,36 @@
   const N_RAD = 135;
   const radProf = new Float32Array(N_RAD);
 
-  function computeFresnel() {
-    // 1D midpoint quadrature over u in [0, 1] (112 samples -> rock-solid up to F=6.0!)
-    const NU = 112;
-    const du = 1.0 / NU;
-    const piF = Math.PI * Fnum;
-    const twoPiF = 2.0 * piF;
-
-    const uArr = new Float64Array(NU);
-    const cosU = new Float64Array(NU);
-    const sinU = new Float64Array(NU);
-    for (let k = 0; k < NU; k++) {
-      const u = (k + 0.5) * du;
-      uArr[k] = u;
-      const ph = piF * u * u;
-      cosU[k] = Math.cos(ph) * u * du;
-      sinU[k] = Math.sin(ph) * u * du;
+  // Paraxial Fresnel intensity at radius xi (in units of the disk/hole radius), F = a^2/(lambda z).
+  // Simpson's rule over the aperture radius u in [0, 1].
+  const NU = 400;
+  function radialIntensity(xi, F, mode) {
+    const piF = Math.PI * F, k = 2 * piF * xi;
+    let re = 0, im = 0;
+    for (let i = 0; i <= NU; i++) {
+      const u = i / NU;
+      const wt = (i === 0 || i === NU ? 1 : (i % 2 ? 4 : 2)) / (3 * NU);
+      const j = besselJ0(k * u) * u * wt;
+      re += j * Math.cos(piF * u * u);
+      im += j * Math.sin(piF * u * u);
     }
+    // U_pin = -i 2 pi F exp(i pi F xi^2) * integral
+    const c = Math.cos(piF * xi * xi), sn = Math.sin(piF * xi * xi);
+    const pRe = 2 * piF * sn, pIm = -2 * piF * c;
+    const uRe = pRe * re - pIm * im, uIm = pRe * im + pIm * re;
+    if (mode === 'pin') return uRe * uRe + uIm * uIm;
+    return (1 - uRe) * (1 - uRe) + uIm * uIm;       // Babinet: U_disk = 1 - U_pin
+  }
 
+  let shadowMean = 0;   // area average of I over the geometric shadow / beam, xi < 0.85
+  function computeFresnel() {
+    let num = 0, den = 0;
     for (let ir = 0; ir < N_RAD; ir++) {
       const xi = (ir / (N_RAD - 1)) * XI_MAX * 1.42; // cover corners of square
-      let reI = 0, imI = 0;
-      const kXi = twoPiF * xi;
-      for (let k = 0; k < NU; k++) {
-        const j = besselJ0(kXi * uArr[k]);
-        reI += j * cosU[k];
-        imI += j * sinU[k];
-      }
-      // pref = -i * 2*pi*F * exp(i * pi*F * xi^2)
-      const phXi = piF * xi * xi;
-      const cX = Math.cos(phXi), sX = Math.sin(phXi);
-      // (-i) * (cX + i sX) = sX - i cX
-      const pRe = twoPiF * sX;
-      const pIm = -twoPiF * cX;
-      const uPinRe = pRe * reI - pIm * imI;
-      const uPinIm = pRe * imI + pIm * reI;
-
-      if (fresMode === 'pin') {
-        radProf[ir] = uPinRe * uPinRe + uPinIm * uPinIm;
-      } else {
-        // Exact Babinet's Principle: U_disk = 1 - U_pin
-        const dRe = 1.0 - uPinRe;
-        const dIm = -uPinIm;
-        radProf[ir] = dRe * dRe + dIm * dIm;
-      }
+      radProf[ir] = radialIntensity(xi, Fnum, fresMode);
+      if (xi < 0.85) { num += radProf[ir] * xi; den += xi; }
     }
+    shadowMean = num / den;
 
     // Paint 2D circular diffraction heatmap
     const data = fresImg.data;
@@ -488,8 +480,8 @@
     const I0 = radProf[0];
     if (fresMode === 'disk') {
       fresTitle.textContent = '1818 Arago–Poisson Spot (● → ⊙)';
-      fresSub.textContent = 'Solid disk casts bright I=1.00 spot dead-center in its shadow';
-      fresStat.textContent = `I(0)=${I0.toFixed(2)} I₀ (exact!)`;
+      fresSub.textContent = 'Opaque disk: the centre of its shadow is as bright as no disk';
+      fresStat.textContent = `I(0)=${I0.toFixed(3)} I₀`;
     } else {
       fresTitle.textContent = 'Fresnel Circular Pinhole (Babinet Dual)';
       fresSub.textContent = 'Odd F → 4.00 I₀ blaze · Even F → 0.00 pitch-black core';
@@ -522,11 +514,17 @@
 
     // HUD
     fctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    // dark backing so the corner readouts stay legible over bright fringes
+    fctx.fillStyle = 'rgba(5,8,18,0.85)';
+    fctx.fillRect(4 * dpr, 3 * dpr, 112 * dpr, 14 * dpr);
+    fctx.fillRect(w - 160 * dpr, 3 * dpr, 156 * dpr, 27 * dpr);
     fctx.fillStyle = '#fbbf24';
     fctx.fillText(fresMode === 'disk' ? '--- Solid disk rim' : '--- Pinhole rim', 8 * dpr, 13 * dpr);
     fctx.textAlign = 'right';
     fctx.fillStyle = '#38bdf8';
-    fctx.fillText(fresMode === 'disk' ? '⊙ Center = 1.00 I₀' : `Center = ${radProf[0].toFixed(2)} I₀`, w - 8 * dpr, 13 * dpr);
+    fctx.fillText(`Center = ${radProf[0].toFixed(2)} I₀`, w - 8 * dpr, 13 * dpr);
+    fctx.fillStyle = '#e2e8f0';
+    fctx.fillText(`mean, r<0.85: ${shadowMean.toFixed(3)} I₀`, w - 8 * dpr, 25 * dpr);
     fctx.textAlign = 'left';
 
     fctx.restore();

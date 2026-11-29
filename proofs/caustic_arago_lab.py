@@ -1,11 +1,11 @@
 """
 Verification lab for the Optics of the Circumpunct:
 1. Geometric Ray Caustics inside a Circle & Modular Multiplication Equivalence:
-   - Parallel light -> Nephroid caustic (exact tangency < 1e-15) == 3x modular chords
-   - Rim point source -> Cardioid caustic (exact tangency < 1e-15) == 2x modular chords
+   - Parallel light -> Nephroid caustic (touches the curve, tangent to it) == 3x modular chords
+   - Rim point source -> Cardioid caustic (touches the curve, tangent to it) == 2x modular chords
 2. Wave Optics Fresnel Diffraction & Babinet's Principle:
    - Circular Pinhole on-axis intensity: I_pin(0, F) = 4 sin^2(pi*F/2) -> 4.0 at odd F, 0.0 at even F
-   - Opaque Disk Arago-Poisson Spot: I_disk(0, F) = 1.000000 inside dark shadow (dipping to <0.02 just off-axis!)
+   - Opaque Disk Arago-Poisson Spot: I_disk(0, F) = 1.000000 inside dark shadow (shadow around it far darker on average)
 """
 import json
 import numpy as np
@@ -127,3 +127,62 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+import shutil, subprocess
+from pathlib import Path
+
+# A line is tangent to a curve at a point only if it passes through it AND runs along the curve there.
+def tangent_error(curve, line, ts):
+    worst = 0.0
+    for t in ts:
+        h = 1e-6
+        q, dq = curve(t), (curve(t + h) - curve(t - h)) / (2 * h)
+        p0, d = line(t)
+        d = d / np.linalg.norm(d)
+        if np.linalg.norm(dq) < 1e-2:      # cusp: direction undefined
+            continue
+        worst = max(worst, ray_dist_to_point(p0, d, q), abs(dq[0] * d[1] - dq[1] * d[0]) / np.linalg.norm(dq))
+    return worst
+
+e = lambda a: np.array([np.cos(a), np.sin(a)])
+grid = np.linspace(-1.2, 1.2, 97) + 0.003
+cases = {
+    "nephroid, reflected rays": (lambda t: (3 * e(t) - e(3 * t)) / 4, lambda t: (e(t), np.array([-np.cos(2 * t), -np.sin(2 * t)]))),
+    "cardioid, reflected rays": (lambda t: (2 * e(t) - e(2 * t)) / 3, lambda t: (e(t), -e(2 * t) - e(t))),
+}
+for m in (2, 3, 5):
+    cases[f"{m}k chords"] = (lambda t, m=m: (m * e(t) + e(m * t)) / (m + 1), lambda t, m=m: (e(t), e(m * t) - e(t)))
+for name, (curve, line) in cases.items():
+    err = tangent_error(curve, line, grid)
+    print(f"tangency {name}: {err:.1e}")
+    assert err < 1e-6, name
+# the test can fail: the curve for m = 3 is not touched by the chords of m = 2
+assert tangent_error(cases["3k chords"][0], cases["2k chords"][1], grid) > 0.1
+
+def shadow_stats(F):
+    xi = np.linspace(0.0, 0.85, 1701)
+    I = np.array([I_arago_disk(float(x), F) for x in xi])
+    return float(np.sum(I * xi) / np.sum(xi)), float(I[xi > 0.08].min())
+mean35, dark35 = shadow_stats(3.5)
+print(f"F=3.5 shadow: area mean {mean35:.4f}, darkest {dark35:.4f}")
+assert abs(mean35 - 0.085) < 0.002 and 11 < 1 / mean35 < 13
+assert dark35 < 0.004, "a 40-point grid misses the dark ring: do not quote a contrast from it"
+for F in np.arange(0.5, 6.01, 0.25):
+    assert abs(I_arago_disk(0.0, float(F)) - 1) < 1e-7
+    assert abs(I_pinhole(0.0, float(F)) - 4 * np.sin(np.pi * F / 2) ** 2) < 1e-7
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "caustic_arago_viz.html").read_text()
+assert "(exact!)" not in page and "Center = 1.00 I₀" not in page
+if shutil.which("node"):
+    js = page[page.index("function besselJ0"):page.index("let fresMode")] + page[page.index("const NU = 400"):page.index("let shadowMean")]
+    pts = [(x, F, m) for x in (0.0, 0.3, 0.8, 1.2) for F in (0.5, 3.5, 4.3, 6.0) for m in ("disk", "pin")]
+    js += f"console.log(JSON.stringify({json.dumps(pts)}.map(p => radialIntensity(...p))));"
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for (x, F, m), val in zip(pts, got):
+        ref = I_arago_disk(x, F) if m == "disk" else I_pinhole(x, F)
+        assert abs(val - ref) < 2e-4, (x, F, m, val, ref)
+    print("page diffraction integral agrees with scipy")
+else:
+    print("node not found: page code not checked")
+print("Lab #24 checks passed")
