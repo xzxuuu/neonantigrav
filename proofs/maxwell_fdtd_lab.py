@@ -98,3 +98,88 @@ print(json.dumps({
     "refractive_index_ratio": round(c_vac / c_glass, 5),
     "optical_vortex_OAM_per_photon": oam_checks
 }, indent=2))
+
+# ============================================================
+# 3. THE PAGE'S OWN SOLVER (84x84, damped edge), parameters read from the page
+# ============================================================
+import re
+from pathlib import Path
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "maxwell_vortex_viz.html").read_text()
+def num(name):
+    return float(re.search(name + r" = ([0-9.]+)", page).group(1))
+OM, OMW, DR, RR, M = num("const OMEGA"), num("const OMEGA_WGM"), num("const DISK_R"), int(num("RING_R")), 84
+yy, xx = np.mgrid[0:M, 0:M]
+edge = np.minimum.reduce([xx, yy, M - 1 - xx, M - 1 - yy])
+damp = np.where(edge < 7, 1.0 - 0.055 * ((7 - edge) / 7.0) ** 2, 1.0)
+radius = np.hypot(xx - M // 2, yy - M // 2)
+
+def solve(steps, source, inv_eps=1.0, wall=None, watch=None):
+    ez, hx, hy = (np.zeros((M, M)) for _ in range(3))
+    inv = np.broadcast_to(inv_eps, (M, M))
+    for t in range(1, steps + 1):
+        hx[:-1, :-1] = damp[:-1, :-1] * (hx[:-1, :-1] - S * (ez[1:, :-1] - ez[:-1, :-1]))
+        hy[:-1, :-1] = damp[:-1, :-1] * (hy[:-1, :-1] + S * (ez[:-1, 1:] - ez[:-1, :-1]))
+        curl = (hy[1:-1, 1:-1] - hy[1:-1, :-2]) - (hx[1:-1, 1:-1] - hx[:-2, 1:-1])
+        ez[1:-1, 1:-1] = damp[1:-1, 1:-1] * (ez[1:-1, 1:-1] + S * inv[1:-1, 1:-1] * curl)
+        if wall is not None:
+            ez[wall] = 0.0
+        source(ez, t)
+        if watch is not None:
+            watch(ez, t)
+
+# (a) spiral antennas: the wave on the measuring circle has azimuthal order l
+th = 2 * np.pi * np.arange(64) / 64
+ri = np.floor(M / 2 - RR * np.sin(th) + 0.5).astype(int)
+ci = np.floor(M / 2 + RR * np.cos(th) + 0.5).astype(int)
+for ell in range(4):
+    def src(ez, t, ell=ell):
+        for k in range(12):
+            a = 2 * np.pi * k / 12
+            ez[int(math.floor(42 - 5.2 * math.sin(a) + 0.5)), int(math.floor(42 + 5.2 * math.cos(a) + 0.5))] += 0.26 * math.sin(OM * t - ell * a)
+    amp = np.zeros(64, complex)
+    def watch(ez, t):
+        amp[:] += 0.015 * (ez[ri, ci] * np.exp(1j * OM * t) - amp)
+    solve(600, src, watch=watch)
+    power = {m: abs(np.sum(amp * np.exp(-1j * m * th))) ** 2 for m in range(-8, 9)}
+    best = max(power, key=power.get)
+    share = power[best] / sum(power.values())
+    # the square grid has fourfold symmetry, so whatever leaks goes to l +- 4, l +- 8
+    family = sum(v for m, v in power.items() if (m - ell) % 4 == 0) / sum(power.values())
+    print(f"spiral l={ell}: measured order {best}, share {share:.2f}, orders l mod 4: {family:.2f}")
+    assert best == ell and share > 0.5 and family > 0.9
+
+# (b) double slit: bright centre, dark near +-14 cells, bright again further out
+wall = (np.zeros((M, M)) > 1)
+wall[:, 30:32] = ~((np.abs(yy[:, 30:32] - 32) <= 3) | (np.abs(yy[:, 30:32] - 52) <= 3))
+screen = np.zeros(M)
+def plane(ez, t):
+    ez[10:M - 10, 12] += 0.42 * math.sin(OM * t)
+solve(2100, plane, wall=wall, watch=lambda ez, t: screen.__iadd__(ez[:, 70] ** 2) if t > 1200 else None)
+centre, dark, side = screen[42], max(screen[42 - 14], screen[42 + 14]), min(screen[42 - 24 - 2:42 - 24 + 3].max(), screen[42 + 24 - 2:42 + 24 + 3].max())
+print(f"slit screen: centre {centre:.1f}, dark {dark:.2f}, side {side:.1f}")
+assert dark < 0.1 * centre and side > 5 * dark
+
+# (c) whispering gallery: rim-hugging at the page's frequency, not at the old fixed 0.32
+inv_disk = np.where(radius < DR, 0.21, 1.0)
+def rim_share(omega):
+    acc = [0.0, 0.0]
+    def src(ez, t):
+        ez[M // 2 - int(DR) - 1, M // 2] += math.sin(omega * t)
+    def watch(ez, t):
+        if t > 3300:
+            acc[0] += float(np.sum(ez[(radius >= 12) & (radius < DR)] ** 2))
+            acc[1] += float(np.sum(ez[radius < DR] ** 2))
+    solve(3600, src, inv_eps=inv_disk, watch=watch)
+    return acc[0] / acc[1]
+on, off = rim_share(OMW), rim_share(0.32)
+print(f"rim share of disk E^2: {on:.3f} at {OMW}, {off:.3f} at 0.32")
+assert on > 0.9 and off < 0.85
+
+# earlier results, now asserted
+assert rel_drift < 1e-12, "closed lossless cavity conserves the staggered energy"
+assert abs(c_vac / c_glass - 2.0) < 0.02
+for row in oam_checks:  # the operator applied to exp(i l theta) returns l by construction: a grid check only
+    assert abs(row["measured_OAM_per_photon_hbar"] - row["topological_charge_ell"]) < 0.01
+assert "energy drift" not in page and "2.7×10" not in page, "the closed-cavity figure does not describe the page"
+print("Lab #22 checks passed")

@@ -13,7 +13,7 @@
         <button data-sc="vortex" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Spiral Vortex</button>
         <button data-sc="slit" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Double Slit</button>
         <button data-sc="lens" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Glass Lens</button>
-        <button data-sc="whisper" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Whisper Disk ⊙</button>
+        <button data-sc="whisper" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Whispering gallery ⊙</button>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="text-[var(--muted-foreground)]">OAM ℓ:</span>
@@ -38,8 +38,8 @@
       <!-- Right: Twisted Optical Vortex Photon (Intensity + Phase + Helix) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Optical Vortex Photon: E ∝ r^|ℓ| e^{i(ℓθ−ωt)}</span>
-          <span id="oamReadout" class="font-mono text-[var(--muted-foreground)]">L_z = 1.00 ħ / photon</span>
+          <span class="font-medium text-[var(--foreground)]">Vortex beam (formula): E ∝ r^|ℓ| e^{i(ℓθ−ωt)}</span>
+          <span id="oamReadout" class="font-mono text-[var(--muted-foreground)]">theory: L_z = 1 ħ per photon</span>
         </div>
         <canvas id="oamCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -47,10 +47,18 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>FDTD symplectic energy drift: 2.7×10⁻¹⁶ · c = 1/√(μ₀ε₀) · n = √ε = 2.0</span>
-      <span>Phase singularity • at r=0 · Helical Poynting flux ○</span>
+      <span id="ftLeft"></span>
+      <span id="ftRight"></span>
     </div>
   </div>
+
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: two local rules make all the wave behaviour.</strong> Each grid cell updates the magnetic field from the electric field around it (Faraday), then the electric field from the magnetic (Ampère–Maxwell). Nothing else is put in.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left (simulated).</strong> A flat, two-dimensional field E_z. <em>Spiral</em>: 12 antennas with phases stepped by ℓ; the footer measures the order of the resulting wave on a circle of radius 15. <em>Double slit</em>: interference fringes. <em>Lens</em>: a glass of index 2 focuses a plane wave. <em>Whispering gallery</em>: a disk of index 2.18 driven at one of its resonances (found numerically); the wave builds up over a few seconds into 24 lobes hugging the rim. At most other frequencies this does not happen cleanly.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right (not simulated).</strong> The textbook formula for the cross-section of a paraxial vortex (Laguerre–Gauss) beam, and a side view of its ℓ intertwined wavefronts. Hue is phase, brightness is intensity. For ℓ ≠ 0 the phase is undefined on the axis, so the centre is dark.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">What links them</strong> is only the winding e^{iℓθ}. The left wave spreads in a plane; it is not a beam.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Left: numerics on a coarse 84×84 grid with an absorbing edge that reflects a little. Right: standard theory. That such a beam carries ℓħ of orbital angular momentum per photon is established physics, quoted here, not measured on this page.</p>
+    </section>
 
   <script>
     // ========================================================
@@ -79,12 +87,23 @@
     let ell = 1;
     let tFdtd = 0;
     let tOam = 0;
+    const OMEGA = 0.28;            // radians per step, spiral / slit / lens
+    const OMEGA_WGM = 0.1824;      // order-12 whispering-gallery resonance of this disk on this grid
+    const DISK_R = 19, RING_R = 15;
+    const ring = [];               // sample points on the circle used to measure the azimuthal order
+    for (let k = 0; k < 64; k++) {
+      const th = (k / 64) * Math.PI * 2;
+      ring.push({ th, i: Math.round(N / 2 - RING_R * Math.sin(th)) * N + Math.round(N / 2 + RING_R * Math.cos(th)), re: 0, im: 0 });
+    }
+    let rimShare = 0;
 
     function buildScene(sc) {
       scene = sc;
       Ez.fill(0); Hx.fill(0); Hy.fill(0);
       invEps.fill(1.0); wall.fill(0);
       tFdtd = 0;
+      rimShare = 0;
+      ring.forEach((p) => { p.re = 0; p.im = 0; });
       const mid = N / 2;
 
       if (sc === 'slit') {
@@ -110,13 +129,13 @@
         }
         document.getElementById('fdtdReadout').textContent = 'Glass Lens (n=2) Focusing Light';
       } else if (sc === 'whisper') {
-        // Circular dielectric micro-disk (n = 2.2) trapping whispering-gallery modes!
+        // Dielectric disk, eps = 1/0.21 (n = 2.18)
         for (let y = 0; y < N; y++) {
           for (let x = 0; x < N; x++) {
-            if (Math.hypot(x - mid, y - mid) < 19) invEps[y * N + x] = 0.21;
+            if (Math.hypot(x - mid, y - mid) < DISK_R) invEps[y * N + x] = 0.21;
           }
         }
-        document.getElementById('fdtdReadout').textContent = 'Whispering-Gallery Resonator ⊙';
+        document.getElementById('fdtdReadout').textContent = 'Disk driven at a resonance';
       } else {
         document.getElementById('fdtdReadout').textContent = `∇×E=−∂_tB · ℓ=${ell} Spiral`;
       }
@@ -145,7 +164,7 @@
       }
 
       // Inject continuous harmonic Maxwell sources
-      const omega = 0.28;
+      const omega = OMEGA;
       if (scene === 'vortex') {
         // Phased dipole ring of radius 5 carrying exact azimuthal winding ell!
         const cx = N / 2, cy = N / 2, r0 = 5.2;
@@ -153,7 +172,7 @@
         for (let k = 0; k < nAnt; k++) {
           const th = (k / nAnt) * Math.PI * 2;
           const ax = Math.round(cx + r0 * Math.cos(th));
-          const ay = Math.round(cy + r0 * Math.sin(th));
+          const ay = Math.round(cy - r0 * Math.sin(th));   // screen y points down
           Ez[ay * N + ax] += 0.26 * Math.sin(omega * tFdtd - ell * th);
         }
       } else if (scene === 'slit' || scene === 'lens') {
@@ -161,11 +180,57 @@
         const src = 0.42 * Math.sin(omega * tFdtd);
         for (let y = 10; y < N - 10; y++) Ez[y * N + 12] += src;
       } else if (scene === 'whisper') {
-        // Tangential evanescent waveguide coupling at top rim of disk
-        const src = 0.55 * Math.sin(0.32 * tFdtd);
-        Ez[23 * N + 34] += src;
-        Ez[23 * N + 35] += src * 0.6;
+        // point source one cell outside the top of the disk
+        Ez[(N / 2 - DISK_R - 1) * N + N / 2] += 1.0 * Math.sin(OMEGA_WGM * tFdtd);
       }
+      // running Fourier amplitude at the drive frequency on the measuring circle
+      const c = Math.cos(OMEGA * tFdtd), sn = Math.sin(OMEGA * tFdtd);
+      for (const p of ring) {
+        p.re += 0.015 * (Ez[p.i] * c - p.re);
+        p.im += 0.015 * (Ez[p.i] * sn - p.im);
+      }
+    }
+
+    // dominant azimuthal order of the measured field, and its share of the power
+    function measuredOrder() {
+      let total = 0, best = 0, bestP = -1;
+      for (let m = -8; m <= 8; m++) {
+        let a = 0, b = 0;
+        for (const p of ring) {
+          const c = Math.cos(m * p.th), sn = Math.sin(m * p.th);
+          a += p.re * c + p.im * sn;
+          b += p.im * c - p.re * sn;
+        }
+        const P = a * a + b * b;
+        total += P;
+        if (P > bestP) { bestP = P; best = m; }
+      }
+      return { m: best, share: total > 0 ? bestP / total : 0 };
+    }
+
+    function updateFooter() {
+      let energy = 0, rim = 0, disk = 0;
+      for (let i = 0; i < NN; i++) {
+        energy += Ez[i] * Ez[i] / invEps[i] + Hx[i] * Hx[i] + Hy[i] * Hy[i];
+        if (scene === 'whisper') {
+          const r = Math.hypot((i % N) - N / 2, Math.floor(i / N) - N / 2);
+          if (r < DISK_R) { const v = Ez[i] * Ez[i]; disk += v; if (r >= 12) rim += v; }
+        }
+      }
+      let info;
+      if (scene === 'vortex') {
+        const o = measuredOrder();
+        info = `measured order on r = ${RING_R}: m = ${o.m} (${(100 * o.share).toFixed(0)}% of power)`;
+      } else if (scene === 'whisper') {
+        if (disk > 0) rimShare += 0.05 * (rim / disk - rimShare);
+        info = `outer third of radius holds ${(100 * rimShare).toFixed(0)}% of disk E² (uniform: 60%)`;
+      } else if (scene === 'lens') {
+        info = 'glass: ε = 4, n = √ε = 2';
+      } else {
+        info = `slits 20 cells apart · wavelength ${(2 * Math.PI * S_COURANT / OMEGA).toFixed(1)} cells`;
+      }
+      document.getElementById('ftLeft').textContent = `${info} · field energy ${energy.toFixed(1)} (driven, not conserved)`;
+      document.getElementById('ftRight').textContent = ell === 0 ? 'ℓ = 0: no phase singularity, bright axis' : 'phase singularity on the axis, dark core';
     }
 
     const fdtdCanvas = document.getElementById('fdtdCanvas');
@@ -282,33 +347,39 @@
       ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
       ctx.strokeRect(ox, oy, sz, sz);
 
-      // Right 40%: Live 3D Helical Poynting Flux Ribbon (ell intertwined strands!)
+      // Right strip, side view: surfaces of constant phase  l*theta + z - wt = 2*pi*j  (z in wavelengths / 2pi)
       const hx0 = ox + sz + 18, hw = w - hx0 - 12;
       const hcy = h / 2, hAmp = Math.min(46, h * 0.24);
+      const zMax = Math.PI * 8;   // four wavelengths
       ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(hx0, hcy); ctx.lineTo(hx0 + hw, hcy); ctx.stroke();
-
-      const nHelices = Math.max(1, ell);
       const cols = [c.c3, c.c1, c.c2];
-      for (let k = 0; k < nHelices; k++) {
-        ctx.save();
-        ctx.strokeStyle = cols[k % cols.length];
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        for (let i = 0; i <= 80; i++) {
-          const frac = i / 80;
-          const z = frac * Math.PI * 4 - tOam;
-          const px = hx0 + frac * hw;
-          const py = ell === 0 ? hcy - Math.sin(z) * hAmp * 0.7 : hcy - Math.sin(z + (k * Math.PI * 2) / nHelices) * hAmp;
-          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      ctx.lineWidth = 2.0;
+      if (ell === 0) {
+        ctx.strokeStyle = c.c3;
+        for (let z = ((tOam % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); z < zMax; z += Math.PI * 2) {
+          const px = hx0 + (z / zMax) * hw;
+          ctx.beginPath(); ctx.moveTo(px, hcy - hAmp); ctx.lineTo(px, hcy + hAmp); ctx.stroke();
         }
-        ctx.stroke(); ctx.restore();
+      } else {
+        // l helices, each turning once in l wavelengths
+        for (let j = 0; j < ell; j++) {
+          ctx.strokeStyle = cols[j % cols.length];
+          ctx.beginPath();
+          for (let i = 0; i <= 160; i++) {
+            const z = (i / 160) * zMax;
+            const px = hx0 + (i / 160) * hw;
+            const py = hcy - Math.sin((tOam - z + 2 * Math.PI * j) / ell) * hAmp;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
       }
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
-      ctx.fillText(ell === 0 ? 'Planar Wave (ℓ=0)' : `${ell}-Helix Wavefront`, hx0, 18);
-      ctx.fillText('Poynting Flux S →', hx0, h - 10);
-      document.getElementById('oamReadout').textContent = `L_z = ${ell}.00 ħ / photon · core = ${ell === 0 ? 'bright' : '0 (•)'}`;
+      ctx.fillText(ell === 0 ? 'flat wavefronts' : `${ell} wavefront ${ell === 1 ? 'helix' : 'helices'}`, hx0, 18);
+      ctx.fillText('propagation →', hx0, h - 10);
+      document.getElementById('oamReadout').textContent = `theory: L_z = ${ell} ħ per photon`;
     }
 
     fdtdCanvas.addEventListener('pointerdown', (e) => {
@@ -354,10 +425,11 @@
 
     buildScene('vortex');
     function tick() {
-      stepFDTD(); stepFDTD();
+      for (let i = scene === 'whisper' ? 6 : 2; i > 0; i--) stepFDTD();
       tOam += 0.06;
       drawFDTD();
       drawOAM();
+      updateFooter();
       requestAnimationFrame(tick);
     }
     window.addEventListener('resize', () => { drawFDTD(); drawOAM(); });

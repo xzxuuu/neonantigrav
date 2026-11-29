@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -293,6 +293,15 @@ What holds: the holonomy −360° sin λ and the geodesic equations.
 | E87 | The shadow is drawn from the ray tracing | It was drawn 13.6% wider than tall: the two image axes had different scales. A Schwarzschild shadow is round | Page |
 | E88 | “Raytraced … photon ring” and “relativistic / Doppler disk” | A glow was painted at b ≈ b_c, second disk crossings were brightened by a typed ×1.45, the Doppler factor was a tuned Newtonian one without gravitational redshift, and the disk started inside the innermost stable orbit (5.3M < 6M) | Glow and boost removed; g⁴ for circular orbits from 6M; profile and stripes labelled invented |
 | E89 | “Sub-ring demag = 0.04321 (exact e^−π)”, a “b_c” button and a “Face-on” button | The figure was typed; the button set b = 5.20, which escapes; “face-on” meant 8° | Figure computed on the page; button renamed; face-on is 0° |
+
+### Lab 22 (Maxwell solver and vortex light)
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E90 | “FDTD symplectic energy drift 2.7×10⁻¹⁶” in the page footer | Typed. It is the script’s figure for a closed lossless cavity; the page’s solver is driven and absorbing, and its energy is not conserved | Page shows the live energy and says so; figure attributed to the script |
+| E91 | “Whispering-gallery resonator” trapping rim modes | The disk was driven at a fixed 0.32 radians per step and no rim mode formed. The disk does have them: at 0.1824 an order-12 mode holds over 90% of the intensity in the outer third of the radius | Page now drives at 0.1824; script checks both frequencies |
+| E92 | The two panels show the same vortex | The simulated wave turned clockwise on screen, the formula anticlockwise | Page; the order is now measured from the simulated field |
+| E93 | “Helical Poynting flux” | Hand-drawn sinusoids whose pitch did not depend on ℓ; no Poynting vector is computed | Side view now draws the ℓ wavefront helices (each turns once in ℓ wavelengths); wording removed |
 
 ### Lab 30 (vortices and double pendulum)
 
