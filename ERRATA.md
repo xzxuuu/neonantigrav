@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34 and 35 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35 and 36 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -440,6 +440,17 @@ The preset parameters, the golden Siegel orbit, the connected-or-dust link and t
 | E140 | “Inside 𝓜 / Connected” while dragging | Decided after 160 steps: c = 0.2501, which escapes at step 312, read as inside. Now 20,000 steps, and the reading says what was computed | Page |
 | E141 | “Totally Disconnected Cantor Dust” drawn with filled patches | The picture stopped at 72 steps while the critical orbit escapes at 75. The limit now follows the escape step | Page |
 | E142 | “Dave Boll’s π = 314,157”; “π Cusp” preset beside the 10⁻¹⁰ figures | 314,157 is a step count; √ε·N approximates π. The preset has ε = 0.004 (√ε·N = 3.04). Both are now computed on the page | Page, `data/` |
+
+### Lab 36 (Conway’s Life and percolation)
+
+The B3/S23 rule, the pulsar, the live top-to-bottom test and p_c ≈ 0.5927 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E143 | “R-Pentomino: 5 bits → 370 peak (gen 636)” | On the endless plane the peak is 319 at generation 821, settling at 116. 370 came from the script’s wrap-around grid, and the page’s own board gave yet another figure. Both now use an endless plane | Page, script, `data/` |
+| E144 | “Gosper Gun” | On the 64×52 wrap-around board the gliders came back and wrecked the gun after about 170 generations. The board is now a window on an endless plane | Page |
+| E145 | “D_f = 1.892” | Typed, and measured on every site connected to the top row. For the cluster that actually joins top to bottom the script gets 1.857 at these sizes; the page now estimates it from its own samples | Page, script, `data/` |
+| E146 | “p_c” button shows 0.593 with the slider elsewhere; “exact 91/48” | Slider and button now agree; 91/48 is proved for the triangular lattice and only expected here | Page |
 
 ### Concept pass on labs 1–8
 

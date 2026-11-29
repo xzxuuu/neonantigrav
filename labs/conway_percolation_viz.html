@@ -10,17 +10,17 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="gunBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Gosper Gun</button>
-        <button id="rpentBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">R-Pentomino (5)</button>
-        <button id="pulsarBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pulsar ⊙</button>
+        <button id="gunBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Glider gun</button>
+        <button id="rpentBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">R-pentomino (5 cells)</button>
+        <button id="pulsarBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pulsar</button>
       </div>
       <div class="flex items-center gap-2">
         <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
           <span>Density p</span>
-          <input id="pSlider" type="range" min="0.35" max="0.78" step="0.005" value="0.595" class="w-24 accent-[var(--primary)]" />
-          <span id="pVal" class="text-[var(--foreground)] w-10">0.595</span>
+          <input id="pSlider" type="range" min="0.35" max="0.78" step="0.0001" value="0.5950" class="w-24 accent-[var(--primary)]" />
+          <span id="pVal" class="text-[var(--foreground)] w-12">0.5950</span>
         </label>
-        <button id="pcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">p_c</button>
+        <button id="pcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">p ≈ p_c</button>
         <button id="rerollBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Re-roll</button>
       </div>
     </div>
@@ -30,7 +30,7 @@
       <!-- Left: Conway's Game of Life -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Conway’s Game of Life B3/S23 (Click/Drag)</span>
+          <span class="font-medium text-[var(--foreground)]">Life, rule B3/S23 (click or drag)</span>
           <span id="golReadout" class="font-mono text-[var(--muted-foreground)]">gen 0 · pop 36</span>
         </div>
         <canvas id="golCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
@@ -39,8 +39,8 @@
       <!-- Right: 2D Site Percolation Phase Transition -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">2D Site Percolation (p_c = 0.5927)</span>
-          <span id="percReadout" class="font-mono text-[var(--muted-foreground)]">SPANNING (SLE₆)</span>
+          <span class="font-medium text-[var(--foreground)]">Site percolation, square grid</span>
+          <span id="percReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="percCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
@@ -48,18 +48,28 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>R-Pentomino: 5 bits → 370 peak (gen 636) · Universal 2D Turing Machine</span>
-      <span>Spanning cluster dim D_f = 1.892 vs exact 91/48 = 1.896</span>
+      <span id="golLine">…</span>
+      <span id="dfLine">…</span>
     </div>
   </div>
 
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: very simple rules about neighbours produce large-scale behaviour you would not guess from the rule.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Conway’s Life: a dead cell with exactly 3 live neighbours is born, a live one with 2 or 3 survives. The board is a window on an endless plane, so what leaves the view carries on. Gosper’s gun sends out a glider every 30 generations for ever; five cells in an R shape stay busy for over a thousand. Life on the endless plane can carry out any computation (Turing-universal), which nothing here demonstrates.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Each site of a grid is filled at random with probability p. On an endless grid a connected cluster of infinite size appears only above a threshold p_c ≈ 0.5927; here clusters joining top to bottom have one colour, those reaching only the top another, and the rest are faint. Move p across the threshold. At p_c the joining cluster is fractal, and the line below estimates its dimension from fresh samples.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The panels are separate: one is deterministic, the other random. The value 91/48 is proved for the triangular lattice and expected for this square one; p_c here is a numerical value, not an exact formula. Small grids blur the threshold and give a dimension slightly under 91/48.</p>
+  </section>
+
   <script>
     // ========================================================
-    // 1. CONWAY'S GAME OF LIFE (B3/S23, 64x52 GRID)
+    // 1. CONWAY'S GAME OF LIFE (B3/S23) ON AN UNBOUNDED PLANE
+    //    Only live cells are stored; the canvas is a 64x52 window on them
     // ========================================================
     const GW = 64, GH = 52;
-    let gol = new Uint8Array(GW * GH);
-    let golNext = new Uint8Array(GW * GH);
+    const SPAN = 1 << 20, HALF = SPAN / 2;
+    const cellKey = (x, y) => (x + HALF) * SPAN + (y + HALF);
+    const keyX = k => Math.floor(k / SPAN) - HALF, keyY = k => (k % SPAN) - HALF;
+    let live = new Set();
     let golGen = 0;
     let paintingGol = false;
 
@@ -69,22 +79,43 @@
       [22,3],[22,4],[22,5],[23,2],[23,6],[25,1],[25,2],[25,6],[25,7],[35,3],[35,4],[36,3],[36,4]
     ];
 
-    function loadGol(kind) {
-      gol.fill(0); golGen = 0;
+    function patternCells(kind) {
       const cx = (GW / 2) | 0, cy = (GH / 2) | 0;
-      if (kind === 'gun') {
-        GOSPER.forEach(([x, y]) => { gol[(y + 4) * GW + (x + 2)] = 1; });
-      } else if (kind === 'rpent') {
-        [[0,-1],[1,-1],[-1,0],[0,0],[0,1]].forEach(([dx, dy]) => { gol[(cy + dy) * GW + (cx + dx)] = 1; });
-      } else {
-        // Period-3 Pulsar ⊙ (symmetric 4 quadrants)
-        const q = [[2,1],[3,1],[4,1],[1,2],[1,3],[1,4],[6,2],[6,3],[6,4],[2,6],[3,6],[4,6]];
-        for (const [dx, dy] of q) {
-          for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-            gol[(cy + sy * dy) * GW + (cx + sx * dx)] = 1;
+      if (kind === 'gun') return GOSPER.map(([x, y]) => [x + 2, y + 4]);
+      if (kind === 'rpent') return [[0,-1],[1,-1],[-1,0],[0,0],[0,1]].map(([dx, dy]) => [cx + dx, cy + dy]);
+      // Period-3 pulsar (four mirrored quadrants)
+      const q = [[2,1],[3,1],[4,1],[1,2],[1,3],[1,4],[6,2],[6,3],[6,4],[2,6],[3,6],[4,6]];
+      return q.flatMap(([dx, dy]) => [-1, 1].flatMap(sx => [-1, 1].map(sy => [cx + sx * dx, cy + sy * dy])));
+    }
+
+    function nextGeneration(cells) {
+      const count = new Map();
+      for (const k of cells) {
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            if (!dx && !dy) continue;
+            const n = k + dx * SPAN + dy;
+            count.set(n, (count.get(n) || 0) + 1);
           }
         }
       }
+      const next = new Set();
+      for (const [k, n] of count) if (n === 3 || (n === 2 && cells.has(k))) next.add(k);
+      return next;
+    }
+
+    // The R-pentomino followed for 1200 generations, for the line under the board
+    function rPentominoHistory() {
+      let cells = new Set(patternCells('rpent').map(([x, y]) => cellKey(x, y)));
+      const pops = [cells.size];
+      for (let g = 1; g <= 1200; g++) { cells = nextGeneration(cells); pops.push(cells.size); }
+      const peak = Math.max(...pops);
+      return { peak, peakGen: pops.indexOf(peak), final: pops[1200], pops };
+    }
+
+    function loadGol(kind) {
+      golGen = 0;
+      live = new Set(patternCells(kind).map(([x, y]) => cellKey(x, y)));
       document.querySelectorAll('.g-btn').forEach((b) => {
         const on = (kind === 'gun' && b.id === 'gunBtn') || (kind === 'rpent' && b.id === 'rpentBtn') || (kind === 'pulsar' && b.id === 'pulsarBtn');
         b.className = on
@@ -95,25 +126,11 @@
 
     function stepGol() {
       golGen++;
-      for (let y = 0; y < GH; y++) {
-        const ym = ((y - 1 + GH) % GH) * GW;
-        const yc = y * GW;
-        const yp = ((y + 1) % GH) * GW;
-        for (let x = 0; x < GW; x++) {
-          const xm = (x - 1 + GW) % GW;
-          const xp = (x + 1) % GW;
-          const n = gol[ym + xm] + gol[ym + x] + gol[ym + xp]
-                  + gol[yc + xm] + gol[yc + xp]
-                  + gol[yp + xm] + gol[yp + x] + gol[yp + xp];
-          const alive = gol[yc + x];
-          golNext[yc + x] = (alive && (n === 2 || n === 3)) || (!alive && n === 3) ? 1 : 0;
-        }
-      }
-      let t = gol; gol = golNext; golNext = t;
+      live = nextGeneration(live);
     }
 
     // ========================================================
-    // 2. COUPLED 2D SITE PERCOLATION (L = 60, EXACT BFS SPANNING)
+    // 2. 2D SITE PERCOLATION (L = 60, EXACT BFS SPANNING)
     // ========================================================
     const PL = 60;
     const randField = new Float32Array(PL * PL);
@@ -163,6 +180,42 @@
       return { state, spans, spanSize: spans ? state.reduce((a, v) => a + (v === 3 ? 1 : 0), 0) : 0 };
     }
 
+    // Mean size of the spanning cluster at p_c on several lattice sizes; the slope on log-log axes estimates D_f
+    const PC = 0.592746, DF_SIZES = [16, 32, 64, 128];
+    const dfSums = DF_SIZES.map(() => ({ mass: 0, n: 0 }));
+    function spanningMass(L, p) {
+      const occ = new Uint8Array(L * L), seen = new Int32Array(L * L), stack = new Int32Array(L * L);
+      for (let i = 0; i < L * L; i++) occ[i] = Math.random() < p ? 1 : 0;
+      let total = 0, label = 0;
+      for (let x0 = 0; x0 < L; x0++) {
+        if (!occ[x0] || seen[x0]) continue;
+        label++;
+        let top = 0, size = 0, bottom = false;
+        stack[top++] = x0; seen[x0] = label;
+        while (top) {
+          const i = stack[--top], x = i % L, y = (i / L) | 0;
+          size++;
+          if (y === L - 1) bottom = true;
+          for (const [ok, j] of [[y > 0, i - L], [y < L - 1, i + L], [x > 0, i - 1], [x < L - 1, i + 1]]) {
+            if (ok && occ[j] && !seen[j]) { seen[j] = label; stack[top++] = j; }
+          }
+        }
+        if (bottom) total += size;
+      }
+      return total;
+    }
+    function sampleDimension() {
+      DF_SIZES.forEach((L, i) => {
+        const m = spanningMass(L, PC);
+        if (m) { dfSums[i].mass += m; dfSums[i].n++; }
+      });
+    }
+    function dimensionEstimate() {
+      const pts = DF_SIZES.map((L, i) => [Math.log(L), Math.log(dfSums[i].mass / dfSums[i].n)]);
+      const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      return pts.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / pts.reduce((a, [x]) => a + (x - mx) ** 2, 0);
+    }
+
     const golCanvas = document.getElementById('golCanvas');
     const percCanvas = document.getElementById('percCanvas');
     const golReadout = document.getElementById('golReadout');
@@ -205,15 +258,16 @@
 
       const cell = Math.min(w / GW, h / GH);
       const ox = (w - cell * GW) / 2, oy = (h - cell * GH) / 2;
-      let pop = 0;
+      let seen = 0;
       ctx.fillStyle = c.c2;
-      for (let y = 0; y < GH; y++) {
-        const row = y * GW, py = oy + y * cell;
-        for (let x = 0; x < GW; x++) {
-          if (gol[row + x]) { pop++; ctx.fillRect(ox + x * cell, py, cell - 0.6, cell - 0.6); }
+      for (const k of live) {
+        const x = keyX(k), y = keyY(k);
+        if (x >= 0 && x < GW && y >= 0 && y < GH) {
+          seen++;
+          ctx.fillRect(ox + x * cell, oy + y * cell, cell - 0.6, cell - 0.6);
         }
       }
-      golReadout.textContent = `gen ${golGen} · pop ${pop}`;
+      golReadout.textContent = `gen ${golGen} · ${live.size} cells, ${seen} in view`;
     }
 
     function drawPerc() {
@@ -236,7 +290,7 @@
         }
       }
       ctx.globalAlpha = 1;
-      percReadout.textContent = spans ? `⚡ SPANNING (${spanSize} sites)` : 'Disconnected Islands';
+      percReadout.textContent = spans ? `top reaches bottom (${spanSize} sites)` : 'no path top to bottom';
       percReadout.style.color = spans ? c.c3 : c.muted;
     }
 
@@ -247,7 +301,7 @@
       const gx = Math.floor((e.clientX - rect.left - ox) / cell);
       const gy = Math.floor((e.clientY - rect.top - oy) / cell);
       if (gx >= 0 && gx < GW && gy >= 0 && gy < GH) {
-        gol[gy * GW + gx] = 1;
+        live.add(cellKey(gx, gy));
         drawGol();
       }
     }
@@ -261,11 +315,11 @@
 
     pSlider.addEventListener('input', () => {
       pDens = parseFloat(pSlider.value);
-      pVal.textContent = pDens.toFixed(3);
+      pVal.textContent = pDens.toFixed(4);
       drawPerc();
     });
     document.getElementById('pcBtn').addEventListener('click', () => {
-      pDens = 0.593; pSlider.value = '0.593'; pVal.textContent = '0.593'; drawPerc();
+      pDens = 0.5927; pSlider.value = '0.5927'; pVal.textContent = '0.5927'; drawPerc();
     });
     document.getElementById('rerollBtn').addEventListener('click', () => { rerollPerc(); drawPerc(); });
 
@@ -275,10 +329,20 @@
     loadGol('gun');
     rerollPerc();
     drawPerc();
+    const rp = rPentominoHistory();
+    document.getElementById('golLine').textContent =
+      `R-pentomino: 5 cells, at most ${rp.peak} (gen ${rp.peakGen}), ${rp.final} at gen 1200`;
     let fCount = 0;
     function tick() {
       fCount++;
       if (fCount % 3 === 0) { stepGol(); drawGol(); }
+      if (dfSums[0].n < 400) {
+        sampleDimension();
+        if (fCount % 10 === 1) {
+          document.getElementById('dfLine').textContent =
+            `Spanning cluster at p_c, L 16–128, ${dfSums[3].n} samples at L 128: D ≈ ${dimensionEstimate().toFixed(2)} (91/48 = 1.896)`;
+        }
+      }
       requestAnimationFrame(tick);
     }
     tick();
