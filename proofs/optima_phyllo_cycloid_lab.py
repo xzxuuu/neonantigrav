@@ -157,3 +157,46 @@ out = {
     "tautochrone_spread_sec": float(f"{taut_spread:.2e}"),
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+pc = phyllo_comparison
+assert all(k in pc["golden_phi"]["top_index_diffs"] for k in (21, 34, 55))
+assert all(pc["golden_phi"]["min_nn_dist"] > pc[k]["min_nn_dist"] for k in pc if k != "golden_phi")
+assert abs(T_cyc_analytic - T_cyc_quad) < 1e-6 and T_cyc_analytic < min(T_circ, T_parab, T_line)
+assert snell_err < 1e-12 and taut_spread < 1e-5
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "optima_phyllo_cycloid_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "const curAngle0 = 0;",
+        cut("  const GOLDEN_DEG", "  const phylloCanvas"),
+        cut("  function neighbourSteps", "  function updatePhylloUI"),
+        cut("  const gAcc", "  const cycCanvas"),
+        r"""
+        const out = { steps: {}, theta1, arc: circTable[circTable.length - 1].t, par: parabTable[parabTable.length - 1].t,
+                      line: T_line, cyc: T_cyc };
+        for (const a of [137.507764, 114.591559, 138.461538]) out.steps[a] = neighbourSteps(seedPoints(a));
+        tautAdvance(1.2);
+        out.hits = tautBeads.map(b => b.hit);
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert abs(got["theta1"] - theta1) < 1e-5
+    assert abs(got["cyc"] - T_cyc_analytic) < 1e-4 and abs(got["line"] - T_line) < 1e-9
+    assert abs(got["arc"] - T_circ) < 1e-3 and abs(got["par"] - T_parab) < 1e-3
+    assert got["steps"]["137.507764"] == [21, 34, 55]
+    assert all(step % 13 == 0 for step in got["steps"]["138.461538"])
+    assert all(abs(h - T_taut_exact) < 1e-5 for h in got["hits"])
+    print(json.dumps({"page_times": [round(got[k], 4) for k in ("cyc", "arc", "par", "line")],
+                      "page_neighbour_steps": got["steps"], "page_tautochrone_arrivals": [round(h, 6) for h in got["hits"]]}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #40 checks passed")

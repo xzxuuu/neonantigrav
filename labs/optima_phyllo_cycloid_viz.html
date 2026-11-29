@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Golden Phyllotaxis &amp; The Brachistochrone Cycloid</title>
+<title>Golden-angle seeds and the cycloid</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Phyllotaxis · Hurwitz Golden Packing</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Nudge α by 0.2° to shatter Fibonacci spirals (21, 34)</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Seeds at a fixed turning angle</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">φ is the golden angle; change α and compare</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-ang="137.507764" class="ang-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">φ</button>
@@ -51,8 +51,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate" id="cycTitle">Brachistochrone Race · Rolling ⊙</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="cycSub">Dipping cycloid beats straight line by 25.6% (Snell’s law)</div>
+          <div class="text-xs font-semibold tracking-tight truncate" id="cycTitle">Brachistochrone race</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="cycSub"></div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnRace" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Race</button>
@@ -71,6 +71,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the best arrangement or path is often not the obvious one.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Seed number n is placed at distance √n after turning n × α. At the golden angle the seeds stay evenly spaced and the eye sees spirals numbered by Fibonacci numbers, listed from the neighbours actually found. A simple fraction of a turn (5/13) collapses them onto straight spokes. The golden ratio is the number hardest to approximate by fractions (Hurwitz), which is why it avoids spokes. dₘᵢₙ is the smallest gap and CV the spread of gaps.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Beads slide without friction. Between two points the fastest track is a cycloid, here dipping below its endpoint (Bernoulli, 1696). On a cycloid the time to the bottom is the same from any height (Huygens); each bead is integrated along the track, and their arrival times are shown.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two panels are unrelated. The cycloid results are theorems; the descent times and the seed spacings are computed. That the golden angle packs best has been compared here only with the angles on this page; why plants use it is a question of biology that the picture does not settle.</p>
+</section>
 
 <script>
 (() => {
@@ -135,6 +142,28 @@
   const phylloStat = document.getElementById('phylloStat');
   const angBtns = [...document.querySelectorAll('.ang-btn')];
 
+  // The commonest index differences between a seed and its four nearest neighbours (these number the visible spirals)
+  function neighbourSteps(pts) {
+    const count = new Map();
+    for (let i = 100; i < 300; i++) {
+      const near = [];
+      for (let j = Math.max(0, i - 90); j < Math.min(pts.length, i + 91); j++) {
+        if (j !== i) near.push([(pts[i].x - pts[j].x) ** 2 + (pts[i].y - pts[j].y) ** 2, Math.abs(i - j)]);
+      }
+      near.sort((a, b) => a[0] - b[0]);
+      for (const [, step] of near.slice(0, 4)) count.set(step, (count.get(step) || 0) + 1);
+    }
+    return [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]).sort((a, b) => a - b);
+  }
+
+  function seedPoints(angleDeg) {
+    const radStep = (angleDeg * Math.PI) / 180;
+    return Array.from({ length: N_SEEDS }, (_, i) => {
+      const n = i + 1, r = Math.sqrt(n), th = n * radStep;
+      return { x: r * Math.cos(th), y: r * Math.sin(th), r, n };
+    });
+  }
+
   function updatePhylloUI(dMin, cv) {
     angVal.textContent = curAngle.toFixed(3);
     angBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.ang) - curAngle) < 0.01));
@@ -145,13 +174,7 @@
     const { w, h, dpr } = resizeCanvas(phylloCanvas);
     const t = theme();
 
-    const radStep = (curAngle * Math.PI) / 180;
-    const pts = new Array(N_SEEDS);
-    for (let n = 1; n <= N_SEEDS; n++) {
-      const r = Math.sqrt(n);
-      const th = n * radStep;
-      pts[n - 1] = { x: r * Math.cos(th), y: r * Math.sin(th), r, n };
-    }
+    const pts = seedPoints(curAngle);
 
     // Compute interior nearest-neighbor stats (seeds 40..300) fast
     let dMin = Infinity;
@@ -246,7 +269,7 @@
     pctx.fillStyle = nearGolden
       ? (t.isDark ? '#fbbf24' : '#b45309')
       : t.muted;
-    pctx.fillText(nearGolden ? 'Fibonacci (21, 34, 55)' : 'Rational spoke capture', 8 * dpr, 14 * dpr);
+    pctx.fillText(`neighbour steps ${neighbourSteps(pts).join(', ')}`, 8 * dpr, 14 * dpr);
 
     pctx.restore();
   }
@@ -268,12 +291,12 @@
   // =========================================================================
   const gAcc = 9.81;
   const x1 = 2.6, y1 = 1.0;
-  // Verified from Python: theta1 = 3.871301 rad, R = 0.572947
+  // theta1 solves (θ − sin θ)/(1 − cos θ) = x1/y1
   const theta1 = 3.8713010;
   const R_cyc = y1 / (1 - Math.cos(theta1));
   const T_cyc = theta1 * Math.sqrt(R_cyc / gAcc); // 0.93558 s
 
-  // Precompute exact time-parameterized tables for Circular Arc & Parabola
+  // Time tables for the circular arc and the parabola
   function buildTrackTable(sampleFn, u0, u1, steps) {
     const table = [{ t: 0, x: sampleFn(u0)[0], y: sampleFn(u0)[1] }];
     let t = 0;
@@ -282,10 +305,10 @@
       const u = u0 + ((u1 - u0) * i) / steps;
       const cur = sampleFn(u);
       const ds = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
-      const yMid = 0.5 * (prev[1] + cur[1]);
-      // Exact initial step handling: v_avg = sqrt(2g*y_mid) or exact freefall average
-      const v = Math.sqrt(Math.max(1e-9, 2 * gAcc * yMid));
-      t += ds / v;
+      // On a straight piece the acceleration is constant, so the mean speed is the mean of the end speeds
+      // (this also handles the start from rest correctly)
+      const v0 = Math.sqrt(Math.max(0, 2 * gAcc * prev[1])), v1 = Math.sqrt(Math.max(0, 2 * gAcc * cur[1]));
+      t += 2 * ds / Math.max(1e-12, v0 + v1);
       table.push({ t, x: cur[0], y: cur[1] });
       prev = cur;
     }
@@ -338,6 +361,37 @@
     return { x: R_cyc * (th - Math.sin(th)), y: R_cyc * (1 - Math.cos(th)), th, done: false };
   }
 
+  // Tautochrone beads: each moves on the cycloid x = θ − sin θ, y = 1 − cos θ (y downwards) under gravity.
+  // Equation of motion from the track alone: θ'' = (g y' − (r'·r'') θ'²) / |r'|²
+  const TAUT_STARTS = [0.15, 0.35, 0.60, 0.85].map(f => f * Math.PI);
+  let tautBeads = [], tautTime = 0;
+  function tautAccel(th, om) {
+    const dx = 1 - Math.cos(th), dy = Math.sin(th), ddx = Math.sin(th), ddy = Math.cos(th);
+    return (gAcc * dy - (dx * ddx + dy * ddy) * om * om) / (dx * dx + dy * dy);
+  }
+  function tautReset() {
+    tautTime = 0;
+    tautBeads = TAUT_STARTS.map(th => ({ th, om: 0, hit: null }));
+  }
+  function tautAdvance(toTime) {
+    if (toTime < tautTime) tautReset();
+    while (tautTime < toTime - 1e-12) {
+      const h = Math.min(0.001, toTime - tautTime);
+      for (const b of tautBeads) {
+        const k1t = b.om, k1o = tautAccel(b.th, b.om);
+        const k2t = b.om + 0.5 * h * k1o, k2o = tautAccel(b.th + 0.5 * h * k1t, k2t);
+        const k3t = b.om + 0.5 * h * k2o, k3o = tautAccel(b.th + 0.5 * h * k2t, k3t);
+        const k4t = b.om + h * k3o, k4o = tautAccel(b.th + h * k3t, k4t);
+        const before = b.th;
+        b.th += (h / 6) * (k1t + 2 * k2t + 2 * k3t + k4t);
+        b.om += (h / 6) * (k1o + 2 * k2o + 2 * k3o + k4o);
+        if (b.hit === null && b.th >= Math.PI) b.hit = tautTime + h * (Math.PI - before) / (b.th - before);
+      }
+      tautTime += h;
+    }
+  }
+  tautReset();
+
   const cycCanvas = document.getElementById('cycCanvas');
   const cctx = cycCanvas.getContext('2d');
   const btnRace = document.getElementById('btnRace');
@@ -356,12 +410,14 @@
     styleBtn(btnTaut, cycMode === 'taut');
     styleBtn(btnReplay, false);
     if (cycMode === 'race') {
-      cycTitle.textContent = 'Brachistochrone Race · Rolling ⊙';
-      cycSub.textContent = 'Dipping cycloid beats straight line by 25.6% (Snell’s law)';
-      cycLegend.innerHTML = '<span style="color:#fbbf24">●Cyc 0.94s</span> <span style="color:#38bdf8">●Arc 1.02s</span> <span style="color:#a78bfa">●Par 1.05s</span> <span style="color:#fb7185">●Lin 1.26s</span>';
+      cycTitle.textContent = 'Brachistochrone race';
+      cycSub.textContent = `Cycloid: ${(100 * (1 - T_cyc / T_line)).toFixed(1)}% less time than the line`;
+      const last = table => table[table.length - 1].t;
+      cycLegend.innerHTML = [['#fbbf24', 'cycloid', T_cyc], ['#38bdf8', 'arc', last(circTable)], ['#a78bfa', 'parab.', last(parabTable)], ['#fb7185', 'line', T_line]]
+        .map(([col, name, time]) => `<span style="color:${col}">●${name} ${time.toFixed(3)}</span>`).join(' ');
     } else {
-      cycTitle.textContent = 'Huygens Tautochrone · Equal Time';
-      cycSub.textContent = '4 heights hit bottom ⊙ together at T = π√(R/g) = 1.003s';
+      cycTitle.textContent = 'Tautochrone: equal time to the bottom';
+      cycSub.textContent = `Four starting heights; theory π√(R/g) = ${(Math.PI / Math.sqrt(gAcc)).toFixed(3)} s`;
       cycLegend.innerHTML = '<span style="color:#fbbf24">●0.15π</span> <span style="color:#38bdf8">●0.35π</span> <span style="color:#34d399">●0.60π</span> <span style="color:#fb7185">●0.85π</span>';
     }
   }
@@ -519,17 +575,10 @@
       cctx.arc(bx, by, 6.5 * dpr, 0, Math.PI * 2);
       cctx.stroke();
 
-      // 4 beads released from 4 heights: s(t) = s0 * cos(omega * t), exact SHM!
-      const omega = Math.sqrt(gAcc / (4 * R));
-      const T_hit = Math.PI / (2 * omega); // 1.00303 s
-      const starts = [
-        { th0: 0.15 * Math.PI, c: '#fbbf24' },
-        { th0: 0.35 * Math.PI, c: '#38bdf8' },
-        { th0: 0.60 * Math.PI, c: '#34d399' },
-        { th0: 0.85 * Math.PI, c: '#fb7185' },
-      ];
-      const cosWt = Math.cos(omega * simT);
-      const nearSync = Math.abs(cosWt) < 0.06;
+      // Four beads released from rest, each integrated along the track
+      tautAdvance(simT);
+      const colours = ['#fbbf24', '#38bdf8', '#34d399', '#fb7185'];
+      const nearSync = tautBeads.every(b => Math.abs(b.th - Math.PI) < 0.12);
 
       if (nearSync) {
         cctx.fillStyle = 'rgba(251,191,36,0.28)';
@@ -538,24 +587,21 @@
         cctx.fill();
       }
 
-      for (let i = 0; i < starts.length; i++) {
-        const st = starts[i];
-        const s0 = 4 * R * Math.cos(0.5 * st.th0);
-        const sCur = s0 * cosWt;
-        const th = 2 * Math.acos(Math.max(-1, Math.min(1, sCur / (4 * R))));
+      for (let i = 0; i < tautBeads.length; i++) {
+        const th0 = TAUT_STARTS[i], th = tautBeads[i].th;
         const px = toX(R * (th - Math.sin(th)));
         const py = toY(R * (1 - Math.cos(th)));
 
         // Ghost release marker on left wall
-        cctx.strokeStyle = st.c;
+        cctx.strokeStyle = colours[i];
         cctx.globalAlpha = 0.38;
         cctx.lineWidth = 1 * dpr;
         cctx.beginPath();
-        cctx.arc(toX(R * (st.th0 - Math.sin(st.th0))), toY(R * (1 - Math.cos(st.th0))), 3 * dpr, 0, Math.PI * 2);
+        cctx.arc(toX(R * (th0 - Math.sin(th0))), toY(R * (1 - Math.cos(th0))), 3 * dpr, 0, Math.PI * 2);
         cctx.stroke();
         cctx.globalAlpha = 1;
 
-        cctx.fillStyle = st.c;
+        cctx.fillStyle = colours[i];
         cctx.beginPath();
         cctx.arc(px, py, 4.4 * dpr, 0, Math.PI * 2);
         cctx.fill();
@@ -564,11 +610,11 @@
       cctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
       cctx.fillStyle = nearSync ? '#fbbf24' : t.muted;
       cctx.textAlign = 'center';
-      cctx.fillText(nearSync ? '⊙ EXACT SIMULTANEOUS HIT!' : '⊙ Bottom (T = 1.003s)', bx, by + 16 * dpr);
+      const hits = tautBeads.map(b => b.hit);
+      cctx.fillText(hits.every(h => h !== null) ? `reached bottom at ${hits.map(h => h.toFixed(3)).join(', ')} s` : 'bottom', bx, by + 16 * dpr);
       cctx.textAlign = 'left';
 
-      const phaseT = simT % (4 * T_hit);
-      cycStat.textContent = `t=${phaseT.toFixed(2)}s`;
+      cycStat.textContent = `t=${simT.toFixed(2)}s`;
     }
 
     cctx.restore();
@@ -586,6 +632,7 @@
   });
   btnReplay.addEventListener('click', () => {
     simT = 0;
+    tautReset();
   });
 
   drawPhyllo();

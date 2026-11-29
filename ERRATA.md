@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38 and 39 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39 and 40 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -484,6 +484,17 @@ The 23.46-cent comma, every cents readout, the good scale sizes 5, 12, 41, 53 an
 | E156 | “Parseval err: 5.6×10⁻¹⁷” | Typed from the script’s 256-point run, while the page kept only 73 of its frequencies. The page now uses all 160 and computes the figure for the shape shown | Page, `data/` |
 | E157 | “M circles · X% energy”, reaching “100.00%” | It was the share of the kept frequencies, rounded up. It is now the share of the curve’s own energy, never rounded to 100 | Page |
 | E158 | “Any curve = nested Euler circles”; the spiral marks 5, 12, 53 | Closed curves, in the limit of many circles. 41 is now marked too | Page |
+
+### Lab 40 (golden-angle seeds and the cycloid)
+
+The golden-angle spacing and its spirals, the descent times 0.936 and 1.258 s with the 25.6% saving, and the equal-time property are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E159 | “Rational spoke capture” at every non-golden angle | Shown for the √2 and π angles, which are irrational and give spirals. The label now lists the neighbour steps found on the seeds shown | Page |
+| E160 | “Nudge α by 0.2° to shatter Fibonacci spirals (21, 34)” | The spacing worsens, but at −0.2° the 21 spirals survive | Page |
+| E161 | Legend “Arc 1.02s, Par 1.05s” | The arc and parabola beads actually arrived at 1.009 and 1.031 s: their time tables were inaccurate at the start from rest. Fixed, and the legend is computed | Page |
+| E162 | “EXACT SIMULTANEOUS HIT!” | The beads followed the closed-form formula, so the arrival was built in. Each is now integrated along the track and its arrival time shown | Page |
 
 ### Concept pass on labs 1–8
 
