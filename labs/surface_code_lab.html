@@ -32,8 +32,8 @@
       <!-- Right: Monte Carlo Phase Transition Threshold -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Monte Carlo Threshold (d = 3, 5, 7)</span>
-          <span class="font-mono text-[var(--muted-foreground)]">p_c ≈ 9.8%</span>
+          <span class="font-medium text-[var(--foreground)]">Stored Monte Carlo · X errors only</span>
+          <span class="font-mono text-[var(--muted-foreground)]">cross near p ≈ 9.4%</span>
         </div>
         <canvas id="threshCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
       </div>
@@ -42,7 +42,7 @@
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
       <span id="statusLine">Click physical qubits to flip X · plaquettes glow at chain endpoints</span>
-      <span>At p=3%: 1.80% → 0.83% → 0.09% (20×)</span>
+      <span id="suppressionNote"></span>
     </div>
   </div>
 
@@ -158,14 +158,22 @@
     }
 
     // ========================================================
-    // 2. Monte Carlo Threshold Data (computed live in Python)
+    // 2. Stored output of proofs/surface_code_sim.py (400,000 trials per point), not computed in the browser.
+    //    Code-capacity noise: independent X errors, perfect syndrome measurement.
     // ========================================================
     const MC = {
       ps: [0.015, 0.03, 0.045, 0.06, 0.075, 0.09, 0.105, 0.12, 0.14],
-      d3: [0.00257, 0.018, 0.036, 0.05143, 0.07429, 0.10257, 0.12829, 0.15514, 0.21543],
-      d5: [0.00167, 0.00833, 0.02167, 0.042, 0.07133, 0.09033, 0.14233, 0.16033, 0.22867],
-      d7: [0.0, 0.00091, 0.015, 0.02636, 0.05727, 0.09864, 0.15182, 0.205, 0.25455]
+      d3: [0.00374, 0.01435, 0.03062, 0.05104, 0.07455, 0.10199, 0.12957, 0.15822, 0.1974],
+      d5: [0.00093, 0.00621, 0.01852, 0.03887, 0.06584, 0.09948, 0.13674, 0.17772, 0.23114],
+      d7: [0.0002, 0.00269, 0.01138, 0.02907, 0.05846, 0.09724, 0.14286, 0.19243, 0.26004]
     };
+
+    {
+      const [e3, e5, e7] = [MC.d3[1], MC.d5[1], MC.d7[1]];
+      const pct = (x) => (100 * x).toFixed(2) + '%';
+      document.getElementById('suppressionNote').textContent =
+        `At p=3%: ${pct(e3)} → ${pct(e5)} → ${pct(e7)} (${(e3 / e7).toFixed(1)}× from d=3 to 7)`;
+    }
 
     const gridCanvas = document.getElementById('gridCanvas');
     const threshCanvas = document.getElementById('threshCanvas');
@@ -315,8 +323,19 @@
           logicalBadge.style.color = c.ok;
         }
       } else {
-        logicalBadge.textContent = defects.size > 0 ? '⚡ Syndromes Detected (Click Heal)' : '⊙ Logical State: INTACT';
-        logicalBadge.style.color = defects.size > 0 ? c.c3 : c.fg;
+        // With no defects the errors are either a stabilizer (harmless) or a logical X: the column-0 parity tells which
+        let logicalParity = 0;
+        for (let r = 0; r < D; r++) logicalParity ^= physErr[r][0];
+        if (defects.size > 0) {
+          logicalBadge.textContent = '⚡ Syndromes Detected (Click Heal)';
+          logicalBadge.style.color = c.c3;
+        } else if (logicalParity) {
+          logicalBadge.textContent = '✕ LOGICAL X applied (no syndrome to see)';
+          logicalBadge.style.color = c.err;
+        } else {
+          logicalBadge.textContent = '⊙ Logical State: INTACT';
+          logicalBadge.style.color = c.fg;
+        }
       }
     }
 
@@ -334,7 +353,7 @@
       // Shaded below-threshold emergent order region (p < 0.098)
       ctx.save();
       ctx.fillStyle = c.c2; ctx.globalAlpha = 0.07;
-      ctx.fillRect(padL, padT, xm(0.098) - padL, ph);
+      ctx.fillRect(padL, padT, xm(0.094) - padL, ph);
       ctx.restore();
 
       // Grid
@@ -344,7 +363,7 @@
       }
       // Threshold vertical line
       ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(xm(0.098), padT); ctx.lineTo(xm(0.098), h - padB); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xm(0.094), padT); ctx.lineTo(xm(0.094), h - padB); ctx.stroke();
       ctx.restore();
 
       ctx.strokeStyle = c.axis;
@@ -375,12 +394,12 @@
       ctx.fillText('15%', 8, ym(0.15) + 3);
       ctx.fillText('5%', 13, ym(0.05) + 3);
       ctx.fillText('p=2%', padL, h - 8);
-      ctx.fillText('p_c≈10%', xm(0.098) - 20, h - 8);
+      ctx.fillText('≈9.4%', xm(0.094) - 14, h - 8);
       ctx.fillText('14%', w - 26, h - 8);
       ctx.fillStyle = c.c2;
-      ctx.fillText('Emergent Order', padL + 8, h - padB - 8);
+      ctx.fillText('bigger code helps', padL + 8, h - padB - 8);
       ctx.fillStyle = c.c4;
-      ctx.fillText('Chaos', xm(0.104), h - padB - 8);
+      ctx.fillText('hurts', xm(0.104), h - padB - 8);
     }
 
     function drawAll() { drawGrid(); drawThreshold(); }

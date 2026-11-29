@@ -1,10 +1,14 @@
 import json
+import os
+import re
+import sys
 import numpy as np
 from collections import deque
 
 def build_rotated_surface_code(d):
     """
-    Exact rotated d x d planar surface code (Willow geometry) for X errors.
+    Rotated d x d planar surface code, X errors only, perfect syndrome measurement (code capacity).
+    Matching is exact up to 14 defects and greedy above that.
     Data qubits: (r, c) for 0 <= r, c < d.
     Z-stabilizers:
       - Bulk: (r, c) for 0 <= r, c < d-1 with (r + c) % 2 == 0
@@ -165,30 +169,40 @@ def decode_mwpm_exact(defects, dist, parity, LEFT, RIGHT):
 rng = np.random.default_rng(2026)
 ps = [0.015, 0.03, 0.045, 0.06, 0.075, 0.09, 0.105, 0.12, 0.14]
 distances = [3, 5, 7]
-shots_map = {3: 3500, 5: 3000, 7: 2200}
+SHOTS = 400_000
 
-results = {"ps": ps, "logical_err": {}}
+results = {"ps": ps, "shots_per_point": SHOTS, "logical_err": {}, "greedy_fraction_d7": {}}
 
 for d in distances:
     H, dist, parity, LEFT, RIGHT = build_rotated_surface_code(d)
     col0_indices = [r * d for r in range(d)]
     n_q = d * d
-    shots = shots_map[d]
+    weights = 1 << np.arange(H.shape[0], dtype=np.int64)
+    decoded = {}  # syndrome -> correction parity, shared by all noise levels
     errs = []
     for p in ps:
-        samples = (rng.random((shots, n_q)) < p).astype(np.uint8)
-        syndromes = (samples @ H.T) & 1
-        err_parities = np.sum(samples[:, col0_indices], axis=1) & 1
-        fails = 0
-        for s_idx in range(shots):
-            defects = np.flatnonzero(syndromes[s_idx]).tolist()
-            corr_par = decode_mwpm_exact(defects, dist, parity, LEFT, RIGHT)
-            if (int(err_parities[s_idx]) ^ corr_par) == 1:
-                fails += 1
-        errs.append(round(fails / shots, 5))
+        fails = greedy = 0
+        for start in range(0, SHOTS, 50_000):
+            samples = (rng.random((min(50_000, SHOTS - start), n_q)) < p).astype(np.uint8)
+            keys = ((samples @ H.T) & 1).astype(np.int64) @ weights
+            err_parities = np.sum(samples[:, col0_indices], axis=1) & 1
+            unique, inverse = np.unique(keys, return_inverse=True)
+            corr = np.zeros(len(unique), dtype=np.int64)
+            n_def = np.zeros(len(unique), dtype=np.int64)
+            for k, key in enumerate(unique.tolist()):
+                defects = [i for i in range(H.shape[0]) if (key >> i) & 1]
+                n_def[k] = len(defects)
+                if key not in decoded:
+                    decoded[key] = decode_mwpm_exact(defects, dist, parity, LEFT, RIGHT)
+                corr[k] = decoded[key]
+            fails += int(np.sum(err_parities.ravel() != corr[inverse.ravel()]))
+            greedy += int(np.sum(n_def[inverse.ravel()] > 14))
+        errs.append(round(fails / SHOTS, 5))
+        if d == 7:
+            results["greedy_fraction_d7"][str(p)] = round(greedy / SHOTS, 5)
     results["logical_err"][str(d)] = errs
 
-# Compute Willow-style error suppression factor Lambda = eps(d=3)/eps(d=5) and eps(d=5)/eps(d=7) at p = 0.03
+# Error suppression factor Lambda = eps(d=3)/eps(d=5) and eps(d=5)/eps(d=7) at p = 0.03
 e3 = results["logical_err"]["3"][1]
 e5 = results["logical_err"]["5"][1]
 e7 = results["logical_err"]["7"][1]
@@ -201,8 +215,19 @@ results["suppression_at_p_0_03"] = {
     "Lambda_5_to_7": round(e5 / max(e7, 1e-6), 2),
 }
 
-out_path = "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/surface_code_results.json"
-with open(out_path, "w") as f:
-    json.dump(results, f, indent=2)
+if len(sys.argv) > 1:  # optional: python3 surface_code_sim.py surface_code_results.json
+    with open(sys.argv[1], "w") as f:
+        json.dump(results, f, indent=2)
 
 print(json.dumps(results, indent=2))
+
+# Checks that can fail
+d3, d5, d7 = (results["logical_err"][k] for k in ("3", "5", "7"))
+assert all(d3[i] > d5[i] > d7[i] for i in range(4)), "below threshold, larger codes must do better"
+assert d7[-1] > d5[-1] > d3[-1], "above threshold, larger codes must do worse"
+assert 4.5 < d3[1] / d7[1] < 6.0, "d=3 to d=7 suppression at p = 3%"
+page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "labs", "surface_code_lab.html"), encoding="utf-8").read()
+for name, values in (("d3", d3), ("d5", d5), ("d7", d7)):
+    typed = [float(x) for x in re.search(name + r": \[([^\]]*)\]", page).group(1).split(",")]
+    assert np.allclose(typed, values, atol=1e-5), f"page data {name} differs from this run"
+print("Lab #07 checks passed")

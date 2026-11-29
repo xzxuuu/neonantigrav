@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -154,6 +154,17 @@ What holds: the random-circuit Page curve matches Page’s formula, and the rand
 | E44 | “Chaotic 22.22 vs Integrable 3.35” | The runs started from different states, and the “integrable” chain was disordered. From the same start the disordered chain peaks at 13.3; a clean chain started on one site exceeds the random-matrix curve, so this is not a general chaos test | Page data and labels; script, which records the counter-example |
 | E45 | “Quantum Island Switches On”, “black hole”, “wormhole” | No island, gravity or radiation physics is computed: a random-circuit qubit model | Page labels |
 | E46 | Script’s “theoretical plateau D/2 = 23.5” | Over the script’s own time window the late-time mean is 21.1, and nothing derives 23.5 for this model | Field removed |
+
+### Lab 7 (surface code)
+
+What holds: the page’s decoder is exact minimum-weight matching, and below threshold larger codes do suppress errors.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E47 | “At p=3%: 1.80% → 0.83% → 0.09% (20×)” | 400,000 trials per point give 1.435% → 0.621% → 0.269%, 5.3×. The old d = 7 value was 2 failures in 2,200 shots | Page chart and footer, app text; script runs 400,000 trials and checks the page |
+| E48 | “p_c ≈ 9.8%”, “Willow” geometry | Nothing computed 9.8%; these curves cross near 9.4%. This is code-capacity noise (X errors, perfect syndromes), not Willow’s circuit-level setting | Page and app text |
+| E49 | Badge “Logical State: INTACT” whenever there are no defects | A full row of flips has no defects and is a logical X | Page checks the logical parity |
+| E50 | Script: “exact MWPM” | Exact up to 14 defects, greedy above (0.7% of d = 7 shots at p = 14%, none at 3%) | Script docstring and output |
 
 ### Lab 30 (vortices and double pendulum)
 
