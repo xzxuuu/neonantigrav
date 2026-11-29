@@ -177,6 +177,10 @@ What holds: the page’s decoder is exact minimum-weight matching, and below thr
 
 `proofs/vortex_pendulum_lab.py` still says the two vortices “merge into ONE” and names its output `center_vorticity_after_merge` and `mean_k_after_inverse_cascade`. `proofs/atlas_graph_lab.py` still carries the old lab title. Neither was edited, because the Centennial seal covers the bytes of `proofs/*.py`.
 
+### Concept pass on labs 1–8
+
+Beyond individual claims, each of these pages now states its one idea, how to see it, and what is theorem, conjecture, construction or illustration, and says whether paired panels are linked. Changes in substance: lab 1 draws the spiral’s image under 1/z and loses a control that meant nothing; lab 2 says the GUE agreement is the Montgomery–Odlyzko conjecture; lab 6 adds a Schnorr proof joining its two panels; lab 8 gives its two unrelated models separate sliders. The links *between* labs (spine tags and the 494 bridges) have not been reviewed.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.

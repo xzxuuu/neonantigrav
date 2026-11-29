@@ -12,8 +12,12 @@
       <div class="flex items-center gap-2.5 flex-1 min-w-[210px]">
         <button id="playBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition">Pause</button>
         <label class="text-[var(--muted-foreground)] flex items-center gap-2 flex-1">
-          <span class="font-mono whitespace-nowrap" title="one slider drives two separate models">Time t</span>
+          <span class="font-mono whitespace-nowrap">Qubits out (left)</span>
           <input id="timeSlider" type="range" min="0" max="1" step="0.005" value="0.5" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="text-[var(--muted-foreground)] flex items-center gap-2 flex-1">
+          <span class="font-mono whitespace-nowrap">Time t (right)</span>
+          <input id="krylovSlider" type="range" min="0" max="1" step="0.005" value="0.5" class="w-full accent-[var(--primary)]" />
         </label>
       </div>
       <span id="phaseBadge" class="font-mono font-medium text-[var(--foreground)]">Page time (k=5)</span>
@@ -47,6 +51,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate toy models</strong> of how quantum information spreads. They do not feed into each other, so each has its own slider.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: the Page curve.</strong> Ten qubits start in a definite state, get scrambled, and leave one at a time. The entropy of those that have left rises, peaks halfway and returns to zero. It has to: the whole system stays in a pure state. Hawking’s black-hole calculation suggested the entropy would only rise, and reconciling the two is the information problem. This is a model of qubits, not of a black hole.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: Krylov complexity.</strong> Apply the Hamiltonian to a starting state again and again to build a chain of new directions; C_K measures how far along that chain the state has moved by time t. A random matrix carries it further than a disordered chain from the same start. It depends strongly on the start, so on its own it does not test for chaos.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> The Page curve of random states is established mathematics. Links between Krylov complexity and black-hole interiors are conjectures that nothing here tests.</p>
+    </section>
   <script>
     const PAGE = {
       k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -79,7 +89,8 @@
       ]
     };
 
-    let progress = 0.0;
+    let progress = 0.0; // fraction of qubits emitted (left panel)
+    let progressK = 0.0; // fraction of the Krylov time window (right panel), a separate model
     let playing = true;
     const timeSlider = document.getElementById('timeSlider');
     const playBtn = document.getElementById('playBtn');
@@ -253,8 +264,8 @@
       line(KRYLOV.bh, c.c2, 2.2);
 
       // Current time marker
-      const curT = progress * 28;
-      const curCk = interp(KRYLOV.bh, progress);
+      const curT = progressK * 28;
+      const curCk = interp(KRYLOV.bh, progressK);
       ctx.save();
       ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(xm(curT), padT); ctx.lineTo(xm(curT), padT + ph1); ctx.stroke();
@@ -276,7 +287,7 @@
       const wpH = wpBot - wpTop;
 
       // Interpolate between adjacent wavepacket snapshots
-      const sIdx = progress * (KRYLOV.snaps.length - 1);
+      const sIdx = progressK * (KRYLOV.snaps.length - 1);
       const s0 = Math.floor(sIdx);
       const s1 = Math.min(KRYLOV.snaps.length - 1, s0 + 1);
       const sf = sIdx - s0;
@@ -318,6 +329,13 @@
       progress = parseFloat(timeSlider.value);
       drawAll();
     });
+    const krylovSlider = document.getElementById('krylovSlider');
+    krylovSlider.addEventListener('input', () => {
+      playing = false;
+      playBtn.textContent = 'Play';
+      progressK = parseFloat(krylovSlider.value);
+      drawAll();
+    });
 
     playBtn.addEventListener('click', () => {
       playing = !playing;
@@ -329,6 +347,9 @@
         progress += 0.0022;
         if (progress > 1.0) progress = 0.0;
         timeSlider.value = progress.toFixed(3);
+        progressK += 0.0022;
+        if (progressK > 1.0) progressK = 0.0;
+        document.getElementById('krylovSlider').value = progressK.toFixed(3);
         drawAll();
       }
       requestAnimationFrame(tick);
