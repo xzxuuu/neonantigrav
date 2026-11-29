@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">GW150914 Chirp · Quadrupole Ring ⊙</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">36+29 M☉ inspiral (f ∝ τ⁻³/⁸) stretches spacetime ring</div>
+          <div class="text-xs font-semibold tracking-tight truncate">GW150914 chirp · test-mass ring ⊙</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">36+29 M☉ · f ∝ τ⁻³/⁸ · ring hugely exaggerated</div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
           <button data-pol="plus" class="pol-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">+</button>
@@ -41,7 +41,7 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
-        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">ℳ_c=28.1 M☉ · τ₃₅=0.19s</div>
+        <div id="gwMass" class="font-mono text-[10px] text-[var(--muted-foreground)] truncate"></div>
         <div id="gwStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right shrink-0"></div>
       </div>
     </div>
@@ -50,8 +50,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">CMB Acoustic Peaks · Sound of z=1090</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Baryons boost odd peaks · Curvature Ω_k shifts ℓ₁ off 220</div>
+          <div class="text-xs font-semibold tracking-tight truncate">CMB acoustic ruler · sound at z=1090</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Dots: measured peaks · lines: computed ruler</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnPlanck" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Planck</button>
@@ -63,13 +63,20 @@
       </div>
 
       <div class="flex items-center gap-2 text-[10.5px] min-h-[24px]">
-        <span class="font-mono text-[var(--muted-foreground)] shrink-0">Ω_b<span id="obVal">.022</span></span>
+        <span class="font-mono text-[var(--muted-foreground)] shrink-0">ω_b<span id="obVal">.022</span></span>
         <input id="obSlider" type="range" min="0.006" max="0.044" step="0.001" value="0.0224" class="flex-1 h-1.5 cursor-pointer min-w-[44px]" />
         <span class="font-mono text-[var(--muted-foreground)] shrink-0">Ω_k<span id="okVal">0.00</span></span>
         <input id="okSlider" type="range" min="-0.14" max="0.14" step="0.01" value="0.00" class="flex-1 h-1.5 cursor-pointer min-w-[44px]" />
       </div>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Reading physics off a rhythm and off a ruler.</strong> Left: how fast a signal’s pitch rises tells a mass. Right: a length fixed by physics, seen on the sky, tests geometry. The panels share no calculation.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Two black holes spiralling together emit gravitational waves whose frequency rises as f ∝ (time left)<sup>−3/8</sup>; the rate depends on one mass combination, the chirp mass. The detector sees it redshifted (z ≈ 0.09). The ring shows how free test masses move: each by h/2 of its distance, exaggerated here about 10<sup>20</sup>-fold. Only the inspiral follows a formula (the leading-order one); the merger is a smooth join and the ringdown a damped 250 Hz tone, not solutions of Einstein’s equations. The button plays the same frequency law, three times slower.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right, top.</strong> Sound waves in the early universe set a length r_s. The page integrates r_s and the distance to it, giving the angular spacing ℓ_A = π·distance/r_s. Lines are drawn at (n − 0.27)·ℓ_A; 0.27 is an offset taken from the literature, not computed. Dots are Planck 2018’s measured peaks. Change the curvature Ω_k and the lines leave the dots. Here the other parameters are held fixed; changing them (H₀ above all) can compensate, so this alone does not measure curvature.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right, bottom.</strong> An idealised oscillator showing why ordinary matter (ω_b) makes odd peaks taller than even ones. It is not a spectrum: it ignores damping, the changing gravitational potentials and projection onto the sky, so its contrast is far larger than observed. A real spectrum needs a Boltzmann code, which this page does not have.</p>
+  </section>
 
 <script>
 (() => {
@@ -124,62 +131,55 @@
   // LEFT PANEL: GW150914 INSPIRAL-MERGER-RINGDOWN CHIRP & QUADRUPOLE RING
   // =========================================================================
   let polMode = 'circ'; // 'plus' | 'cross' | 'circ'
-  let gwPhase = 0; // normalized cycle u in [0, 1] (0..0.78 inspiral, 0.78..1.0 ringdown)
+  let gwPhase = 0; // fraction of the stretch of signal shown
 
-  // Analytic GW150914-shaped inspiral-merger-ringdown waveform on u in [0, 1]
-  function evalGW(u) {
-    const uMerge = 0.78;
-    const tauFloor = 0.045;
-    if (u <= uMerge) {
-      const tau = (uMerge - u) + tauFloor;
-      // Amplitude ~ tau^(-1/4), normalized to 1.0 at merger
-      const amp = Math.pow(tauFloor / tau, 0.28);
-      // Phase integral of f ~ tau^(-3/8) => Phi ~ -tau^(5/8)
-      const phi = 54.0 * (Math.pow(uMerge + tauFloor, 0.625) - Math.pow(tau, 0.625));
-      const freqHz = 35.0 * Math.pow((uMerge + tauFloor) / tau, 0.375);
-      const sep = Math.pow(tau / (uMerge + tauFloor), 0.25);
-      return { hp: amp * Math.cos(phi), hx: amp * Math.sin(phi), phi, freqHz, sep, merged: false };
-    } else {
-      const du = u - uMerge;
-      const damp = Math.exp(-du / 0.048);
-      const phi0 = 54.0 * (Math.pow(uMerge + tauFloor, 0.625) - Math.pow(tauFloor, 0.625));
-      const dphi = 54.0 * 0.625 * Math.pow(tauFloor, -0.375) * du;
-      const phi = phi0 + dphi;
-      return { hp: damp * Math.cos(phi), hx: damp * Math.sin(phi), phi, freqHz: 250, sep: 0, merged: true };
-    }
-  }
+  // Source masses (solar) and redshift of GW150914; the detector sees masses times (1 + z)
+  const M1 = 36, M2 = 29, Z_SRC = 0.09;
+  const MC_SOURCE = Math.pow(M1 * M2, 0.6) / Math.pow(M1 + M2, 0.2);
+  const MC_DET = MC_SOURCE * (1 + Z_SRC);
+  const T_SUN = 4.925490947e-6;                       // G M_sun / c^3 in seconds
+  const timeLeft = (f, mc) => (5 / 256) * Math.pow(mc * T_SUN, -5 / 3) * Math.pow(Math.PI * f, -8 / 3);
+  const F0 = 35, F_MERGE = 150, F_RING = 251, TAU_RING = 0.004;
+  const TAU0 = timeLeft(F0, MC_DET), TAU_M = timeLeft(F_MERGE, MC_DET);
+  const T_MERGE = TAU0 - TAU_M;                       // seconds after the 35 Hz point
+  const T_END = TAU0 + 0.016;
+  const RISE = (F_RING - F_MERGE) / (0.375 * F_MERGE / TAU_M);   // keeps df/dt continuous
 
-  // Pre-sample waveform strip for crisp rendering
-  const NW = 260;
+  const freqAt = (t) => t < T_MERGE
+    ? F0 * Math.pow(TAU0 / (TAU0 - t), 0.375)
+    : F_RING - (F_RING - F_MERGE) * Math.exp(-(t - T_MERGE) / RISE);
+  const ampAt = (t) => t < T_MERGE
+    ? Math.pow(freqAt(t) / F_MERGE, 2 / 3)
+    : Math.exp(-(t - T_MERGE) / TAU_RING);
+
+  const NW = 900;
   const waveSamples = [];
-  for (let i = 0; i <= NW; i++) {
-    waveSamples.push(evalGW(i / NW));
+  for (let i = 0, phi = 0, prev = F0; i <= NW; i++) {
+    const t = (i / NW) * T_END, f = freqAt(t), amp = ampAt(t);
+    if (i > 0) phi += Math.PI * (f + prev) * (T_END / NW);
+    prev = f;
+    waveSamples.push({
+      t, phi, freqHz: f, hp: amp * Math.cos(phi), hx: amp * Math.sin(phi),
+      sep: t < T_MERGE ? Math.pow(F0 / f, 2 / 3) : 0,
+      merged: t >= T_MERGE,
+      stage: t < T_MERGE ? 'inspiral' : (t < T_MERGE + RISE ? 'merger' : 'ringdown'),
+    });
   }
+  const evalGW = (u) => waveSamples[Math.min(NW, Math.max(0, Math.round(u * NW)))];
 
-  // Optional Web Audio GW150914 chirp synthesizer (plays only on explicit click)
+  // Optional audio, only on explicit click: the same frequency law, played three times slower
   function playGWChirp() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ac = new AudioCtx();
-    const dur = 0.62;
-    const sr = ac.sampleRate;
-    const buf = ac.createBuffer(1, Math.floor(sr * dur), sr);
+    const sr = ac.sampleRate, STRETCH = 3;
+    const buf = ac.createBuffer(1, Math.floor(sr * T_END * STRETCH), sr);
     const ch = buf.getChannelData(0);
     let phase = 0;
     for (let i = 0; i < ch.length; i++) {
-      const u = i / ch.length;
-      const uM = 0.80, tF = 0.038;
-      let freq, env;
-      if (u <= uM) {
-        const tau = (uM - u) + tF;
-        freq = 55 * Math.pow((uM + tF) / tau, 0.50);
-        env = Math.pow(tF / tau, 0.28) * Math.min(1, u / 0.06);
-      } else {
-        freq = 285;
-        env = Math.exp(-(u - uM) / 0.042);
-      }
-      phase += (2 * Math.PI * freq) / sr;
-      ch[i] = 0.28 * env * Math.sin(phase);
+      const t = i / sr / STRETCH;
+      phase += (2 * Math.PI * freqAt(t)) / sr;
+      ch[i] = 0.28 * ampAt(t) * Math.min(1, t / 0.01) * Math.sin(phase);
     }
     const src = ac.createBufferSource();
     src.buffer = buf;
@@ -268,7 +268,7 @@
     gctx.stroke();
     gctx.setLineDash([]);
 
-    const strainScale = 0.28;
+    const strainScale = 0.56;          // drawn strain h; real peak about 1e-21
     let hp = 0, hx = 0;
     if (polMode === 'plus') { hp = strainScale * cur.hp; }
     else if (polMode === 'cross') { hx = strainScale * cur.hp; }
@@ -282,9 +282,9 @@
     for (let i = 0; i <= N_MASS; i++) {
       const a = (2 * Math.PI * (i % N_MASS)) / N_MASS;
       const x0 = Math.cos(a), y0 = Math.sin(a);
-      // Exact TT strain: x' = (1 + hp)*x0 + hx*y0, y' = hx*x0 + (1 - hp)*y0
-      const x1 = (1 + hp) * x0 + hx * y0;
-      const y1 = hx * x0 + (1 - hp) * y0;
+      // transverse-traceless strain: each mass moves by half the strain times its position
+      const x1 = x0 + 0.5 * (hp * x0 + hx * y0);
+      const y1 = y0 + 0.5 * (hx * x0 - hp * y0);
       const sx = rCx + x1 * R0, sy = rCy - y1 * R0;
       if (i === 0) gctx.moveTo(sx, sy); else gctx.lineTo(sx, sy);
     }
@@ -295,8 +295,8 @@
     for (let i = 0; i < N_MASS; i++) {
       const a = (2 * Math.PI * i) / N_MASS;
       const x0 = Math.cos(a), y0 = Math.sin(a);
-      const sx = rCx + ((1 + hp) * x0 + hx * y0) * R0;
-      const sy = rCy - (hx * x0 + (1 - hp) * y0) * R0;
+      const sx = rCx + (x0 + 0.5 * (hp * x0 + hx * y0)) * R0;
+      const sy = rCy - (y0 + 0.5 * (hx * x0 - hp * y0)) * R0;
       gctx.beginPath();
       gctx.arc(sx, sy, 2.2 * dpr, 0, Math.PI * 2);
       gctx.fill();
@@ -351,7 +351,8 @@
     gctx.fillText(polMode === 'plus' ? 'h₊ Plus' : (polMode === 'cross' ? 'h× Cross' : '⊙ Circular'), w - 8 * dpr, 12 * dpr);
     gctx.textAlign = 'left';
 
-    gwStat.textContent = cur.merged ? 'Ringdown (~250 Hz)' : `f ≈ ${Math.round(cur.freqHz)} Hz`;
+    gwStat.textContent = cur.stage === 'inspiral' ? `inspiral f ≈ ${Math.round(cur.freqHz)} Hz`
+      : `${cur.stage} (sketch) ${Math.round(cur.freqHz)} Hz`;
     gctx.restore();
   }
 
@@ -362,45 +363,38 @@
     });
   });
   btnChirpAudio.addEventListener('click', playGWChirp);
+  document.getElementById('gwMass').textContent =
+    `ℳ_c ${MC_DET.toFixed(1)} M☉ seen (${MC_SOURCE.toFixed(1)} source) · τ₃₅=${TAU0.toFixed(3)}s`;
 
   // =========================================================================
-  // RIGHT PANEL: CMB ACOUSTIC POWER SPECTRUM D_l (HU-SUGIYAMA PHYSICS MODEL)
+  // RIGHT PANEL: THE CMB ACOUSTIC RULER (computed) AGAINST MEASURED PEAKS
   // =========================================================================
   let obH2 = 0.0224;
   let omegaK = 0.00;
 
-  // Compute physical CMB D_l = l(l+1)C_l/(2pi) [uK^2] reflecting:
-  // 1) Acoustic spacing l_A shifting with spatial curvature Omega_k (closed <0 shifts left; open >0 shifts right)
-  // 2) Baryon loading R_b = 27.8 * obH2 boosting odd compression peaks (1, 3, 5) vs even rarefaction peaks (2, 4)
-  // 3) Radiation driving envelope & Silk diffusion damping exp(-(l / l_D)^1.65)
-  function evalCMB(l, ob, ok) {
-    const Rb = 27.8 * ob; // 0.623 at Planck 0.0224!
-    // Acoustic scale shift with curvature & sound speed:
-    // Closed universe (ok < 0) shrinks l_A; open (ok > 0) stretches l_A
-    const csFactor = Math.sqrt((1 + 0.623) / (1 + Rb));
-    const curvShift = Math.exp(2.15 * ok);
-    const lA = (302.0 / csFactor) * curvShift;
+  const HUB = 0.674, OM = 0.315;
+  const OG_H2 = 2.4728e-5;                      // photons, T = 2.7255 K
+  const OR = (OG_H2 / (HUB * HUB)) * (1 + 0.2271 * 3.046);
+  const Z_STAR = 1089.9;
+  const PHASE = 0.267;                          // literature offset: peak n sits near (n - PHASE) l_A
+  const PLANCK_PEAKS = [[220.6, 5733], [538.1, 2586], [809.8, 2518]];   // Planck 2018 (l, muK^2)
 
-    // Sachs-Wolfe plateau at low l (l < 50)
-    const sw = 1050 * Math.pow(Math.max(2, l) / 20, -0.04) * Math.exp(-Math.pow(l / 130, 2));
-
-    // Acoustic phase x = pi * l / l_A + phase shift
-    const x = (Math.PI * (l + 0.265 * lA)) / lA;
-    // Driven harmonic oscillator in potential well:
-    // Equilibrium offset = -Rb -> cos(x) oscillates between -(1+Rb)-Rb (odd compression) and +(1+Rb)-Rb (even rarefaction)!
-    // Add finite velocity (sin) quadrature filling troughs cleanly
-    const oscComp = Math.cos(x) - 0.58 * Rb; // asymmetric odd vs even!
-    const oscVel = 0.42 * Math.sin(x);
-
-    // Radiation driving boost around l ~ 200-400 + Silk diffusion damping tail
-    const drive = 1.0 + 1.45 * Math.pow(l / 180, 1.35) / (1 + Math.pow(l / 240, 1.55));
-    const lSilk = 1080 * Math.pow(ob / 0.0224, 0.18);
-    const silk = Math.exp(-Math.pow(l / lSilk, 1.68));
-
-    const ac = 1750 * drive * silk * (oscComp * oscComp + oscVel * oscVel);
-    // Smooth low-l turn-on of acoustic peaks
-    const turnOn = 1 - Math.exp(-Math.pow(l / 95, 2.2));
-    return sw + ac * turnOn;
+  // Sound horizon and distance to z_*, both in units of c/H0; x = sqrt(a) smooths the integrands
+  function ruler(ob, ok) {
+    const OL = 1 - OM - ok - OR;
+    const f = (a) => Math.sqrt(OR + OM * a + ok * a * a + OL * a * a * a * a);   // a^2 H / H0
+    const xs = Math.sqrt(1 / (1 + Z_STAR)), N = 2000;
+    let rs = 0, chi = 0;
+    for (let i = 0; i < N; i++) {
+      let dx = xs / N, x = (i + 0.5) * dx, a = x * x;
+      const R = 3 * ob * a / (4 * OG_H2);
+      rs += 2 * x * dx / (Math.sqrt(3 * (1 + R)) * f(a));
+      dx = (1 - xs) / N; x = xs + (i + 0.5) * dx; a = x * x;
+      chi += 2 * x * dx / f(a);
+    }
+    const q = Math.sqrt(Math.abs(ok));
+    const dist = q < 1e-6 ? chi : (ok > 0 ? Math.sinh(q * chi) / q : Math.sin(q * chi) / q);
+    return { lA: Math.PI * dist / rs, theta: rs / dist, R: 3 * ob / (4 * OG_H2 * (1 + Z_STAR)) };
   }
 
   const cmbCanvas = document.getElementById('cmbCanvas');
@@ -421,108 +415,60 @@
   function drawCMB() {
     const { w, h, dpr } = resizeCanvas(cmbCanvas);
     const t = theme();
+    const m = ruler(obH2, omegaK);
     cctx.save();
     cctx.fillStyle = t.canvasBg;
     cctx.fillRect(0, 0, w, h);
 
-    const padL = 22 * dpr, padR = 10 * dpr, padT = 18 * dpr, padB = 22 * dpr;
+    const padL = 10 * dpr, padR = 10 * dpr;
     const plotW = w - padL - padR;
-    const plotH = h - padT - padB;
-    const lMax = 1450;
-    const dMax = 8800;
-
+    const lMax = 1100;
     const toX = (l) => padL + (l / lMax) * plotW;
-    const toY = (d) => padT + (1 - Math.min(1.04, d / dMax)) * plotH;
+    const topY = 40 * dpr, baseY = h * 0.60;               // measured peaks
+    const toY = (d) => baseY - (d / 6200) * (baseY - topY);
 
-    // Planck 2018 observed peak reference verticals (l1=220, l2=538, l3=811)
-    cctx.save();
-    cctx.setLineDash([2.5 * dpr, 3 * dpr]);
-    cctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.34)' : 'rgba(217,119,6,0.38)';
-    cctx.lineWidth = 1 * dpr;
-    for (const lp of [220, 538, 811]) {
-      const px = toX(lp);
-      cctx.beginPath();
-      cctx.moveTo(px, padT);
-      cctx.lineTo(px, padT + plotH);
-      cctx.stroke();
-    }
-    cctx.restore();
-
-    // Axes
     cctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.28)' : 'rgba(100,116,139,0.32)';
     cctx.lineWidth = 1 * dpr;
-    cctx.beginPath();
-    cctx.moveTo(padL, padT); cctx.lineTo(padL, padT + plotH); cctx.lineTo(w - padR, padT + plotH);
-    cctx.stroke();
+    cctx.beginPath(); cctx.moveTo(padL, baseY); cctx.lineTo(w - padR, baseY); cctx.stroke();
 
-    // Ghost Planck baseline curve when parameters deviate from Planck!
-    const isPlanck = Math.abs(obH2 - 0.0224) < 0.0015 && Math.abs(omegaK) < 0.005;
-    if (!isPlanck) {
-      cctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.30)' : 'rgba(100,116,139,0.34)';
-      cctx.lineWidth = 1.2 * dpr;
-      cctx.beginPath();
-      for (let i = 0; i <= 160; i++) {
-        const l = 2 + ((lMax - 2) * i) / 160;
-        const px = toX(l), py = toY(evalCMB(l, 0.0224, 0.0));
-        if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
-      }
-      cctx.stroke();
+    // computed positions
+    cctx.strokeStyle = '#38bdf8';
+    cctx.lineWidth = 1.6 * dpr;
+    const predicted = [1, 2, 3].map((n) => (n - PHASE) * m.lA);
+    for (const l of predicted) {
+      cctx.beginPath(); cctx.moveTo(toX(l), topY - 4 * dpr); cctx.lineTo(toX(l), baseY); cctx.stroke();
     }
-
-    // Active CMB Power Spectrum D_l fill & curve
-    const grad = cctx.createLinearGradient(0, padT, 0, padT + plotH);
-    grad.addColorStop(0, t.isDark ? 'rgba(251,191,36,0.42)' : 'rgba(217,119,6,0.34)');
-    grad.addColorStop(0.55, t.isDark ? 'rgba(56,189,248,0.22)' : 'rgba(2,132,199,0.18)');
-    grad.addColorStop(1, 'rgba(56,189,248,0.02)');
-
-    let peak1L = 220, peak1Val = 0;
-    cctx.beginPath();
-    cctx.moveTo(toX(2), padT + plotH);
-    for (let i = 0; i <= 180; i++) {
-      const l = 2 + ((lMax - 2) * i) / 180;
-      const d = evalCMB(l, obH2, omegaK);
-      if (l > 80 && l < 420 && d > peak1Val) { peak1Val = d; peak1L = l; }
-      cctx.lineTo(toX(l), toY(d));
-    }
-    cctx.lineTo(toX(lMax), padT + plotH);
-    cctx.closePath();
-    cctx.fillStyle = grad;
-    cctx.fill();
-
-    cctx.strokeStyle = isPlanck ? '#fbbf24' : '#38bdf8';
-    cctx.lineWidth = 2.0 * dpr;
-    cctx.beginPath();
-    for (let i = 0; i <= 180; i++) {
-      const l = 2 + ((lMax - 2) * i) / 180;
-      const px = toX(l), py = toY(evalCMB(l, obH2, omegaK));
-      if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
-    }
-    cctx.stroke();
-
-    // Mark active 1st acoustic peak dot
-    cctx.fillStyle = '#fb7185';
-    cctx.beginPath();
-    cctx.arc(toX(peak1L), toY(peak1Val), 3.3 * dpr, 0, Math.PI * 2);
-    cctx.fill();
-
-    // Labels
+    // measured peaks
     cctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
-    cctx.fillStyle = t.muted;
     cctx.textAlign = 'center';
-    cctx.fillText('220', toX(220), h - 8 * dpr);
-    cctx.fillText('538', toX(538), h - 8 * dpr);
-    cctx.fillText('811', toX(811), h - 8 * dpr);
-    cctx.fillText('1200', toX(1200), h - 8 * dpr);
+    for (const [l, d] of PLANCK_PEAKS) {
+      cctx.fillStyle = '#fbbf24';
+      cctx.beginPath(); cctx.arc(toX(l), toY(d), 3.6 * dpr, 0, Math.PI * 2); cctx.fill();
+      cctx.fillStyle = t.muted;
+      cctx.fillText(`${Math.round(l)}`, toX(l), baseY + 11 * dpr);
+    }
+
+    // idealised oscillator: constant potential, no damping, no projection
+    const botY = h - 8 * dpr, stripTop = h * 0.74;
+    const amp = (1 + 3 * m.R) / 3;
+    const maxS = (amp + m.R) * (amp + m.R);
+    cctx.strokeStyle = '#fb7185';
+    cctx.lineWidth = 1.5 * dpr;
+    cctx.beginPath();
+    for (let i = 0; i <= 220; i++) {
+      const l = (lMax * i) / 220;
+      const v = amp * Math.cos(Math.PI * l / m.lA) - m.R;
+      const py = botY - ((v * v) / maxS) * (botY - stripTop);
+      if (i === 0) cctx.moveTo(toX(l), py); else cctx.lineTo(toX(l), py);
+    }
+    cctx.stroke();
 
     cctx.textAlign = 'left';
-    cctx.fillStyle = isPlanck ? '#34d399' : '#38bdf8';
-    const geomStr = Math.abs(omegaK) < 0.01 ? 'Flat (Ω_k=0)' : (omegaK < 0 ? 'Closed (K>0)' : 'Open (K<0)');
-    cctx.fillText(`${geomStr} · ℓ₁≈${Math.round(peak1L)}`, padL + 4 * dpr, 13 * dpr);
-    cctx.textAlign = 'right';
-    cctx.fillStyle = '#fbbf24';
-    cctx.fillText('--- Planck 2018', w - padR, 13 * dpr);
-    cctx.textAlign = 'left';
-
+    cctx.fillStyle = t.fg;
+    cctx.fillText(`ℓ_A=${m.lA.toFixed(1)} · 100θ*=${(100 * m.theta).toFixed(3)}`, padL, 12 * dpr);
+    cctx.fillText(`lines ${predicted.map((l) => l.toFixed(0)).join(', ')} (Ω_k ${omegaK.toFixed(2)})`, padL, 24 * dpr);
+    cctx.fillStyle = t.muted;
+    cctx.fillText(`idealised oscillator, R=${m.R.toFixed(2)}: odd/even ${Math.pow(1 + 6 * m.R, 2).toFixed(0)}×`, padL, h * 0.71);
     cctx.restore();
   }
 

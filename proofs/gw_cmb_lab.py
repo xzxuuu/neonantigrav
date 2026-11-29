@@ -1,11 +1,11 @@
 """
 Verification lab for Island 5 (Cosmology & General Relativity Waves):
 1. GW150914 Binary Black-Hole Inspiral (m1=36 Msun, m2=29 Msun):
-   - Exact chirp mass, exact SI time-to-merger from 35 Hz (~0.22 s), exact ISCO frequency
-   - Exact transverse-traceless quadrupole strain tensor (trace = 0, area = 1 - h^2)
+   - Chirp mass and leading-order time to merger from 35 Hz (0.19 s source frame), ISCO frequency
+   - Transverse-traceless strain: displacement h/2, so the ring area is 1 - h^2/4
 2. Cosmic Microwave Background (CMB) Sound Horizon & Acoustic Peaks (Planck LCDM):
    - Exact integral for sound horizon r_s and comoving angular distance D_M(z*=1090) -> theta_* ~ 0.0104 rad, l_A ~ 302
-   - Exact baryon-loading odd/even peak asymmetry across Omega_b h^2
+   - Baryon loading in the idealised oscillator only (not a spectrum)
 """
 import json
 import numpy as np
@@ -34,8 +34,8 @@ f_isco = (c ** 3) / ((6.0 ** 1.5) * np.pi * G * M_tot)
 
 # Verify exact transverse-traceless quadrupole ring strain (trace=0, area ratio = 1 - h^2)
 h_amp = 0.25
-H_plus = np.array([[h_amp, 0.0], [0.0, -h_amp]])
-H_cross = np.array([[0.0, h_amp], [h_amp, 0.0]])
+H_plus = 0.5 * np.array([[h_amp, 0.0], [0.0, -h_amp]])      # displacement = (h/2) x
+H_cross = 0.5 * np.array([[0.0, h_amp], [h_amp, 0.0]])
 trace_plus = float(np.trace(H_plus))
 det_plus = float(np.linalg.det(np.eye(2) + H_plus))
 det_cross = float(np.linalg.det(np.eye(2) + H_cross))
@@ -75,20 +75,15 @@ l_A = np.pi / theta_star_rad
 # Effective 1st peak position (Hu et al. 2001 phase shift phi_1 ~ 0.267 -> l_1 = l_A * (1 - phi_1))
 l_1_est = l_A * (1.0 - 0.267)
 
-# Tight-coupling baryon loading odd/even peak ratio:
-# Driven oscillator zero-point shifts by -R_b * Psi -> compression amplitude ~ (1 + 3*R_b) vs rarefaction ~ (1 - R_b)?
-# More accurately: odd peaks reach |1 + R_b| + 1 = 2 + R_b? No: in gravitational well Psi, equilibrium is -R_b*Psi,
-# initial displacement from eq is (1 + R_b)*Psi -> compression peak = |-(1+R_b) - R_b| = 1 + 2*R_b,
-# rarefaction peak = |(1+R_b) - R_b| = 1! (Classic Hu-Sugiyama exact analytic result: odd/even amplitude = 1 + 2*R_b -> power ratio grows with R_b!)
+# Idealised tight-coupling oscillator (constant potential, no damping or projection):
+# compression (odd) over rarefaction (even) power = (1 + 6 R_b)^2. Real spectra show far less contrast.
 baryon_ratios = {}
 for ob_h2 in [0.010, 0.0224, 0.040]:
     Rb = R_baryon(z_star, ob_h2)
-    # Power ratio with Silk damping factor ~0.68 between l_1=220 and l_2=538
-    amp_ratio = (1.0 + 1.45 * Rb)  # effective acoustic contrast including finite recombination width
     baryon_ratios[f"Ob_h2_{ob_h2}"] = {
         "R_b_at_recomb": round(Rb, 4),
         "cs_over_c": round(c_s_over_c(z_star, ob_h2), 4),
-        "odd_to_even_power_boost": round(amp_ratio ** 2, 3),
+        "idealised_odd_over_even_power": round((1.0 + 6.0 * Rb) ** 2, 2),
     }
 
 out = {
@@ -98,8 +93,8 @@ out = {
         "time_from_35Hz_to_merger_sec": round(tau_35Hz, 4),
         "f_ISCO_Hz": round(f_isco, 2),
         "tt_strain_trace": trace_plus,
-        "ring_area_ratio_plus_vs_exact": [round(det_plus, 6), round(1.0 - h_amp ** 2, 6)],
-        "ring_area_ratio_cross_vs_exact": [round(det_cross, 6), round(1.0 - h_amp ** 2, 6)],
+        "ring_area_ratio_plus_vs_exact": [round(det_plus, 6), round(1.0 - h_amp ** 2 / 4.0, 6)],
+        "ring_area_ratio_cross_vs_exact": [round(det_cross, 6), round(1.0 - h_amp ** 2 / 4.0, 6)],
     },
     "cmb_planck_lcdm": {
         "z_recombination": z_star,
@@ -113,3 +108,38 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+import shutil, subprocess
+from pathlib import Path
+
+assert abs(M_chirp_sun - 28.1) < 0.05 and abs(tau_35Hz - 0.19) < 0.002
+tau_det = tau_35Hz * 1.09 ** (-5.0 / 3.0)
+assert abs(tau_det - 0.165) < 0.002, tau_det
+assert abs(det_plus - (1 - h_amp ** 2 / 4)) < 1e-12 and abs(det_cross - (1 - h_amp ** 2 / 4)) < 1e-12
+assert abs(100 * theta_star_rad - 1.0411) < 0.002, "ruler agrees with Planck to 0.2%"
+
+PEAKS = [(220.6, 5733), (538.1, 2586), (809.8, 2518)]     # Planck 2018 results I, TT peaks
+page = (Path(__file__).resolve().parent.parent / "labs" / "gw_cmb_viz.html").read_text()
+assert "const PLANCK_PEAKS = [[220.6, 5733], [538.1, 2586], [809.8, 2518]]" in page
+for n, (l, _) in enumerate(PEAKS, 1):
+    miss = (n - 0.267) * l_A / l - 1
+    print(f"peak {n}: ruler line {(n - 0.267) * l_A:.0f}, measured {l}, off {100 * miss:+.1f}%")
+    assert abs(miss) < 0.035
+assert "evalCMB" not in page, "the hand-tuned spectrum must stay out"
+if shutil.which("node"):
+    js = page[page.index("const HUB = 0.674"):page.index("const cmbCanvas")]
+    js += "console.log(JSON.stringify([[0.0224,0],[0.0224,-0.1],[0.04,0.1]].map(a=>ruler(...a))));"
+    flat, closed, opened = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert abs(flat["lA"] - l_A) < 0.1, (flat["lA"], l_A)
+    assert abs(flat["R"] - R_baryon(z_star)) < 1e-6
+    assert closed["lA"] < 0.9 * flat["lA"] and opened["lA"] > 1.1 * flat["lA"], "curvature moves the ruler"
+    left = page[page.index("const M1 = 36"):page.index("const NW = 900")]
+    left += "console.log(JSON.stringify([MC_SOURCE,MC_DET,TAU0,T_MERGE,freqAt(0),freqAt(T_MERGE-1e-9),freqAt(T_MERGE+1e-9),freqAt(T_END)]));"
+    mcs, mcd, tau0, tm, f0_, fa, fb, fend = json.loads(subprocess.run(["node", "-e", left], capture_output=True, text=True, check=True).stdout)
+    assert abs(mcs - M_chirp_sun) < 0.01 and abs(tau0 - tau_det) < 0.001
+    assert abs(f0_ - 35) < 1e-6 and abs(fa - fb) < 0.01 and 230 < fend <= 251, "no jump in the drawn frequency"
+    print("page ruler and waveform agree with the script")
+else:
+    print("node not found: page code not checked")
+print("Lab #25 checks passed")

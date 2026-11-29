@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -323,6 +323,15 @@ The caustic curves and the diffraction theory were correct.
 | E98 | “I(0) = … (exact!)” and a fixed “Center = 1.00 I₀” label | A 112-point quadrature showed 1.01 at 35 slider positions (F ≥ 4.3), beside the fixed label | Page: finer integration, both figures computed |
 | E99 | “1.5 cusps”, “2.5 cusps” in chord mode | (m − 1) cusps holds for whole m only | Page readout |
 | E100 | “Tangency 1.6e-16” | The test only checked that a point lay on a line, which the chord points do by construction. The curves are right; the test now also checks direction | Script; figure dropped from the description |
+
+### Lab 25 (gravitational-wave chirp and the microwave background)
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E101 | The page plots the CMB acoustic power spectrum | The curve was a hand-tuned formula. At the “Planck” setting its second peak was half the measured height and its third 1.7× too high | Curve removed. The page now computes the acoustic scale and compares it with Planck 2018’s measured peaks; the baryon effect is shown separately as an idealised oscillator |
+| E102 | “Ringdown (~250 Hz)” | The readout jumped from 104 to 250 Hz while the drawn wave never sped up. The audio used a different frequency law | Page: one continuous waveform; merger and ringdown labelled sketches |
+| E103 | Ring of test masses, and the script’s “exact” area 1 − h² | The displacement is h/2, so the area is 1 − h²/4. The 0.19 s and 28.1 M☉ are source-frame; a detector sees 0.165 s and 30.6 M☉ | Page and script |
+| E104 | Script’s “exact” odd/even peak ratios | They used an unexplained factor 1.45 | Script now states the idealised result (1 + 6R)² as such |
 
 ### Lab 30 (vortices and double pendulum)
 
