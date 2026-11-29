@@ -22,8 +22,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Grid-Cell Cortical Torus · Mexican Hat ⊙</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Noise self-organizes into hexagonal lattice · Drag to path-integrate</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Model grid-cell sheet (wraps round)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Near excites, farther inhibits · drag to push</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnNoiseSheet" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Noise</button>
@@ -45,13 +45,13 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Place-Cell Decoder · 3-Scale Interference</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag animal in 6×6 room · 3 Moser scales kill all 35 false ghosts</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Combining three grid spacings</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag the position in a 6×6 room</div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
-          <button data-m="1" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">1 Mod</button>
-          <button data-m="2" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">2 Mod</button>
-          <button data-m="3" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3 Mod ⊙</button>
+          <button data-m="1" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">1 scale</button>
+          <button data-m="2" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">2 scales</button>
+          <button data-m="3" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3 scales</button>
         </div>
       </div>
 
@@ -60,11 +60,18 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
-        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">Scales 1 : 1.42 : 2.02 (CRT)</div>
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">Spacings 1 : 1.42 : 2.02</div>
         <div id="placeStat" class="font-mono text-[10.5px] font-medium text-right shrink-0"></div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the brain may mark places with repeating hexagonal patterns, and several spacings together can single out one place.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A sheet of model neurons that excite close neighbours and inhibit farther ones. From noise it settles into a pattern of spots, usually hexagonal; the number shows how six-fold it is now (some starts end square or striped: press Noise to try again). Dragging pushes the pattern, standing in for the animal’s movement, only crudely: it moves much less than it is pushed. Real attractor models use separate populations for each direction.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Three ideal hexagonal grids of different spacing, all given a peak at the chosen position, are combined. With one grid every peak looks alike; with three the true place is the strongest, but weaker false spots remain, as counted below. Nothing is decoded: the position is put in by construction.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> Grid cells and place cells are real discoveries (Nobel Prize, 2014). These two panels are separate toy models of ideas about how they might work; the right one does not use the sheet on the left.</p>
+</section>
 
 <script>
 (() => {
@@ -93,7 +100,7 @@
   }
 
   // =========================================================================
-  // LEFT PANEL: LIVE 32x32 BURAK-FIETE MEXICAN-HAT GRID-CELL ATTRACTOR SHEET
+  // LEFT PANEL: 32x32 CENTRE-SURROUND ATTRACTOR SHEET (after Burak and Fiete, simplified)
   // =========================================================================
   const N = 32;
   const sigE = 1.75, sigI = 3.5;
@@ -106,7 +113,7 @@
   let driftOn = false;
   let vx = 0, vy = 0;
 
-  // Separable 1D periodic Gaussian convolution with fractional shift (exact Burak-Fiete velocity shift!)
+  // Separable periodic Gaussian convolution; shifting the kernel pushes the pattern (a simplification)
   function build1DKernel(sigma, shift) {
     const rad = Math.min(11, Math.ceil(sigma * 3.1));
     const k = new Float32Array(2 * rad + 1);
@@ -173,6 +180,43 @@
     vy *= 0.82;
   }
 
+  // Gridness: correlation of the sheet's autocorrelation with itself rotated by 60° and 120°, minus that at
+  // 30°, 90° and 150°, over a ring around the centre. Clearly positive means six-fold (hexagonal) order.
+  function gridness(field) {
+    const mean = field.reduce((a, v) => a + v, 0) / field.length;
+    const f = Float64Array.from(field, v => v - mean);
+    const ac = new Float64Array(N * N);                 // periodic autocorrelation, centre at (16, 16)
+    for (let dy = 0; dy < N; dy++) {
+      for (let dx = 0; dx < N; dx++) {
+        let sum = 0;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sum += f[y * N + x] * f[((y + dy) & 31) * N + ((x + dx) & 31)];
+        ac[((dy + 16) & 31) * N + ((dx + 16) & 31)] = sum;
+      }
+    }
+    const ring = [];
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const r = Math.hypot(x - 16, y - 16);
+        if (r >= 4.5 && r <= 13.5) ring.push([x - 16, y - 16, ac[y * N + x]]);
+      }
+    }
+    const at = (x, y) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const v = (i, j) => ac[(j & 31) * N + (i & 31)];
+      return v(ix, iy) * (1 - fx) * (1 - fy) + v(ix + 1, iy) * fx * (1 - fy) + v(ix, iy + 1) * (1 - fx) * fy + v(ix + 1, iy + 1) * fx * fy;
+    };
+    const corr = deg => {
+      const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+      const a = ring.map(p => p[2]), b = ring.map(([x, y]) => at(16 + c * x - s * y, 16 + s * x + c * y));
+      const ma = a.reduce((p, v) => p + v, 0) / a.length, mb = b.reduce((p, v) => p + v, 0) / b.length;
+      let ab = 0, aa = 0, bb = 0;
+      for (let i = 0; i < a.length; i++) { ab += (a[i] - ma) * (b[i] - mb); aa += (a[i] - ma) ** 2; bb += (b[i] - mb) ** 2; }
+      return ab / Math.sqrt(aa * bb || 1);
+    };
+    return Math.min(corr(60), corr(120)) - Math.max(corr(30), corr(90), corr(150));
+  }
+  let gridNow = null, gridAt = -100;
+
   const gridOff = document.createElement('canvas');
   gridOff.width = N;
   gridOff.height = N;
@@ -226,8 +270,9 @@
 
     gctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     gctx.fillStyle = 'rgba(248,250,252,0.82)';
-    gctx.fillText(stepCount < 45 ? 'Crystallizing...' : 'Hex Lattice (6-fold)', 8 * dpr, 13 * dpr);
-    gridStat.textContent = driftOn ? 'Path integrating ↗' : `Step ${stepCount}`;
+    if (gridNow === null || stepCount - gridAt >= 20 || stepCount < gridAt) { gridNow = gridness(sheet); gridAt = stepCount; }
+    gctx.fillText(`6-fold gridness ${gridNow >= 0 ? '+' : ''}${gridNow.toFixed(2)}`, 8 * dpr, 13 * dpr);
+    gridStat.textContent = driftOn ? `pushed · step ${stepCount}` : `step ${stepCount}`;
     gctx.restore();
   }
 
@@ -249,7 +294,7 @@
   btnDrift.addEventListener('click', () => { driftOn = !driftOn; updateGridUI(); });
 
   // =========================================================================
-  // RIGHT PANEL: 3-SCALE MOSER GRID-TO-PLACE-CELL INTERFERENCE (6x6 ARENA)
+  // RIGHT PANEL: GRIDS OF THREE SPACINGS COMBINED (6x6 room)
   // =========================================================================
   const PG = 140;
   const L_ROOM = 6.0;
@@ -276,8 +321,28 @@
   const placeOffCtx = placeOff.getContext('2d');
   const placeImg = placeOffCtx.createImageData(PG, PG);
 
-  let maxAlias = 0;
-
+  let maxAlias = 0, otherSpots = 0;
+  const fieldValues = new Float64Array(PG * PG);
+  // Local maxima of the combined response, away from the true position
+  function countOtherSpots() {
+    let n = 0;
+    for (let j = 1; j < PG - 1; j++) {
+      for (let i = 1; i < PG - 1; i++) {
+        const v = fieldValues[j * PG + i];
+        if (v < 0.1) continue;
+        let top = true;
+        for (let b = -1; b <= 1 && top; b++) {
+          for (let a = -1; a <= 1; a++) {
+            const u = fieldValues[(j + b) * PG + i + a];
+            if (u > v || (u === v && (b < 0 || (b === 0 && a < 0)))) { top = false; break; }
+          }
+        }
+        const x = -L_ROOM / 2 + L_ROOM * i / (PG - 1), y = L_ROOM / 2 - L_ROOM * j / (PG - 1);
+        if (top && Math.hypot(x - animalX, y - animalY) > 0.55) n++;
+      }
+    }
+    return n;
+  }
   function renderPlaceField() {
     const data = placeImg.data;
     maxAlias = 0;
@@ -300,8 +365,9 @@
           prod *= g;
         }
 
-        // Hippocampal ReLU dendritic threshold sharpens 3-module coincidence into 1 pure spike!
+        // With three scales a threshold of 0.16 is applied to the product
         const val = numMods === 3 ? Math.max(0, (prod - 0.16) / 0.84) : prod;
+        fieldValues[j * PG + i] = val;
         if (Math.hypot(dx, dy) > 0.55 && val > maxAlias) maxAlias = val;
 
         const u = Math.pow(val, 0.72);
@@ -322,6 +388,7 @@
       }
     }
     placeOffCtx.putImageData(placeImg, 0, 0);
+    otherSpots = countOtherSpots();
   }
 
   const placeCanvas = document.getElementById('placeCanvas');
@@ -331,18 +398,9 @@
 
   function updatePlaceUI() {
     modBtns.forEach(b => styleBtn(b, parseInt(b.dataset.m, 10) === numMods));
-    if (numMods === 1) {
-      placeStat.style.color = '#fb7185';
-      placeStat.textContent = '36 ambiguous clones!';
-    } else if (numMods === 2) {
-      placeStat.style.color = '#fbbf24';
-      placeStat.textContent = `Max ghost: ${(maxAlias * 100).toFixed(0)}%`;
-    } else {
-      placeStat.style.color = '#34d399';
-      placeStat.textContent = `Unique ⊙ (ghost ${(maxAlias * 100).toFixed(0)}%)`;
-    }
+    placeStat.style.color = maxAlias > 0.8 ? '#fb7185' : maxAlias > 0.5 ? '#fbbf24' : '#34d399';
+    placeStat.textContent = `${otherSpots} false spots, strongest ${(maxAlias * 100).toFixed(0)}%`;
   }
-
   function drawPlace() {
     const { w, h, dpr } = resizeCanvas(placeCanvas);
     pctx.save();

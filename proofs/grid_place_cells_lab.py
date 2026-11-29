@@ -1,14 +1,15 @@
 """
-Verification lab (Lab #47 — Computational Neuroscience, 2014 Nobel Prize):
+Verification lab for Lab #50 (model grid and place codes):
 1. Burak-Fiete 2D Continuous-Attractor Grid-Cell Sheet (32x32 periodic torus, Mexican-hat FFT):
-   - Spontaneous crystallization from random noise into a hexagonal bump lattice
+   - Usually settles from random noise into a roughly hexagonal bump lattice (not from every start)
    - Exact Moser-lab hexagonal Gridness Score (60/120 deg vs 30/90/150 deg autocorrelation)
 2. Multi-Scale Grid-to-Place-Cell Interference (Moser ratio 1 : 1.42 : 2.02):
-   - Uniquely resolving 1 Place-Cell spike across a 6x6 arena (36x larger than module 1!)
+   - The true position is the strongest spot in a 6x6 room; weaker false spots remain
 """
 import json
+import math
 import numpy as np
-from scipy.ndimage import rotate
+from scipy.ndimage import map_coordinates
 
 rng = np.random.default_rng(2014)
 
@@ -53,7 +54,11 @@ def gridness_score(field):
     ring = (rr >= 4.5) & (rr <= 13.5)
 
     def corr_at(deg):
-        rot = rotate(ac, deg, reshape=False, order=3, mode="nearest")
+        # rotate about the autocorrelation's centre (c, c); scipy's rotate() would use (c - 0.5, c - 0.5)
+        th = math.radians(deg)
+        gy, gx = np.mgrid[:field.shape[0], :field.shape[1]] - c
+        rot = map_coordinates(ac, [c + math.sin(th) * gx + math.cos(th) * gy, c + math.cos(th) * gx - math.sin(th) * gy],
+                              order=3, mode="grid-wrap")
         a = ac[ring]
         b = rot[ring]
         return float(np.corrcoef(a, b)[0, 1])
@@ -133,3 +138,58 @@ out = {
     "multiscale_place_cell_6x6_arena": place_comparison,
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+
+def settle(seed, steps=450):
+    g = np.random.default_rng(seed)
+    f = 0.5 + 0.14 * (g.random((N, N)) - 0.5)
+    for _ in range(steps):
+        f = np.clip(f + dt * (-f + np.maximum(0.0, np.fft.irfft2(W_hat * np.fft.rfft2(f), s=(N, N)) + 1.0)), 0, 20)
+    return f
+
+
+scores = [gridness_score(settle(k))[0] for k in range(40)]
+hex_starts = sum(v > 0.3 for v in scores)
+assert g_final > 0.4 and 20 <= hex_starts < 40                       # usually, not always
+three = place_comparison["3_modules_prod"]["raw_max_false_alias"]
+assert three < place_comparison["1_module_only"]["raw_max_false_alias"] and three > 0.2   # weaker, not gone
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "grid_place_cells_viz.html").read_text()
+assert "36 ambiguous" not in page and "35 false" not in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "const document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: () => {} }) }) };",
+        "let seed = 5; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;",
+        cut("  const N = 32;", "  const gridOff"),
+        cut("  const PG = 140;", "  const placeCanvas"),
+        r"""
+        const out = { sheets: [], rooms: {} };
+        for (let t = 0; t < 8; t++) {
+          seedNoise(); stepAttractor(450);
+          out.sheets.push({ field: Array.from(sheet), score: gridness(sheet) });
+        }
+        for (const m of [1, 2, 3]) { numMods = m; renderPlaceField(); out.rooms[m] = [otherSpots, maxAlias]; }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    gaps = [abs(d["score"] - gridness_score(np.array(d["field"], dtype=float).reshape(N, N))[0]) for d in got["sheets"]]
+    assert max(gaps) < 0.25 and np.mean(gaps) < 0.1, gaps
+    rooms = got["rooms"]
+    assert 35 <= rooms["1"][0] <= 48 and rooms["1"][1] > 0.95
+    assert rooms["3"][0] > 5 and 0.2 < rooms["3"][1] < 0.5
+    print(json.dumps({"hexagonal_from_40_starts": hex_starts,
+                      "page_gridness_8_starts": [round(d["score"], 2) for d in got["sheets"]],
+                      "page_false_spots_and_strongest": {k: [v[0], round(v[1], 3)] for k, v in rooms.items()}}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #50 checks passed")

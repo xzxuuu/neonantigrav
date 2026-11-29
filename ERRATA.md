@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48 and 49 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49 and 50 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -592,6 +592,17 @@ The recorded training run, the late jump in test accuracy, purity rising before 
 | E192 | “Train hits 100% at Ep 105” | At 105 it is 99.74%; the first logged 100% is epoch 140. The line is now read from the run’s record | Page |
 | E193 | “41 integers self-organize into a circular clock” | True of the pair of neurons plotted, which were chosen from the 7 (of 96) using that frequency and rescaled. This is now stated | Page, `data/` |
 | E194 | Script docstring “p = 53, 40% train”, “Lab #46” | The run uses p = 41 and 45%; this is lab 49 | Script |
+
+### Lab 50 (grid cells and place cells)
+
+The self-organising hexagonal pattern (from most starts) and the true position being the strongest spot are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E195 | “Hex Lattice (6-fold)” | The label switched on at step 45 whatever the pattern was; some starts end square or striped. The sheet’s gridness is now measured and shown | Page |
+| E196 | “3 Moser scales kill all 35 false ghosts”; “36 ambiguous clones!” | Typed. With one grid there are about 40 equal false spots; with three, about 17 remain, the strongest 32% of the true one. Both are now counted | Page, `data/` |
+| E197 | “Place-Cell Decoder” | Nothing is decoded: all three grids are given a peak at the true position | Page |
+| E198 | Script: gridness +0.600; “unique” place cell | The rotation was about a point half a pixel off centre (corrected, +0.76), and its threshold removed the ghosts that the page shows | Script, `data/` |
 
 ### Concept pass on labs 1–8
 
