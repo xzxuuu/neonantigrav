@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47 and 48 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48 and 49 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -582,6 +582,16 @@ Energy descent in both forms, the 0.138 limit as a large-network result, the att
 |---|---|---|---|
 | E190 | “Below capacity (≤0.138)” | 0.138 is the large-network limit for random patterns. Here recall from 30% noise fails often even with 3 pictures and usually with 8. The page now measures the success rate | Page |
 | E191 | “72.5× capacity” | A tested load divided by 0.138; the attention form keeps every pattern (400,000 numbers against 19,900 weights), so the two are not comparable | Script, `data/` |
+
+### Lab 49 (grokking modular addition)
+
+The recorded training run, the late jump in test accuracy, purity rising before it and the clock in the plotted pair are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E192 | “Train hits 100% at Ep 105” | At 105 it is 99.74%; the first logged 100% is epoch 140. The line is now read from the run’s record | Page |
+| E193 | “41 integers self-organize into a circular clock” | True of the pair of neurons plotted, which were chosen from the 7 (of 96) using that frequency and rescaled. This is now stated | Page, `data/` |
+| E194 | Script docstring “p = 53, 40% train”, “Lab #46” | The run uses p = 41 and 45%; this is lab 49 | Script |
 
 ### Concept pass on labs 1–8
 

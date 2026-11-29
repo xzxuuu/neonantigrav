@@ -1,13 +1,17 @@
 """
-REAL Mechanistic-Interpretability Experiment (Lab #46):
+Mechanistic-interpretability experiment (Lab #49):
 Train a neural network from scratch in NumPy (AdamW + weight decay) on modular addition
-  (a + b) mod p  (p = 53, 40% train / 60% unseen test)
+  (a + b) mod p  (p = 41, 45% train / 55% unseen test)
 and observe:
 1. Sudden Grokking phase transition (Train hits 100% early while Test stays ~0%, then Test snaps to 100%!)
 2. Spontaneous emergence of sparse Fourier frequencies in the learned embeddings E
 3. The network literally inventing perfect circular clocks (⊙) in embedding space to generalize!
 """
 import json
+import re
+import sys
+from pathlib import Path
+
 import numpy as np
 
 rng = np.random.default_rng(137)
@@ -221,7 +225,36 @@ full_data = {
     "history": history,
     "snapshots": snapshots,
 }
-with open("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/grokking_data.json", "w") as f:
-    json.dump(full_data, f)
+if len(sys.argv) > 1:
+    with open(sys.argv[1], "w") as f:
+        json.dump(full_data, f)
 
 print(json.dumps(summary, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+final = snapshots["ep_2800"]
+assert history[-1]["tr_acc"] == 1.0 and history[-1]["te_acc"] > 0.99
+assert snapshots["ep_200"]["tr_acc"] > 0.95 and snapshots["ep_200"]["te_acc"] < 0.2          # memorised, not yet general
+assert min(final["pair_purities"]) > 0.9 and final["raw_neuron_circle_cv"] < 0.2
+Ec = E - E.mean(axis=0, keepdims=True)
+neuron_freq = np.argmax(np.abs(np.fft.rfft(Ec, axis=0))[1:] ** 2, axis=0) + 1
+users = int(np.sum(neuron_freq == final["dom_freq"]))
+purity_rise = next(r["ep"] for r in history if r["purity"] > history[0]["purity"] * 1.5)
+test_jump = next(r["ep"] for r in history if r["te_acc"] > 0.5)
+assert purity_rise < test_jump
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "grokking_circle_viz.html").read_text()
+data = json.loads(re.search(r"const DATA = (\{.*\});", page).group(1))
+assert data["p"] == p and len(data["history"]) == len(history)
+for mine, theirs in zip(history, data["history"]):
+    assert all(abs(mine[k] - theirs[k]) < 0.02 for k in ("tr_acc", "te_acc", "purity")) and mine["ep"] == theirs["ep"]
+for key, snap in snapshots.items():
+    shown = data["snapshots"][key]
+    assert shown["dom_freq"] == snap["dom_freq"], key
+    assert np.max(np.abs(np.array(shown["xy"]) - np.array(snap["xy"]))) < 0.05, key
+assert f"of the {users} neurons (of {H})" in page and f"from {n_tr} of the {p * p} pairs" in page
+print(json.dumps({"neurons_using_dominant_frequency": users, "purity_up_by_half_at_epoch": purity_rise,
+                  "test_past_half_at_epoch": test_jump}))
+print("Lab #49 checks passed")
