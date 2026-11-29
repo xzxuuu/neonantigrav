@@ -48,6 +48,10 @@
         </div>
         <div id="ecStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
       </div>
+      <div id="schnorrRow" class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <button id="btnSchnorr" class="px-1.5 py-0.5 text-[10px] font-medium rounded border border-[var(--border)] cursor-pointer shrink-0">Prove I know k</button>
+        <span id="schnorrOut" class="font-mono text-[10px] text-[var(--muted-foreground)]">secret: your slider k · public: Y = kG</span>
+      </div>
     </div>
 
     <!-- RIGHT PANEL: ZERO-KNOWLEDGE GRAPH 3-COLORING -->
@@ -75,6 +79,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The idea.</strong> You can convince someone that you know a secret without handing it over. The two panels are two ways of doing that.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: a secret number.</strong> The points of this curve form a group of 67. Computing Y = kG from k is easy; recovering k from Y is hard on large curves. Press “Prove I know k”: you send a random point R, get a random challenge c, and answer s = r + ck. The check sG = R + cY passes, yet s alone tells nothing about k because r masks it (Schnorr). The “Real ℝ” view draws the same addition rule over real numbers.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: a secret colouring.</strong> To show a map can be coloured with 3 colours without showing how, the prover shuffles the colour names and the verifier opens one edge. A real protocol first locks every colour in a commitment; this demo leaves that step out.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Both protocols are proven results (Schnorr against a verifier who chooses c at random; the colouring protocol, with commitments, by Goldreich, Micali and Wigderson). The sizes here are toys: with 67 points anyone can find k by trying them all.</p>
+    </section>
 <script>
 (() => {
   function theme() {
@@ -155,6 +165,12 @@
     return [x3, y3];
   }
 
+  function ecMul(n, P) {
+    let R = null;
+    for (let i = 0; i < n; i++) R = ecAdd(R, P);
+    return R;
+  }
+
   // Generate all 66 affine points & exact cyclic orbit G, 2G, ..., 66G
   const ecAll = [];
   for (let x = 0; x < P_MOD; x++) {
@@ -201,6 +217,8 @@
     styleBtn(btnECMod, ecMode === 'mod');
     styleBtn(btnECReal, ecMode === 'real');
     ecModCtrl.classList.toggle('hidden', ecMode !== 'mod');
+    document.getElementById('schnorrRow').classList.toggle('hidden', ecMode !== 'mod');
+    document.getElementById('schnorrOut').textContent = 'secret: your slider k · public: Y = kG';
     ecRealCtrl.classList.toggle('hidden', ecMode !== 'real');
     kVal.textContent = String(kScalar);
     if (ecMode === 'mod') {
@@ -597,6 +615,20 @@
     peekMode = !peekMode;
     updateZKUI();
     drawZK();
+  });
+
+  // Schnorr identification: show knowledge of k, where Y = kG, without sending k
+  document.getElementById('btnSchnorr').addEventListener('click', () => {
+    const Y = ecMul(kScalar, G_PT);
+    const r = 1 + Math.floor(Math.random() * 66); // prover's one-time secret
+    const R = ecMul(r, G_PT);
+    const c = 1 + Math.floor(Math.random() * 66); // verifier's random challenge, chosen after R
+    const s = (r + c * kScalar) % 67;
+    const left = ecMul(s, G_PT);
+    const right = ecAdd(R, ecMul(c, Y));
+    const ok = String(left) === String(right); // the verifier uses only Y, R, c and s
+    document.getElementById('schnorrOut').textContent =
+      `R=(${R}) c=${c} s=${s} · sG ${ok ? '=' : '≠'} R+cY ${ok ? '✓' : '✗'}`;
   });
 
   // ---------- Boot & loop ----------
