@@ -6,6 +6,7 @@ Verification lab for Three Universality Classes of Transport:
    - Equal-path-length sparse target foraging & unique territory coverage
 """
 import json
+import math
 import numpy as np
 
 rng = np.random.default_rng(2026)
@@ -137,11 +138,48 @@ forage_brownian = simulate_foraging_2d(alpha=2.0)
 forage_levy_15 = simulate_foraging_2d(alpha=1.5)
 forage_levy_11 = simulate_foraging_2d(alpha=1.15)
 
+def page_race(kind, n_trials=1500, budget=480.0, box=60.0, n_targets=18, r_cap=1.85, alpha=1.2, seed=3):
+    """The race the page runs: same box, budget, targets and step rules, averaged over many trials."""
+    g = np.random.default_rng(seed)
+    ds = 1.8
+    total = 0
+    for _ in range(n_trials):
+        targets = []
+        while len(targets) < n_targets:
+            t = 3 + g.random(2) * (box - 6)
+            if math.hypot(*(t - box / 2)) >= 6.5:
+                targets.append(t)
+        targets = np.array(targets)
+        found = np.zeros(n_targets, bool)
+        pos = np.array([box / 2, box / 2])
+        rem, direction, used = 0.0, None, 0.0
+        while used < budget:
+            left = ds
+            while left > 1e-6:
+                if rem <= 1e-6:
+                    a = g.random() * 2 * math.pi
+                    direction = np.array([math.cos(a), math.sin(a)])
+                    rem = math.inf if kind == "straight" else 1.1 if kind == "brownian" else min(box * 0.45, (1 - g.random()) ** (-1 / alpha))
+                step = min(left, rem)
+                pos = (pos + direction * step) % box
+                rem -= step
+                left -= step
+                d = np.abs(targets - pos)
+                d = np.minimum(d, box - d)
+                found |= (d ** 2).sum(axis=1) <= r_cap ** 2
+            used += ds
+        total += int(found.sum())
+    return total / n_trials
+
+
+race = {k: round(page_race(k), 2) for k in ("brownian", "levy", "straight")}
+
 out = {
+    "page_race_mean_targets": race,
     "quantum_walk_pure_T100": qw_pure,
     "konno_exact_sigma_over_T": round(konno_exact_slope, 5),
     "classical_exact_sigma_T100": 10.0,
-    "quantum_speedup_ratio_T100": round(qw_pure["sigma"] / 10.0, 3),
+    "quantum_spread_ratio_T100": round(qw_pure["sigma"] / 10.0, 3),
     "decoherence_T60_p0.25": qw_mid,
     "decoherence_T60_p1.0_vs_sqrt60": {
         "sigma_meas": qw_classical_decoh["sigma"],
@@ -156,3 +194,9 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+assert abs(qw_pure["sigma_over_T"] - konno_exact_slope) < 0.003
+assert abs(qw_classical_decoh["sigma"] - math.sqrt(60)) < 0.5
+assert race["straight"] > race["levy"] > race["brownian"], race
+print("Lab #13 checks passed")

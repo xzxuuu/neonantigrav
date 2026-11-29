@@ -50,8 +50,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">2D Lévy Flight vs Brownian Foraging</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Equal distance budget · Power-law jumps beat local diffusion</div>
+          <div class="text-xs font-semibold tracking-tight truncate">2D foraging: Brownian, Lévy, straight</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Equal distance budget · fewer turns, less ground covered twice</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnRaceNew" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Race Again</button>
@@ -70,6 +70,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate kinds of walking.</strong> The quantum walk on the left and the searchers on the right are not connected.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: a quantum walk.</strong> A walker whose coin is a quantum state moves in both directions at once, and the paths interfere. It piles up near ±T/√2 and spreads in proportion to T, where an ordinary random walk spreads like √T, so the gap grows with time. Raise the decoherence p and the interference is destroyed, leaving the ordinary bell curve.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: searching for targets.</strong> Three searchers travel the same total distance. Turning often (Brownian) revisits the same ground. Long jumps (Lévy) revisit less. Never turning revisits least and usually finds most. So the advantage of Lévy flights here comes from turning less, not from the power law itself; for targets that are used up once found, straight-line motion is known to be optimal (Levernier and others).</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> The quantum walk’s spread is a theorem (Konno). The race is one random trial each time you press “Race Again”; a single race can go any way.</p>
+    </section>
 <script>
 (() => {
   function theme() {
@@ -343,6 +349,7 @@
   let targets = [];
   let brWalker = null;
   let lvWalker = null;
+  let stWalker = null; // never turns: the comparison that shows where the gain comes from
   let distUsed = 0;
 
   function makeWalker(isLevy) {
@@ -367,10 +374,12 @@
         tx = 3 + Math.random() * (BOX - 6);
         ty = 3 + Math.random() * (BOX - 6);
       } while (Math.hypot(tx - BOX / 2, ty - BOX / 2) < 6.5);
-      targets.push({ x: tx, y: ty, byBr: false, byLv: false });
+      targets.push({ x: tx, y: ty, byBr: false, byLv: false, bySt: false });
     }
     brWalker = makeWalker(false);
     lvWalker = makeWalker(true);
+    stWalker = makeWalker(false);
+    stWalker.isStraight = true;
     distUsed = 0;
   }
 
@@ -381,7 +390,9 @@
         const ang = Math.random() * Math.PI * 2;
         w.dx = Math.cos(ang);
         w.dy = Math.sin(ang);
-        if (!w.isLevy || levyAlpha >= 1.98) {
+        if (w.isStraight) {
+          w.rem = Infinity;
+        } else if (!w.isLevy || levyAlpha >= 1.98) {
           w.rem = 1.1;
         } else {
           const u = Math.random();
@@ -408,8 +419,8 @@
         let ddx = Math.abs(tg.x - w.x); if (ddx > BOX / 2) ddx = BOX - ddx;
         let ddy = Math.abs(tg.y - w.y); if (ddy > BOX / 2) ddy = BOX - ddy;
         if (ddx * ddx + ddy * ddy <= R_CAP * R_CAP) {
-          if (w.isLevy && !tg.byLv) { tg.byLv = true; w.hits++; }
-          if (!w.isLevy && !tg.byBr) { tg.byBr = true; w.hits++; }
+          const flag = w.isStraight ? 'bySt' : (w.isLevy ? 'byLv' : 'byBr');
+          if (!tg[flag]) { tg[flag] = true; w.hits++; }
         }
       }
     }
@@ -425,7 +436,7 @@
   function updateLevyUI() {
     levyAlphaVal.textContent = levyAlpha.toFixed(2);
     styleBtn(btnRaceNew, false);
-    levyStat.textContent = `Lévy:${lvWalker.hits} · Brown:${brWalker.hits}`;
+    levyStat.textContent = `Straight:${stWalker.hits} · Lévy:${lvWalker.hits} · Brown:${brWalker.hits}`;
   }
 
   function drawLevy() {
@@ -475,12 +486,22 @@
     }
     lctx.stroke();
 
+    // Straight walker's trail
+    lctx.strokeStyle = '#a78bfa';
+    lctx.lineWidth = 0.9 * dpr;
+    lctx.beginPath();
+    for (const s of stWalker.segs) {
+      lctx.moveTo(toX(s[0]), toY(s[1]));
+      lctx.lineTo(toX(s[2]), toY(s[3]));
+    }
+    lctx.stroke();
+
     // Draw targets
     for (let i = 0; i < targets.length; i++) {
       const tg = targets[i];
       const px = toX(tg.x), py = toY(tg.y);
-      if (tg.byLv || tg.byBr) {
-        lctx.fillStyle = tg.byLv && tg.byBr ? '#34d399' : (tg.byLv ? '#fbbf24' : '#38bdf8');
+      if (tg.byLv || tg.byBr || tg.bySt) {
+        lctx.fillStyle = tg.byLv && tg.byBr ? '#34d399' : (tg.byLv ? '#fbbf24' : (tg.byBr ? '#38bdf8' : '#a78bfa'));
         lctx.beginPath();
         lctx.arc(px, py, 3.6 * dpr, 0, Math.PI * 2);
         lctx.fill();
@@ -510,6 +531,8 @@
     lctx.fillText('— Lévy', 8 * dpr, 13 * dpr);
     lctx.fillStyle = '#38bdf8';
     lctx.fillText('— Brown', 58 * dpr, 13 * dpr);
+    lctx.fillStyle = '#a78bfa';
+    lctx.fillText('— Straight', 112 * dpr, 13 * dpr);
     lctx.fillStyle = t.muted;
     lctx.textAlign = 'right';
     lctx.fillText(`L=${Math.round(distUsed)}/${BUDGET}`, w - 8 * dpr, 13 * dpr);
@@ -542,6 +565,7 @@
       const ds = 1.8;
       advanceWalker(brWalker, ds);
       advanceWalker(lvWalker, ds);
+      advanceWalker(stWalker, ds);
       distUsed += ds;
       drawLevy();
     }

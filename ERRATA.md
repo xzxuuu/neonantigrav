@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -204,6 +204,15 @@ What holds: the split-operator solver is unitary and the Wigner formulas are rig
 | E59 | “99.64% tunneling, 102× detune collapse” | Those belong to a two-level starting state used only by the script. The page’s packet gives 98.9% and 4.7%, 21× | App text; script runs both and asserts them |
 | E60 | “⟨E⟩≈1.7” | The page’s packet has ⟨E⟩ = 1.86 | Page computes it |
 | E61 | Tilt slider reading | It changed the potential under a running state, so results depended on history | Slider now restarts the run |
+
+### Lab 13 (quantum walk and foraging)
+
+What holds: the quantum walk spreads ballistically (σ/T → 0.5412), full decoherence restores the classical spread, and Lévy flights find more than Brownian motion.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E62 | “5.41× classical speedup” | A ratio of spreads at T = 100 that grows like √T, not a speed-up factor | App text; script field renamed |
+| E63 | “Power-law jumps beat local diffusion” | A searcher that never turns finds more still: the gain is from turning less | Page adds the straight searcher; script checks the ordering |
 
 ### Lab 30 (vortices and double pendulum)
 
