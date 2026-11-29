@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41 and 42 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 and 43 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -515,6 +515,18 @@ The code, the Venn decoder, the perfect packing, C(p) = 1 − H₂(p) and the ca
 |---|---|---|---|
 | E167 | “Live 32-block race” | It counted random flips without encoding or decoding, with separate noise for the two rows. Blocks are now encoded, decoded and compared, under the same noise | Page |
 | E168 | “19.4× error drop” | That is the ratio at p = 0.01 only; at the page’s default p = 0.05 it is 4.2× | `data/` |
+
+### Lab 43 (Joukowsky wing)
+
+The conformal map, the streamlines, the stagnation points, Γ, the Kutta–Joukowski lift ρUΓ and the zero drag are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E169 | “C_L” = 2π sin(α + β) | The thin-wing formula. From the page’s own Γ and chord the coefficient is 2Γ/(U × chord): 1.58, not 1.42, at the default | Page |
+| E170 | Air tracers round the wing | They moved at the true speed times \|dζ/dz\|²: almost still near the tail, 2.7 times too fast at mid-chord | Page |
+| E171 | Surface pressure near the tail | The speed there was a typed 0.5 or 8.0. It is now the limit value | Page |
+| E172 | Script: lift and drag are zero when Γ = 0 | Its own output was 0.026 and 0.16, from integrating through the singular tail. The force is now also taken on a contour away from the wing, where it is zero | Script |
+| E173 | “Kutta cancels TE blowup to 4.16e-17” | Zero by construction, since Γ is solved for it | `data/` |
 
 ### Concept pass on labs 1–8
 

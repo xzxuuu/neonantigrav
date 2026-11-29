@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Joukowsky Conformal Airfoil &amp; Kutta–Joukowski Lift</title>
+<title>Joukowsky wing and Kutta–Joukowski lift</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -23,8 +23,8 @@
   <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2 w-full">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="text-xs font-semibold tracking-tight truncate">Joukowsky Map ζ = z + c²/z · Spinning Circle ⊙ → Flying Wing</div>
-        <div class="text-[11px] text-[var(--muted-foreground)] truncate">Toggle Kutta OFF (Γ=0) to see trailing-edge blowup &amp; lift collapse to 0</div>
+        <div class="text-xs font-semibold tracking-tight truncate">Joukowsky map ζ = z + c²/z: flow past a circle becomes flow past a wing</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] truncate">Turn the Kutta condition off (Γ = 0): air whips round the sharp tail and lift vanishes</div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="btnKutta" class="px-2 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Kutta ON</button>
@@ -54,6 +54,13 @@
       <div id="liftStat" class="font-mono text-[10.5px] font-medium shrink-0"></div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: a conformal map turns an easy flow, past a circle, into the flow past a wing, and the lift is fixed by how much the air circulates.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The two panels</strong> are exactly linked: every point on the right is the image of a point on the left under ζ = z + c²/z, and streamlines map to streamlines. The air parcels move at the true speed of each plane, so they are not images of one another.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Lift.</strong> Any circulation Γ gives a possible flow. Only one lets the air leave the sharp tail smoothly (the Kutta condition); then the lift per unit span is ρUΓ (Kutta–Joukowski) and C_L = 2Γ/(U × chord). With Γ = 0 the air has to turn round the tail at unbounded speed and there is no lift. There is also no drag (d’Alembert’s paradox).</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The mathematics is exact for an ideal, two-dimensional fluid with no viscosity. Real air supplies the circulation through viscosity, has drag, and stalls: the steady growth of lift up to 18° here is not what a real wing does.</p>
+</section>
 
 <script>
 (() => {
@@ -158,6 +165,54 @@
     return [wzR, -wzI];
   }
 
+  // |dζ/dz| = |1 − c²/z²|
+  function mapStretch(zx, zy) {
+    const r4 = (zx * zx + zy * zy) ** 2;
+    return Math.hypot(1 - C_MAP * C_MAP * (zx * zx - zy * zy) / r4, 2 * C_MAP * C_MAP * zx * zy / r4);
+  }
+
+  // Air speed on the wing surface at circle angle th. At the sharp tail (z = c) both dW/dz and dζ/dz
+  // vanish when the Kutta condition holds, and the speed is |W''(c)| / |ζ''(c)|; without it the speed is infinite
+  function surfaceSpeed(th, g) {
+    const zx = g.x0 + g.R * Math.cos(th), zy = g.y0 + g.R * Math.sin(th);
+    const stretch = mapStretch(zx, zy);
+    if (stretch > 1e-3) return Math.hypot(...velZ(zx, zy, g)) / stretch;
+    if (Math.abs(g.Gamma - 4 * Math.PI * g.R * Math.sin(g.alpha + g.beta)) > 1e-9) return Infinity;
+    // W'' = 2 R² e^{iα} / d³ − iΓ / (2π d²) with d = c − z0, and ζ'' = 2/c
+    const dx = C_MAP - g.x0, dy = -g.y0, r2 = dx * dx + dy * dy, a = -Math.atan2(dy, dx);
+    const re = 2 * g.R * g.R / r2 ** 1.5 * Math.cos(g.alpha + 3 * a) + g.Gamma / (2 * Math.PI * r2) * Math.sin(2 * a);
+    const im = 2 * g.R * g.R / r2 ** 1.5 * Math.sin(g.alpha + 3 * a) - g.Gamma / (2 * Math.PI * r2) * Math.cos(2 * a);
+    return Math.hypot(re, im) / (2 / C_MAP);
+  }
+
+  // Chord from the mapped surface, and C_L = lift / (½ρU² chord) = 2Γ / (U chord) with U = ρ = 1
+  function chordLength(g) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < 2000; i++) {
+      const th = 2 * Math.PI * i / 2000;
+      const x = joukowsky(g.x0 + g.R * Math.cos(th), g.y0 + g.R * Math.sin(th))[0];
+      lo = Math.min(lo, x); hi = Math.max(hi, x);
+    }
+    return hi - lo;
+  }
+  const liftCoefficient = g => 2 * g.Gamma / chordLength(g);
+
+  // One time step of an air parcel on the wing side: dz/dt = conj(dW/dz) / |dζ/dz|², so that ζ moves at the true speed
+  function stepWingParcel(p, g, dt) {
+    let left = dt;
+    for (let k = 0; k < 60 && left > 1e-9; k++) {
+      const s1 = Math.max(1e-6, mapStretch(p.x, p.y) ** 2);
+      const [u1, v1] = velZ(p.x, p.y, g);
+      const speed = Math.hypot(u1, v1) / s1;
+      const h = Math.min(left, 0.03 / Math.max(1e-9, speed));
+      const mx = p.x + 0.5 * h * u1 / s1, my = p.y + 0.5 * h * v1 / s1;
+      const s2 = Math.max(1e-6, mapStretch(mx, my) ** 2);
+      const [u2, v2] = velZ(mx, my, g);
+      p.x += h * u2 / s2; p.y += h * v2 / s2;
+      left -= h;
+    }
+  }
+
   // Precompute marching-squares contour segments in z-plane whenever parameters change!
   let contourSegsZ = []; // array of [x1, y1, x2, y2, isStag]
   const G_MS = 64;
@@ -231,6 +286,7 @@
     return { x, y };
   }
   for (let i = 0; i < N_PART; i++) parts.push(spawnParticle(true));
+  const wingParts = Array.from({ length: N_PART }, () => spawnParticle(true));
 
   function stepParticles() {
     const g = geom();
@@ -245,6 +301,16 @@
       if (dist < g.R * 1.015 || Math.abs(p.x) > 3.15 || Math.abs(p.y) > 3.15 || Math.hypot(u2, v2) < 0.03) {
         parts[i] = spawnParticle(false);
       }
+    }
+  }
+
+  function stepWingParticles() {
+    const g = geom();
+    for (let i = 0; i < N_PART; i++) {
+      const p = wingParts[i];
+      stepWingParcel(p, g, 0.042);
+      if (Math.hypot(p.x - g.x0, p.y - g.y0) < g.R * 1.001 || Math.abs(p.x) > 3.15 || Math.abs(p.y) > 3.15
+          || Math.hypot(...velZ(p.x, p.y, g)) < 0.01) wingParts[i] = spawnParticle(false);
     }
   }
 
@@ -269,7 +335,7 @@
     btnKutta.textContent = kuttaOn ? 'Kutta ON' : 'Kutta OFF (Γ=0)';
     styleBtn(btnSymWing, camberH < 0.005);
     styleBtn(btnCamWing, Math.abs(camberH - 0.10) < 0.015);
-    const CL = kuttaOn ? (2 * Math.PI * Math.sin(g.alpha + g.beta)) : 0.0;
+    const CL = liftCoefficient(g);
     liftStat.style.color = kuttaOn ? '#34d399' : '#fb7185';
     liftStat.textContent = `Γ=${g.Gamma.toFixed(2)} · C_L=${CL.toFixed(2)}`;
   }
@@ -382,10 +448,10 @@
         wctx.stroke();
       }
 
-      // Conformally mapped air tracer particles
+      // Air parcels moving at their true speed in the wing plane
       wctx.fillStyle = t.isDark ? '#e0f2fe' : '#0369a1';
       for (let i = 0; i < N_PART; i++) {
-        const [px, py] = joukowsky(parts[i].x, parts[i].y);
+        const [px, py] = joukowsky(wingParts[i].x, wingParts[i].y);
         wctx.beginPath();
         wctx.arc(toX(px), toY(py), 1.9 * dpr, 0, Math.PI * 2);
         wctx.fill();
@@ -398,15 +464,8 @@
         const th = (2 * Math.PI * i) / N_AF;
         const zx = g.x0 + g.R * Math.cos(th), zy = g.y0 + g.R * Math.sin(th);
         const [wx, wy] = joukowsky(zx, zy);
-        // Local surface speed in zeta-plane
-        const [uz, vz] = velZ(zx, zy, g);
-        const r2 = zx * zx + zy * zy;
-        // 1 - 1/z^2 = (1 - (zx^2 - zy^2)/r4) + i*(2 zx zy / r4)
-        const dRe = 1 - (zx * zx - zy * zy) / (r2 * r2);
-        const dIm = (2 * zx * zy) / (r2 * r2);
-        const denom = Math.hypot(dRe, dIm);
-        const spd = denom > 0.04 ? Math.hypot(uz, vz) / denom : (kuttaOn ? 0.5 : 8.0);
-        const Cp = 1 - spd * spd; // negative = low-pressure suction (cyan), positive = high pressure (amber)
+        const spd = surfaceSpeed(th, g);
+        const Cp = 1 - spd * spd; // negative = pressure below that far away (cyan), positive = above (amber)
         afPts.push({ x: wx, y: wy, Cp });
       }
 
@@ -419,7 +478,7 @@
       wctx.closePath();
       wctx.fill();
 
-      // Pressure-colored skin segments (Cyan = suction pulling UP, Amber = high pressure pushing UP)
+      // Skin coloured by the sign of the pressure coefficient
       wctx.lineWidth = 2.6 * dpr;
       for (let i = 0; i < N_AF; i++) {
         const a = afPts[i], b = afPts[i + 1];
@@ -444,7 +503,7 @@
 
       // Live Lift Force vector L perpendicular to wind!
       if (Math.abs(g.Gamma) > 0.05) {
-        const len = Math.max(-1.6, Math.min(1.6, g.Gamma * 0.40));
+        const len = g.Gamma * 0.25;   // arrow length proportional to the lift
         // Perpendicular to free stream e^{i*alpha} is (-sin a, cos a)
         const lx = -Math.sin(g.alpha) * len;
         const ly = Math.cos(g.alpha) * len;
@@ -473,7 +532,7 @@
       wctx.fillText('ζ-plane · Airfoil', 8 * dpr, 13 * dpr);
       wctx.textAlign = 'right';
       wctx.fillStyle = '#38bdf8';
-      wctx.fillText('Cyan=low P · Amber=high P', w - 8 * dpr, 13 * dpr);
+      wctx.fillText('skin: cyan low p, amber high p', w - 8 * dpr, 13 * dpr);
       wctx.textAlign = 'left';
       wctx.restore();
     }
@@ -494,6 +553,7 @@
 
   function tick() {
     stepParticles();
+    stepWingParticles();
     drawBoth();
     requestAnimationFrame(tick);
   }
