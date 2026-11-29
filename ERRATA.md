@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -284,6 +284,15 @@ What holds: the holonomy −360° sin λ and the geodesic equations.
 | E83 | “Hill K>0” | The Gaussian hill has negative curvature beyond radius 1 | Page |
 | E84 | “Panthéon” caption at every latitude, “°/day” | Only Paris; the turn is per sidereal day | Page |
 | E85 | “to 1.78e-15 rad”; speed conserved “to machine precision” | The first was the best of the script’s rows; speed drifts about 5e-10 | App text and docstring |
+
+### Lab 21 (black hole light paths)
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E86 | The readout Δφ is the deflection of the chosen light ray | The path was followed only from r = 15M to r = 16.5M. At b = 8.5M it showed 13.5° (true 44.1°), at the default 5.22M 268.7° (true 286.3°) | Page now integrates from infinity to infinity; script checks it by quadrature |
+| E87 | The shadow is drawn from the ray tracing | It was drawn 13.6% wider than tall: the two image axes had different scales. A Schwarzschild shadow is round | Page |
+| E88 | “Raytraced … photon ring” and “relativistic / Doppler disk” | A glow was painted at b ≈ b_c, second disk crossings were brightened by a typed ×1.45, the Doppler factor was a tuned Newtonian one without gravitational redshift, and the disk started inside the innermost stable orbit (5.3M < 6M) | Glow and boost removed; g⁴ for circular orbits from 6M; profile and stripes labelled invented |
+| E89 | “Sub-ring demag = 0.04321 (exact e^−π)”, a “b_c” button and a “Face-on” button | The figure was typed; the button set b = 5.20, which escapes; “face-on” meant 8° | Figure computed on the page; button renamed; face-on is 0° |
 
 ### Lab 30 (vortices and double pendulum)
 

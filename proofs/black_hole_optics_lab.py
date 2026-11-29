@@ -94,3 +94,37 @@ print(json.dumps({
     "measured_lyapunov_gamma": round(lyap_est, 5),
     "exact_pi": round(math.pi, 5)
 }, indent=2))
+
+# Checks that can fail
+from pathlib import Path
+
+def deflection_quadrature(b, n=200000):
+    """Total turning angle 2 * int_0^{u0} du / sqrt(1/b^2 - u^2 + 2u^3) - pi, with u = u0(1 - t^2)."""
+    roots = np.roots([2.0, -1.0, 0.0, 1.0 / b**2])
+    u0 = min(r.real for r in roots if abs(r.imag) < 1e-12 and r.real > 0)
+    t = (np.arange(n) + 0.5) / n
+    u = u0 * (1.0 - t * t)
+    f = 1.0 / b**2 - u * u + 2.0 * u**3
+    return 2.0 * float(np.sum(2.0 * u0 * t / np.sqrt(f))) / n - math.pi
+
+# the turning angles the page shows, by two independent methods
+page_deflections = {}
+for b in (5.22, 6.0, 7.0, 8.5):
+    ode = integrate_photon(b, dphi=0.0005)[3]
+    assert abs(ode - deflection_quadrature(b)) < 2e-4, (b, ode, deflection_quadrature(b))
+    page_deflections[b] = round(math.degrees(ode), 1)
+assert page_deflections == {5.22: 286.3, 6.0: 98.5, 7.0: 64.6, 8.5: 44.1}, page_deflections
+print("turning angle (degrees) by impact parameter:", page_deflections)
+
+assert abs(b_crit_num - b_crit_exact) < 1e-5
+assert integrate_photon(b_crit_exact - 0.002)[0] and not integrate_photon(b_crit_exact + 0.002)[0]
+# weak field: 4/b + 15 pi/(4 b^2) + 128/(3 b^3); what remains is fourth order, so the third term must be there
+assert abs(defl_50 - (einstein_2nd + 128.0 / (3.0 * 50.0**3))) < 4e-5 < abs(defl_50 - einstein_2nd)
+# the ratio of successive (b - b_c) approaches e^-pi, and gets closer at the later step
+assert abs(demag_2 - math.exp(-math.pi)) < 2e-5 < abs(demag_1 - math.exp(-math.pi)), (demag_1, demag_2)
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "black_hole_optics_viz.html").read_text()
+assert f"{b_crit_exact:.4f} M" in page and f"{b_crit_exact:.3f} M" in page
+assert "0.04321" not in page, "the page computes the ratio; it must not be typed"
+assert "DISK_IN = 6.0" in page and "Math.sqrt(1 - 3 / ir)" in page
+print("Lab #21 checks passed")
