@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -302,6 +302,16 @@ What holds: the holonomy −360° sin λ and the geodesic equations.
 | E91 | “Whispering-gallery resonator” trapping rim modes | The disk was driven at a fixed 0.32 radians per step and no rim mode formed. The disk does have them: at 0.1824 an order-12 mode holds over 90% of the intensity in the outer third of the radius | Page now drives at 0.1824; script checks both frequencies |
 | E92 | The two panels show the same vortex | The simulated wave turned clockwise on screen, the formula anticlockwise | Page; the order is now measured from the simulated field |
 | E93 | “Helical Poynting flux” | Hand-drawn sinusoids whose pitch did not depend on ℓ; no Poynting vector is computed | Side view now draws the ℓ wavefront helices (each turns once in ℓ wavelengths); wording removed |
+
+### Lab 23 (hydrogen and the Runge–Lenz vector)
+
+The page’s wavefunctions and orbit integration were correct.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E94 | “Virial 1e-17” | That is the best of six rows; the errors run up to 1.5×10⁻¹⁵ (all round-off) | `data/` description |
+| E95 | Script: “exact Einstein precession Δφ = 6πε/(a(1−e²))” | It is the first-order formula. At ε = 0.035 the script itself measured 94.4° against 54.2° | Script wording and checks; page now shows measured, exact and first-order advance and says ε = 0.032 is a very strong field |
+| E96 | Dragging ε keeps showing an orbit of eccentricity 0.55 | The planet kept its state, so the orbit’s shape depended on when the slider was moved | Page restarts the orbit |
 
 ### Lab 30 (vortices and double pendulum)
 

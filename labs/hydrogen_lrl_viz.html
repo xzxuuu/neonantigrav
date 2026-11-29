@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate" id="orbTitle">Hydrogen Atom ψₙₗₘ · SO(4) Shells</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="orbSub">Meridional (x,z) slice · Cyan (+ψ) vs Magenta (−ψ)</div>
+          <div class="text-xs font-semibold tracking-tight truncate" id="orbTitle">Hydrogen ψₙₗₘ · energy depends on n only</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="orbSub">(x,z) slice · colour = sign of ψ · brightness ∝ |ψ|^0.58</div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
           <button data-o="1s" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">1s</button>
@@ -51,8 +51,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Kepler–Runge–Lenz A &amp; Einstein GR Rosette</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Red arrow = LRL vector A · Frozen at ε=0, precesses in GR</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Runge–Lenz vector A · perihelion advance</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Arrow = A · fixed at ε=0, turns when ε&gt;0</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnNewton" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Newton</button>
@@ -72,6 +72,14 @@
       </div>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the 1/r force has a hidden symmetry.</strong> Beyond rotations, it conserves one more vector, the Runge–Lenz vector A. Classically that is why bound orbits are closed ellipses. In quantum hydrogen it is why the energy depends on n and not on ℓ: 3p and 3d have the same energy, as do 4d and 4f.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Exact non-relativistic hydrogen wavefunctions on a slice through the vertical axis. The brightness is compressed to show faint outer shells; it is not the probability density.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Break the symmetry: add a 1/r³ term to the potential. The ellipse no longer closes and A turns. This term gives the same orbit shape as general relativity around a non-spinning mass, with ε = GM/c² measured in units of the orbit’s half-length a. The numbers compare the advance measured from the moving planet with the exact integral and with Einstein’s first-order formula 6πε/(a(1−e²)).</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Scale.</strong> ε = 0.032 means a ≈ 31 GM/c²: very strong gravity, where the first-order formula is far short. For Mercury a ≈ 4×10⁷ GM/c², and the same formula gives its 43″ per century.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Textbook physics. The two panels share the symmetry, not the perturbation: ε does nothing to the atom. Real hydrogen levels do split slightly, through relativity and quantum electrodynamics, which are not shown.</p>
+  </section>
 
 <script>
 (() => {
@@ -243,7 +251,7 @@
     const E = -13.606 / (O.n * O.n);
     const rMean = 0.5 * (3 * O.n * O.n - O.l * (O.l + 1));
     orbNodes.textContent = `Nodes: ${O.n - O.l - 1} rad · ${O.l} ang`;
-    orbStat.textContent = `E=${E.toFixed(2)}eV · ⟨r⟩=${rMean.toFixed(1)}a₀`;
+    orbStat.textContent = `E=${E.toFixed(2)}eV (any ℓ) · ⟨r⟩=${rMean.toFixed(1)}a₀`;
   }
 
   function drawHydrogen() {
@@ -300,7 +308,27 @@
   const MAX_TRAIL = 950;
   let lrlAngleDeg = 0;
 
+  let prevRdot = 0, lastPeri = 0, measuredAdvance = null;
+
+  // exact advance per radial period (radians): u = 1/r runs between ua and up, and
+  // (du/dphi)^2 = (u - ua)(up - u)(1 - 2 eps (u + ua + up))
+  function exactAdvance(eps) {
+    const up = 1 / (1 - ecc), L2 = 1 - ecc * ecc;
+    const A = 2 * eps, B = 2 * eps * up - 1, C = 2 * eps * up * up - up + 2 / L2;
+    const ua = 2 * C / (-B + Math.sqrt(B * B - 4 * A * C));
+    let sum = 0;
+    const n = 400;
+    for (let i = 0; i < n; i++) {
+      const th = Math.PI * (i + 0.5) / n;
+      const u = 0.5 * (ua + up) + 0.5 * (up - ua) * Math.cos(th);
+      sum += 1 / Math.sqrt(1 - 2 * eps * (u + ua + up));
+    }
+    return 2 * Math.PI * sum / n - 2 * Math.PI;
+  }
+  const firstOrderAdvance = (eps) => 6 * Math.PI * eps / (1 - ecc * ecc);
+
   function resetOrbit() {
+    prevRdot = 0; lastPeri = 0; measuredAdvance = null;
     const a = 1.0;
     const rp = a * (1 - ecc);
     const vp = Math.sqrt((1 + ecc) / (a * (1 - ecc)));
@@ -331,6 +359,17 @@
       for (let i = 0; i < 4; i++) {
         st[i] += (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
       }
+      const rdot = st[0] * st[2] + st[1] * st[3];
+      if (prevRdot < 0 && rdot >= 0) {
+        // closest approach passed: interpolate back to where the radial velocity vanished
+        const back = rdot / (rdot - prevRdot) * dt;
+        const ang = Math.atan2(st[1] - back * st[3], st[0] - back * st[2]) * 180 / Math.PI;
+        let d = (((ang - lastPeri) % 360) + 360) % 360;
+        if (d > 350) d -= 360;
+        measuredAdvance = d;
+        lastPeri = ang;
+      }
+      prevRdot = rdot;
       if (k % 2 === 0) {
         trail.push([st[0], st[1]]);
         if (trail.length > MAX_TRAIL) trail.shift();
@@ -454,12 +493,17 @@
     octx.fillText(`∠A=${lrlAngleDeg.toFixed(0)}°`, w - 8 * dpr, 14 * dpr);
     octx.textAlign = 'left';
 
+    const deg = 180 / Math.PI;
+    octx.fillStyle = t.fg;
+    octx.fillText(`advance/orbit: measured ${measuredAdvance === null ? '…' : measuredAdvance.toFixed(1) + '°'}`, 8 * dpr, h - 20 * dpr);
+    octx.fillText(`exact ${(exactAdvance(epsGR) * deg).toFixed(1)}° · 1st-order ${(firstOrderAdvance(epsGR) * deg).toFixed(1)}°`, 8 * dpr, h - 8 * dpr);
     lrlStat.textContent = `|A|=${aNorm.toFixed(2)}`;
     octx.restore();
   }
 
   grSlider.addEventListener('input', () => {
     epsGR = parseFloat(grSlider.value);
+    resetOrbit();          // same starting point, so e = 0.55 and the formulas apply
     updateOrbitUI();
   });
   btnNewton.addEventListener('click', () => {

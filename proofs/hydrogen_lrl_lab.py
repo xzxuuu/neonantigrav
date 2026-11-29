@@ -4,7 +4,8 @@ Verification lab for SO(4) Hidden Symmetry & Its Relativistic Breaking:
    - 3D normalization, exact <r> = (3n^2 - l(l+1))/2, exact Virial theorem <V> = -1/n^2
 2. Classical Kepler-Runge-Lenz Vector A = p x L - r_hat & Einstein GR Perihelion Precession:
    - Exact SO(4) conservation of A (|A| = e, 0 deg/orbit) in Newton 1/r
-   - Exact Einstein precession Delta_phi = 6*pi*eps / (a*(1 - e^2)) under GR -3*eps*L^2/r^4
+   - Perihelion advance under the force term -3*eps*L^2/r^4, against the exact integral.
+     6*pi*eps / (a*(1 - e^2)) is Einstein's FIRST-ORDER formula, good only for eps << a.
 """
 import json
 from math import factorial
@@ -145,3 +146,54 @@ out = {
     "orbit_GR_rosette": gr_rosette_res,
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+import shutil, subprocess
+from pathlib import Path
+
+def exact_advance_deg(eps, e=0.55):
+    """Advance per radial period: (du/dphi)^2 = (u-ua)(up-u)(1 - 2 eps (u+ua+up)), a = 1."""
+    up, L2 = 1.0 / (1.0 - e), 1.0 - e * e
+    A, B, C = 2 * eps, 2 * eps * up - 1, 2 * eps * up * up - up + 2 / L2
+    ua = 2 * C / (-B + np.sqrt(B * B - 4 * A * C))
+    val, _ = quad(lambda th: 1 / np.sqrt(1 - 2 * eps * (0.5 * (ua + up) + 0.5 * (up - ua) * np.cos(th) + ua + up)), 0, np.pi)
+    return float(np.rad2deg(2 * val - 2 * np.pi))
+
+for row in hydrogen_table:
+    assert abs(row["norm_3D"] - 1) < 1e-8
+    assert abs(row["r_mean_num_vs_exact"][0] - row["r_mean_num_vs_exact"][1]) < 1e-5
+worst_virial = max(row["V_virial_err"] for row in hydrogen_table)
+print("largest virial error:", worst_virial)
+assert worst_virial < 5e-15
+assert abs(ortho_2p_3p) < 1e-10
+assert newton_res["max_dA_vector"] < 1e-10
+for res in (gr_weak_res, gr_rosette_res):
+    ex = exact_advance_deg(res["eps_gr"])
+    print(f"eps={res['eps_gr']}: measured {res['precession_deg_per_orbit_meas']}, exact {ex:.3f}, first order {res['precession_deg_einstein_1PN']}")
+    assert abs(res["precession_deg_per_orbit_meas"] - ex) < 0.5
+assert exact_advance_deg(0.035) - gr_rosette_res["precession_deg_einstein_1PN"] > 30, "first-order formula fails here"
+assert abs(exact_advance_deg(1e-5) / np.rad2deg(6 * np.pi * 1e-5 / (1 - 0.55 ** 2)) - 1) < 1e-3, "and holds in weak fields"
+mercury = 6 * np.pi * (1.4766 / 5.791e7) / (1 - 0.2056 ** 2) * (36525 / 87.969) * 180 / np.pi * 3600
+assert abs(mercury - 43.0) < 0.2, mercury
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "hydrogen_lrl_viz.html").read_text()
+if shutil.which("node"):
+    # the page's own wavefunctions and exact-advance code, compared with scipy
+    js = page[page.index("const ORBITALS = {"):page.index("let curOrbKey")]
+    adv = page[page.index("function exactAdvance"):page.index("const firstOrderAdvance")]
+    js += "const ecc=0.55;" + adv + """
+    const pts=[[0.7,0.3],[2.5,1.1],[5.3,2.0],[11,0.8],[19,2.6]];
+    console.log(JSON.stringify({adv:[0.005,0.032,0.042].map(e=>exactAdvance(e)*180/Math.PI),
+      psi:Object.values(ORBITALS).map(o=>pts.map(([r,t])=>[r,t,o.evalPsi(r,Math.cos(t),Math.sin(t)),o.n,o.l,o.m]))}));"""
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for eps, val in zip([0.005, 0.032, 0.042], got["adv"]):
+        assert abs(val - exact_advance_deg(eps)) < 1e-3, (eps, val)
+    for rows in got["psi"]:
+        ref = [R_nl(n, l, r) * lpmv(m, l, np.cos(t)) for r, t, _, n, l, m in rows]
+        ratio = [row[2] / v for row, v in zip(rows, ref)]
+        assert all(np.isfinite(ratio)) and ratio[0] != 0, ratio
+        assert max(ratio) - min(ratio) < 1e-9 * abs(ratio[0]), ("page wavefunction differs", rows[0][3:])
+    print("page wavefunctions and advance formula agree with scipy")
+else:
+    print("node not found: page code not checked")
+print("Lab #23 checks passed")
