@@ -298,7 +298,53 @@ assert peak_hits(30) == (13, 13)
 assert peak_hits(1) == (2, 6)
 print(f"Lab #01: tallest peaks at prime powers, N=30: {peak_hits(30)}, N=1: {peak_hits(1)}")
 
-# (c) Zero accuracy against an independent source, if mpmath is installed
+# ------------------------------------------------------------
+# 6. Checks for lab #02 (labs/circumpunct_lab_viz.html)
+# ------------------------------------------------------------
+import os
+import re
+
+# (a) every array typed into the page equals what this script computes
+page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "labs", "circumpunct_lab_viz.html"), encoding="utf-8").read()
+for name, values in summary["data"].items():
+    typed = [float(x) for x in re.search(r"\b%s: \[([^\]]*)\]" % name, page).group(1).split(",")]
+    assert len(typed) == len(values) and np.allclose(typed, values, atol=5e-4), f"page array {name} differs"
+
+# (b) zeta zeros repel; Poisson levels do not
+assert np.mean(zeta_spacings < 0.25) < 0.02 < 0.18 < np.mean(poisson_spacings < 0.25)
+
+# (c) ramp then plateau for zeta zeros and GUE; no ramp for Poisson
+for curve in (sff_zeta, sff_gue):
+    assert curve[taus < 0.25].mean() < 0.25 and abs(curve[taus > 1.2].mean() - 1.0) < 0.15
+assert abs(sff_poiss[taus < 0.25].mean() - 1.0) < 0.2
+
+
+# (d) the tree: compare with the best flat embedding found for the same error measure,
+#     not only with classical MDS, which minimises something else
+def flat_fit(start, steps=4000):
+    i, j = np.where(mask)
+    X, m, v = start.copy(), 0.0, 0.0
+    for it in range(1, steps + 1):
+        diff = X[i] - X[j]
+        e = np.linalg.norm(diff, axis=1) + 1e-12
+        g = (np.sign(e - t_vec) / t_vec / len(t_vec))[:, None] * diff / e[:, None]
+        grad = np.zeros_like(X)
+        np.add.at(grad, i, g)
+        np.add.at(grad, j, -g)
+        m = 0.9 * m + 0.1 * grad
+        v = 0.999 * v + 0.001 * grad * grad
+        lr = 0.05 * (1 - it / steps) + 0.002
+        X = X - lr * (m / (1 - 0.9 ** it)) / (np.sqrt(v / (1 - 0.999 ** it)) + 1e-8)
+    e = np.linalg.norm(X[i] - X[j], axis=1)
+    scale = np.dot(t_vec, e) / np.dot(e, e)
+    return float(np.mean(np.abs(scale * e - t_vec) / t_vec))
+
+
+flat_err = flat_fit(euc_pts)
+assert flat_err < euc_rel_err and hyp_rel_err * 20 < flat_err
+print(f"Lab #02: R^2 MDS {euc_rel_err:.4f}, direct fit {flat_err:.4f}, H^2 (edge {edge_len}) {hyp_rel_err:.4f}")
+
+# Lab #01 (c): zero accuracy against an independent source, if mpmath is installed
 try:
     import mpmath
 except ImportError:

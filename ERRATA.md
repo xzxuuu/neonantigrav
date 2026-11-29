@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -90,6 +90,17 @@ What holds: `w = 1/z` is an isometry of the two disk metrics, and with 30 zeros 
 | E22 | “γ₁..γ_N interfering → peaks lock onto primes”, shown for every N, with dots drawn at the primes | Peaks are at prime **powers**, and only with enough zeros: 2 of 6 at N=1, 12 of 13 at N=24 (the old default), 13 of 13 at N=30 | Page now finds the peaks and counts them live; default N=30 |
 | E23 | Script: zeros accurate to better than 1e-5 | Up to 9.3e-4 near t=100 (median of a sample 5e-5) | Script comment; script now checks against mpmath |
 | E24 | “Blow-up”, “modular geodesics” | A decorative ring and lines, and ordinary disk-model geodesics. No blow-up or modular group is computed | Slider label and source comments |
+
+### Lab 2 (zeta-zero statistics and the tree embedding)
+
+What holds: the zero spacings repel like GUE matrices, the form factor shows a ramp and plateau while Poisson levels do not, and the binary tree embeds far better in ℍ² than in ℝ².
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E25 | Plotted zeta form factor at τ = 1.14 is 1.85 | The script gives 2.3725. With the typed value the printed r = 0.818 did not match the plotted array | Page data; the script now compares every page array with its own output |
+| E26 | “r = 0.818” shows a match with the GUE “wormhole ramp” | It is the correlation with the formula min(τ,1); the sampled GUE curve scores 0.976 on the same measure, and r is a weak test | Page shows both, computed from its arrays |
+| E27 | The ℍ² tree “cuts distortion 35×” | 35× compares with classical MDS, which does not minimise this error. A direct flat fit reaches 21.6%, so about 27×. The ℍ² figure also depends on the chosen edge length 2.8 | Page footer, app text; script computes the flat fit |
+| E28 | “GUE Black Hole”, “Wormhole”, “Exact Theory” | Random Hermitian matrices; no black hole or wormhole is modelled. The dashed spacing curve is the Wigner surmise, an approximation | Page labels |
 
 ### Lab 30 (vortices and double pendulum)
 
