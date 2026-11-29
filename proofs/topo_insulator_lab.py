@@ -134,3 +134,8 @@ out = {
     "qwz_ribbon_chiral_edges_m_plus1_at_kxpi": qwz_ribbon_midgap(+1.0, np.pi),
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail (the sign of the chain's winding is only an orientation convention)
+assert abs(ssh_winding(1.0, 0.5)) < 1e-6 and abs(abs(ssh_winding(1.0, 1.8)) - 1.0) < 1e-6
+assert abs(qwz_chern_fhs(-1.0) + 1) < 1e-6 and abs(qwz_chern_fhs(1.0) - 1) < 1e-6 and abs(qwz_chern_fhs(-2.4)) < 1e-6
+print("Lab #19 checks passed")

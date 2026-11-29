@@ -26,7 +26,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate">1D SSH Insulator · Bloch Winding (• ○ vs ⊙)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Enclose origin → W=1 &amp; disorder-proof E=0 edge states</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Enclose origin → W=1: edge states near E=0</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnSSH0" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">W=0</button>
@@ -72,6 +72,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea in one and two dimensions.</strong> An insulator’s bulk can carry a whole number that cannot change while the energy gap stays open. When it is not zero, states are forced to appear at the boundary.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: a chain (SSH).</strong> Alternate strong and weak bonds. As momentum runs through all values, a point traces a circle; whether the circle goes round the origin is the winding number W. If W = 1, the open chain has states near zero energy stuck at its two ends. Add bond noise: deep in the phase they survive. Close to w = v this 20-site chain is too short and they are not at zero.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: a plane (Qi–Wu–Zhang).</strong> The whole number is now the Chern number C of the bands, and a strip has states running one way along each edge. C changes only where the gap closes, at m = 0 and ±2.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Bulk–boundary correspondence is established theory. The moving dots show direction; their speed is illustrative.</p>
+    </section>
 <script>
 (() => {
   function theme() {
@@ -243,7 +249,14 @@
     styleBtn(btnSSH0, wHop < 0.96);
     styleBtn(btnSSH1, wHop > 1.04);
     styleBtn(btnNoise, noiseOn);
-    const W = wHop > 1.02 ? 1 : (wHop < 0.98 ? 0 : '∗');
+    // Chiral chain, disordered or not: topological when the average of ln w exceeds that of ln v over its bonds
+    const amp = noiseOn ? 0.30 : 0.0;
+    let lnv = 0, lnw = 0;
+    for (let c = 0; c < SSH_CELLS; c++) {
+      lnv += Math.log(1 + amp * bondNoise[2 * c]) / SSH_CELLS;
+      if (c + 1 < SSH_CELLS) lnw += Math.log(wHop * (1 + amp * bondNoise[2 * c + 1])) / (SSH_CELLS - 1);
+    }
+    const W = Math.abs(lnw - lnv) < 0.02 ? '∗' : (lnw > lnv ? 1 : 0);
     sshStat.textContent = `W=${W} · |E₀|=${sshMinE < 0.01 ? sshMinE.toExponential(0) : sshMinE.toFixed(2)}`;
   }
 
@@ -426,10 +439,13 @@
   const qwzStat = document.getElementById('qwzStat');
   const mBtns = [...document.querySelectorAll('.m-btn')];
 
+  // The bulk gap closes exactly at m = 0 and m = ±2
+  const isGapless = (m) => [-2, 0, 2].some((g) => Math.abs(m - g) < 0.005);
+
   function updateQWZUI() {
     mVal.textContent = (mMass > 0 ? '+' : '') + mMass.toFixed(2);
     const C = chernNumber(mMass);
-    qwzStat.textContent = C === 0 ? 'C=0 (Trivial)' : `C=${C > 0 ? '+1' : '−1'} (Chiral)`;
+    qwzStat.textContent = isGapless(mMass) ? 'gapless: C undefined' : C === 0 ? 'C=0 (Trivial)' : `C=${C > 0 ? '+1' : '−1'} (Chiral)`;
     mBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.m) - mMass) < 0.08));
   }
 
@@ -527,7 +543,7 @@
     } else {
       qctx.fillStyle = t.muted;
       qctx.textAlign = 'center';
-      qctx.fillText('Insulating bulk & edges (C = 0)', padL + plotW / 2, stripTop + stripH / 2 + 3 * dpr);
+      qctx.fillText(isGapless(mMass) ? 'Bulk gap closed: not an insulator here' : 'Insulating bulk & edges (C = 0)', padL + plotW / 2, stripTop + stripH / 2 + 3 * dpr);
     }
     qctx.textAlign = 'left';
 
