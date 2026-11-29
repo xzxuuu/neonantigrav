@@ -112,16 +112,29 @@
       });
     }
 
+    // The dipole preset wraps around in x, so its velocity field has to repeat with the same period
+    const PERIOD = 3.9;
+    const wrapX = (x) => x - PERIOD * Math.floor((x + PERIOD / 2) / PERIOD);
+
     function fluidVel(x, y, skipIdx = -1, list = vortices) {
       let vx = 0, vy = 0;
       const core2 = 0.055;
+      const k = (2 * Math.PI) / PERIOD;
       for (let j = 0; j < list.length; j++) {
         if (j === skipIdx) continue;
         const v = list[j];
         const dx = x - v.x, dy = y - v.y;
-        const fac = v.g / (dx * dx + dy * dy + core2);
-        vx -= dy * fac;
-        vy += dx * fac;
+        if (vMode === 'dipole') {
+          // Closed form for a row of such vortices spaced PERIOD apart (kdy is clamped so cosh cannot overflow)
+          const kdy = Math.max(-30, Math.min(30, k * dy));
+          const fac = (0.5 * k * v.g) / (Math.cosh(kdy) - Math.cos(k * dx) + 0.5 * k * k * core2);
+          vx -= Math.sinh(kdy) * fac;
+          vy += Math.sin(k * dx) * fac;
+        } else {
+          const fac = v.g / (dx * dx + dy * dy + core2);
+          vx -= dy * fac;
+          vy += dx * fac;
+        }
       }
       return [vx, vy];
     }
@@ -140,14 +153,14 @@
     function stepFluid(dt) {
       // 4 substeps: a single step of this size is too coarse for the tight merger clusters
       for (let s = 0; s < 4; s++) vortices = stepVortices(vortices, dt / 4);
-      if (vMode === 'dipole') vortices = vortices.map((v) => (v.x > 1.95 ? { ...v, x: v.x - 3.9 } : v));
+      if (vMode === 'dipole') vortices = vortices.map((v) => ({ ...v, x: wrapX(v.x) }));
       // Advect tracers
       for (let i = 0; i < tracers.length; i++) {
         const p = tracers[i];
         const [vx1, vy1] = fluidVel(p.x, p.y);
         const [vx2, vy2] = fluidVel(p.x + 0.5 * dt * vx1, p.y + 0.5 * dt * vy1);
         p.x += dt * vx2; p.y += dt * vy2;
-        if (vMode === 'dipole' && p.x > 1.95) p.x -= 3.9;
+        if (vMode === 'dipole') p.x = wrapX(p.x);
       }
     }
 
