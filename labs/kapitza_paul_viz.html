@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Kapitza’s Inverted Pendulum &amp; The Paul Quadrupole Ion Trap</title>
+<title>Inverted pendulum and Paul ion trap</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,12 +25,12 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Kapitza’s Inverted Pendulum (1951)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Vibration ω &gt; ω_c carves a stable valley upside down at θ = π</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Shaken inverted pendulum</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Pivot shaken faster than ω_c holds it upright</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnKick" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Kick 25°</button>
-          <button id="btnUpReset" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Up ↻</button>
+          <button id="btnUpReset" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Near up</button>
         </div>
       </div>
 
@@ -49,8 +49,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Paul Quadrupole Ion Trap (1989 Nobel)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Oscillating RF saddle traps ion in ⊙ for 0 &lt; q &lt; 0.908</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Paul ion trap (2D)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Oscillating saddle; bounded for 0 &lt; q &lt; 0.908</div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
           <button data-q="0.45" class="q-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">.45</button>
@@ -71,6 +71,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: a force that keeps changing sign can hold something where no steady force could.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A pendulum whose pivot is shaken up and down. Shaken fast enough (ω above ω_c = √(2gL)/a) it can stand upside down (Stephenson, 1908; Kapitza, 1951). The lower curve is the averaged potential: above ω_c it has a small valley at the top. “Upright stable” is about that position; whether the bob is there now depends on how it started, so both are shown. The pendulum here has a little air damping.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> An ion between four electrodes whose voltage alternates. Averaged over the fast shaking it sits in a bowl and swings slowly; the number beside it compares the exact slow frequency with that averaged estimate, which is good only at small q. Mathematically the motion stays bounded for 0 &lt; q &lt; 0.908, but a real trap is finite: near either end the swing grows until the ion hits an electrode. This is a flat, two-direction trap of the kind Paul’s work led to (Nobel Prize, 1989).</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The link.</strong> It is exact: close to upright the pendulum obeys the same Mathieu equation as the ion, with the a and q shown on the left, and ω = ω_c is where its a crosses −q²/2 (to leading order). The same one-period test decides stability on both sides. The averaging used for both is an approximation; the test itself is computed numerically.</p>
+</section>
 
 <script>
 (() => {
@@ -122,6 +129,29 @@
   }
 
   // =========================================================================
+  // BOTH PANELS: Mathieu's equation x'' + (a - 2 q cos 2τ) x = 0
+  // Trace of the one-period (τ = π) matrix: |trace| < 2 means every solution stays bounded
+  // =========================================================================
+  function floquetTrace(a, q) {
+    const n = 240, h = Math.PI / n;
+    const run = (x, v) => {
+      let t = 0;
+      const f = (tt, xx) => -(a - 2 * q * Math.cos(2 * tt)) * xx;
+      for (let i = 0; i < n; i++) {
+        const k1x = v, k1v = f(t, x);
+        const k2x = v + 0.5 * h * k1v, k2v = f(t + 0.5 * h, x + 0.5 * h * k1x);
+        const k3x = v + 0.5 * h * k2v, k3v = f(t + 0.5 * h, x + 0.5 * h * k2x);
+        const k4x = v + h * k3v, k4v = f(t + h, x + h * k3x);
+        x += (h / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+        v += (h / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+        t += h;
+      }
+      return [x, v];
+    };
+    return run(1, 0)[0] + run(0, 1)[1];
+  }
+
+  // =========================================================================
   // LEFT PANEL: KAPITZA'S INVERTED PENDULUM (EXACT RK4 + V_eff)
   // =========================================================================
   const gAcc = 9.81, L_pend = 1.0, aAmp = 0.08;
@@ -131,6 +161,21 @@
   let theta = Math.PI + 0.28; // starts slightly tilted upside down so you immediately see it recover!
   let omegaDot = 0.0;
   let kapT = 0.0;
+
+  // Near upright, with τ = ω t / 2, the pendulum is Mathieu's equation with these a and q (damping left out)
+  function pendulumMathieu(ratio) {
+    const w = ratio * wCrit;
+    return { a: -4 * gAcc / (L_pend * w * w), q: 2 * aAmp / L_pend };
+  }
+  function uprightStable(ratio) {
+    if (ratio < 0.05) return false;
+    const m = pendulumMathieu(ratio);
+    return Math.abs(floquetTrace(m.a, m.q)) < 2;
+  }
+  function bobState() {
+    const fromUp = Math.abs(theta - Math.PI), fromDown = Math.min(theta, 2 * Math.PI - theta);
+    return fromUp < 0.5 ? 'up' : fromDown < 0.5 ? 'down' : 'swinging';
+  }
 
   function stepKapitza(dtTot) {
     const w = wRatio * wCrit;
@@ -166,14 +211,9 @@
     wRatVal.textContent = wRatio.toFixed(2);
     styleBtn(btnKick, false);
     styleBtn(btnUpReset, false);
-    if (wRatio > 1.01) {
-      kapStat.style.color = '#34d399';
-      kapStat.textContent = 'Upright STABLE';
-    } else {
-      kapStat.style.color = '#fb7185';
-      kapStat.textContent = 'Unstable hilltop';
-    }
+    kapStable = uprightStable(wRatio);
   }
+  let kapStable = true;
 
   function drawKapitza() {
     const { w, h, dpr } = resizeCanvas(kapCanvas);
@@ -267,9 +307,16 @@
     kctx.arc(toPX(theta), toPY(vEff(theta)), 3.6 * dpr, 0, Math.PI * 2);
     kctx.fill();
 
+    kapStat.style.color = kapStable ? '#34d399' : '#fb7185';
+    kapStat.textContent = `upright ${kapStable ? 'stable' : 'unstable'} · bob ${bobState()}`;
+
     // Labels
     kctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     kctx.fillStyle = t.muted;
+    if (wRatio >= 0.05) {
+      const m = pendulumMathieu(wRatio);
+      kctx.fillText(`near up: Mathieu a ${m.a.toFixed(4)}, q ${m.q.toFixed(2)}`, 8 * dpr, 13 * dpr);
+    }
     kctx.fillText('V_eff(θ)', padX, potTop + 6 * dpr);
     kctx.textAlign = 'center';
     kctx.fillStyle = wRatio > 1.01 ? '#34d399' : '#fb7185';
@@ -295,14 +342,15 @@
   // =========================================================================
   // RIGHT PANEL: WOLFGANG PAUL QUADRUPOLE ION TRAP (MATHIEU EQUATION)
   // =========================================================================
+  const R0SQ = 0.95;   // electrode surfaces x² − y² = ±R0SQ
   let qParam = 0.45;
-  let ion = { x: 0.42, vx: 0.0, y: 0.28, vy: 0.14 };
+  let ion = { x: 0.22, vx: 0.01, y: 0.12, vy: 0.075 };
   let paulTau = 0.0;
   let ionTrail = [];
   let escaped = false;
 
   function resetIon() {
-    ion = { x: 0.44, vx: 0.02, y: 0.24, vy: 0.15 };
+    ion = { x: 0.22, vx: 0.01, y: 0.12, vy: 0.075 };
     paulTau = 0.0;
     ionTrail = [[ion.x, ion.y]];
     escaped = false;
@@ -329,7 +377,7 @@
       const k4 = deriv(paulTau + dt, s4);
       for (let i = 0; i < 4; i++) s[i] += (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
       paulTau += dt;
-      if (Math.hypot(s[0], s[2]) > 1.35) {
+      if (Math.abs(s[0] * s[0] - s[2] * s[2]) >= R0SQ || Math.hypot(s[0], s[2]) > 1.6) {
         escaped = true;
         break;
       }
@@ -351,14 +399,15 @@
     qVal.textContent = qParam.toFixed(2);
     qBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.q) - qParam) < 0.015));
     styleBtn(btnIonReset, false);
-    if (qParam < 0.908) {
-      paulStat.style.color = '#34d399';
-      paulStat.textContent = 'Trapped (q < .908)';
-    } else {
-      paulStat.style.color = '#fb7185';
-      paulStat.textContent = escaped ? 'EJECTED!' : 'Resonant eject!';
+    if (qParam !== paulQ) {
+      paulQ = qParam;
+      paulTrace = floquetTrace(0, qParam);
     }
+    const bounded = Math.abs(paulTrace) < 2;
+    paulStat.style.color = bounded && !escaped ? '#34d399' : '#fb7185';
+    paulStat.textContent = `${bounded ? 'stable' : 'unstable'} · ion ${escaped ? 'hit wall' : 'inside'}`;
   }
+  let paulQ = null, paulTrace = 0;
 
   function drawPaul() {
     const { w, h, dpr } = resizeCanvas(paulCanvas);
@@ -384,8 +433,8 @@
       pctx.lineWidth = 3.2 * dpr;
       pctx.beginPath();
       for (let i = -24; i <= 24; i++) {
-        const u = (0.72 * i) / 24;
-        const v = sgn * Math.sqrt(0.95 + u * u);
+        const u = (0.95 * i) / 24;
+        const v = sgn * Math.sqrt(R0SQ + u * u);
         const px = axisX ? toX(v) : toX(u);
         const py = axisX ? toY(u) : toY(v);
         if (i === -24) pctx.moveTo(px, py); else pctx.lineTo(px, py);
@@ -404,9 +453,9 @@
     pctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2);
     pctx.stroke();
 
-    // Scalloped secular + micromotion ion trajectory
+    // Ion trajectory: slow swing with fast micromotion
     if (ionTrail.length > 1) {
-      pctx.strokeStyle = qParam < 0.908 ? 'rgba(251,191,36,0.78)' : 'rgba(251,113,133,0.82)';
+      pctx.strokeStyle = Math.abs(paulTrace) < 2 ? 'rgba(251,191,36,0.78)' : 'rgba(251,113,133,0.82)';
       pctx.lineWidth = 1.45 * dpr;
       pctx.beginPath();
       for (let i = 0; i < ionTrail.length; i++) {
@@ -416,7 +465,7 @@
       pctx.stroke();
     }
 
-    // Glowing single trapped ion
+    // The ion
     if (!escaped) {
       pctx.fillStyle = '#38bdf8';
       pctx.strokeStyle = '#ffffff';
@@ -443,7 +492,14 @@
     pctx.textAlign = 'left';
     pctx.textBaseline = 'alphabetic';
     pctx.fillStyle = t.muted;
-    pctx.fillText('Mathieu wall: q_c = 0.908', 8 * dpr, 13 * dpr);
+    // two short lines on a backing, clear of the top electrode
+    const lines = [`a 0, q ${qParam.toFixed(2)}`, Math.abs(paulTrace) < 2
+      ? `slow freq ${(Math.acos(paulTrace / 2) / Math.PI).toFixed(3)} (avg ${(qParam / Math.SQRT2).toFixed(3)})`
+      : 'past the edge 0.908'];
+    pctx.fillStyle = t.isDark ? 'rgba(7,11,20,0.85)' : 'rgba(248,250,252,0.85)';
+    pctx.fillRect(4 * dpr, h - 31 * dpr, Math.max(...lines.map(l => pctx.measureText(l).width)) + 8 * dpr, 27 * dpr);
+    pctx.fillStyle = t.muted;
+    lines.forEach((l, i) => pctx.fillText(l, 8 * dpr, h - 20 * dpr + 11 * dpr * i));
 
     updatePaulUI();
     pctx.restore();

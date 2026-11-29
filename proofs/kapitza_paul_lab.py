@@ -1,5 +1,5 @@
 """
-Verification lab (Lab #48 — Dynamic Stabilization & Parametric Traps):
+Verification lab for Lab #33 (stabilisation by shaking):
 1. Kapitza's Inverted Pendulum (1951):
    - Exact RK4 integration of theta'' + ((g - a*w^2*cos(w*t))/L) * sin(theta) = 0
    - Upright stability for a*w > sqrt(2*g*L) vs immediate toppling below threshold
@@ -113,3 +113,68 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+from scipy.special import mathieu_b
+
+
+def trace_a_q(a, q):
+    return mathieu_monodromy_trace(q, a_dc=a)
+
+
+def pendulum_a_q(ratio):
+    w = ratio * w_crit
+    return -4.0 * g / (L * w * w), 2.0 * a_amp / L
+
+
+assert abs(q_max_exact - brentq(lambda q: mathieu_b(1, q), 0.5, 1.2)) < 1e-5
+assert kap_stable["stably_inverted"] and not kap_unstable["stably_inverted"]
+# the linearised pendulum is Mathieu's equation: its stability edge sits at omega_c to leading order
+edge = brentq(lambda r: trace_a_q(*pendulum_a_q(r)) - 2.0, 0.9, 1.2)
+assert abs(edge - 1.0) < 0.005
+a1, q1 = pendulum_a_q(1.0)
+assert abs(a1 + q1 * q1 / 2) < 1e-12
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "kapitza_paul_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        cut("  function floquetTrace", "  // =========================================================================\n  // LEFT PANEL"),
+        cut("  const gAcc", "  const kapCanvas"),
+        cut("  const R0SQ", "  const paulCanvas"),
+        r"""
+        const out = { tr: [0.25, 0.55, 0.85, 0.95].map(q => floquetTrace(0, q)), edgeUp: [uprightStable(0.99), uprightStable(1.02)] };
+        out.kap = {};
+        for (const r of [1.45, 0.75]) {
+          wRatio = r; theta = Math.PI + 0.44; omegaDot = 0; kapT = 0;
+          let worst = 0;
+          for (let i = 0; i < 3000; i++) { stepKapitza(0.016); worst = Math.max(worst, Math.abs(theta - Math.PI)); }
+          out.kap[r] = { worst, end: bobState() };
+        }
+        out.ion = {};
+        for (const q of [0.12, 0.25, 0.45, 0.85, 0.89, 0.98]) {
+          qParam = q; resetIon();
+          let n = 0, worst = 0;
+          while (!escaped && n < 20000) { stepPaul(0.11); n++; worst = Math.max(worst, Math.hypot(ion.x, ion.y)); }
+          out.ion[q] = { escaped, tau: paulTau, worst };
+        }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for q, tr in zip([0.25, 0.55, 0.85, 0.95], got["tr"]):
+        assert abs(tr - mathieu_monodromy_trace(q)) < 1e-6
+    assert got["edgeUp"] == [False, True]
+    assert got["kap"]["1.45"]["end"] == "up" and got["kap"]["1.45"]["worst"] < 0.8
+    assert got["kap"]["0.75"]["worst"] > 2.0
+    ion = got["ion"]
+    assert not ion["0.45"]["escaped"] and not ion["0.85"]["escaped"] and ion["0.98"]["escaped"]
+    print(json.dumps({"pendulum_edge_over_w_crit": round(edge, 5), "page_pendulum": got["kap"], "page_ion": ion}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #33 checks passed")

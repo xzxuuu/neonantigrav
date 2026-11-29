@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 and 32 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 and 33 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -408,6 +408,16 @@ xyz conservation when the game is zero-sum, spiralling in or out otherwise, and 
 | E129 | “Space rescues cooperation (31% …)” over the opening one-defector pattern | On the 65×65 grid shown, cooperation died at generation 33 and the panel stayed solid red. On a 99×99 grid it survives (about 30%, checked to generation 2000) | Page |
 | E130 | That caption while the b slider moves | It was fixed text. The share is now only shown live, beside the well-mixed value | Page, `data/` |
 | E131 | Script: “Sharp extinction threshold past b = 2.0” | At b = 2.05 a few percent remain from a random start. The script’s one-defector row printed 0 because of its grid size | Script |
+
+### Lab 33 (shaken pendulum and Paul trap)
+
+The threshold ω_c = √(2gL)/a, the averaged potential, the Mathieu equations and the edge q = 0.908 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E132 | “Trapped (q < .908)” | Typed from q alone; it stayed on screen after the ion had gone through an electrode and been removed. The status now reports the computed stability and, separately, whether the ion is still inside | Page |
+| E133 | “Oscillating RF saddle traps ion for 0 < q < 0.908” for the trap drawn | That range is where the motion stays bounded, not where it fits inside finite electrodes. Near either end the ion hits one. The ion now starts closer to the centre, and hits are on the true electrode surfaces | Page, `data/` |
+| E134 | “Upright STABLE” beside a hanging pendulum | It described the upright position, from the slider. Both the stability (now computed) and where the bob is are shown | Page |
 
 ### Concept pass on labs 1–8
 
