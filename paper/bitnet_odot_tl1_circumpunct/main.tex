@@ -78,14 +78,16 @@ paired with per-token activation quantization $x_q = \operatorname{clip}(\operat
 \subsection{Coxeter/Weyl Root-Hyperplane Resonance in Ternary $\SO(k)$}
 \label{sec:coxeter_theory}
 
-\begin{theorem}[Coxeter/Weyl Root-Hyperplane Resonance]
+\begin{theorem}[Ternary Root Reflections]
 \label{thm:coxeter}
-Let $S_n \cong W(A_{n-1})$ denote the symmetric group acting by its standard orthogonal reflection representation on $\R^n$ \citep{humphreys1990reflection}. Every transposition $\tau_{ij} \in S_n$ is an orthogonal Householder reflection $H_{ij} = I - 2\hat{u}_{ij}\hat{u}_{ij}^\top$ whose unit normal $\hat{u}_{ij} = \frac{1}{\sqrt{2}}(e_i - e_j)$ lies strictly on the normalized ternary root lattice $\mathcal{T}_n = \{v / \|v\|_2 : v \in \{-1,0,+1\}^n \setminus \{0\}\}$. Consequently, for any Cartan--Dieudonn{\'e} $\SO(k)$ layer with $k \ge n$ whose reflection generators $u_{1,t}, u_{2,t}$ are projected by ternary \texttt{BitLinear} weights $\widetilde{W} \in \{-1,0,+1\}^{k \times d}$ from one-hot or orthogonal token embeddings, the image of the discrete weight set contains exact generators of $S_n$ with zero approximation error, whereas continuous FP32 weights must search an unregularized $(k-1)$-sphere $S^{k-1}$ of measure $0$ around $\mathcal{T}_n$.
+Let $S_n$ act on $\R^n$ by permuting coordinates \citep{humphreys1990reflection}. Each transposition $\tau_{ij}$ is the Householder reflection along the ternary vector $e_i-e_j$. Moreover, $S_4$ is isomorphic to the rotation group of the cube in $\SO(3)$, and in that representation every element is the identity or a product of two reflections along vectors in $\{-1,0,1\}^3$.
 \end{theorem}
 
 \begin{proof}
-For any distinct $i, j \in \{1,\dots,n\}$, the vector $r_{ij} = e_i - e_j \in \{-1,0,+1\}^n$ is a root of the $A_{n-1}$ root system with $\|r_{ij}\|_2^2 = 2$. Applying $H_{ij} = I - 2\hat{u}_{ij}\hat{u}_{ij}^\top = I - r_{ij}r_{ij}^\top$ to basis vectors yields $H_{ij} e_i = e_j$, $H_{ij} e_j = e_i$, and $H_{ij} e_m = e_m$ for $m \notin \{i,j\}$, matching $\tau_{ij}$ identically. Since every even permutation in $A_n$ factors into pairs of transpositions (and embedding $S_4 \hookrightarrow \SO(8)$ via $g \mapsto \operatorname{diag}(\rho(g), \det(\rho(g)), 1, 1, 1)$ renders all $24$ elements of $S_4$ exact products of $2$ reflections in $\SO(8)$), setting column $g$ of $\widetilde{W}_{u_1}, \widetilde{W}_{u_2}$ to ternary root vectors $r_{ij} \in \{-1,0,+1\}^8$ realizes exact $S_4$ group transitions after L2 normalization. Under STE optimization, rounding snaps small off-root components to $0$, collapsing continuous angular drift onto the discrete Coxeter reflection hyperplanes.
+$I-(e_i-e_j)(e_i-e_j)^\top$ swaps $e_i$ and $e_j$ and fixes the other basis vectors. The second statement is a finite check over the $24$ signed permutation matrices of determinant $1$ (\texttt{errata/checks.py}).
 \end{proof}
+
+\noindent\emph{Correction.} The earlier version claimed that under $g\mapsto\operatorname{diag}(\rho(g),\det\rho(g),1,1,1)$, with $\rho$ the permutation representation, all $24$ elements of $S_4$ are products of two reflections. By Cartan--Dieudonn\'e the six $4$-cycles need four; the statement holds for the cube-rotation embedding instead. The claim that continuous weights cannot reach these directions is also withdrawn. This theorem concerns what is representable and does not by itself explain the accuracy differences reported in Section~\ref{sec:d34}.
 
 \subsection{Overflow-Free Zero-Multiplier \texttt{TL1} ARM64 NEON Arithmetic}
 \label{sec:tl1_theory}

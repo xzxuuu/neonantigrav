@@ -1,9 +1,9 @@
-# Ricci–Schatten Duality, Non-Associative Moufang Loops, and $\mathbb{F}_2$ Cohomological Barriers in Neural Grokking
+# Ricci–Schatten Duality, Non-Associative Moufang Loops, and an Octonion Stall in Neural Grokking
 
-Complete arXiv / ICML / NeurIPS-ready LaTeX preprint package synthesizing **NeonAntigrav Discoveries #04–#07**.
+LaTeX draft (see [ERRATA.md](../../ERRATA.md), E4) synthesizing **NeonAntigrav Discoveries #04–#07**.
 
 ## Package Contents
-- `main.tex` — Self-contained LaTeX manuscript (Abstract, Theorems 1–4 with full proofs, Tables 1–4, Figures 1–4, honest Limitations & Reproducibility section, and Appendix).
+- `main.tex` — Self-contained LaTeX manuscript (Abstract, Theorems 1–4, Tables 1–4, Figures 1–4, honest Limitations & Reproducibility section, and Appendix).
 - `references.bib` — Clean BibTeX bibliography (18 verified references, 100% cited).
 - `figures/fig1_causal_ricci.{pdf,png}` — Radial–Tangential decoupling, Pro-Ricci acceleration ($2.16\times$ on $\mathbb{Z}_{31}$, $1.48\times$ on $S_4$), Anti-Ricci necessity ($0/7$), and Simplex Degeneracy ($4.21\%$).
 - `figures/fig2_moufang_cohomology.{pdf,png}` — Order-32 algebraic ladder (non-associative Moufang $M_{32}$ groks $3/3$ @ $100\%$ in $141.7$ epochs) and the Cayley–Dickson $\mathbb{F}_2$ ANF degree staircase ($\mathbb{C},\mathbb{H} \to 2$, $\mathbb{O} \to 3$, $\mathbb{S} \to 4$).

@@ -835,6 +835,7 @@
     },
     {
       id: '05',
+      correction: 'Correction 2026-11-29: the octonion/sedenion stall is not a capacity limit. The same quadratic MLP at H=200 fits the full tables, so the cause of the stall is open (ERRATA.md E4).',
       group: 'ai',
       labNums: [3, 15, 49, 55, 98],
       sectorA: 'Abelian Quotient (𝔽₂ᵏ)',
@@ -1107,6 +1108,7 @@
     },
     {
       id: '22',
+      correction: 'Correction 2026-11-29: exact isometry is sufficient for norm stability, not necessary; the geodesic gate has no convergence guarantee (ERRATA.md E6).',
       group: 'ai',
       labNums: [3, 12, 18, 42, 49, 100],
       sectorA: 'Exact Isometric Depth |λ|=1 (64× Reasoning, ○)',
@@ -1299,6 +1301,7 @@
     },
     {
       id: '34',
+      correction: 'Correction 2026-11-29: under the originally stated embedding, six elements of S4 need four reflections, not two; the claim holds for the cube-rotation embedding (ERRATA.md E5).',
       group: 'ai',
       labNums: [3, 12, 18, 42, 49, 68, 88, 100],
       sectorA: '1.58-Bit Ternary {−1,0,+1} BitLinear + Pure-⊙ (5 Zeros, •)',
@@ -1411,6 +1414,7 @@
     },
     {
       id: '41',
+      correction: 'Correction 2026-11-29: the ternary d=5 decoder has a lower threshold than MWPM (12.73% vs 13.59%). Speedups here are against a scalar FP32 baseline (ERRATA.md E7, E8).',
       group: 'quantum',
       labNums: [7, 36, 42, 58, 60, 96, 100],
       sectorA: 'Exact Marginal Crystal (512 B) & B₃⁺ Pauli Frame (12 B) (•)',
@@ -1555,6 +1559,7 @@
     },
     {
       id: '50',
+      correction: 'Correction 2026-11-29: central claim withdrawn. The radix collapse was a quantizer-grid artifact, b/ln b is not an energy, and the FP32 speedup used a scalar baseline (ERRATA.md E1-E3, E8).',
       group: 'ai',
       labNums: [12, 34, 47, 48, 62, 72, 73, 100],
       sectorA: 'Exact Integer Isometries O(k)∩ℤ^{k×k}=B_k & Landauer Min b=3 (•)',
@@ -1960,6 +1965,7 @@
               <span class="ma-sector-pill">${escapeHtml(disc.sectorB)}</span>
             </div>
             <div>${escapeHtml(disc.decoupling)}</div>
+            ${disc.correction ? `<p class="disc-correction">${escapeHtml(disc.correction)}</p>` : ''}
           </div>
           <div class="ma-lab-chips">${labChips}</div>
           <div class="disc-actions" style="margin-top:10px;">
@@ -2149,6 +2155,7 @@
             </div>
             <h3 class="disc-title">${escapeHtml(disc.title)}</h3>
             <p class="disc-desc">${escapeHtml(disc.desc)}</p>
+            ${disc.correction ? `<p class="disc-correction">${escapeHtml(disc.correction)}</p>` : ''}
           </div>
           <div>
             <div class="disc-metrics" style="margin-bottom:9px;">${pillsHtml}</div>

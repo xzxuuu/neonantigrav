@@ -42,7 +42,7 @@
 Scaling inference-time compute by looping a weight-tied neural block across depth $D$ \citep{dehghani2019universal,bai2019deep,geiping2025scaling} promises parameter-efficient test-time reasoning, yet standard looped Transformers collapse rapidly when evaluated deeper than their training loop horizon ($D \gg D_{\mathrm{train}}$) and simultaneously explode along context length ($T \gg T_{\mathrm{train}}$). We resolve both instabilities through a unified spectral theory---the \textbf{Two-Regime Vertical $\odot$ Spectral Law}---verified from exact $64\times$ algorithmic depth ($D = 256$) up to $31\text{M}$-parameter real \texttt{WikiText-103} language modeling on an NVIDIA A40 GPU (NeonAntigrav Discoveries \#22 \& \#29):
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Regime I ($|\lambda| \equiv 1$ Exact Isometric Depth --- $64\times$ Unseen Reasoning Depth):} On unseen $N=12$ random-graph pointer chasing trained \emph{only} at depth $D \le 4$, \texttt{Looped Transformers} ($8.92\%$), unconstrained $\GL(d)$ ($8.01\%$), and even approximate polar Newton--Schulz loops ($29.30\%$) collapse by $D=256$ due to spectral norm blow-up ($254.7\times$ to $10^9\times$), whereas \texttt{Looped Exact Isometric $\odot$} ($|\lambda|\equiv 1$) holds \textbf{$100.0\%$ accuracy at $D = 1, 2, 4, 8, 16, 32, 64, 128$, and $D = 256$ ($64\times$ depth, exact median norm $1.0000$)}. On Barrington's $\NC$-complete non-abelian $A_5$ group composed vertically across alternating depth, \texttt{Looped Cartan-$\SO(4)$} maintains \textbf{$99.87\%$ at $D=64$ and $91.21\%$ mean ($94.53\%$ best seed) at $D=256$}, versus $1.95\%$ for a looped residual MLP and $5.92\%$ for $\GL(4)$.
-  \item \textbf{Regime II ($|\lambda| < 1$ Spherical Geodesic $\odot$-Gated Banach Contraction):} For open-ended language modeling where representations must converge to a semantic equilibrium rather than cycle perpetually, we prove that an input-anchored \textbf{Spherical Geodesic $\odot$-Gate} on $\sqrt{d}\,S^{d-1}$ guarantees Banach fixed-point convergence ($\delta_k = \|h_k - h_{k-1}\|/\|h_k\| \to 0$).
+  \item \textbf{Regime II ($|\lambda| < 1$ Spherical Geodesic $\odot$-Gated Looping):} For open-ended language modeling where representations must converge to a semantic equilibrium rather than cycle perpetually, we study an input-anchored \textbf{Spherical Geodesic $\odot$-Gate} on $\sqrt{d}\,S^{d-1}$. It keeps iterates on the sphere; convergence ($\delta_k = \|h_k - h_{k-1}\|/\|h_k\| \to 0$) is observed empirically and is not guaranteed.
   \item \textbf{Exact $2\times 2$ Space $\times$ Depth Factorization on \texttt{enwik8} ($258\text{k}$ Params, $32\times$ Corner):} On official \texttt{enwik8} Wikipedia (weight-tied 1-block models trained only at $T=128, D \le 4$ with \texttt{Muon}), \texttt{Looped Llama-3 Naive} fails \emph{both} axes ($3.3201 \to 5.0134$ bpb at $(T{=}1{,}024, D{=}16)$); \texttt{Looped Llama-3 + Geodesic-$\odot$} fixes depth ($2.8946 \to 2.8948$) yet fails space ($3.3991$); \texttt{Looped Cartan-$\SO(4)$ Naive} fixes space ($3.2139 \to 3.1989$) yet explodes in depth ($5.6107$, $\delta_{16} = 950.4$); \textbf{only \texttt{Looped Triple-$\odot$} ($\SO(4)$ + Geodesic-$\odot$ + \texttt{Muon})} improves monotonically across \emph{both} axes simultaneously ($2.9094 \to \mathbf{2.8883}$ bpb at the $32\times$ joint corner, $\Delta = -0.0211$, $\delta_{16}=0.0026$, \textbf{$4.36\times$ lower perplexity} than \texttt{Looped Llama-3 Naive} and $1.42\times$ lower than \texttt{Looped Llama-3 + Geodesic-$\odot$}).
   \item \textbf{Frontier $31\text{M}$-Parameter GPU Scale-Up on Real \texttt{WikiText-103} (NVIDIA A40, Triton 3.4):} Scaling weight-tied 2-block recurrent cores ($31.37\text{M}$--$32.55\text{M}$ params, $4\times$ fewer block weights than 8-layer untied models) to GPT-2 $50{,}257$-vocab \texttt{WikiText-103} ($T_{\mathrm{train}}=512, D \le 4$, evaluated zero-shot across $T \in \{512\dots 4\text{K}\} \times D \in \{1\dots 16\}$, up to $32$ effective layers): \texttt{Looped Llama-3 Naive} collapses on both axes ($488.66 \to 777.28$ PPL, $\delta_{16}=0.04553$); Spherical Geodesic $\odot$-Gating tightens Banach contraction \textbf{$19.8\times$} ($\delta_{16}=0.00229$--$0.00285$); \textbf{\texttt{Looped Pure $\SO(16)$} ($0\%$ KV, $31.37\text{M}$)} improves across $8\times$ Space ($388.18 \to \mathbf{386.65}$) and dominates $16\times$ joint Space$\times$Depth at \textbf{$390.08$ PPL at $(4\text{K}, D{=}8 = 16\text{L})$} (\textbf{$1.70\times$ lower PPL} than \texttt{Looped Llama-3 Naive} $662.43$ and $1.45\times$ lower than \texttt{Looped Llama-3 Geodesic} $564.42$); and zero-position \textbf{\texttt{Looped 1:1 $\SO(16)$+NoPE}} ($31.96\text{M}$, zero positional encodings) wins the extreme $32\times$ corner $(4\text{K}, D{=}16 = 32\text{L})$ overall at \textbf{$529.52$ PPL} (\textbf{$1.47\times$} lower than Naive $777.28$).
 \end{enumerate}
@@ -56,7 +56,7 @@ Sequence models extrapolate along two orthogonal axes at inference time: \textbf
 Yet the \emph{vertical} axis obeys an equally sharp geometric law that has remained conflated in prior recurrent-depth literature:
 \begin{itemize}[leftmargin=*,nosep]
   \item \textbf{Naive Looped Residuals Diverge:} Iterating $h_{k+1} = h_k + F(h_k)$ with a shared block $F$ compounds any radial spectral mismatch $(1 + \epsilon)^D$, causing catastrophic representation drift beyond $D_{\mathrm{train}}$ whether $F$ is a Transformer \citep{vaswani2017attention,su2024roformer} or an $\SO(k)$ SSM.
-  \item \textbf{Isometric vs.\ Contractive Tension:} Exact algorithmic reasoning (such as $D$-step pointer chasing or Barrington's $\NC$-complete $A_5$ word problem \citealp{barrington1989bounded}) demands lossless state transport ($|\lambda| \equiv 1$, zero dissipation across $256$ steps), whereas natural-language next-token prediction demands a stable \emph{semantic fixed point} ($|\lambda| < 1$, Banach contraction \citealp{banach1922operations,bai2019deep}) so that extra thinking loops refine predictions without drifting off-manifold.
+  \item \textbf{Isometric vs.\ Contractive Tension:} Exact algorithmic reasoning (such as $D$-step pointer chasing or Barrington's $\NC$-complete $A_5$ word problem \citealp{barrington1989bounded}) benefits from lossless state transport ($|\lambda| \equiv 1$, zero dissipation across $256$ steps), whereas natural-language next-token prediction benefits from a stable \emph{semantic fixed point} ($|\lambda| < 1$, Banach contraction \citealp{banach1922operations,bai2019deep}) so that extra thinking loops refine predictions without drifting off-manifold.
 \end{itemize}
 
 This paper formalizes both regimes in a single spectral framework (Section~\ref{sec:theory}), verifies Regime I ($|\lambda|\equiv 1$) out to $64\times$ unseen reasoning depth ($D=256$, Section~\ref{sec:regime1}), proves an exact $2\times 2$ Space$\times$Depth factorization on real \texttt{enwik8} Wikipedia (Section~\ref{sec:enwik8}), and scales the 2D Space--Depth Extrapolation Law to $31\text{M}$-parameter real \texttt{WikiText-103} \citep{merity2016pointer} models via our fused Triton $\SO(16)$ kernel \citep{tillet2019triton} on an NVIDIA A40 GPU (Section~\ref{sec:gpu31m}).
@@ -66,20 +66,21 @@ This paper formalizes both regimes in a single spectral framework (Section~\ref{
 
 Consider a weight-tied recurrent-depth model computing $h_k = \Phi(h_{k-1}; x)$ for $k = 1, \dots, D$ iterations, with Jacobian $J_k = \partial \Phi / \partial h_{k-1}$.
 
-\begin{theorem}[Two-Regime Vertical $\odot$ Spectral Law]
+\begin{theorem}[Two Sufficient Conditions for Depth Stability]
 \label{thm:two_regime}
-Let $\rho(J)$ denote the spectral radius of the recurrent-depth transition Jacobian $J$ along an orbit $\{h_k\}_{k=0}^D$.
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Regime I (Algorithmic Reasoning --- Exact Isometry $|\lambda| \equiv 1$):} Computing a bijection or group action $g_D \circ \cdots \circ g_1(s_0)$ over arbitrary unseen depth $D \gg D_{\mathrm{train}}$ with bounded error requires every eigenvalue of the state transition to satisfy $|\lambda_i| = 1$ identically (e.g., exact orthogonal/Cartan--Dieudonn{\'e} $\SO(k)$ action $M_k = H(\hat{u}_{1,k})H(\hat{u}_{2,k}) \in \SO(k)$). Any persistent approximation defect $|\lambda_{\max}| = 1 + \delta$ (including 5-step approximate polar iterations) causes exponential norm blow-up $(1+\delta)^D$.
-  \item \textbf{Regime II (Semantic Equilibrium --- Strict Contraction $|\lambda| < 1$):} For open-ended language modeling evaluated at arbitrary test-time depth $D \ge D_{\mathrm{train}}$, asymptotic stability ($\lim_{D\to\infty} h_D = h^\star(x)$ independent of $D$) requires $\Phi(\cdot; x)$ to be a contraction on a compact manifold $(\mathcal{M}, d_{\mathcal{M}})$, with contraction factor $L < 1$ so that $\|h_D - h^\star\| \le L^D \|h_0 - h^\star\|$.
+  \item \textbf{Regime I (isometry).} If $h_k=M_kh_{k-1}$ with every $M_k\in\Orth(d)$, then $\|h_D\|=\|h_0\|$ for all $D$, and a perturbation of $h_0$ is neither amplified nor damped.
+  \item \textbf{Regime II (contraction).} If $\Phi(\cdot;x)$ maps a complete metric space to itself with Lipschitz constant $L<1$, it has a unique fixed point and $h_k$ converges to it geometrically \citep{banach1922operations}.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-(1) If a group action representation $\phi: G \to \GL(k)$ has spectral radius $\rho = 1 + \delta > 1$ (or $<1$), repeated composition $M^D$ scales norms as $(1+\delta)^D \to \infty$ (or $0$), destroying finite-precision readout separation for large $D$; restricting $M \in \SO(k)$ forces $\|M\|_2 = 1$ identically so $\|M_D \cdots M_1 s_0\|_2 = \|s_0\|_2$ for all $D \ge 1$. (2) By Banach's Fixed-Point Theorem \citep{banach1922operations}, if $(\mathcal{M}, d_{\mathcal{M}})$ is complete and $d_{\mathcal{M}}(\Phi(u), \Phi(v)) \le L\, d_{\mathcal{M}}(u, v)$ with $L < 1$, then $\Phi$ admits a unique fixed point $h^\star \in \mathcal{M}$ and the step residual satisfies $\delta_k = d_{\mathcal{M}}(h_k, h_{k-1}) \le L^{k-1} \delta_1 \to 0$ exponentially.
+(1) Orthogonal maps preserve norms and differences. (2) Banach's fixed-point theorem.
 \end{proof}
 
-\begin{theorem}[Spherical Geodesic $\odot$-Gated Contraction on $\sqrt{d}\,S^{d-1}$]
+\noindent\emph{Correction.} The earlier version stated both conditions as \emph{necessary}. Neither is. A snap-to-state update has zero Jacobian almost everywhere and still computes a permutation exactly at any depth (\texttt{errata/checks.py}), and non-contracting maps can converge from the relevant initial points.
+
+\begin{theorem}[Spherical Geodesic $\odot$-Gate on $\sqrt{d}\,S^{d-1}$]
 \label{thm:geodesic_gate}
 Let $h_0 = \mathrm{RMSNorm}(E(x))$ be the input embedding anchor \citep{zhang2019root} and let $F$ be any shared sequence-mixing + MLP block. Define the \textbf{Spherical Geodesic $\odot$-Gate} loop update:
 \begin{align}
@@ -88,8 +89,11 @@ Let $h_0 = \mathrm{RMSNorm}(E(x))$ be the input embedding anchor \citep{zhang201
   \alpha_k &= \sigma\!\bigl(W_g [h_{k-1}; h_0] + b_g\bigr) \in (0, 1)^d, \qquad
   h_k = \mathrm{RMSNorm}\!\bigl((1 - \alpha_k)\odot h_{k-1} + \alpha_k \odot c_k\bigr). \label{eq:geo_update}
 \end{align}
-Then: (i) every iterate $h_k$ remains strictly on the compact sphere $\|h_k\|_2 = \sqrt{d}$ (zero radial norm explosion for all $D \ge 1$); (ii) the input anchor $\beta \odot h_0$ prevents memory erasure as $D \to \infty$; and (iii) whenever the adaptive gate contracts ($\alpha_k \to 0$ near equilibrium) or $F$ is locally Lipschitz on $S^{d-1}$ with effective damping $(1-\alpha_k)$, the relative step residual $\delta_k = \|h_k - h_{k-1}\|_2 / \|h_k\|_2$ decays rapidly to a fixed-point floor as $k \to \infty$.
+Then every iterate satisfies $\|h_k\|_2=\sqrt d$ (with unit RMSNorm gain, and provided the normalised argument is nonzero).
 \end{theorem}
+
+\noindent\emph{Correction.} The earlier version also asserted that the residual $\delta_k=\|h_k-h_{k-1}\|_2/\|h_k\|_2$ decays whenever $F$ is Lipschitz and damped by the gate. That is false: with $\beta=0$, $\alpha=\tfrac12$ and $F$ a plane rotation, $\delta_k$ is the same positive constant for every $k$. The claim that the anchor prevents memory erasure is not proved. Convergence in our experiments is an empirical observation.
+
 
 \begin{theorem}[2D Space--Depth Factorization Principle]
 \label{thm:2d_factor}
@@ -141,7 +145,7 @@ Task & Looped Architecture (Trained $D \le 4$) & $D=4$ & $D=16$ & $D=64$ & $D=25
   \label{fig:regime1}
 \end{figure}
 
-Table~\ref{tab:regime1} and Figure~\ref{fig:regime1} confirm Theorem~\ref{thm:two_regime}(1) sharply: even a 5-step Newton--Schulz polar approximation drifts from $100.0\%$ ($D=16$) to $29.30\%$ ($D=256$) as its tiny residual spectral error compounds to norm ratio $9.87\times 10^8$, proving that exact $|\lambda|\equiv 1$ isometry is strictly necessary for unbounded algorithmic depth.
+Table~\ref{tab:regime1} and Figure~\ref{fig:regime1} are consistent with Theorem~\ref{thm:two_regime}(1): even a 5-step Newton--Schulz polar approximation drifts from $100.0\%$ ($D=16$) to $29.30\%$ ($D=256$) as its tiny residual spectral error compounds to norm ratio $9.87\times 10^8$, which is consistent with isometry helping here; it does not show that isometry is necessary.
 
 \section{Exact $2\times 2$ Space $\times$ Depth Factorization on Official \texttt{enwik8}}
 \label{sec:enwik8}

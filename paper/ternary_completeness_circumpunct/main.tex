@@ -30,7 +30,7 @@
 \newcommand{\Hom}{\mathrm{Hom}}
 \newcommand{\Nat}{\mathrm{Nat}}
 
-\title{\textbf{Why $1.58$ Bits?: The Ternary Completeness, Error-Correction, and Landauer--Yoneda Theorem}}
+\title{\textbf{Why $1.58$ Bits?: Notes on Balanced Ternary Weights}\\[4pt]\large Central claim withdrawn (2026-11-29)}
 
 \author{
   NeonAntigrav Research Observatory\\
@@ -42,30 +42,26 @@
 \begin{document}
 \maketitle
 
+\paragraph{Correction notice (2026-11-29).} An earlier version of this manuscript claimed that balanced ternary is the unique radix at which exact computation survives, and that four independent laws single it out. \textbf{That claim is withdrawn.} The depth-$7$ collapse of the $5$-level, $9$-level and $8$-bit quantizers was caused by a grid scaled by $\max|M|/\mathrm{half}$ instead of $1/\mathrm{half}$; the ``Landauer'' energy formula was a radix-economy digit count, not an energy; one item of the three-state classification was false; and a cited exhaustive census had not been performed. See \texttt{ERRATA.md} in the repository root; \texttt{errata/checks.py} reproduces the corrections.
+
 \begin{abstract}
-Across neural language models \citep{ma2024era}, universal $\mathrm{NC}^1$ state machines, quantum Clifford gates, cryogenic surface-code decoders, and associative memories, balanced ternary weights $\mathcal{A}_3 = \{-1, 0, +1\}$ ($\log_2 3 \approx 1.58496\text{ bits}$) repeatedly match or outperform full-precision \texttt{FP32} while $1$-bit binary weights $\{-1, +1\}$ collapse. Why does this sharp transition occur precisely at $b = 3$? In this Golden Jubilee synthesis (NeonAntigrav Discovery \#50; Centennial Seal \texttt{14b9b66e9c3d3bc6}), we prove that $\{-1, 0, +1\}$ is not an engineering heuristic, but the \textbf{unique mathematical fixed point} where four independent laws of algebra, error correction, thermodynamics, and logic coincide:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Exact Integer Orthogonality Saturation:} For every dimension $k \ge 2$, $\Orth(k) \cap \{-1, +1\}^{k \times k} = \emptyset$ ($0$ exact orthogonal matrices), whereas $\Orth(k) \cap \{-1, 0, +1\}^{k \times k} = B_k$ ($|B_k| = 2^k k!$, e.g.\ $46{,}080$ at $k=6$) captures \textbf{$100\%$ of all integer orthogonal matrices $\Orth(k) \cap \Z^{k \times k}$}, with $+0$ additional isometries at any radix $b > 3$.
-  \item \textbf{3-State Multiplicative Closure \& Self-Dual Zero ($\odot$):} Within $\R$ or $\C$, $\{-1, 0, +1\}$ is the \emph{unique} multiplicatively closed $3$-state alphabet containing $\{0, 1\}$; under Kleene $3$-valued logic \citep{kleene1952}, $0$ is itself the unique self-dual fixed point ($\neg 0 = 0$) mediating opposing poles $\pm 1$, while nilpotent dual numbers $\{0, 1, \varepsilon\}$ ($\varepsilon^2 = 0$) form the sole non-real multiplicative alternative (trading interference for infinitesimal differentiation).
-  \item \textbf{The Ternary Error-Correction Paradox:} Quantizing a neurally discovered continuous $\SO(5)$ universal $\mathrm{NC}^1$ Barrington computer \citep{barrington1989} ($\text{comm\_err} = 0.009593$, Quartimax $\mathcal{L}_Q = 0.016838$) across radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ on Depth-$7$ nested NAND circuits ($16{,}384$ matrix compositions), \textbf{$1$-Bit ($0.0\%$), Quinary ($0.0\%$), Base-$9$ ($0.0\%$), and $8$-Bit \texttt{INT8} ($0.0\%$) all collapse}---binary lacks $0$, while higher integer radices faithfully preserve continuous training drift---whereas \textbf{$1.58$-Bit Balanced Ternary snaps cleanly to $\text{orth} = 0.00000, \text{comm} = 0.00000$ and executes all $16{,}384$ gates at $100.0\%$ exactness}. On exponential Hopfield memory ($N=1{,}024$, $d=64$) \citep{ramsauer2020hopfield}, stepping from $b=2$ to $b=3$ ($+0.585\text{ bits}$) eliminates \textbf{$51.2\%$} of all binary distortion (cosine fidelity $0.8005 \to 0.9027$) and lifts recall from $93.2\%$ to $99.0\%$.
-  \item \textbf{Landauer--Radix Minimum, Apple M4 Silicon \& Yoneda--\{S,K\} Duality:} The Landauer--Radix energy $E(b) = (b / \ln b)\,k_B T$ \citep{landauer1961,hayes2001third} achieves its \textbf{unique global integer minimum at $b=3$} ($2.7307\,k_B T$, $+0.46\%$ above Euler's $e = 2.718282$, vs.\ $2.8854$ for binary and $46.1662$ for \texttt{INT8}). On single-core Apple M4 silicon ($256 \to 64 \to 64 \to 64$, $2{,}000/2{,}000$ bit-exact), zero-multiplier $1.58$-bit ARM64 NEON \texttt{TL1} \citep{wang2024bitnetcpp} runs in \textbf{$363.66\text{ ns}$} ($6{,}912\text{ B}$ = $6.75\text{ KB}$)---\textbf{$16.30\times$ faster and $14.33\times$ smaller than \texttt{FP32}} ($5{,}927.14\text{ ns}$, $99{,}072\text{ B}$), $4.48\times$ faster than \texttt{INT4} ($1{,}629.49\text{ ns}$), and matching native \texttt{INT8} ($358.93\text{ ns}$) at $3.67\times$ smaller footprint. Finally, exhaustive Yoneda verification ($4/4$ $C_4$-actions, $3/81$ exact natural transformations each) \citep{maclane1998} and pure $\{S, K\}$ combinator compilation (\texttt{PLUS 2 3 = 5} in $579$ steps, \texttt{MULT 3 4 = 12} in $486$ steps) \citep{curry1958} mirror the exact $\{0\}\text{ (erasure } K) + \{\pm 1\}\text{ (polarity } S)$ basis.
-\end{enumerate}
+We collect elementary facts and measurements about balanced ternary weights $\mathcal{A}_3 = \{-1,0,+1\}$. (i) The integer orthogonal group $\Orth(k)\cap\Z^{k\times k}$ is the group $B_k$ of signed permutation matrices, already contained in $\mathcal{A}_3^{k\times k}$ (a textbook fact). (ii) We list the ways a set $\{0,1,\odot\}$ can be closed under multiplication. (iii) The radix-economy function $b/\ln b$ has integer minimum at $b=3$. (iv) On one learned $\SO(5)$ Barrington triple, rounding to any integer grid that contains $\{-1,0,+1\}$ and has a large enough snapping radius recovers an exact signed permutation solution; the radix itself is not what matters. (v) We report Hopfield recall and single-core latency measurements, with the caveat that the floating-point latency baseline was not vectorized.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-The recent empirical emergence of $1.58$-bit ternary neural networks \citep{ma2024era,wang2024bitnetcpp}---whose weights are constrained to $\mathcal{A}_3 = \{-1, 0, +1\}$---presents a striking theoretical puzzle. Naive quantization theory treats bit-width as a smooth rate--distortion tradeoff, predicting gradual degradation as precision drops from \texttt{FP32} through \texttt{INT8}, \texttt{INT4}, ternary, and $1$-bit binary. Yet across fifty cross-domain computational studies in the NeonAntigrav Observatory (Preprints \#1--\#7), we observed a sharp, non-smooth \emph{cliff} between $b = 2$ ($1.000\text{ bit}$) and $b = 3$ ($1.585\text{ bits}$), followed by immediate saturation of exact algebraic capability above $b = 3$.
+The recent empirical emergence of $1.58$-bit ternary neural networks \citep{ma2024era,wang2024bitnetcpp}---whose weights are constrained to $\mathcal{A}_3 = \{-1, 0, +1\}$---presents a striking theoretical puzzle. The earlier version reported a sharp cliff between $b=2$ and $b=3$ followed by saturation. As Section~\ref{sec:barrington} explains, the apparent failure of finer radices was a quantizer artifact, and the Hopfield measurements show smooth diminishing returns.
 
-This paper provides a unified, four-pillar explanation of this cliff:
+What remains is organised as follows:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Section~\ref{sec:theory}} proves three elementary yet decisive theorems: Exact Integer Orthogonality Saturation (Theorem~\ref{thm:ortho}), 3-State Multiplicative Closure and Kleene Self-Dual Classification of $\{0, 1, \odot\}$ (Theorem~\ref{thm:closure}), and the Landauer--Radix Global Integer Minimum (Theorem~\ref{thm:landauer}).
-  \item \textbf{Section~\ref{sec:barrington}} demonstrates the \emph{Ternary Error-Correction Paradox} on neurally discovered $\SO(5)$ universal $\mathrm{NC}^1$ Barrington circuits up to Depth $7$ ($16{,}384$ nested NAND gates) and quantifies the $b = 2 \to 3$ distortion cliff on exponential Hopfield memory ($N = 1{,}024$, $d = 64$).
-  \item \textbf{Section~\ref{sec:silicon}} evaluates all five precisions (\texttt{1-Bit}, \texttt{1.58-Bit TL1}, \texttt{INT4}, \texttt{INT8}, \texttt{FP32}) on bare-metal single-core Apple M4 ARM64 NEON silicon and verifies the categorical Yoneda and pure $\{S, K\}$ combinatory logic dualities.
+  \item \textbf{Section~\ref{sec:theory}} states three elementary facts: integer orthogonal matrices (Theorem~\ref{thm:ortho}), multiplicatively closed three-element sets (Theorem~\ref{thm:closure}), and the radix-economy minimum (Theorem~\ref{thm:landauer}).
+  \item \textbf{Section~\ref{sec:barrington}} examines quantization of a learned $\SO(5)$ Barrington triple and measures recall on exponential Hopfield memory ($N = 1{,}024$, $d = 64$).
+  \item \textbf{Section~\ref{sec:silicon}} evaluates all five precisions (\texttt{1-Bit}, \texttt{1.58-Bit TL1}, \texttt{INT4}, \texttt{INT8}, \texttt{FP32}) on bare-metal single-core Apple M4 ARM64 NEON silicon and records two small Yoneda and $\{S,K\}$ computations.
   \item \textbf{Section~\ref{sec:limits}} states honest scope boundaries and limitations where higher precision or non-ternary magic resources remain indispensable.
 \end{itemize}
 
-\section{Foundational Theorems: Algebra, Closure, and Thermodynamics}
+\section{Elementary Facts: Algebra, Closure, and Radix Economy}
 \label{sec:theory}
 
 \subsection{Exact Integer Orthogonality Saturation}
@@ -86,53 +82,57 @@ For every integer dimension $k \ge 1$, let $N_{\Orth}(k, b) = |\Orth(k) \cap \ma
 Every row $v = (v_1, \dots, v_k)$ of an orthogonal matrix $M \in \Orth(k) \cap \Z^{k \times k}$ satisfies $\sum_{j=1}^k v_j^2 = 1$ with $v_j \in \Z$. If $v \in \mathcal{A}_2^k = \{-1, +1\}^k$, then $v_j^2 = 1$ for every $j$, so $\sum_{j=1}^k v_j^2 = k \ne 1$ for all $k \ge 2$, proving $N_{\Orth}(k, 2) = 0$. Over $\Z$, any coordinate with $|v_j| \ge 2$ yields $v_j^2 \ge 4 > 1$, so every integer unit vector has exactly one entry in $\{-1, +1\}$ and $k - 1$ entries equal to $0$ (giving $2k$ unit vectors). Orthogonality of distinct rows forces their single nonzero entries into distinct columns, so $M \in B_k$ and $|B_k| = 2^k k!$, independent of any alphabet enlargement above $\{-1, 0, +1\}$.
 \end{proof}
 
-Our bare-metal C++17 census (\texttt{research/ternary\_completeness\_cpu.cpp}) exhaustively confirms Theorem~\ref{thm:ortho} across $k \in \{1, \dots, 6\}$: at $k = 6$, binary $\mathcal{A}_2$ yields $0$ unit vectors and $0$ orthogonal matrices, while $\mathcal{A}_3$ and $\mathcal{A}_5$ both yield identically $12$ unit vectors and $46{,}080$ orthogonal matrices ($2^6 \cdot 6!$).
+(An earlier version stated that a C++17 census exhaustively confirmed this theorem for $k\le 6$. It did not: \texttt{research/ternary\_completeness\_cpu.cpp} prints closed-form values without enumerating. A direct enumeration for $k\le 4$ is in \texttt{errata/checks.py}; the proof above does not depend on either.)
 
 \subsection{Why $\{-1, 0, +1\}$ Over Alternative 3-State Alphabets $\{0, 1, \odot\}$?}
 
 A natural foundational question arises: if $b = 3$ is special, could we replace $\{-1, 0, +1\}$ with an alternative $3$-state alphabet $\{0, 1, \odot\}$ where $\odot$ is an abstract third state?
 
-\begin{theorem}[3-State Multiplicative Closure \& Self-Dual Zero Classification]
+\begin{theorem}[Multiplicatively Closed Three-Element Sets]
 \label{thm:closure}
-Let $\mathcal{S} = \{0, 1, \odot\}$ be a $3$-element subset containing distinct additive and multiplicative identities $0 \ne 1$ that is closed under multiplication ($\odot^2 \in \mathcal{S}$).
+Let $\mathcal{S}=\{0,1,\odot\}$ be three distinct elements of a commutative ring with $\mathcal{S}$ closed under multiplication.
 \begin{enumerate}[leftmargin=*,nosep]
-  \item Within any integral domain (including $\R$ and $\C$), the \emph{unique} multiplicatively closed $3$-state alphabet is balanced ternary $\mathcal{S} = \{-1, 0, +1\}$ ($\odot = -1$), which is isomorphic to the unique finite field of order $3$, $\F_3 \cong \Z / 3\Z$.
-  \item Replacing $-1$ with any non-negative value ($\odot > 0$, e.g.\ $\odot = 2$) reduces exact orthogonal matrices by a factor of $2^k$ from $B_k$ ($2^k k!$) to the unsigned symmetric group $S_k$ ($k!$), eliminating phase reflections and destructive interference.
-  \item Under Kleene $3$-valued logic \citep{kleene1952}, mapping $\{\mathrm{False}, \odot, \mathrm{True}\} \mapsto \{-1, 0, +1\}$ identifies the Kleene paradox/boundary fixed point ($\neg \odot = \odot$) \emph{with $0$ itself} ($-0 = 0$), not with $-1$.
-  \item Outside integral domains, the sole non-trivial multiplicative alternative is the \emph{dual-number nilpotent} alphabet $\{0, 1, \varepsilon\} \subset \R[\varepsilon]/(\varepsilon^2)$ with $\varepsilon^2 = 0$, which trades sign inversion ($-1$) for exact first-order tangent calculus $f(x+\varepsilon) = f(x) + f'(x)\varepsilon$.
+  \item Exactly one of $\odot^2=0$, $\odot^2=\odot$, or $\odot^2=1$ holds.
+  \item In an integral domain only $\odot^2=1$ is possible, so $\odot=-1$ (and the characteristic is not $2$). The set $\{-1,0,1\}$ is then multiplicatively isomorphic to $(\F_3,\cdot)$; it is not closed under the addition of the ambient ring.
+  \item With zero divisors all three cases occur: $\odot=\varepsilon$ in $\R[\varepsilon]/(\varepsilon^2)$; $\odot=(1,0)$ in $\R\times\R$; and $\odot=(1,-1)$ in $\R\times\R$.
+  \item For real $\odot>0$ with $\odot\ne 1$ (a set which need not be closed under multiplication), $\Orth(k)\cap\{0,1,\odot\}^{k\times k}$ consists of the permutation matrices.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-In an integral domain, $\odot^2 = 0 \implies \odot = 0$ and $\odot^2 = \odot \implies \odot(\odot - 1) = 0 \implies \odot \in \{0, 1\}$, both violating $|\mathcal{S}| = 3$. The only remaining closure option is $\odot^2 = 1 \implies (\odot - 1)(\odot + 1) = 0 \implies \odot = -1$. If $\odot > 0$ with $\odot \ne 1$, then $\odot^2 \ne 1$ precludes $\odot$ from appearing in any unit-norm row of $M \in \Orth(k)$, collapsing $\Orth(k) \cap \{0, 1, \odot\}^{k \times k} = S_k$. Finally, allowing zero divisors yields $\odot^2 = 0$ with $\odot \ne 0$, generating the dual numbers $\R[\varepsilon]/(\varepsilon^2)$.
+(1) Closure means $\odot^2\in\mathcal{S}$, and the three elements are distinct. (2) $\odot^2=0$ forces $\odot=0$, and $\odot(\odot-1)=0$ forces $\odot\in\{0,1\}$; hence $(\odot-1)(\odot+1)=0$ with $\odot\ne1$. (3) Direct computation. (4) Non-negative orthogonal rows have disjoint supports, so $k$ rows in $k$ columns have exactly one nonzero entry each, which must equal $1$.
 \end{proof}
 
-\subsection{The Landauer--Radix Thermodynamic Minimum}
+\noindent\emph{Correction.} The earlier version asserted that dual numbers give the sole alternative outside integral domains, and that $\{-1,0,1\}$ is isomorphic to the field $\F_3$. The first is false (item 3) and the second holds only multiplicatively. Identifying the Kleene fixed point \citep{kleene1952} with $0$ is a choice of encoding, not a theorem.
 
-\begin{theorem}[Landauer--Radix Global Integer Minimum]
+\subsection{The Radix-Economy Integer Minimum}
+
+\begin{theorem}[Radix-Economy Integer Minimum]
 \label{thm:landauer}
-Representing $N$ distinguishable states in radix $b \ge 2$ requires $d = \log_b N$ digits of $b$ physical levels each. Under the classical radix-economy / Landauer erasure metric \citep{landauer1961,knuth1997seminumerical,hayes2001third}, the thermodynamic cost per nat of represented information is
+Representing $N$ states in radix $b\ge2$ takes $\log_b N$ digits of $b$ levels each. The radix-economy cost per nat, counted as levels times digits \citep{knuth1997seminumerical,hayes2001third},
 \begin{equation}
-  E_{\mathrm{Landauer}}(b) \;=\; \frac{b}{\ln b}\,k_B T.
+  E(b) \;=\; \frac{b}{\ln b},
   \label{eq:landauer}
 \end{equation}
-Its continuous minimum is $b^* = e = 2.718282\dots$ ($E(e) = e\,k_B T$), and its \textbf{unique global integer minimum} is $b = 3$, achieving $E(3) = 2.7307\,k_B T$ ($+0.46\%$ above $e$, strictly lower than binary $E(2) = 2.8854\,k_B T$ at $+6.15\%$ and $16.91\times$ lower than \texttt{INT8} $E(256) = 46.1662\,k_B T$ at $+1598.36\%$).
+has continuous minimum at $b=e$ and unique integer minimum at $b=3$: $E(3)=2.7307$ ($+0.46\%$ above $e=2.718282$), against $E(2)=2.8854$ ($+6.15\%$) and $E(256)=46.1662$ ($+1598.36\%$).
 \end{theorem}
 
 \begin{proof}
-Differentiating $f(b) = b / \ln b$ yields $f'(b) = (\ln b - 1) / (\ln b)^2$, which vanishes uniquely at $b^* = e$ with $f''(e) = 1/e > 0$. Comparing the two adjacent integers gives $3 / \ln 3 \approx 2.730718 < 2 / \ln 2 = 4 / \ln 4 \approx 2.885390$, with $f(b)$ strictly increasing for all $b \ge 3$.
+$E'(b)=(\ln b-1)/(\ln b)^2$ vanishes only at $b=e$. Since $3/\ln3<2/\ln2=4/\ln4$ and $E$ increases for $b\ge3$, the integer minimum is $b=3$.
 \end{proof}
+
+\noindent\emph{Correction.} $E(b)$ is a component count, not an energy, and the earlier ``$k_BT$'' and thermodynamic statements are withdrawn. Landauer's bound \citep{landauer1961} for erasing a uniformly distributed $b$-ary digit is $k_BT\ln b$, which is exactly $k_BT$ per nat for every radix.
 
 Notice also the fractal resonance with Elementary Cellular Automaton Rule~90 (NeonAntigrav Lab \#34; \citealp{wolfram2002new}), whose Sierpinski active-cell scaling satisfies $N(2^m) = 3^m$, giving Hausdorff dimension $\log_2 3 = 1.584963$---identical to the per-trit information capacity of $\mathcal{A}_3$.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_landauer_ortho_wall.pdf}
-  \caption{\textbf{The Twin Theoretical Walls (Theorems~\ref{thm:ortho} and~\ref{thm:landauer}):} (a) Landauer--Radix energy $E(b) = (b/\ln b)\,k_B T$ achieves its unique global integer minimum at $b=3$ ($2.7307\,k_B T$, $+0.46\%$ from Euler's $e = 2.7183$). (b) Exact integer orthogonal matrices $|\Orth(k) \cap \mathcal{A}_b^{k\times k}|$ vanish identically for binary ($b=2$, $k \ge 2$), saturate to $100\%$ of $B_k$ ($2^k k! = 46{,}080$ at $k=6$) at $b=3$, and gain $+0$ matrices for any $b > 3$.}
+  \caption{\textbf{Theorems~\ref{thm:ortho} and~\ref{thm:landauer}.} (a) Radix economy $b/\ln b$ has its integer minimum at $b=3$ ($2.7307$, $+0.46\%$ above $e = 2.7183$). The ``energy'' and $k_BT$ labels drawn inside the figure are wrong; see the correction above. (b) Exact integer orthogonal matrices $|\Orth(k) \cap \mathcal{A}_b^{k\times k}|$ vanish identically for binary ($b=2$, $k \ge 2$), saturate to $100\%$ of $B_k$ ($2^k k! = 46{,}080$ at $k=6$) at $b=3$, and gain $+0$ matrices for any $b > 3$.}
   \label{fig:landauer_ortho}
 \end{figure}
 
-\section{Empirical Phase Transition: The Ternary Error-Correction Paradox}
+\section{Quantizing a Learned Barrington Triple}
 \label{sec:barrington}
 
 \subsection{Universal $\mathrm{NC}^1$ Barrington Circuits at Depth $7$ ($16{,}384$ Gates)}
@@ -146,14 +146,16 @@ computes every Boolean circuit in $\mathrm{NC}^1$ via recursive depth-$D$ conjug
 
 Starting from pure Gaussian noise in $\mathfrak{so}(5)^3$, we optimize $(\sigma, U, V)$ via Adam solely on Depth-$1$/Depth-$2$ Boolean AND truth-table closure plus a gentle Quartimax ramp $\mathcal{L}_Q(M) = 5 - \|M\|_4^4$ \citep{neuhaus1954quartimax}, followed by global $\SO(5)$ gauge alignment $M \mapsto Q^\top M Q$. The continuous \texttt{FP32} neural solution reaches commutator error $0.009593$ and Quartimax energy $\mathcal{L}_Q = 0.016838$. We then quantize this single neurally discovered computer onto six radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ and execute random balanced NAND circuits at Depths~$1$, $4$, and $7$ (Table~\ref{tab:barrington}, Fig.~\ref{fig:barrington}).
 
-\begin{proposition}[Ternary Error-Correction Projection]
+\begin{proposition}[Snapping Radius]
 \label{prop:ec_paradox}
-Let $\widehat{M} = M^* + \Delta \in \SO(k)$ be a continuous neural estimate of an exact crystal $M^* \in B_k$ with entrywise noise $|\Delta_{ij}| < 1/2$. Rounding to balanced ternary $\mathcal{A}_3 = \{-1, 0, +1\}$ eliminates $\Delta$ identically ($\mathrm{round}(\widehat{M}) = M^*$, zero orthogonality and commutator defect), whereas quantizing to any finer symmetric integer grid $\mathcal{A}_{2m+1}$ ($m \ge 2$) with step size $\delta = \max|\widehat{M}|/m < 2\max|\Delta_{ij}|$ retains non-zero off-support perturbations that break $\Orth(k)$ and amplify exponentially as $O(4^D)$ across depth-$D$ circuit composition.
+Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}|\Delta_{ij}|<1/(2m)$, then rounding $\widehat M$ entrywise to the grid $\frac1m\Z$ returns $M^*$.
 \end{proposition}
+
+\noindent The coarsest grid ($m=1$, ternary) has the largest snapping radius. Here the largest distance from an integer is $0.074$, so the grids with $m=1,2,4$ all recover $M^*$ exactly, while $m=127$ (\texttt{INT8}) does not.
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Multi-Radix Phase Transition on Neurally Discovered $\SO(5)$ Universal $\mathrm{NC}^1$ Barrington Circuits.} Only $1.58$-Bit Balanced Ternary ($b=3$) among all finite integer radices survives Depth~$7$ ($16{,}384$ nested gates) at $100.0\%$ exactness; intermediate radices ($b=5, 9, \texttt{INT8}$) preserve residual training drift and collapse to $0.0\%$.}
+  \caption{\textbf{As originally run, with a mis-scaled grid for $b\ge5$.} Rows $b=5,9,255$ used step $\max|M|/\mathrm{half}$, which leaves $\pm1$ off the grid; their depth-$7$ failures are artifacts of that choice. Corrected quantizers are in Table~\ref{tab:barrington_corrected}.}
   \label{tab:barrington}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
@@ -169,46 +171,65 @@ Let $\widehat{M} = M^* + \Delta \in \SO(k)$ be a continuous neural estimate of a
   \end{tabular}
 \end{table}
 
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Same learned matrices, corrected quantizers} (\texttt{errata/checks.py}; $32$ random circuits at depth $7$).}
+  \label{tab:barrington_corrected}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Quantizer & Comm Defect & Depth-7 \\
+    \midrule
+    $b=5$, step $1/2$ & $0.000000$ & $100\%$ \\
+    $b=9$, step $1/4$ & $0.000000$ & $100\%$ \\
+    \texttt{INT8}, step $1/127$ & $0.037738$ & $0\%$ \\
+    $b=5$ or $9$ as originally run, then SVD re-orthogonalised & $0.000000$ & $100\%$ \\
+    \texttt{INT8} as originally run, then SVD re-orthogonalised & $0.026735$ & $97$--$100\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_barrington_radix_paradox.pdf}
-  \caption{\textbf{The Ternary Error-Correction Paradox on Universal $\mathrm{NC}^1$ Circuits:} (a) At Depth~$7$ ($16{,}384$ nested NAND gates), $1$-Bit, Quinary, Base-$9$, and $8$-Bit \texttt{INT8} all collapse to $0.0\%$, while $1.58$-Bit Balanced Ternary holds $100.0\%$ exactness. (b) Only $b=3$ projects residual training drift onto exact $0.000000$ orthogonality and commutator defect ($B_5^+$).}
+  \caption{\textbf{Original run, retained for the record.} The collapse shown for $b=5,9$ and \texttt{INT8} reflects the mis-scaled grid and missing re-orthogonalisation, not a property of those radices. Titles drawn inside the figure are withdrawn.}
   \label{fig:barrington}
 \end{figure}
 
-Table~\ref{tab:barrington} confirms Proposition~\ref{prop:ec_paradox} dramatically. Binary ($b=2$) fails immediately ($25.5\%$ at Depth~$1$, $0.0\%$ at Depth~$4$) because $\Orth(5) \cap \{-1,+1\}^{5\times 5} = \emptyset$. Remarkably, \texttt{INT8} ($b=255$) collapses to $22.0\%$ at Depth~$4$ and $0.0\%$ at Depth~$7$ ($\text{orth} = 0.010023$, $\text{comm} = 0.037849$), and Quinary/Base-$9$ collapse to $0.0\%$ at Depth~$7$, whereas **$1.58$-Bit Balanced Ternary ($b=3$) snaps every entry identically to $B_5^+$ ($\text{orth} = 0.000000$, $\text{comm} = 0.000000$) and achieves $100.0\%$ accuracy across all $16{,}384$ nested gates**---matching unquantized \texttt{FP32} at $20.2\times$ fewer bits per weight.
+Binary quantization fails because $\Orth(5)\cap\{-1,+1\}^{5\times5}=\emptyset$ when unscaled. The earlier conclusion that finer integer radices necessarily collapse is \textbf{withdrawn}: with the grid containing $\pm1$, $b=5$ and $b=9$ are as exact as ternary. Note also that unquantized \texttt{FP32} succeeds with a larger commutator defect than the original $b=5$ row, because its matrices are orthogonal; the failures were driven by non-orthogonality compounding over $4^7$ products.
 
-\subsection{Exponential Hopfield Associative Recall Cliff ($N = 1{,}024$, $d = 64$)}
+\subsection{Hopfield Associative Recall ($N = 1{,}024$, $d = 64$)}
 
-To test continuous superposition beyond discrete group crystals, we evaluate modern Hopfield associative recall \citep{ramsauer2020hopfield} over $N = 1{,}024$ unit-normalized Gaussian patterns in $d = 64$ dimensions ($16\times$ superposition) under $\sigma = 0.12$ query noise and $20\%$ feature masking across $1{,}000$ blind queries (Fig.~\ref{fig:hopfield}). Stepping from $1$-Bit Binary ($b=2$, cosine fidelity $0.8005$, recall $93.2\%$) to $1.58$-Bit Ternary ($b=3$, optimal threshold $\tau = 0.612\,\sigma$, cosine fidelity $0.9027$, recall $99.0\%$) eliminates **$51.2\%$ of all binary quantization distortion** in a single $+0.585$-bit step, closing $85.3\%$ of the recall gap to \texttt{FP32} ($100.0\%$). Subsequent bit-width increases exhibit steep diminishing returns: Quinary ($b=5$, $2.322\text{ bits}$) yields $98.9\%$ recall ($0.9375$ fidelity), \texttt{INT4} ($b=15$, $3.907\text{ bits}$) yields $99.9\%$ ($0.9943$), and \texttt{INT8} reaches $100.0\%$.
+To test continuous superposition beyond discrete group crystals, we evaluate modern Hopfield associative recall \citep{ramsauer2020hopfield} over $N = 1{,}024$ unit-normalized Gaussian patterns in $d = 64$ dimensions ($16\times$ superposition) under $\sigma = 0.12$ query noise and $20\%$ feature masking across $1{,}000$ blind queries (Fig.~\ref{fig:hopfield}). Stepping from $1$-Bit Binary ($b=2$, cosine fidelity $0.8005$, recall $93.2\%$) to $1.58$-Bit Ternary ($b=3$, optimal threshold $\tau = 0.612\,\sigma$, cosine fidelity $0.9027$, recall $99.0\%$) eliminates **$51.2\%$ of all binary quantization distortion** in a single $+0.585$-bit step, closing $85.3\%$ of the recall gap to \texttt{FP32} ($100.0\%$). This is smooth diminishing returns rather than a sharp transition: Quinary ($b=5$, $2.322\text{ bits}$) yields $98.9\%$ recall ($0.9375$ fidelity), \texttt{INT4} ($b=15$, $3.907\text{ bits}$) yields $99.9\%$ ($0.9943$), and \texttt{INT8} reaches $100.0\%$.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_hopfield_and_classification.pdf}
-  \caption{\textbf{Continuous Superposition Cliff in Hopfield Memory ($N=1{,}024$, $d=64$):} (a) Introducing $0$ ($b=2 \to 3$) lifts cosine fidelity from $0.8005 \to 0.9027$ and recall from $93.2\% \to 99.0\%$. (b) Over half ($51.2\%$) of all binary quantization error vanishes in the first $+0.585$ bits.}
+  \caption{\textbf{Hopfield recall against bit width ($N=1{,}024$, $d=64$).} (a) Introducing $0$ ($b=2 \to 3$) lifts cosine fidelity from $0.8005 \to 0.9027$ and recall from $93.2\% \to 99.0\%$. (b) Over half ($51.2\%$) of all binary quantization error vanishes in the first $+0.585$ bits.}
   \label{fig:hopfield}
 \end{figure}
 
-\section{5-Precision Apple M4 Silicon Frontier \& Categorical Dualities}
+\section{Apple M4 Latency Measurements and Two Small Computations}
 \label{sec:silicon}
 
 \subsection{Bare-Metal Single-Core ARM64 NEON 5-Precision Benchmark}
 
 We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_completeness\_cpu.cpp}, \texttt{clang++ -O3 -std=c++17 -mcpu=native}) executing the exact same $3$-layer residual MLP ($256 \to 64 \to 64 \to 64$, $40\%$ ternary sparsity) across five hardware representations: $1$-Bit XNOR-Popcount, $1.58$-Bit ARM64 NEON \texttt{TL1} (\texttt{vqtbl1q\_s8}, zero weight multipliers), $4$-Bit packed \texttt{INT4}, $8$-Bit native \texttt{INT8}, and $32$-Bit \texttt{FP32} (Table~\ref{tab:silicon}, Fig.~\ref{fig:silicon}).
 
+\paragraph{Correction notice (2026-11-29).} The floating-point kernel below is scalar: \texttt{clang -O3} does not vectorize floating-point reductions. On a re-run, allowing reassociation and vectorization in that one function took it from $6{,}427$ to $1{,}059$~ns and the ternary speedup from $14.3\times$ to $2.8\times$ ($381$~ns ternary, $351$~ns \texttt{INT8}). The $16.30\times$ figure should not be quoted. The earlier table also listed a depth-$7$ circuit result for \texttt{INT4}, which was never run.
+
 \begin{table}[t]
   \centering
-  \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{1.58-Bit TL1} matches Python $2{,}000/2{,}000$ bit-exact, runs $16.30\times$ faster and $14.33\times$ smaller than \texttt{FP32}, and matches native \texttt{INT8} speed at $3.67\times$ smaller L1D footprint with zero weight multipliers.}
+  \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. Speedups are against a scalar \texttt{FP32} kernel; see the correction notice above.}
   \label{tab:silicon}
   \begin{tabular}{@{}lrrrrl@{}}
     \toprule
-    Hardware Precision & Latency (ns) & Speedup vs \texttt{FP32} & Footprint (B) & Ratio vs \texttt{FP32} & $\mathrm{NC}^1$ Depth-7 Status \\
+    Hardware Precision & Latency (ns) & Speedup vs \texttt{FP32} & Footprint (B) & Ratio vs \texttt{FP32} & Depth-7, original grid \\
     \midrule
-    $1$-Bit Binary (XNOR) & $143.26$ & $41.37\times$ & $3{,}072$ & $32.25\times$ & $0.0\%$ (Incomplete) \\
-    \textbf{$1.58$-Bit Ternary \texttt{TL1} $\odot$} & \textbf{$363.66$} & \textbf{$16.30\times$} & \textbf{$6{,}912$} & \textbf{$14.33\times$} & \textbf{$100.0\%$ (Exact $B_5^+$)} \\
-    $8$-Bit Native \texttt{INT8} & $358.93$ & $16.51\times$ & $25{,}344$ & $3.91\times$ & $0.0\%$ ($3.67\times$ RAM) \\
-    $4$-Bit Packed \texttt{INT4} & $1{,}629.49$ & $3.64\times$ & $13{,}056$ & $7.59\times$ & $0.0\%$ ($4.48\times$ slower) \\
-    $32$-Bit \texttt{FP32} & $5{,}927.14$ & $1.00\times$ & $99{,}072$ & $1.00\times$ & $100.0\%$ ($20.2\times$ bits) \\
+    $1$-Bit Binary (XNOR) & $143.26$ & $41.37\times$ & $3{,}072$ & $32.25\times$ & $0.0\%$ \\
+    \textbf{$1.58$-Bit Ternary \texttt{TL1} $\odot$} & \textbf{$363.66$} & \textbf{$16.30\times$} & \textbf{$6{,}912$} & \textbf{$14.33\times$} & $100.0\%$ \\
+    $8$-Bit Native \texttt{INT8} & $358.93$ & $16.51\times$ & $25{,}344$ & $3.91\times$ & artifact (see text) \\
+    $4$-Bit Packed \texttt{INT4} & $1{,}629.49$ & $3.64\times$ & $13{,}056$ & $7.59\times$ & not run \\
+    $32$-Bit \texttt{FP32} & $5{,}927.14$ & $1.00\times$ & $99{,}072$ & $1.00\times$ & $100.0\%$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -216,31 +237,31 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_silicon_5prec_frontier.pdf}
-  \caption{\textbf{5-Precision Apple M4 Silicon Frontier (Engine \#21):} (a) Latency vs.\ L1D footprint on identical $256 \to 64 \to 64 \to 64$ workload: $1.58$-Bit \texttt{TL1} occupies the unique Pareto knee of algebraic completeness. (b) Improvement factors: $16.30\times$ faster and $14.33\times$ smaller than \texttt{FP32}, $4.48\times$ faster than packed \texttt{INT4}, and $3.67\times$ smaller than \texttt{INT8} at parity latency ($0.99\times$).}
+  \caption{\textbf{Latency and footprint, original run.} The \texttt{FP32} comparison is inflated by a scalar baseline (see notice); ``Pareto'' and completeness labels drawn inside the figure are withdrawn.}
   \label{fig:silicon}
 \end{figure}
 
-Three hardware observations stand out. First, \texttt{1.58-Bit TL1} matches our Python integer reference **$2{,}000 / 2{,}000$ bit-exact** using zero floating-point instructions and zero hardware multipliers. Second, while $1$-Bit XNOR is $2.54\times$ faster ($143.26\text{ ns}$), Theorem~\ref{thm:ortho} renders it algebraically dead for orthogonal state tracking ($0.0\%$ on $\mathrm{NC}^1$). Third, we report an honest hardware finding: Apple M4's auto-vectorized \texttt{INT8} kernel runs at $358.93\text{ ns}$ (essentially tied with \texttt{TL1} at $363.66\text{ ns}$, ratio $0.99\times$), yet requires **$3.67\times$ more cache footprint** ($25{,}344\text{ B}$ vs.\ $6{,}912\text{ B}$), $16.91\times$ higher Landauer--Radix energy, and still collapses to $0.0\%$ on Depth-$7$ $\mathrm{NC}^1$ circuits.
+Three hardware observations stand out. First, \texttt{1.58-Bit TL1} matches our Python integer reference **$2{,}000 / 2{,}000$ bit-exact** using zero floating-point instructions and zero hardware multipliers. Second, while $1$-Bit XNOR is $2.54\times$ faster ($143.26\text{ ns}$), its unscaled matrices cannot be orthogonal. Third, native \texttt{INT8} ($358.93\text{ ns}$) is as fast as \texttt{TL1} ($363.66\text{ ns}$, ratio $0.99\times$) at $3.67\times$ the weight footprint. \texttt{TL1} is $4.48\times$ faster than the packed \texttt{INT4} kernel, which is also scalar.
 
 \subsection{Yoneda Faithfulness and Curry--Howard $\{S, K\}$ Logical Duality}
 
-The algebraic need for both $0$ and $\pm 1$ mirrors two foundational theorems of category theory and logic (Labs \#72 and \#73):
+We record two small computations. Relating them to ternary weights is an analogy only, not a mathematical result (Labs \#72 and \#73):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Yoneda Lemma \& Cayley Embedding \citep{maclane1998,lawvere1969diagonal}:} Exhaustively enumerating all $3^4 = 81$ functions $\eta : C_4 \to \{0, 1, 2\}$ across all $4/4$ homomorphic $C_4$-actions on a $3$-element set verifies $|\Nat(\Hom(*, -), F)| = 3 = |F(*)|$ identically in every case. Every finite group $G$ embeds faithfully via its Yoneda/Cayley action into $B_{|G|} \subset \{-1, 0, +1\}^{|G| \times |G|}$---which is impossible in binary $\{-1, +1\}$ without $0$.
+  \item \textbf{Yoneda Lemma \& Cayley Embedding \citep{maclane1998,lawvere1969diagonal}:} Exhaustively enumerating all $3^4 = 81$ functions $\eta : C_4 \to \{0, 1, 2\}$ across all $4/4$ homomorphic $C_4$-actions on a $3$-element set verifies $|\Nat(\Hom(*, -), F)| = 3 = |F(*)|$ identically in every case ($3/81$ maps are natural in each). Every finite group $G$ embeds faithfully via its Yoneda/Cayley action into $B_{|G|} \subset \{-1, 0, +1\}^{|G| \times |G|}$---which is impossible in binary $\{-1, +1\}$ without $0$.
   \item \textbf{Pure $\{S, K\}$ Combinatory Logic \citep{curry1958}:} Our pure bracket-abstraction reducer (zero built-in arithmetic) compiles Church numerals and executes \texttt{PLUS 2 3 = 5} in $579$ SKI steps and \texttt{MULT 3 4 = 12} in $486$ SKI steps. Deleting $K$ (erasure/projection, the logical dual of $0$) leaves affine logic unable to discard unused arguments; deleting $S$ (duplication/branching, the dual of $\pm 1$ polarity) forces strict AST size decrease and destroys Turing completeness.
 \end{itemize}
 
 \section{Limitations, Scope, and Reproducibility}
 \label{sec:limits}
 
-Our theorem establishes why $b = 3$ is the unique fixed point of \emph{exact integer isometries}, \emph{finite-group $\mathrm{NC}^1$ error correction}, and \emph{Landauer radix economy}---not that ternary weights supersede continuous precision everywhere:
+Nothing here establishes that $b=3$ is a unique fixed point of exact computation. Further limitations:
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Non-Crystallographic Continuous Spectra \& Quantum Magic:} As shown in Preprint \#7 (Discovery \#40), non-Clifford quantum gates ($T$, Fibonacci anyons with Stabilizer Magic $M_2 > 0$) and irrational continuous rotations lie strictly outside $B_k$ and cannot be represented by a single ternary matrix without multi-layer composition or continuous phases.
   \item \textbf{Activation Quantization \& Training Warmup:} While inference in \texttt{TL1} is zero-float and zero-multiplier, gradient-based crystallization of $\SO(5)$ Barrington triples still uses continuous Lie-algebra warmup before snapping to $B_5^+$; designing purely discrete ternary training dynamics remains open.
   \item \textbf{Hardware Microarchitecture:} On CPUs with dedicated \texttt{INT8} dot-product pipelines (such as Apple M4), \texttt{TL1} matches \texttt{INT8} latency ($363.66$ vs.\ $358.93\text{ ns}$) rather than exceeding it on small L1D-resident layers; its speed advantage over \texttt{INT8} widens once model weights exceed L1/L2 cache bandwidth (due to its $3.67\times$ memory reduction).
 \end{enumerate}
 
-\paragraph{Reproducibility.} All experiments execute locally on Apple M4 in $5.91\text{ s}$ with zero cloud compute via \texttt{python3 research/ternary\_completeness\_discovery.py}, exporting verified telemetry to \texttt{research/ternary\_completeness\_data.json}. Every number, figure, citation, and label in this manuscript is programmatically audited by \texttt{python3 paper/ternary\_completeness\_circumpunct/verify\_paper\_numbers.py} under the immutable NeonAntigrav Centennial Seal \texttt{14b9b66e9c3d3bc6}.
+\paragraph{Reproducibility.} All experiments execute locally on Apple M4 in $5.91\text{ s}$ with zero cloud compute via \texttt{python3 research/ternary\_completeness\_discovery.py}, exporting verified telemetry to \texttt{research/ternary\_completeness\_data.json}. A script checks that selected numbers appear somewhere in the text and that references resolve; it does not check that any statement is correct: \texttt{python3 paper/ternary\_completeness\_circumpunct/verify\_paper\_numbers.py} under the immutable NeonAntigrav Centennial Seal \texttt{14b9b66e9c3d3bc6}.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

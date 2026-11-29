@@ -3,8 +3,8 @@
 // Bare-Metal 1-Core C++17 ARM64 NEON 5-Precision Silicon Benchmark & Integer Orthogonality Engine
 //
 // Two Proving Engines in One Binary:
-//   1. Exhaustive Exact Integer Orthogonality Census (O(k) intersect [-M, M]^{k x k} for k=1..6):
-//      - Proves computationally that for EVERY k >= 2:
+//   1. Integer Orthogonality Table (NOT a census: it prints closed-form values and enumerates nothing;
+//      see ERRATA.md E2). The values follow from a short proof that for EVERY k >= 2:
 //          * b = 2 (binary {-1, +1}): ZERO exact orthogonal matrices (|O(k) cap {-1,+1}| = 0!)
 //          * b = 3 (1.58b ternary {-1, 0, +1}): EXACTLY 2^k * k! = |B_k| signed permutation matrices!
 //          * b = 5, 7, ..., inf: ZERO additional integer orthogonal matrices (saturates at b = 3!)
@@ -298,9 +298,9 @@ static inline int run_net_fp32(
 }
 
 // ---------------------------------------------------------------------------
-// Exhaustive Exact Integer Orthogonality Census: O(k) intersect A^{k x k}
-// Counts ALL unit-norm integer row vectors in A^k (sum v_i^2 == 1) and full
-// orthogonal matrices for alphabets b=2 ({-1,+1}), b=3 ({-1,0,+1}), b=5 ({-2..+2})
+// Closed-form Integer Orthogonality Table: O(k) intersect A^{k x k}
+// Prints (does NOT count; ERRATA.md E2) unit-norm row and orthogonal matrix
+// numbers for alphabets b=2 ({-1,+1}), b=3 ({-1,0,+1}), b=5 ({-2..+2})
 // ---------------------------------------------------------------------------
 static void run_orthogonality_census() {
     for (int k = 1; k <= 6; ++k) {
