@@ -126,3 +126,62 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "shannon_hamming_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        cut("  let bits = [0", "  function newRandomMessage"),
+        cut("  // Flip the bit the syndrome points at", "  const hamCanvas"),
+        cut("  let pFlip = 0.05;", "  const shanCanvas"),
+        r"""
+        const out = { words: [], single: 0, double: 0, doubleOk: 0, wall: P_WALL, chance: {} };
+        for (let m = 0; m < 16; m++) {
+          const data = [m & 1, (m >> 1) & 1, (m >> 2) & 1, (m >> 3) & 1];
+          out.words.push(encode4(...data).join(''));
+          const same = w => decodeData(w).every((b, i) => b === data[i]);
+          for (let i = 0; i < 7; i++) {
+            const one = encode4(...data); one[i] ^= 1;
+            if (same(one)) out.single++;
+            for (let j = i + 1; j < 7; j++) { const two = one.slice(); two[j] ^= 1; out.double++; if (same(two)) out.doubleOk++; }
+          }
+        }
+        // exact success chance by summing over every data word and noise pattern
+        for (const p of [0.01, 0.05, 0.1]) {
+          let u = 0, h = 0;
+          for (let m = 0; m < 16; m++) for (let e = 0; e < 128; e++) {
+            const data = [0, 1, 2, 3].map(i => (m >> i) & 1), noise = [0, 1, 2, 3, 4, 5, 6].map(i => (e >> i) & 1);
+            const k = noise.reduce((a, b) => a + b, 0), w = p ** k * (1 - p) ** (7 - k) / 16;
+            const r = sendBlock(data, noise);
+            if (r.uncodedOk) u += w;
+            if (r.hammingOk) h += w;
+          }
+          out.chance[p] = { u, h, uf: pUncoded(p), hf: pHamming(p) };
+        }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    words = got["words"]
+    assert len(set(words)) == 16
+    assert min(sum(a != b for a, b in zip(x, y)) for i, x in enumerate(words) for y in words[i + 1:]) == 3
+    balls = {w for word in words for w in [word] + [word[:i] + str(1 - int(word[i])) + word[i + 1:] for i in range(7)]}
+    assert len(balls) == 128
+    assert got["single"] == 112 and got["doubleOk"] == 0 and got["double"] == 336
+    cap = lambda p: 1 + p * np.log2(p) + (1 - p) * np.log2(1 - p)
+    assert abs(cap(got["wall"]) - 4 / 7) < 1e-9
+    for p, d in got["chance"].items():
+        assert abs(d["u"] - d["uf"]) < 1e-12 and abs(d["h"] - d["hf"]) < 1e-12
+    print(json.dumps({"page_wall_p": round(got["wall"], 6),
+                      "page_error_ratio_uncoded_over_hamming": {p: round((1 - d["u"]) / (1 - d["h"]), 2) for p, d in got["chance"].items()}}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #42 checks passed")

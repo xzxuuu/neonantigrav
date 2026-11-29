@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40 and 41 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41 and 42 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -506,6 +506,15 @@ The exact assignment, its cost, the random-matching comparison, the live E/E_hex
 | E164 | “0 monotonicity violations”; script docstring “0 spacetime collisions” | Typed, and collisions were never computed. The page now counts non-monotone pairs and the closest two particles ever come | Page, script |
 | E165 | “Random noise crystallizes into 6-sided honeycomb” | The cells become mostly six-sided (about 70%), at a local optimum | Page |
 | E166 | “Lloyd W₂ hits 2.86% of Fejes Tóth hex floor; 0/7140 violations” | It means a few per cent above the bound, and both figures are from the script’s larger runs, not the page | `data/` |
+
+### Lab 42 (Hamming code and Shannon capacity)
+
+The code, the Venn decoder, the perfect packing, C(p) = 1 − H₂(p) and the capacity crossing at p = 0.088 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E167 | “Live 32-block race” | It counted random flips without encoding or decoding, with separate noise for the two rows. Blocks are now encoded, decoded and compared, under the same noise | Page |
+| E168 | “19.4× error drop” | That is the ratio at p = 0.01 only; at the page’s default p = 0.05 it is 4.2× | `data/` |
 
 ### Concept pass on labs 1–8
 
