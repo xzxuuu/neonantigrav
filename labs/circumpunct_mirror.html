@@ -15,10 +15,6 @@
           <input id="lambdaSlider" type="range" min="-0.35" max="0.35" step="0.01" value="0.14" class="w-20 accent-[var(--primary)]" />
           <span id="lambdaVal" class="font-mono tabular-nums text-[var(--foreground)] w-9">+0.14</span>
         </label>
-        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-          <span>Origin ring (decorative)</span>
-          <input id="blowupSlider" type="range" min="0" max="1" step="0.02" value="0.15" class="w-16 accent-[var(--primary)]" />
-        </label>
       </div>
       <div class="flex items-center gap-3">
         <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
@@ -60,6 +56,11 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate demonstrations.</strong> The mirror map on the left and the zeta zeros on the right are not mathematically linked.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: turning the disk inside out.</strong> The map z → 1/z swaps the inside and outside of the unit circle: drag z and watch 1/z, and see the blue spiral land on the amber one. 0 has no image (it goes to infinity). Measuring lengths outside with the metric carried across by the map makes it an isometry. That is true by construction, not a discovery.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: primes heard in the zeros.</strong> Riemann’s explicit formula expresses the distribution of primes as a sum over the zeros of the zeta function (a theorem). This plots only the bare cosine sum over the first N zeros, without the formula’s weights and smooth term. Raise N and the tall peaks settle onto prime powers 2, 3, 4, 5, 7, 8, 9…; with one zero they do not.</p>
+    </section>
   <script>
     const ZETA_ZEROS = [
       14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
@@ -80,7 +81,6 @@
     const zCtx = zCanvas.getContext('2d');
 
     const lambdaSlider = document.getElementById('lambdaSlider');
-    const blowupSlider = document.getElementById('blowupSlider');
     const zerosSlider = document.getElementById('zerosSlider');
     const lambdaVal = document.getElementById('lambdaVal');
     const zerosVal = document.getElementById('zerosVal');
@@ -95,7 +95,6 @@
       animating: true,
       phase: 0,
       lambda: 0.14,
-      blowup: 0.15,
       numZeros: 30
     };
 
@@ -171,7 +170,7 @@
 
       // Logarithmic spiral piercing through 0 and crossing |z|=1 into inverse disk
       const lam = state.lambda;
-      const drawSpiralBranch = (offsetAngle, color, alpha) => {
+      const drawSpiralBranch = (color, alpha, invert) => {
         pCtx.save();
         pCtx.strokeStyle = color;
         pCtx.globalAlpha = alpha;
@@ -183,12 +182,13 @@
         const steps = 320;
         for (let i = 0; i <= steps; i++) {
           const t = tMin + (i / steps) * (tMax - tMin);
-          const r = Math.exp(lam * t);
+          // original point r·e^(iθ); its image under 1/z is (1/r)·e^(−iθ)
+          const r = Math.exp(invert ? -lam * t : lam * t);
           if (r > 3.2 || r < 0.008) {
             started = false;
             continue;
           }
-          const th = t + state.phase * 0.65 + offsetAngle;
+          const th = (invert ? -1 : 1) * (t + state.phase * 0.65);
           const [px, py] = toPx(r * Math.cos(th), r * Math.sin(th));
           if (px < -10 || px > w + 10 || py < -10 || py > h + 10) {
             started = false;
@@ -202,8 +202,8 @@
       };
 
       if (Math.abs(lam) > 0.005) {
-        drawSpiralBranch(0, c.primary, 0.78);
-        drawSpiralBranch(Math.PI, c.secondary, 0.52);
+        drawSpiralBranch(c.primary, 0.78, false);
+        drawSpiralBranch(c.secondary, 0.65, true);
       } else {
         // Pure Eulerian circle when lambda ~ 0
         pCtx.save();
@@ -228,27 +228,8 @@
       pCtx.stroke();
       pCtx.restore();
 
-      // Decorative ring and lines at the origin (no blow-up map is computed)
-      const blowR = 2.5 + state.blowup * R * 0.26;
+      // The origin, which 1/z sends to infinity
       pCtx.save();
-      pCtx.strokeStyle = c.rose;
-      pCtx.lineWidth = 1.6;
-      pCtx.beginPath();
-      pCtx.arc(cx, cy, blowR, 0, Math.PI * 2);
-      pCtx.stroke();
-      // Decorative lines through the origin
-      if (state.blowup > 0.04) {
-        pCtx.strokeStyle = c.rose;
-        pCtx.globalAlpha = 0.35;
-        pCtx.lineWidth = 1;
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI + state.phase * 0.15;
-          pCtx.beginPath();
-          pCtx.moveTo(cx - Math.cos(a) * blowR * 1.45, cy - Math.sin(a) * blowR * 1.45);
-          pCtx.lineTo(cx + Math.cos(a) * blowR * 1.45, cy + Math.sin(a) * blowR * 1.45);
-          pCtx.stroke();
-        }
-      }
       pCtx.fillStyle = c.fg;
       pCtx.beginPath();
       pCtx.arc(cx, cy, 2.2, 0, Math.PI * 2);
@@ -309,7 +290,7 @@
       pCtx.fillText('1/z', Math.min(w - 26, Math.max(6, wpx + 8)), Math.min(h - 8, Math.max(14, wpy - 6)));
       pCtx.fillStyle = c.muted;
       pCtx.fillText('|z|=1 (mirror ○)', cx - 44, cy - R - 7);
-      pCtx.fillText('⊙', cx + blowR + 4, cy + 4);
+      pCtx.fillText('0', cx + 6, cy + 4);
       pCtx.restore();
 
       const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
@@ -472,10 +453,6 @@
     lambdaSlider.addEventListener('input', () => {
       state.lambda = parseFloat(lambdaSlider.value);
       lambdaVal.textContent = (state.lambda >= 0 ? '+' : '') + state.lambda.toFixed(2);
-      drawPoincare();
-    });
-    blowupSlider.addEventListener('input', () => {
-      state.blowup = parseFloat(blowupSlider.value);
       drawPoincare();
     });
     zerosSlider.addEventListener('input', () => {
