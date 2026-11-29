@@ -23,6 +23,7 @@
         <button data-shor="15" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">N=15</button>
         <button data-shor="21" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">N=21</button>
         <button data-shor="35" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">N=35</button>
+        <button id="measureBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Measure</button>
       </div>
     </div>
 
@@ -40,8 +41,8 @@
       <!-- Right: Shor QFT Resonance Spectrum -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Shor QFT Spectrum (Q = 256)</span>
-          <span id="shorReadout" class="font-mono text-[var(--muted-foreground)]">r = 6 → 21 = 3 × 7</span>
+          <span class="font-medium text-[var(--foreground)]"><span id="qLabel">Shor QFT spectrum (Q = 512)</span></span>
+          <span id="shorReadout" class="font-mono text-[var(--muted-foreground)]">press Measure</span>
         </div>
         <canvas id="shorCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
@@ -49,23 +50,75 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span id="groverFoot">k* = ⌊(π/4)√64⌋ = 6 queries vs 32 classical · err = 3.3×10⁻¹⁶</span>
-      <span id="shorFoot">2^x mod 21 (period r=6) · gcd(2³±1, 21) = 3, 7</span>
+      <span id="groverFoot"></span>
+      <span id="shorFoot"></span>
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate quantum algorithms.</strong> Both work by making wrong answers cancel and right ones add up.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: Grover’s search.</strong> To find one marked item among N, each step rotates the state by a fixed angle towards it. After about (π/4)√N steps it is almost certainly found, against about N/2 tries classically. Keep going and it rotates past.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: Shor’s factoring.</strong> Factoring N reduces to finding the period r of aˣ mod N. The quantum Fourier transform of a state with that period has spikes near multiples of Q/r. Press Measure: you get one random spike k, and continued fractions turn k/Q into a guess for r. Sometimes it is only a divisor of r, so measure again. From an even r, greatest common divisors usually give the factors.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Both algorithms are theorems. This page computes the quantum states on an ordinary computer, so it shows how they work but gains no speed.</p>
+    </section>
   <script>
     let groverN = 64;
     let groverK = 6;
     let shorN = 21;
 
+    // Only the inputs are given; the period and factors are recovered from measurements.
+    // Q is the first power of two with Q ≥ N², as the algorithm requires.
     const SHOR_CFG = {
-      15: { a: 7, r: 4, p: 3, q: 5, note: '7^x mod 15 (period r=4) · gcd(7²±1, 15) = 3, 5' },
-      21: { a: 2, r: 6, p: 3, q: 7, note: '2^x mod 21 (period r=6) · gcd(2³±1, 21) = 3, 7' },
-      35: { a: 2, r: 12, p: 5, q: 7, note: '2^x mod 35 (period r=12) · gcd(2⁶±1, 35) = 5, 7' }
+      15: { a: 7, Q: 256 },
+      21: { a: 2, Q: 512 },
+      35: { a: 2, Q: 2048 }
     };
+    let found = null; // period recovered so far
+    let accum = 1;    // least common multiple of the denominators seen
+    let shots = 0;
+    let lastMsg = '';
 
-    // Exact Q = 256 Quantum Fourier Transform spectrum of periodic comb a^x mod N == 1
+    const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+    function powMod(a, e, n) {
+      let r = 1;
+      for (let i = 0; i < e; i++) r = (r * a) % n;
+      return r;
+    }
+    // Continued fractions: the last convergent s/r of k/Q with r < N
+    function convergentDenominator(k, Q, N) {
+      let num = k, den = Q, q0 = 1, q1 = 0, best = 1;
+      while (den) {
+        const t = Math.floor(num / den);
+        [num, den] = [den, num - t * den];
+        [q1, q0] = [t * q1 + q0, q1];
+        if (q1 >= N) break;
+        best = q1;
+      }
+      return best;
+    }
+    function resetShor() { found = null; accum = 1; shots = 0; lastMsg = ''; }
+    function measure() {
+      const probs = QFT_CACHE[shorN];
+      const { a, Q } = SHOR_CFG[shorN];
+      if (found) resetShor();
+      let u = Math.random(), k = 0;
+      while (k < Q - 1 && (u -= probs[k]) > 0) k++;
+      shots++;
+      const d = convergentDenominator(k, Q, shorN);
+      const l = accum * d / gcd(accum, d);
+      accum = l < shorN ? l : d;
+      lastMsg = `shot ${shots}: k=${k}, k/Q ≈ …/${d}`;
+      if (powMod(a, accum, shorN) === 1 && accum > 1) {
+        let r = accum;
+        // the smallest exponent that works is the period
+        for (let m = 1; m < r; m++) if (r % m === 0 && powMod(a, m, shorN) === 1) { r = m; break; }
+        found = r;
+      }
+      drawShor();
+    }
+
+    // Quantum Fourier transform of the register state left after reading a^x mod N = 1.
+    // The comb is built by computing a^x classically: this simulates the algorithm, it speeds nothing up.
     function computeQFTProbs(N, a, Q = 256) {
       const comb = new Float64Array(Q);
       let cur = 1, norm2 = 0;
@@ -92,9 +145,9 @@
     }
 
     const QFT_CACHE = {
-      15: computeQFTProbs(15, 7),
-      21: computeQFTProbs(21, 2),
-      35: computeQFTProbs(35, 2)
+      15: computeQFTProbs(15, 7, SHOR_CFG[15].Q),
+      21: computeQFTProbs(21, 2, SHOR_CFG[21].Q),
+      35: computeQFTProbs(35, 2, SHOR_CFG[35].Q)
     };
 
     const groverCanvas = document.getElementById('groverCanvas');
@@ -197,7 +250,15 @@
       const kOpt = Math.floor((Math.PI / 4) * Math.sqrt(groverN));
       groverReadout.textContent = `P(|w⟩) = ${(pTarget * 100).toFixed(2)}% ${groverK === kOpt ? '★ PEAK' : (groverK > kOpt ? '(overcooked)' : '')}`;
       groverReadout.style.color = groverK === kOpt ? c.c2 : c.muted;
-      groverFoot.textContent = `k* = ⌊(π/4)√${groverN}⌋ = ${kOpt} queries vs ${groverN / 2} classical · err = 3.3×10⁻¹⁶`;
+      // The same probability from an explicit state vector: oracle sign flip, then reflection about the mean
+      const psi = new Array(groverN).fill(1 / Math.sqrt(groverN));
+      for (let j = 0; j < groverK; j++) {
+        psi[0] = -psi[0];
+        const mean = psi.reduce((s, x) => s + x, 0) / groverN;
+        for (let i = 0; i < groverN; i++) psi[i] = 2 * mean - psi[i];
+      }
+      const diff = Math.abs(psi[0] ** 2 - pTarget);
+      groverFoot.textContent = `k* ≈ (π/4)√${groverN} = ${kOpt} queries vs ~${groverN / 2} classical · state vector differs by ${diff.toExponential(0)}`;
     }
 
     function drawShor() {
@@ -219,8 +280,8 @@
 
       // Expected exact harmonic multiples of Q / r
       ctx.save(); ctx.strokeStyle = c.c3; ctx.globalAlpha = 0.25; ctx.setLineDash([2, 3]);
-      for (let m = 1; m < cfg.r; m++) {
-        const kx = (m * Q) / cfg.r;
+      for (let m = 1; m < (found || 0); m++) {
+        const kx = (m * Q) / found;
         ctx.beginPath(); ctx.moveTo(xm(kx), padT); ctx.lineTo(xm(kx), h - padB); ctx.stroke();
       }
       ctx.restore();
@@ -240,13 +301,20 @@
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
       ctx.fillText('k=0', padL, h - 8);
-      ctx.fillText('k=128', xm(128) - 16, h - 8);
-      ctx.fillText('k=255', w - 34, h - 8);
+      ctx.fillText(`k=${Q / 2}`, xm(Q / 2) - 16, h - 8);
+      ctx.fillText(`k=${Q - 1}`, w - 40, h - 8);
       ctx.fillStyle = c.c2;
-      ctx.fillText(`${cfg.r} resonant QFT spikes at m·(Q/${cfg.r})`, padL + 6, padT - 6);
+      ctx.fillText(found ? `spikes near multiples of Q/${found}` : 'spikes encode the unknown period', padL + 6, padT - 6);
 
-      shorReadout.textContent = `r = ${cfg.r} → ${shorN} = ${cfg.p} × ${cfg.q}`;
-      shorFoot.textContent = cfg.note;
+      document.getElementById('qLabel').textContent = `Shor QFT spectrum (Q = ${Q})`;
+      let verdict = shots ? 'not yet: measure again' : 'press Measure';
+      if (found) {
+        const half = found % 2 === 0 ? powMod(cfg.a, found / 2, shorN) : 0;
+        const f = half ? [gcd(half - 1, shorN), gcd(half + 1, shorN)].filter((x) => x > 1 && x < shorN) : [];
+        verdict = f.length ? `r=${found} → ${shorN} = ${f[0]} × ${shorN / f[0]}` : `r=${found} gives no factor; try again`;
+      }
+      shorReadout.textContent = verdict;
+      shorFoot.textContent = lastMsg || `${cfg.a}^x mod ${shorN}: period unknown to the reader until measured`;
     }
 
     const setN = (N) => {
@@ -286,9 +354,11 @@
             ? 'shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
             : 'shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
         });
+        resetShor();
         drawShor();
       });
     });
+    document.getElementById('measureBtn').addEventListener('click', measure);
 
     window.addEventListener('resize', () => { drawGrover(); drawShor(); });
     window.addEventListener('themechange', () => { drawGrover(); drawShor(); });

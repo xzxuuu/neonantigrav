@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -174,6 +174,16 @@ What holds: the braid matrices, the Yang–Baxter relation, the fusion dimension
 |---|---|---|---|
 | E51 | “99.29%” Hadamard braid | It was the unsquared trace overlap, and the braid split |0⟩ 38/62. An exhaustive search gives 99.96% at 13 crossings (53/47), and a 14-crossing NOT at 99.77% | Page words, labels; script now searches exhaustively and checks the page |
 | E52 | The two panels shown as one topic | The Bell pair is not produced by braiding | Page now says so |
+
+### Lab 10 (Grover and Shor)
+
+What holds: Grover’s rotation formula and the QFT spectra were computed correctly.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E53 | “r = 6 → 21 = 3 × 7” | The period was typed into the page; nothing read it from the spectrum | Page now measures and uses continued fractions |
+| E54 | Script: period “via continued fractions” | For 21 and 35 it took one peak’s denominator and brute-forced multiples of it. Q = 256 was also below the required N² | Script samples outcomes; Q ≥ N² |
+| E55 | Grover “err = 3.3×10⁻¹⁶” | A typed constant: the page had no state vector to compare | Page computes the state vector |
 
 ### Lab 30 (vortices and double pendulum)
 
