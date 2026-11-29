@@ -1,4 +1,5 @@
 import json
+import sys
 import math
 from decimal import Decimal, getcontext
 import numpy as np
@@ -81,12 +82,12 @@ proj = np.stack([roots @ u1, roots @ u2], axis=1)
 proj_radii = np.linalg.norm(proj, axis=1)
 unique_rings = np.unique(np.round(proj_radii, 4))
 
-# Verify exact Golden Ratio between pairs of nested 4D 600-cell rings!
-# In E8 Coxeter projection, the 8 rings pair into 4 pairs with exact ratio phi!
-ring_ratios = [round(float(unique_rings[i + 4] / unique_rings[i]), 6) for i in range(4)]
+# The 8 rings form 4 pairs in the golden ratio: (1,2), (3,6), (4,7), (5,8), counting from the centre
+GOLDEN_PAIRS = [(0, 1), (2, 5), (3, 6), (4, 7)]
+ring_ratios = [round(float(unique_rings[j] / unique_rings[i]), 6) for i, j in GOLDEN_PAIRS]
 
 # ============================================================
-# 3. RAMANUJAN'S MODULAR MIRACLE (50-DIGIT EXACT DECIMAL)
+# 3. THE NEAR-INTEGER e^(pi*sqrt(163)) (50-DIGIT DECIMAL)
 #    e^(pi * sqrt(163)) vs 640320^3 + 744
 # ============================================================
 getcontext().prec = 50
@@ -113,7 +114,7 @@ out = {
     "all_norms_sqrt2": bool(np.allclose(norms, math.sqrt(2.0))),
     "n_concentric_rings": int(len(unique_rings)),
     "ring_radii": [round(float(r), 4) for r in unique_rings],
-    "outer_to_inner_ring_ratios_phi": ring_ratios,
+    "golden_pair_ring_ratios": ring_ratios,
     "zamolodchikov_E8_ising_masses": [round(float(m), 5) for m in masses],
     "m2_over_m1_exact_phi": round(float(masses[1] / masses[0]), 6),
     "viazovska_8D_packing_density": round(viazovska_8d, 6),
@@ -126,7 +127,18 @@ out = {
     }
 }
 
-with open("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/e8_results.json", "w") as f:
-    json.dump(out, f)
+if len(sys.argv) > 1:  # optional: python3 e8_moonshine_lab.py e8_results.json
+    with open(sys.argv[1], "w") as f:
+        json.dump(out, f)
 
 print(json.dumps({k: v for k, v in out.items() if k != "viz"}, indent=2))
+
+# Checks that can fail
+PHI = (1 + math.sqrt(5)) / 2
+assert len(roots) == 240 and len(edge_pairs) == 6720 and len(unique_rings) == 8
+assert all(abs(r - PHI) < 2e-3 for r in ring_ratios)
+assert abs(masses[1] / masses[0] - PHI) < 1e-6
+# ring radii in units of the smallest reproduce the E8 Ising mass ratios (Zamolodchikov)
+assert np.allclose(unique_rings / unique_rings[0], np.sort(masses) / np.min(masses), atol=2e-3)
+assert abs(ram_diff + 7.4993e-13) < 1e-16
+print("Lab #03 checks passed")

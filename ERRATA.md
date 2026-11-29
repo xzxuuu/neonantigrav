@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -101,6 +101,16 @@ What holds: the zero spacings repel like GUE matrices, the form factor shows a r
 | E26 | “r = 0.818” shows a match with the GUE “wormhole ramp” | It is the correlation with the formula min(τ,1); the sampled GUE curve scores 0.976 on the same measure, and r is a weak test | Page shows both, computed from its arrays |
 | E27 | The ℍ² tree “cuts distortion 35×” | 35× compares with classical MDS, which does not minimise this error. A direct flat fit reaches 21.6%, so about 27×. The ℍ² figure also depends on the chosen edge length 2.8 | Page footer, app text; script computes the flat fit |
 | E28 | “GUE Black Hole”, “Wormhole”, “Exact Theory” | Random Hermitian matrices; no black hole or wormhole is modelled. The dashed spacing curve is the Wigner surmise, an approximation | Page labels |
+
+### Lab 3 (E₈ roots)
+
+What holds, and it is most of the lab: 240 roots and 6,720 edges, a 30-fold Coxeter-plane picture whose 8 ring radii reproduce the E₈ Ising mass ratios, m₂/m₁ = φ, e^{π√163} − (640320³+744) = −7.5×10⁻¹³ and π⁴/384.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E29 | Script field `outer_to_inner_ring_ratios_phi`, “exact ratio φ” | It paired ring i with ring i+4 and printed 2.96, 1.99, 1.96, 1.99. The golden pairs are (1,2), (3,6), (4,7), (5,8) | Script, `proofs/e8_results.json`; now asserted |
+| E30 | “8 golden rings”, shown at every tilt | Only at 0° are the points on those rings | Page header follows the tilt |
+| E31 | “Moonshine”, “Ramanujan” | No moonshine object is computed, only the j-expansion is quoted; the usual credit of the near-integer to Ramanujan is doubtful (from memory) | Lab title and app text |
 
 ### Lab 30 (vortices and double pendulum)
 
