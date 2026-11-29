@@ -23,18 +23,18 @@
         <button id="pluckBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">Pluck ⊙</button>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="circleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Circle (Integrable)</button>
-        <button id="sinaiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Sinai □−⊙ (Chaos)</button>
+        <button id="circleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Circle (integrable)</button>
+        <button id="sinaiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Sinai: square minus disk (chaotic)</button>
         <button id="launchBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Re-launch</button>
       </div>
     </div>
 
     <!-- Dual Panels -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- Left: Chladni Bessel Eigenmode on Unit Disk ⊙ -->
+      <!-- Left: eigenmode of a circular membrane -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Circular Drum ⊙: J_m(j_{m,n} r) cos(mθ)</span>
+          <span class="font-medium text-[var(--foreground)]">Round drum mode: J_m(j r) cos mθ</span>
           <span id="modeReadout" class="font-mono text-[var(--muted-foreground)]">j₃,₂ = 9.761 · f = 4.06 f₀</span>
         </div>
         <canvas id="drumCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
@@ -43,19 +43,41 @@
       <!-- Right: Twin-Ray Billiard (Integrable Circle vs Chaotic Sinai) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span id="bilTitle" class="font-medium text-[var(--foreground)]">Sinai Billiard □−⊙ (Δθ₀ = 0.002 rad)</span>
-          <span id="divReadout" class="font-mono text-[var(--muted-foreground)]">Δr = 0.000 · GOE ⟨r⟩=0.543</span>
+          <span id="bilTitle" class="font-medium text-[var(--foreground)]">Sinai billiard: two rays, 0.002 rad apart</span>
+          <span id="divReadout" class="font-mono text-[var(--muted-foreground)]">path 0.0 · Δr 0.000</span>
         </div>
         <canvas id="bilCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
     </div>
 
-    <!-- Footer telemetry -->
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Circle spectrum: Poisson ⟨r⟩ = 0.395 (P(s&lt;0.25)=20.1%)</span>
-      <span>Sinai □−⊙ spectrum: Wigner–Dyson GOE ⟨r⟩ = 0.543 (4.9%)</span>
+    <!-- Level spacings of both shapes, and how fast the twin rays separate -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <div class="space-y-1">
+        <div>Circle: level spacings</div>
+        <canvas id="specCircle" class="w-full rounded border border-[var(--card-border)] block" style="height: 120px;"></canvas>
+        <div id="specCircleText">…</div>
+      </div>
+      <div class="space-y-1">
+        <div>Sinai: level spacings</div>
+        <canvas id="specSinai" class="w-full rounded border border-[var(--card-border)] block" style="height: 120px;"></canvas>
+        <div id="specSinaiText">…</div>
+      </div>
+      <div class="space-y-1">
+        <div>Ray separation Δr, log scale</div>
+        <canvas id="sepCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 120px;"></canvas>
+        <div id="sepText">solid: Sinai · dashed: circle</div>
+      </div>
     </div>
+    <div class="text-xs font-mono text-[var(--muted-foreground)]">In the spacing plots: solid curve = Wigner (random matrices, GOE), dashed curve = Poisson (uncorrelated levels).</div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the shape of the wall decides whether motion inside it is orderly or chaotic, and the shape's wave frequencies show it too.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A standing wave of an ideal round drum skin. The thin lines are where it never moves: n−1 circles and m diameters. Its frequency is j/j₀₁ times the lowest one, where j is the n-th zero of the Bessel function J_m (for m &gt; 0 a second mode, with sin mθ, shares it). A quantum particle in the same disk has the same shapes, with energies proportional to j². These are membrane modes; sand figures on a stiff plate follow a different equation.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Two rays start 0.002 rad apart and reflect exactly off the walls. In the circle every bounce keeps the angular momentum |L| (watch it stay fixed) and the gap between the rays swings up and down while its peaks grow only in proportion to the distance travelled. In the Sinai billiard the square walls and the round obstacle together mix the directions: |L| jumps and the gap grows roughly exponentially until it is as large as the table (Sinai proved this chaos, 1970).</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Bottom.</strong> Gaps between neighbouring energy levels, rescaled to average 1. Circle: 350 exact Bessel levels (one of each ±m pair); small gaps are common, close to Poisson. Sinai: 200 levels of one symmetry piece (an eighth of the table), computed on a grid by the script; small gaps are rare, close to the random-matrix curve. These are two separate shapes, not a gradual transition. With a few hundred levels ⟨r⟩ is only good to about ±0.02.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The ray behaviour is mathematics. The link from it to the spacing statistics (Berry–Tabor for orderly shapes, Bohigas–Giannoni–Schmit for chaotic ones) is conjectured, supported by computations like this one and not proved in general. The drum picture belongs to the circle only; pressing Sinai does not change it.</p>
+  </section>
 
   <script>
     // Exact scipy-verified Bessel zeros j_{m,n} for m = 0..7, n = 1..5
@@ -83,6 +105,68 @@
       }
       return (sum * dt) / (3 * Math.PI);
     }
+
+    // Lowest 350 levels j_{m,n}^2 of the unit disk, m >= 0 (proofs/quantum_drum_lab.py)
+    const DISK_LEVELS = [
+      5.78,14.68,26.37,30.47,40.71,49.22,57.58,70.85,74.89,76.94,
+      95.28,98.73,103.50,122.43,122.91,135.02,139.04,149.45,152.24,169.40,
+      177.52,178.34,184.67,206.57,209.54,218.92,219.67,222.93,243.04,246.50,
+      257.21,263.20,271.28,278.83,289.13,297.26,310.32,316.89,322.56,326.56,
+      334.44,339.79,357.21,360.25,376.73,382.38,384.78,384.79,399.78,412.93,
+      432.22,432.93,433.76,444.58,445.93,449.93,468.36,482.08,486.07,491.62,
+      493.63,509.98,518.02,526.48,534.34,540.88,541.77,556.30,576.91,587.28,
+      588.99,589.04,592.35,593.04,600.00,621.75,646.02,646.03,646.70,650.73,
+      660.75,662.97,671.00,689.95,701.91,705.42,716.81,719.32,724.01,739.79,
+      751.89,755.89,759.99,760.86,767.17,785.50,789.75,794.74,819.48,820.26,
+      831.27,834.48,835.69,843.72,856.77,857.96,872.95,882.71,897.70,902.02,
+      910.78,922.40,928.62,930.61,934.48,938.48,947.35,953.91,966.45,987.39,
+      989.73,1001.73,1007.01,1011.99,1014.16,1028.15,1036.18,1037.52,1037.60,1071.32,
+      1075.56,1077.27,1083.14,1085.94,1104.44,1110.90,1124.02,1124.74,1136.80,1140.81,
+      1154.30,1155.23,1155.54,1166.52,1167.40,1186.58,1199.73,1213.13,1224.21,1227.61,
+      1235.60,1240.35,1242.36,1248.37,1251.37,1260.24,1264.55,1297.84,1303.09,1304.92,
+      1318.37,1326.56,1331.77,1337.84,1344.82,1346.82,1356.71,1358.87,1362.87,1380.73,
+      1398.77,1399.37,1403.54,1423.76,1426.79,1427.36,1431.77,1455.91,1456.18,1460.52,
+      1472.29,1480.31,1491.08,1496.47,1502.48,1512.18,1518.22,1518.30,1539.81,1542.46,
+      1557.82,1568.42,1581.00,1588.63,1596.21,1599.26,1600.68,1604.68,1608.96,1612.11,
+      1615.40,1626.55,1650.68,1662.42,1673.28,1683.52,1688.62,1698.56,1707.87,1708.45,
+      1712.78,1715.04,1718.19,1723.97,1731.98,1764.35,1767.93,1769.71,1780.23,1801.17,
+      1801.48,1803.51,1807.24,1817.21,1830.00,1830.17,1850.18,1862.22,1864.92,1866.22,
+      1874.09,1879.66,1880.81,1891.69,1908.47,1911.06,1921.89,1922.28,1944.86,1955.00,
+      1964.27,1970.21,1979.30,1984.35,1992.27,1995.39,2000.05,2003.40,2012.12,2021.19,
+      2029.07,2045.90,2062.27,2065.94,2068.57,2079.14,2082.87,2107.51,2111.31,2118.20,
+      2122.05,2131.47,2133.89,2138.75,2143.50,2147.51,2169.18,2169.96,2172.32,2176.07,
+      2182.37,2213.58,2225.39,2226.68,2246.21,2246.79,2249.15,2250.92,2270.47,2272.02,
+      2275.14,2276.30,2286.54,2294.55,2301.53,2305.15,2337.57,2345.88,2347.13,2365.56,
+      2366.95,2374.27,2376.33,2377.09,2383.97,2384.96,2412.36,2430.60,2432.50,2433.53,
+      2444.53,2448.53,2450.86,2468.97,2479.65,2482.68,2483.49,2484.40,2487.29,2495.93,
+      2504.46,2524.59,2557.14,2558.71,2566.54,2568.28,2581.37,2585.10,2593.93,2594.66,
+      2597.43,2602.25,2605.44,2609.22,2610.16,2622.67,2637.36,2668.06,2684.60,2689.46,
+      2692.67,2704.80,2705.68,2705.79,2722.93,2724.28,2724.82,2733.14,2735.55,2753.26,
+      2764.63,2765.29,2769.29,2772.96,2802.37,2805.04,2814.36,2819.65,2822.85,2842.71
+    ];
+    // Lowest 200 Dirichlet levels of the 1/8 wedge of the square minus disk r = 0.38 (same script, 480-grid)
+    const SINAI_LEVELS = [
+      50.54,105.28,135.47,178.14,226.89,252.04,272.73,330.50,368.38,395.68,
+      409.72,453.64,501.59,536.19,553.11,600.68,614.29,652.75,695.34,710.51,
+      775.30,790.77,824.31,842.34,872.21,893.47,977.64,985.37,1008.48,1042.21,
+      1061.55,1106.54,1123.99,1182.56,1203.34,1215.61,1268.94,1298.73,1315.38,1355.70,
+      1395.61,1436.96,1440.88,1454.81,1504.25,1550.62,1563.73,1613.07,1651.77,1666.60,
+      1689.32,1720.75,1762.90,1787.94,1816.48,1824.95,1883.34,1925.52,1952.29,1979.62,
+      2006.86,2031.45,2044.59,2084.65,2118.38,2180.04,2190.40,2226.68,2245.46,2268.89,
+      2309.11,2325.79,2356.31,2397.43,2428.53,2466.44,2504.20,2541.78,2558.44,2572.85,
+      2613.16,2629.82,2654.71,2694.57,2730.45,2745.04,2822.15,2853.20,2862.64,2876.99,
+      2895.98,2929.06,2958.88,3010.09,3047.36,3068.01,3095.08,3120.60,3168.09,3196.65,
+      3217.00,3233.09,3265.16,3277.52,3339.32,3378.27,3389.44,3420.87,3446.83,3488.44,
+      3537.11,3574.05,3588.04,3613.02,3618.46,3648.38,3666.49,3731.88,3749.30,3775.97,
+      3795.09,3856.23,3866.78,3935.57,3947.12,3966.05,4000.81,4017.83,4051.34,4063.40,
+      4132.71,4148.95,4166.79,4182.19,4226.27,4241.84,4300.67,4343.85,4364.95,4384.30,
+      4423.33,4432.07,4469.62,4477.84,4518.97,4558.43,4570.06,4638.17,4646.44,4683.44,
+      4741.11,4753.56,4782.80,4791.66,4833.12,4843.11,4871.35,4895.49,4935.06,4951.66,
+      5006.51,5022.76,5079.67,5114.75,5137.30,5157.24,5195.01,5233.17,5239.04,5279.56,
+      5302.13,5315.86,5358.39,5386.76,5399.94,5429.14,5485.24,5501.28,5523.69,5567.20,
+      5631.59,5648.54,5671.64,5697.11,5709.47,5749.65,5770.97,5792.02,5821.31,5841.42,
+      5891.30,5902.38,5987.51,5995.96,6014.67,6030.89,6054.33,6118.69,6150.14,6172.69
+    ];
 
     let modeM = 3, modeN = 2, wavePhase = 0;
     let drumField = null;
@@ -140,53 +224,85 @@
     // ========================================================
     let bilMode = 'sinai'; // 'sinai' | 'circle'
     const SINAI_R = 0.38;
-    let rays = [];
+    const FRAME_STEP = 0.048;    // path length travelled per animation frame
+    const SEP_SPAN = 40;         // path length shown in the separation plot
+    let rays = [], pathLen = 0;
 
-    function initRays() {
-      const ang0 = bilMode === 'sinai' ? 0.56 : 0.72;
-      const x0 = bilMode === 'sinai' ? -0.76 : -0.62;
-      const y0 = bilMode === 'sinai' ? -0.42 : -0.22;
-      rays = [
-        { x: x0, y: y0, vx: Math.cos(ang0), vy: Math.sin(ang0), trail: [[x0, y0]] },
-        { x: x0, y: y0, vx: Math.cos(ang0 + 0.002), vy: Math.sin(ang0 + 0.002), trail: [[x0, y0]] }
-      ];
+    function launch(mode) {
+      const ang0 = mode === 'sinai' ? 0.56 : 0.72;
+      const x0 = mode === 'sinai' ? -0.76 : -0.62;
+      const y0 = mode === 'sinai' ? -0.42 : -0.22;
+      return [0, 0.002].map(d => ({ x: x0, y: y0, vx: Math.cos(ang0 + d), vy: Math.sin(ang0 + d), trail: [[x0, y0]] }));
     }
 
-    function stepRay(ray, dt) {
-      let nx = ray.x + ray.vx * dt;
-      let ny = ray.y + ray.vy * dt;
+    function initRays() { rays = launch(bilMode); pathLen = 0; }
 
-      if (bilMode === 'circle') {
-        const r = Math.hypot(nx, ny);
-        if (r >= 0.995) {
-          const ux = nx / r, uy = ny / r;
-          const dot = ray.vx * ux + ray.vy * uy;
-          ray.vx -= 2 * dot * ux;
-          ray.vy -= 2 * dot * uy;
-          nx = ux * 0.994; ny = uy * 0.994;
-        }
-      } else {
-        // Square [-1, 1]^2 minus central disk of radius SINAI_R
-        if (nx <= -0.995) { nx = -0.994; ray.vx = Math.abs(ray.vx); }
-        else if (nx >= 0.995) { nx = 0.994; ray.vx = -Math.abs(ray.vx); }
-        if (ny <= -0.995) { ny = -0.994; ray.vy = Math.abs(ray.vy); }
-        else if (ny >= 0.995) { ny = 0.994; ray.vy = -Math.abs(ray.vy); }
-        const r = Math.hypot(nx, ny);
-        if (r <= SINAI_R) {
-          const ux = nx / r, uy = ny / r;
-          const dot = ray.vx * ux + ray.vy * uy;
-          if (dot < 0) {
-            ray.vx -= 2 * dot * ux;
-            ray.vy -= 2 * dot * uy;
+    // Move a unit-speed ray a distance dt, reflecting at the exact point where it meets a wall.
+    function stepRay(ray, dt, mode = bilMode) {
+      let left = dt;
+      for (let k = 0; k < 20 && left > 0; k++) {
+        const { x, y, vx, vy } = ray;
+        const b = x * vx + y * vy;
+        let t = Infinity, wall = null;
+        if (mode === 'circle') {
+          t = -b + Math.sqrt(Math.max(0, b * b + 1 - x * x - y * y)); wall = 'circle';
+        } else {
+          const tx = vx > 0 ? (1 - x) / vx : vx < 0 ? (-1 - x) / vx : Infinity;
+          const ty = vy > 0 ? (1 - y) / vy : vy < 0 ? (-1 - y) / vy : Infinity;
+          if (tx < t) { t = tx; wall = 'x'; }
+          if (ty < t) { t = ty; wall = 'y'; }
+          const disc = b * b - (x * x + y * y - SINAI_R * SINAI_R);
+          if (b < 0 && disc > 0) {
+            const td = -b - Math.sqrt(disc);
+            if (td > -1e-9 && td < t) { t = td; wall = 'disk'; }
           }
-          nx = ux * (SINAI_R + 0.002);
-          ny = uy * (SINAI_R + 0.002);
         }
+        t = Math.max(0, t);
+        if (t > left) { ray.x += vx * left; ray.y += vy * left; break; }
+        ray.x += vx * t; ray.y += vy * t; left -= t;
+        if (wall === 'x') ray.vx = -vx;
+        else if (wall === 'y') ray.vy = -vy;
+        else {
+          const r = Math.hypot(ray.x, ray.y), ux = ray.x / r, uy = ray.y / r;
+          const dot = ray.vx * ux + ray.vy * uy;
+          ray.vx -= 2 * dot * ux; ray.vy -= 2 * dot * uy;
+        }
+        ray.trail.push([ray.x, ray.y]);
       }
-      ray.x = nx; ray.y = ny;
-      ray.trail.push([nx, ny]);
-      if (ray.trail.length > 260) ray.trail.shift();
+      ray.trail.push([ray.x, ray.y]);
+      while (ray.trail.length > 260) ray.trail.shift();
     }
+
+    // Twin-ray distance at every frame up to SEP_SPAN, for the same launches the right panel uses
+    function separationCurve(mode) {
+      const [a, b] = launch(mode), out = [];
+      for (let i = 0; i * FRAME_STEP <= SEP_SPAN; i++) {
+        out.push(Math.hypot(a.x - b.x, a.y - b.y));
+        stepRay(a, FRAME_STEP, mode); stepRay(b, FRAME_STEP, mode);
+      }
+      return out;
+    }
+
+    // Mean spacing ratio <r> and spacings rescaled by Weyl's law (average spacing 1)
+    function spacingStats(levels, weyl) {
+      const gaps = levels.slice(1).map((e, i) => e - levels[i]);
+      let r = 0;
+      for (let i = 1; i < gaps.length; i++) r += Math.min(gaps[i], gaps[i - 1]) / Math.max(gaps[i], gaps[i - 1]);
+      const s = levels.slice(1).map((e, i) => weyl(e) - weyl(levels[i]));
+      return {
+        r: r / (gaps.length - 1),
+        s,
+        small: s.filter(v => v < 0.25).length / s.length,
+        mean: s.reduce((p, q) => p + q, 0) / s.length
+      };
+    }
+    // Weyl counting function (area term minus boundary term)
+    const weylDisk = E => E / 8 - (Math.PI - 2) * Math.sqrt(E) / (4 * Math.PI);
+    const weylSinai = E => {
+      const area = (4 - Math.PI * SINAI_R * SINAI_R) / 8;
+      const edge = (1 - SINAI_R) + 1 + (Math.SQRT2 - SINAI_R) + Math.PI * SINAI_R / 4;
+      return (area * E - edge * Math.sqrt(E)) / (4 * Math.PI);
+    };
 
     const drumCanvas = document.getElementById('drumCanvas');
     const bilCanvas = document.getElementById('bilCanvas');
@@ -212,11 +328,11 @@
       };
     }
 
-    function prep(canvas) {
+    function prep(canvas, minH = 120) {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(120, Math.floor(rect.width));
-      const h = Math.max(120, Math.floor(rect.height));
+      const h = Math.max(minH, Math.floor(rect.height));
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
         canvas.width = w * dpr; canvas.height = h * dpr;
       }
@@ -248,22 +364,30 @@
           if (Number.isNaN(v0)) continue;
           const v = v0 * osc;
           const mag = Math.abs(v);
-          // Crisp bright Chladni nodal lines where |v0| < 0.055!
-          if (Math.abs(v0) < 0.055) {
-            ctx.fillStyle = c.fg;
-          } else {
-            const [tr, tg, tb] = v >= 0 ? [pr, pg, pb] : [nr, ng, nb];
-            const t = Math.min(1, Math.pow(mag, 0.72));
-            const r = (zr + (tr - zr) * t) | 0;
-            const g = (zg + (tg - zg) * t) | 0;
-            const b = (zb + (tb - zb) * t) | 0;
-            ctx.fillStyle = `rgb(${r},${g},${b})`;
-          }
+          const [tr, tg, tb] = v >= 0 ? [pr, pg, pb] : [nr, ng, nb];
+          const t = Math.min(1, Math.pow(mag, 0.72));
+          const r = (zr + (tr - zr) * t) | 0;
+          const g = (zg + (tg - zg) * t) | 0;
+          const b = (zb + (tb - zb) * t) | 0;
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
           ctx.fillRect(ox + ix * cell, py, cell + 0.5, cell + 0.5);
         }
       }
 
-      // Outer unit circle boundary ○
+      // Nodal lines: circles at the earlier zeros of J_m, and m diameters where cos(mθ) = 0
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4;
+      for (let k = 0; k < modeN - 1; k++) {
+        ctx.beginPath(); ctx.arc(cx, cy, R * BESSEL_Z[modeM][k] / BESSEL_Z[modeM][modeN - 1], 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let k = 0; k < modeM; k++) {
+        const th = (2 * k + 1) * Math.PI / (2 * modeM);
+        ctx.beginPath();
+        ctx.moveTo(cx - R * Math.cos(th), cy + R * Math.sin(th));
+        ctx.lineTo(cx + R * Math.cos(th), cy - R * Math.sin(th));
+        ctx.stroke();
+      }
+
+      // Rim
       ctx.strokeStyle = c.axis; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
     }
@@ -310,9 +434,64 @@
       });
 
       const sep = Math.hypot(rays[0].x - rays[1].x, rays[0].y - rays[1].y);
-      const spec = bilMode === 'circle' ? 'Poisson ⟨r⟩=0.395' : 'GOE ⟨r⟩=0.543';
-      divReadout.textContent = `Δr = ${sep.toFixed(3)} · ${spec}`;
+      const L = Math.abs(rays[0].x * rays[0].vy - rays[0].y * rays[0].vx);
+      divReadout.textContent = `path ${pathLen.toFixed(0)} · Δr ${sep.toFixed(3)} · |L| ${L.toFixed(3)}`;
     }
+
+    const STATS = { circle: spacingStats(DISK_LEVELS, weylDisk), sinai: spacingStats(SINAI_LEVELS, weylSinai) };
+    const SEP = { circle: separationCurve('circle'), sinai: separationCurve('sinai') };
+
+    function drawSpacings(id, mode) {
+      const { ctx, w, h } = prep(document.getElementById(id), 100);
+      const c = getColors(), st = STATS[mode], on = bilMode === mode;
+      ctx.clearRect(0, 0, w, h);
+      const px = s => 4 + (w - 8) * s / 3, py = d => h - 14 - (h - 20) * Math.min(d, 1.1) / 1.1;
+      const bins = new Array(12).fill(0);
+      st.s.forEach(v => { if (v < 3) bins[Math.floor(Math.max(0, v) * 4)]++; });
+      ctx.fillStyle = mode === 'circle' ? c.c1 : c.c3; ctx.globalAlpha = on ? 0.6 : 0.3;
+      bins.forEach((n, i) => {
+        const top = py(n / (st.s.length * 0.25));
+        ctx.fillRect(px(i / 4) + 1, top, px(0.25) - px(0) - 2, h - 14 - top);
+      });
+      ctx.globalAlpha = 1; ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4;
+      [[s => Math.PI / 2 * s * Math.exp(-Math.PI * s * s / 4), []], [s => Math.exp(-s), [4, 3]]].forEach(([f, dash]) => {
+        ctx.setLineDash(dash); ctx.beginPath();
+        for (let i = 0; i <= 90; i++) { const s = i / 30; i ? ctx.lineTo(px(s), py(f(s))) : ctx.moveTo(px(s), py(f(s))); }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.fillStyle = c.muted; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('gap 0', 4, h - 3); ctx.textAlign = 'right'; ctx.fillText('3 × average', w - 4, h - 3); ctx.textAlign = 'left';
+      const ref = mode === 'circle' ? ['Poisson 0.386', '22%'] : ['GOE 0.531', '≈5%'];
+      document.getElementById(id + 'Text').textContent =
+        `⟨r⟩ ${st.r.toFixed(3)} (${ref[0]}) · gaps<¼: ${(100 * st.small).toFixed(0)}% (${ref[1]})`;
+    }
+
+    function drawSeparation() {
+      const { ctx, w, h } = prep(document.getElementById('sepCanvas'), 100);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const n = SEP.sinai.length - 1;
+      const px = i => 30 + (w - 34) * i / n;
+      const py = d => 6 + (h - 20) * (0.5 - Math.log10(Math.max(d, 1e-4))) / 4.5;
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted; ctx.strokeStyle = c.axis; ctx.lineWidth = 0.6;
+      [[1, '1'], [0.01, '.01'], [1e-4, '1e-4']].forEach(([d, label]) => {
+        ctx.fillText(label, 2, py(d) + 3);
+        ctx.beginPath(); ctx.moveTo(30, py(d)); ctx.lineTo(w - 4, py(d)); ctx.stroke();
+      });
+      ctx.fillText('path 0', 30, h - 3); ctx.textAlign = 'right'; ctx.fillText(String(SEP_SPAN), w - 4, h - 3); ctx.textAlign = 'left';
+      [['sinai', c.c3, []], ['circle', c.c1, [4, 3]]].forEach(([mode, col, dash]) => {
+        ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = bilMode === mode ? 1.8 : 1;
+        ctx.beginPath();
+        SEP[mode].forEach((d, i) => i ? ctx.lineTo(px(i), py(d)) : ctx.moveTo(px(i), py(d)));
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      const i = Math.round(pathLen / FRAME_STEP);
+      if (i <= n) { ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(px(i), py(SEP[bilMode][i]), 3.5, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    function drawStrip() { drawSpacings('specCircle', 'circle'); drawSpacings('specSinai', 'sinai'); drawSeparation(); }
 
     document.getElementById('mSlider').addEventListener('input', (e) => {
       modeM = parseInt(e.target.value, 10);
@@ -335,24 +514,27 @@
         ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
         : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
       bilTitle.textContent = mode === 'sinai'
-        ? 'Sinai Billiard □−⊙ (Δθ₀ = 0.002 rad)'
-        : 'Circle Billiard ○ (Δθ₀ = 0.002 rad)';
+        ? 'Sinai billiard: two rays, 0.002 rad apart'
+        : 'Circle billiard: two rays, 0.002 rad apart';
       initRays();
+      drawStrip();
     };
     document.getElementById('circleBtn').addEventListener('click', () => setBil('circle'));
     document.getElementById('sinaiBtn').addEventListener('click', () => setBil('sinai'));
     document.getElementById('launchBtn').addEventListener('click', initRays);
 
-    window.addEventListener('resize', () => { drawDrum(); drawBilliard(); });
-    window.addEventListener('themechange', () => { drawDrum(); drawBilliard(); });
+    window.addEventListener('resize', () => { drawDrum(); drawBilliard(); drawStrip(); });
+    window.addEventListener('themechange', () => { drawDrum(); drawBilliard(); drawStrip(); });
 
     computeDrumField();
     initRays();
+    drawStrip();
     function tick() {
       wavePhase += 0.055;
-      for (let s = 0; s < 3; s++) { stepRay(rays[0], 0.016); stepRay(rays[1], 0.016); }
+      stepRay(rays[0], FRAME_STEP); stepRay(rays[1], FRAME_STEP); pathLen += FRAME_STEP;
       drawDrum();
       drawBilliard();
+      drawSeparation();
       requestAnimationFrame(tick);
     }
     tick();
