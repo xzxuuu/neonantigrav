@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -194,6 +194,16 @@ What holds: the Fresnel spiral and the complementarity relation are textbook res
 | E56 | “Feynman sum”, “Exact Fresnel phase = 45°” | One intermediate point only; the drawn sum is truncated, so its phase differs from 45° by up to about 10° | Page shows the drawn phase |
 | E57 | “Observer 50%” at 45° | The slider is the detector angle; at 45° V = D = 0.71 | Page labels |
 | E58 | Script comment: “partial trace” | None was performed; D² + V² was sin² + cos² | Script now builds the states and traces the detector out |
+
+### Lab 12 (tunnelling and the Wigner function)
+
+What holds: the split-operator solver is unitary and the Wigner formulas are right.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E59 | “99.64% tunneling, 102× detune collapse” | Those belong to a two-level starting state used only by the script. The page’s packet gives 98.9% and 4.7%, 21× | App text; script runs both and asserts them |
+| E60 | “⟨E⟩≈1.7” | The page’s packet has ⟨E⟩ = 1.86 | Page computes it |
+| E61 | Tilt slider reading | It changed the potential under a running state, so results depended on history | Slider now restarts the run |
 
 ### Lab 30 (vortices and double pendulum)
 

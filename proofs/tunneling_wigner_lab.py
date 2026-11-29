@@ -4,6 +4,7 @@ Verification lab for:
 2. Wigner Phase-Space Quasiprobability W(x, p) & Negativity Volume (Fock |n> and Decohering Cat states)
 """
 import json
+import math
 import numpy as np
 from scipy.special import eval_laguerre, eval_hermite, factorial
 
@@ -96,6 +97,25 @@ def propagate_tunneling(V0=4.0, a=1.55, eps=0.0, n_steps=1600):
         "max_norm_err": float(f"{max_norm_err:.3e}"),
     }
 
+def page_run(eps, V0=4.0, a=1.55, N=128, L=10.4, dt=0.045, t_end=60.0):
+    """The run the page actually shows: a Gaussian packet in the left well, same grid and step."""
+    dx = L / N
+    x = -L / 2 + dx * np.arange(N)
+    k = 2 * np.pi * np.fft.fftfreq(N, d=dx)
+    V = V0 * ((x / a) ** 2 - 1) ** 2 + eps * x
+    psi = np.exp(-0.5 * (math.sqrt(8 * V0) / a) * (x + a) ** 2).astype(np.complex128)
+    psi /= np.sqrt(np.sum(np.abs(psi) ** 2) * dx)
+    spec = np.abs(np.fft.fft(psi)) ** 2
+    mean_e = float(np.sum(V * np.abs(psi) ** 2) * dx + np.sum(0.5 * k ** 2 * spec) / np.sum(spec))
+    half, kin = np.exp(-0.5j * V * dt), np.exp(-0.5j * k ** 2 * dt)
+    best = 0.0
+    for _ in range(int(t_end / dt)):
+        psi = half * np.fft.ifft(kin * np.fft.fft(half * psi))
+        best = max(best, float(np.sum(np.abs(psi[x >= 0]) ** 2) * dx))
+    return {"mean_energy": round(mean_e, 3), "max_P_right": round(best, 4)}
+
+
+page_sym, page_tilted = page_run(0.0), page_run(0.25)
 sym_run = propagate_tunneling(V0=4.0, a=1.55, eps=0.0)
 detuned_run = propagate_tunneling(V0=4.0, a=1.55, eps=0.25)
 
@@ -176,3 +196,11 @@ out = {
     "cat_decoherence": cat_results,
 }
 print(json.dumps(out, indent=2))
+
+print("Page's own start state:", page_sym, "tilted:", page_tilted)
+# Checks that can fail
+assert 0.98 < page_sym["max_P_right"] < 0.995 and page_tilted["max_P_right"] < 0.07
+assert page_sym["mean_energy"] < 4.0 and abs(page_sym["mean_energy"] - 1.86) < 0.03
+assert sym_run["max_P_right"] > 0.99 and detuned_run["max_P_right"] < 0.03
+assert sym_run["max_norm_err"] < 1e-9
+print("Lab #12 checks passed")

@@ -51,7 +51,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate" id="wigTitle">Wigner Phase Space W(x, p) · Cat State</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="wigSub">Crimson pockets = negative quasiprobability (quantum fuel)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="wigSub">Red = negative values: no classical probability does this</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnCat" class="px-2 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Cat</button>
@@ -80,6 +80,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate quantum effects.</strong> Neither has a classical counterpart; they are not otherwise connected here.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: tunnelling.</strong> A packet starts in the left well with less energy than the barrier (compare ⟨E⟩ with V₀ = 4). Classically it could never cross. It leaks through and later returns. With equal wells almost all of it crosses (about 99% at best); tilt the wells so their energy levels no longer match and very little does.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: the Wigner function.</strong> A way of drawing a quantum state over position and momentum at once. It behaves like a probability density except that it can be negative. By Hudson’s theorem a pure state is nowhere negative only if it is Gaussian. Lower the coherence v of the cat state and watch the negative stripes fade. The plotted window clips the far tails, so the negativity shown is slightly low.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Standard quantum mechanics, computed numerically on this page.</p>
+    </section>
 <script>
 (() => {
   // ---------- Theme & button styling ----------
@@ -211,6 +217,7 @@
   }
 
   let simTime = 0;
+  let meanE = 0; // <H> of the starting packet, computed from the grid
   function initWavepacket() {
     rebuildPotential();
     // Harmonic ground state inside left well (omega = sqrt(8*V0)/aWell)
@@ -225,6 +232,18 @@
     }
     const inv = 1 / Math.sqrt(norm);
     for (let i = 0; i < N; i++) psiR[i] *= inv;
+    {
+      let ev = 0, ek = 0, nk = 0;
+      for (let i = 0; i < N; i++) ev += V[i] * psiR[i] * psiR[i] * dx;
+      const re = Float64Array.from(psiR), im = new Float64Array(N);
+      fft(re, im, false);
+      for (let i = 0; i < N; i++) {
+        const w = re[i] * re[i] + im[i] * im[i];
+        nk += w;
+        ek += 0.5 * ks[i] * ks[i] * w;
+      }
+      meanE = ev + ek / nk;
+    }
     simTime = 0;
   }
 
@@ -295,7 +314,7 @@
       if (xs[i] < 0) pL += p;
       else pR += p;
     }
-    const E_level = 1.70 - eps * aWell * 0.85; // visual baseline tracking initial energy
+    const E_level = meanE; // mean energy of the starting packet
 
     // Shade classically forbidden barrier peak (where V(x) > E_level and |x| < 1.3)
     tctx.fillStyle = t.isDark ? 'rgba(244,63,94,0.12)' : 'rgba(225,29,72,0.10)';
@@ -414,7 +433,7 @@
 
     tctx.fillStyle = t.isDark ? 'rgba(251,191,36,0.85)' : 'rgba(180,83,9,0.85)';
     tctx.textAlign = 'left';
-    tctx.fillText('⟨E⟩≈1.7', 8 * dpr, toY(E_level) - 4 * dpr);
+    tctx.fillText(`⟨E⟩=${meanE.toFixed(2)}`, 8 * dpr, toY(E_level) - 4 * dpr);
 
     tctx.fillStyle = t.muted;
     tctx.textAlign = 'center';
@@ -605,7 +624,7 @@
   // ---------- Event wiring ----------
   epsSlider.addEventListener('input', () => {
     eps = parseFloat(epsSlider.value);
-    rebuildPotential();
+    initWavepacket(); // restart, so the reading does not depend on earlier tilts
     updateTunUI();
   });
   btnSym.addEventListener('click', () => {
