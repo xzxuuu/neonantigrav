@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 and 31 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -387,6 +387,17 @@ The figure-eight orbit, the Lorenz volume contraction −(σ + 1 + β) and the d
 | E124 | Footer “E drift 3.5×10⁻⁴ … split at t ≈ 8.8 s” | Typed, and shown also beside the small swing. Both are now measured live for the pair on screen | Page |
 
 The first round of fixes to this lab left the script wording and the lab title in `proofs/atlas_graph_lab.py` alone because of the Centennial seal. Both are corrected now.
+
+### Lab 31 (KdV solitons and the FPUT chain)
+
+The elastic collision, its phase shift and the FPUT return (6% and then 99% at α = 0.25) are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E125 | The cosine wave on screen | With 128 points and a step of 0.012 it was wrong by about the height of the wave after 40 time units (some 15–20 s on screen). With 256 points and a step of 0.004 it matches a finer run | Page |
+| E126 | “I₂ conserved”; “I₁ = 0 drift” | “Conserved” was a fixed word beside a live number; the first invariant cannot drift by construction. The page now reports how much ∫u² changed | Page, `data/` |
+| E127 | “Mode 1 bleeds to 6% — then snaps back to 99.1%” while the α slider moves | True only at α = 0.25. The line is now computed for the chosen α (at α = 0.10 it returns only to 56% in the same time; at α = 0 nothing leaves) | Page |
+| E128 | “1965 Zabusky–Kruskal cosine”; script docstring “32-Mass Chain” | The cosine run uses other parameters than theirs, and the chain has 16 masses | Page, script |
 
 ### Concept pass on labs 1–8
 

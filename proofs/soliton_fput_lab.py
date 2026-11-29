@@ -1,11 +1,11 @@
 """
 Verification lab for Nonlinear Integrability:
-1. Exact KdV 2-Soliton Collision (Integrating-Factor Pseudo-Spectral RK4):
-   - Conserved infinite-tower invariants I1, I2, I3
-   - Exact post-collision amplitude recovery & analytic Hirota phase shifts +/- Delta_x
-2. 1955 Fermi-Pasta-Ulam-Tsingou (FPUT-alpha) 32-Mass Chain:
+1. KdV 2-soliton collision (integrating-factor pseudo-spectral RK4, numerical):
+   - drift of the invariants I1, I2, I3 (I1 is kept by construction: no term touches the k = 0 mode)
+   - post-collision amplitudes and the analytic two-soliton phase shifts
+2. Fermi-Pasta-Ulam-Tsingou (FPUT-alpha) chain of 16 masses:
    - Symplectic Velocity-Verlet energy conservation
-   - Mode-1 depletion & dramatic >97% FPUT recurrence peak
+   - Mode-1 depletion and its return (over 97% for alpha = 0.25, amplitude 3)
 """
 import json
 import numpy as np
@@ -176,3 +176,58 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+k = out["kdv_2soliton"]
+for before, after in (k["c1_amp_before_after"], k["c2_amp_before_after"]):
+    assert abs(after / before - 1) < 0.01
+for exact, measured in (k["phase_shift_1_exact_vs_meas"], k["phase_shift_2_exact_vs_meas"]):
+    assert abs(exact - measured) < 0.05
+assert k["I2_rel_drift"] < 1e-3
+f = out["fput_alpha_chain"]
+assert f["max_energy_rel_drift"] < 1e-2 and f["mode1_min_frac"] < 0.1 and f["mode1_recurrence_peak_frac"] > 0.97
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "soliton_fput_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "const updateKdVUI0 = 0;",
+        cut("  const NK = ", "  const kdvCanvas"),
+        cut("  // Exact two-soliton phase shift", "  function updateKdVUI"),
+        cut("  const NF = 16;", "  const fputCanvas"),
+        cut("  // Run the chain with the current alpha", "  function updateFputUI"),
+        r"""
+        const out = { shift: SHIFT_TALL };
+        initKdV('2sol'); stepKdV(Math.round(15 / dtK));
+        out.lead = tallShift(); out.peak = Math.max(...uPhys);
+        // the cosine preset against the same run with a step three times smaller
+        initKdV('cos'); stepKdV(Math.round(40 / dtK)); const coarse = uPhys.slice();
+        initKdV('cos'); dtK /= 3; buildExpFactors(); stepKdV(Math.round(40 / dtK));
+        out.cosError = Math.max(...coarse.map((v, i) => Math.abs(v - uPhys[i])));
+        out.fput = {};
+        for (const a of [0, 0.1, 0.25, 0.34]) { alphaF = a; out.fput[a] = recurrenceSummary(); }
+        console.log(JSON.stringify(out));
+        """]).replace("updateKdVUI();", "")
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert abs(got["shift"] - k["phase_shift_1_exact_vs_meas"][0]) < 1e-3
+    assert abs(got["lead"] - got["shift"]) < 0.05 and abs(got["peak"] - 1.0) < 0.01
+    assert got["cosError"] < 0.05
+    r = got["fput"]
+    assert r["0"]["low"] > 0.995
+    assert abs(r["0.25"]["low"] - f["mode1_min_frac"]) < 0.01
+    assert abs(r["0.25"]["back"] - f["mode1_recurrence_peak_frac"]) < 0.01
+    assert r["0.1"]["back"] < 0.7                       # much weaker return inside the window at this alpha
+    assert all(0 <= x["low"] <= 1.05 and 0 <= x["back"] <= 1.05 for x in r.values())
+    print(json.dumps({"page_tall_lead_t15": round(got["lead"], 3), "formula": round(got["shift"], 3),
+                      "page_cosine_error_t40": round(got["cosError"], 4),
+                      "page_fput": {a: {q: round(v, 3) for q, v in x.items()} for a, x in r.items()}}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #31 checks passed")

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>KdV Solitons &amp; The 1955 FPUT Recurrence Paradox</title>
+<title>KdV solitons and the FPUT recurrence</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,12 +25,12 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">KdV Solitons · Elastic Collision &amp; Fission</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">uₜ + 6uuₓ + uₓₓₓ = 0 · Dashed = free-flight (Hirota shift)</div>
+          <div class="text-xs font-semibold tracking-tight truncate">KdV solitons</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">uₜ + 6uuₓ + uₓₓₓ = 0</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button id="btn2Sol" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">2-Soliton</button>
-          <button id="btnCos" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Cos→Train</button>
+          <button id="btn2Sol" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Two solitons</button>
+          <button id="btnCos" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Cosine wave</button>
           <button id="btnResetKdv" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">↻</button>
         </div>
       </div>
@@ -40,7 +40,7 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
-        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate" id="kdvHint">Tall c₁=2.0 overtakes c₂=0.65</div>
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate" id="kdvHint"></div>
         <div id="kdvStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right shrink-0"></div>
       </div>
     </div>
@@ -49,8 +49,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">1955 FPUT-α Chain · Modal Recurrence</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Mode 1 bleeds to 6% — then snaps back to 99.1% instead of heat</div>
+          <div class="text-xs font-semibold tracking-tight truncate">FPUT-α chain, 16 masses</div>
+          <div id="fputSub" class="text-[11px] text-[var(--muted-foreground)] truncate"></div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnFputReset" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Reset</button>
@@ -68,6 +68,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: some nonlinear systems do not dissolve into disorder; their waves keep their identity and their energy comes back.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> The KdV equation for shallow-water waves. A tall, fast pulse overtakes a short, slow one and both come out with their old height and shape; the only trace is a jump in position. The dashed lines mark where each would be if it had met nothing, and the line below compares the tall one’s lead with the exact shift. The box repeats, so the pulses meet again and the jumps add up. A cosine wave breaks into a row of such pulses.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Sixteen masses joined by slightly nonlinear springs, started with all the energy in the slowest vibration (curves: energy in vibrations 1 to 4). It was expected to spread out evenly. Instead, as first seen at Los Alamos in 1955 by Fermi, Pasta, Ulam and Tsingou, it largely returns. The line above is computed for the α you choose; at α = 0 the springs are linear and nothing moves between vibrations.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The link, and its limit.</strong> Zabusky and Kruskal (1965) showed that long waves on such a chain obey KdV approximately, and used solitons to explain the return. The two simulations here do not share numbers: the left is not computed from the chain on the right. The collision shift is exact theory; the return is a numerical result over a limited time, and what happens over very long times is a separate research question.</p>
+</section>
 
 <script>
 (() => {
@@ -121,7 +128,7 @@
   // =========================================================================
   // LEFT PANEL: EXACT INTEGRATING-FACTOR PSEUDO-SPECTRAL RK4 KdV SOLVER
   // =========================================================================
-  const NK = 128;
+  const NK = 256;
   const LK = 40.0;
   const dxK = LK / NK;
   const kArr = new Float64Array(NK);
@@ -168,7 +175,7 @@
 
   let kdvMode = '2sol';
   let kdvDisp = 1.0; // dispersion coeff in u_t + 6uu_x + disp*u_xxx = 0
-  let dtK = 0.014;
+  let dtK = 0.005, kdvSteps = 9;
   let kdvT = 0;
   let uHatR = new Float64Array(NK), uHatI = new Float64Array(NK);
   let uPhys = new Float64Array(NK);
@@ -201,7 +208,8 @@
     kdvT = 0;
     if (mode === '2sol') {
       kdvDisp = 1.0;
-      dtK = 0.015;
+      dtK = 0.005;
+      kdvSteps = 9;      // 0.045 time units per frame
       for (let i = 0; i < NK; i++) {
         const x = i * dxK;
         let d1 = ((x - 8.0 + 0.5 * LK) % LK + LK) % LK - 0.5 * LK;
@@ -210,9 +218,10 @@
                  + 0.5 * 0.65 * sech2(0.5 * Math.sqrt(0.65) * d2);
       }
     } else {
-      // Zabusky-Kruskal cosine fission into a rank-ordered train of solitons!
+      // A cosine wave breaking into solitons, after Zabusky and Kruskal (1965), other parameters
       kdvDisp = 0.22;
-      dtK = 0.012;
+      dtK = 0.004;       // 0.012 left errors of order 1 after t = 40
+      kdvSteps = 9;      // 0.036 time units per frame
       for (let i = 0; i < NK; i++) {
         const x = i * dxK;
         uPhys[i] = 0.42 * (1 + Math.cos((2 * Math.PI * x) / LK));
@@ -306,13 +315,28 @@
   const kdvHint = document.getElementById('kdvHint');
   const kdvStat = document.getElementById('kdvStat');
 
+  // Exact two-soliton phase shift of the faster one, per collision
+  const SHIFT_TALL = (2 / Math.sqrt(2.0)) * Math.log((Math.sqrt(2.0) + Math.sqrt(0.65)) / (Math.sqrt(2.0) - Math.sqrt(0.65)));
+  const wrapL = d => d - LK * Math.round(d / LK);
+
+  // How far the tall peak is ahead of where it would be on its own (null while the two overlap)
+  function tallShift() {
+    const free1 = 8.0 + 2.0 * kdvT, free2 = 19.0 + 0.65 * kdvT;
+    if (Math.abs(wrapL(free1 - free2)) < 8) return null;
+    let im = 0;
+    for (let i = 1; i < NK; i++) if (uPhys[i] > uPhys[im]) im = i;
+    const a = uPhys[(im - 1 + NK) % NK], b = uPhys[im], c = uPhys[(im + 1) % NK];
+    const off = 0.5 * (a - c) / (a - 2 * b + c);
+    return wrapL((im + off) * dxK - free1);
+  }
+
   function updateKdVUI() {
     styleBtn(btn2Sol, kdvMode === '2sol');
     styleBtn(btnCos, kdvMode === 'cos');
     styleBtn(btnResetKdv, false);
     kdvHint.textContent = kdvMode === '2sol'
-      ? 'Tall c₁=2.0 passes cleanly through c₂=0.65'
-      : '1965 Zabusky–Kruskal cosine → soliton train';
+      ? 'Dashed: no-collision positions'
+      : 'Cosine breaking into solitons';
   }
 
   function drawKdV() {
@@ -392,10 +416,12 @@
     kctx.textAlign = 'right';
     kctx.fillStyle = '#34d399';
     const driftPct = Math.abs(I2 - I2_init) / Math.max(1e-9, I2_init) * 100;
-    kctx.fillText(`I₂ conserved (Δ${driftPct.toFixed(3)}%)`, w - 8 * dpr, 13 * dpr);
+    kctx.fillText(`∫u² changed ${driftPct.toFixed(3)}%`, w - 8 * dpr, 13 * dpr);
     kctx.textAlign = 'left';
 
-    kdvStat.textContent = `I₂=${I2.toFixed(2)}`;
+    const shift = kdvMode === '2sol' ? tallShift() : null;
+    kdvStat.textContent = kdvMode !== '2sol' ? '' : shift === null ? 'passing…'
+      : `tall one ahead ${shift.toFixed(2)} (${SHIFT_TALL.toFixed(2)} per pass)`;
     kctx.restore();
   }
 
@@ -452,7 +478,7 @@
     return es.map(e => Math.min(1.05, e / Math.max(1e-9, fputE0)));
   }
 
-  function resetFPUT() {
+  function resetFPUT(quiet) {
     for (let j = 0; j < NF; j++) {
       qF[j] = ampF * Math.sin((Math.PI * (j + 1)) / (NF + 1));
       pF[j] = 0;
@@ -464,7 +490,7 @@
     fputE0 = 0.5 * (om4[0] * Q0) * (om4[0] * Q0);
     fputT = 0;
     history = [{ t: 0, m: [1, 0, 0, 0] }];
-    updateFputUI();
+    if (!quiet) updateFputUI();
   }
 
   function stepFPUT(substeps) {
@@ -489,6 +515,25 @@
   const alphaVal = document.getElementById('alphaVal');
   const fputStat = document.getElementById('fputStat');
   const btnFputReset = document.getElementById('btnFputReset');
+
+  // Run the chain with the current alpha to MAX_T_HIST: lowest share of mode 1, and its best return afterwards
+  function recurrenceSummary() {
+    resetFPUT(true);
+    let low = 1, tLow = 0, back = 0, tBack = 0;
+    while (fputT < MAX_T_HIST) {
+      for (let s = 0; s < 20; s++) {
+        for (let j = 0; j < NF; j++) pF[j] += 0.5 * dtF * aF[j];
+        for (let j = 0; j < NF; j++) qF[j] += dtF * pF[j];
+        computeFputAccel();
+        for (let j = 0; j < NF; j++) pF[j] += 0.5 * dtF * aF[j];
+        fputT += dtF;
+      }
+      const es = computeModeFracs();
+      if (es[0] < low) { low = es[0]; tLow = fputT; back = es[0]; tBack = fputT; }
+      else if (es[0] > back) { back = es[0]; tBack = fputT; }
+    }
+    return { low, tLow, back, tBack };
+  }
 
   function updateFputUI() {
     alphaVal.textContent = alphaF.toFixed(2);
@@ -580,18 +625,25 @@
     fctx.restore();
   }
 
+  const fputSub = document.getElementById('fputSub');
+  function describeFput() {
+    const r = recurrenceSummary();
+    fputSub.textContent = r.low > 0.995 ? 'mode 1 keeps all its energy'
+      : `mode 1 falls to ${Math.round(100 * r.low)}% (t ${Math.round(r.tLow)}), back to ${Math.round(100 * r.back)}% by t ${Math.round(r.tBack)}`;
+    resetFPUT();
+  }
   alphaSlider.addEventListener('input', () => {
     alphaF = parseFloat(alphaSlider.value);
-    resetFPUT();
+    describeFput();
   });
-  btnFputReset.addEventListener('click', resetFPUT);
+  btnFputReset.addEventListener('click', () => resetFPUT());
 
   // ---------- Boot & animation ----------
   initKdV('2sol');
-  resetFPUT();
+  describeFput();
 
   function tick() {
-    stepKdV(3);
+    stepKdV(kdvSteps);
     drawKdV();
 
     stepFPUT(80); // 4.0 time units/frame -> full 1112 recurrence in ~4.5 seconds!
