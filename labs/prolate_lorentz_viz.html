@@ -9,29 +9,30 @@
   <div class="py-2 space-y-2.5">
     <!-- Top bar -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
-      <span class="font-mono text-[var(--muted-foreground)]">Live lab: Connes–Moscovici W_λ (no primes) &amp; Hyperbolic Attention</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Two experiments: an operator with no primes, and attention in curved space</span>
       <div class="flex items-center gap-1.5">
-        <button id="btnDisk" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition">Learned ⊙ Disk</button>
-        <button id="btnLoss" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition">Loss Curves</button>
+        <button id="btnDisk" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition">Key disk</button>
+        <button id="btnLoss" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition">Loss curves</button>
+        <button id="btnRetrain" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition">New start</button>
       </div>
     </div>
 
     <!-- Dual Panels -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- Left: Connes Prolate vs Zeta -->
+      <!-- Left: prolate operator vs zeta -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Connes Prolate 2√(−Eₙ) vs. Zeta γₙ</span>
-          <span class="font-mono text-[var(--muted-foreground)]">r = 0.99897</span>
+          <span class="font-medium text-[var(--foreground)]">Prolate levels 2√(−Eₙ) and zeta zeros γₙ</span>
+          <span id="gapReadout" class="font-mono text-[var(--muted-foreground)]">computing…</span>
         </div>
         <canvas id="prolateCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
 
-      <!-- Right: Self-organized Poincare Disk OR Loss Curves -->
+      <!-- Right: attention heads trained in the page -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Learned Hyperbolic Keys (Noise → ⊙)</span>
-          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">77.4% vs 29.0% dot</span>
+          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Keys of the geodesic head</span>
+          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">step 0</span>
         </div>
         <canvas id="rightCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
       </div>
@@ -39,44 +40,211 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span id="footInfo">Depth radii on ℍ²: [0.32, 0.89, 1.83, 2.72, 3.22] (emerged unsupervised)</span>
-      <span>root ⊙ → rim ○</span>
+      <span id="accInfo">…</span>
+      <span id="footInfo">…</span>
     </div>
   </div>
 
-  <script>
-    const ZETA_20 = [14.13, 21.02, 25.01, 30.42, 32.94, 37.59, 40.92, 43.33, 48.01, 49.77, 52.97, 56.45, 59.35, 60.83, 65.11, 67.08, 69.55, 72.07, 75.7, 77.14];
-    const PROLATE_SQRT2 = [16.54, 22.48, 28.98, 33.3, 38.62, 42.37, 47.16, 50.6, 55.08, 58.34, 62.62, 65.74, 69.89, 72.92, 76.96, 79.92, 83.89, 86.8, 90.72, 93.58];
-    const PROLATE_1 = [9.73, 15.69, 19.63, 23.96, 27.24, 31.06, 34.05, 37.6, 40.42, 43.82, 46.52, 49.82, 52.45, 55.66, 58.23, 61.36, 63.87, 66.93, 69.39, 72.39];
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate ideas share this page; nothing passes between the panels.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> The differential operator −d/dx((λ² − x²) d/dx) + (2πλx)², studied by Connes and Moscovici, has negative levels E. For λ = √2 the numbers 2√(−E) rise at the same average rate as the zeros of the Riemann zeta function, although no prime number goes into the operator. That is also the point of its limit: they follow the smooth count of the zeros (the thin curve) and not the irregular offsets of individual zeros, which is where the primes show. With λ = 1 the rate is wrong. The levels are computed in your browser for solutions that are finite at x = λ and behave like sin(2πλx)/x far out; another far-out behaviour shifts them all.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Each node of a 63-node binary tree must put its attention on its ancestors, nearest most. Four small heads, each with 2 numbers per query and per key, are trained here from random starts with these targets given to them. The disk shows the geodesic head’s keys. “Parent found” is how often the largest weight lands on the parent.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The agreement of average rates is mathematics (checked here numerically for 20 levels); it is not progress on the Riemann hypothesis by itself. The attention test is a toy. Distance-based scores, curved or flat, do much better than a plain dot product here; ordinary flat distance reaches the lowest loss, so this does not show that curved space is needed. “New start” shows how much the numbers move from one random start to another.</p>
+  </section>
 
-    const POINCARE_GEO = [
-      [0.1178, 0.1024],
-      [0.0438, -0.33], [-0.0437, 0.4972],
-      [0.4381, -0.5957], [-0.3186, -0.4742], [-0.5392, 0.5484], [0.1989, 0.7544],
-      [0.8808, -0.3486], [0.2006, -0.9173], [-0.2643, -0.553], [-0.8511, -0.3282],
-      [-0.4227, -0.4635], [-0.5263, 0.6238], [0.0198, 0.9093], [0.5656, 0.7417],
-      [0.9234, -0.0167], [0.7613, -0.5596], [-0.0074, -0.9355], [0.3615, -0.8671],
-      [0.4612, -0.7193], [-0.9654, 0.0173], [-0.7907, -0.4616], [-0.9211, -0.2368],
-      [-0.4846, -0.5364], [-0.8908, 0.3205], [-0.3906, 0.8554], [-0.4454, -0.5341],
-      [0.1532, 0.9284], [-0.166, 0.9222], [0.4294, 0.8447], [0.7682, 0.5138]
+  <script>
+    // First 20 zeros of the Riemann zeta function on the critical line
+    const ZETA_20 = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719, 43.327073, 48.005151, 49.773832, 52.970321, 56.446248, 59.347044, 60.831779, 65.112544, 67.079811, 69.546402, 72.067158, 75.704691, 77.144840];
+
+    // ========================================================
+    // 1. NEGATIVE LEVELS OF  -d/dx((λ² - x²) d/dx) + (2πλx)²  for |x| > λ
+    //    With x = λ cosh s and c = 2πλ², a level -E solves
+    //    u'' + coth(s) u' + (c² cosh² s + E) u = 0,  u finite at s = 0
+    // ========================================================
+    const T_END = 20, N_S = 6000, S_START = 0.02;   // levels agree with a converged solver to about 0.003
+    const S_END = Math.acosh(T_END), H_S = (S_END - S_START) / N_S;
+    const COSH2 = new Float64Array(2 * N_S + 1), COTH = new Float64Array(2 * N_S + 1);
+    for (let j = 0; j <= 2 * N_S; j++) {
+      const s = S_START + j * H_S / 2;
+      COSH2[j] = Math.cosh(s) ** 2;
+      COTH[j] = Math.cosh(s) / Math.sinh(s);
+    }
+
+    // How far the solution's phase far out is from sin(ct − …)/t, wrapped to (−π/2, π/2]; zero at a level 2√E = g
+    function mismatch(lambda, g) {
+      const c = 2 * Math.PI * lambda * lambda, E = (g / 2) ** 2, c2 = c * c, h = H_S;
+      // series at s = 0: u = 1 + a s² + b s⁴
+      const a2 = -(c2 + E) / 4, a4 = -(2 * a2 / 3 + (c2 + E) * a2 + c2) / 16, s0 = S_START;
+      let u = 1 + a2 * s0 ** 2 + a4 * s0 ** 4, v = 2 * a2 * s0 + 4 * a4 * s0 ** 3;
+      for (let i = 0; i < N_S; i++) {
+        const a = 2 * i, m = a + 1, b = a + 2;
+        const k1u = v, k1v = -v * COTH[a] - (c2 * COSH2[a] + E) * u;
+        const u2 = u + 0.5 * h * k1u, v2 = v + 0.5 * h * k1v;
+        const k2v = -v2 * COTH[m] - (c2 * COSH2[m] + E) * u2;
+        const u3 = u + 0.5 * h * v2, v3 = v + 0.5 * h * k2v;
+        const k3v = -v3 * COTH[m] - (c2 * COSH2[m] + E) * u3;
+        const u4 = u + h * v3, v4 = v + h * k3v;
+        const k4v = -v4 * COTH[b] - (c2 * COSH2[b] + E) * u4;
+        u += (h / 6) * (k1u + 2 * v2 + 2 * v3 + v4);
+        v += (h / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+      }
+      const up = v / Math.sinh(S_END), w = T_END * u, dw = u + T_END * up;
+      const k = c + (E + c2) / (2 * c * T_END * T_END);
+      const phase = Math.atan2(k * w, dw) - c * T_END + (E + c2) / (2 * c * T_END);
+      return Math.atan2(Math.sin(2 * phase), Math.cos(2 * phase)) / 2;
+    }
+
+    function prolateLevels(lambda, count) {
+      const found = [];
+      let g = 1, f = mismatch(lambda, g);
+      while (found.length < count && g < 120) {
+        const g2 = g + 0.25, f2 = mismatch(lambda, g2);
+        if (f * f2 < 0 && Math.abs(f - f2) < 1.6) {
+          let lo = g, hi = g2, flo = f;
+          for (let i = 0; i < 14; i++) {
+            const mid = (lo + hi) / 2, fm = mismatch(lambda, mid);
+            if (flo * fm <= 0) hi = mid; else { lo = mid; flo = fm; }
+          }
+          found.push((lo + hi) / 2);
+        }
+        g = g2; f = f2;
+      }
+      return found;
+    }
+
+    // Riemann–von Mangoldt: the smooth count (g/2π)(ln(g/2π) − 1) + 7/8 reaches n − ½ near the n-th zero
+    function smoothZero(n) {
+      let lo = 8, hi = 200;
+      for (let i = 0; i < 50; i++) {
+        const g = (lo + hi) / 2, x = g / (2 * Math.PI);
+        if (x * (Math.log(x) - 1) + 7 / 8 < n - 0.5) lo = g; else hi = g;
+      }
+      return lo;
+    }
+
+    // ========================================================
+    // 2. FOUR ATTENTION HEADS ON A 63-NODE TREE, trained with Adam
+    // ========================================================
+    const N_NODES = 63, N_STEPS = 900;
+    const parentOf = i => Math.floor((i - 1) / 2);
+    const TARGET = new Float64Array(N_NODES * N_NODES);
+    TARGET[0] = 1;
+    for (let i = 1; i < N_NODES; i++) {
+      const chain = [];
+      for (let a = i; a > 0; a = parentOf(a)) chain.push(parentOf(a));
+      const w = chain.map((_, k) => 0.55 ** k), sum = w.reduce((p, q) => p + q, 0);
+      chain.forEach((a, k) => { TARGET[i * N_NODES + a] = w[k] / sum; });
+    }
+    // The best any model can do: the average entropy of the targets
+    const FLOOR = -TARGET.reduce((p, t) => t > 0 ? p + t * Math.log(t) : p, 0) / N_NODES;
+
+    const MODELS = [
+      { key: 'dot', name: 'dot product' },
+      { key: 'dist', name: '−distance²' },
+      { key: 'lor', name: 'Lorentz product' },
+      { key: 'geo', name: 'geodesic −d²' },
     ];
 
-    const LOSS = {
-      steps: [0, 18, 36, 54, 72, 90, 108, 126, 144, 162, 180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378, 396, 414, 432, 450, 468, 486, 504, 522, 540, 558, 576, 594, 612, 630, 648, 666, 684, 702, 720, 738, 756, 774, 792, 810, 828, 846, 864, 882],
-      euc_dot: [4.1386, 2.948, 2.3823, 2.1385, 2.0274, 1.9883, 1.964, 1.9466, 1.9328, 1.9213, 1.9116, 1.9033, 1.8962, 1.8899, 1.8842, 1.879, 1.8742, 1.8698, 1.8659, 1.8624, 1.8589, 1.8558, 1.8529, 1.8502, 1.8475, 1.845, 1.8427, 1.8405, 1.8384, 1.8363, 1.8347, 1.8326, 1.8307, 1.829, 1.8282, 1.8259, 1.8244, 1.8229, 1.8215, 1.8202, 1.8189, 1.8175, 1.8163, 1.8153, 1.8139, 1.8128, 1.8117, 1.8107, 1.8098, 1.809],
-      lor_h2: [4.1625, 3.2865, 2.6882, 2.2745, 2.0507, 1.9328, 1.8684, 1.8246, 1.7918, 1.7665, 1.7463, 1.7298, 1.7159, 1.7038, 1.6935, 1.6847, 1.6771, 1.6703, 1.6643, 1.6588, 1.6539, 1.6495, 1.6455, 1.6418, 1.6385, 1.6354, 1.6325, 1.6299, 1.6273, 1.6251, 1.6228, 1.6207, 1.6188, 1.6169, 1.6152, 1.6133, 1.6117, 1.6102, 1.6084, 1.6069, 1.6053, 1.6037, 1.6021, 1.6006, 1.5989, 1.5974, 1.5958, 1.5943, 1.5931, 1.5916],
-      geo_h2: [4.1725, 3.0736, 2.4714, 2.1763, 2.0174, 1.9186, 1.8562, 1.809, 1.7777, 1.7531, 1.7335, 1.7173, 1.7026, 1.6869, 1.6732, 1.6614, 1.6511, 1.6419, 1.6338, 1.6267, 1.6204, 1.6149, 1.6099, 1.6054, 1.6014, 1.5976, 1.5942, 1.591, 1.5881, 1.5853, 1.5827, 1.5802, 1.5779, 1.5757, 1.5736, 1.5716, 1.5696, 1.5678, 1.566, 1.5643, 1.5627, 1.5611, 1.5596, 1.5582, 1.5568, 1.5554, 1.5541, 1.5528, 1.5516, 1.5504],
-      euc_dist: [4.2525, 2.7967, 2.1353, 1.87, 1.7465, 1.6612, 1.5962, 1.5354, 1.5051, 1.4845, 1.4656, 1.4503, 1.4374, 1.4263, 1.4169, 1.4087, 1.4017, 1.3962, 1.3904, 1.3859, 1.382, 1.3781, 1.3758, 1.3721, 1.3698, 1.3673, 1.3654, 1.363, 1.3622, 1.3595, 1.3585, 1.357, 1.3557, 1.3543, 1.3528, 1.3516, 1.3557, 1.3499, 1.3488, 1.3479, 1.3479, 1.3463, 1.3454, 1.3456, 1.3476, 1.3437, 1.3427, 1.342, 1.3457, 1.3411],
-      floor: 1.1398
-    };
+    function randomStart(seed) {
+      let s = seed;
+      const uniform = () => (s = (s * 48271) % 2147483647) / 2147483647;
+      const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+      return Array.from({ length: 4 * N_NODES }, () => 0.3 * normal());   // Q then K, two numbers per node
+    }
 
+    function newHead(key, start) {
+      return { key, p: Float64Array.from(start), m: new Float64Array(start.length), v: new Float64Array(start.length),
+               step: 0, losses: [], parentFound: 0 };
+    }
+
+    // Logits, loss and gradient for one head; curved heads place points on the hyperboloid x₀ = √(1 + |u|²)
+    function trainStep(head) {
+      const N = N_NODES, p = head.p, Q = 0, K = 2 * N, grad = new Float64Array(4 * N);
+      const curved = head.key === 'lor' || head.key === 'geo';
+      const x0 = new Float64Array(2 * N);
+      for (let i = 0; i < 2 * N; i++) x0[i] = Math.sqrt(1 + p[2 * i] ** 2 + p[2 * i + 1] ** 2);
+      let loss = 0, hits = 0;
+      const row = new Float64Array(N), dl = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const qx = p[Q + 2 * i], qy = p[Q + 2 * i + 1];
+        for (let j = 0; j < N; j++) {
+          const kx = p[K + 2 * j], ky = p[K + 2 * j + 1];
+          if (head.key === 'dot') { row[j] = qx * kx + qy * ky; dl[j] = 1; }
+          else if (head.key === 'dist') { row[j] = -((qx - kx) ** 2 + (qy - ky) ** 2); dl[j] = 1; }
+          else {
+            const L = x0[i] * x0[N + j] - qx * kx - qy * ky;   // cosh of the geodesic distance
+            if (head.key === 'lor') { row[j] = -L; dl[j] = -1; }
+            else {
+              const Lc = Math.max(1 + 1e-12, L), d = Math.acosh(Lc);
+              row[j] = -d * d;
+              dl[j] = Lc - 1 < 1e-9 ? -2 : -2 * d / Math.sqrt(Lc * Lc - 1);
+            }
+          }
+        }
+        let max = -Infinity, best = 0;
+        for (let j = 0; j < N; j++) if (row[j] > max) { max = row[j]; best = j; }
+        if (i > 0 && best === parentOf(i)) hits++;
+        let z = 0;
+        for (let j = 0; j < N; j++) { row[j] = Math.exp(row[j] - max); z += row[j]; }
+        for (let j = 0; j < N; j++) {
+          const prob = row[j] / z, t = TARGET[i * N + j];
+          if (t > 0) loss -= t * Math.log(prob + 1e-12) / N;
+          const g = (prob - t) / N * dl[j];
+          const kx = p[K + 2 * j], ky = p[K + 2 * j + 1];
+          if (head.key === 'dot') {
+            grad[Q + 2 * i] += g * kx; grad[Q + 2 * i + 1] += g * ky;
+            grad[K + 2 * j] += g * qx; grad[K + 2 * j + 1] += g * qy;
+          } else if (head.key === 'dist') {
+            const ex = -2 * (qx - kx), ey = -2 * (qy - ky);
+            grad[Q + 2 * i] += g * ex; grad[Q + 2 * i + 1] += g * ey;
+            grad[K + 2 * j] -= g * ex; grad[K + 2 * j + 1] -= g * ey;
+          } else if (curved) {
+            grad[Q + 2 * i] += g * (qx / x0[i] * x0[N + j] - kx); grad[Q + 2 * i + 1] += g * (qy / x0[i] * x0[N + j] - ky);
+            grad[K + 2 * j] += g * (kx / x0[N + j] * x0[i] - qx); grad[K + 2 * j + 1] += g * (ky / x0[N + j] * x0[i] - qy);
+          }
+        }
+      }
+      head.step++;
+      for (let i = 0; i < 4 * N; i++) {
+        head.m[i] = 0.9 * head.m[i] + 0.1 * grad[i];
+        head.v[i] = 0.999 * head.v[i] + 0.001 * grad[i] * grad[i];
+        p[i] -= 0.06 * (head.m[i] / (1 - 0.9 ** head.step)) / (Math.sqrt(head.v[i] / (1 - 0.999 ** head.step)) + 1e-8);
+      }
+      head.losses.push(loss);
+      head.parentFound = hits / (N - 1);   // measured before this update
+    }
+
+    // Keys of a curved head in the Poincaré disk: u / (1 + x₀)
+    function diskKeys(head) {
+      return Array.from({ length: N_NODES }, (_, i) => {
+        const x = head.p[2 * N_NODES + 2 * i], y = head.p[2 * N_NODES + 2 * i + 1], x0 = Math.sqrt(1 + x * x + y * y);
+        return [x / (1 + x0), y / (1 + x0)];
+      });
+    }
+    // Mean hyperbolic distance of the keys from the centre, by depth in the tree
+    function depthRadii(head) {
+      return Array.from({ length: 6 }, (_, d) => {
+        let sum = 0;
+        for (let i = 2 ** d - 1; i < 2 ** (d + 1) - 1; i++) sum += Math.asinh(Math.hypot(head.p[2 * N_NODES + 2 * i], head.p[2 * N_NODES + 2 * i + 1]));
+        return sum / 2 ** d;
+      });
+    }
+
+    let seed = 42, heads = [];
+    function restartTraining() {
+      const start = randomStart(seed);
+      heads = MODELS.map(m => newHead(m.key, start));
+    }
+
+    // ========================================================
+    // 3. DRAWING
+    // ========================================================
     let rightMode = 'disk';
     const prolateCanvas = document.getElementById('prolateCanvas');
     const rightCanvas = document.getElementById('rightCanvas');
     const btnDisk = document.getElementById('btnDisk');
     const btnLoss = document.getElementById('btnLoss');
     const rightTitle = document.getElementById('rightTitle');
-    const rightSub = document.getElementById('rightSub');
 
     function getColors() {
       const s = getComputedStyle(document.documentElement);
@@ -108,6 +276,10 @@
       return { ctx, w, h };
     }
 
+    const SMOOTH_20 = ZETA_20.map((_, i) => smoothZero(i + 1));
+    let levelsRoot2 = null, levelsOne = null;
+    const meanGap = levels => levels.reduce((p, v, i) => p + Math.abs(v - ZETA_20[i]), 0) / levels.length;
+
     function drawProlate() {
       const { ctx, w, h } = prep(prolateCanvas);
       const c = getColors();
@@ -115,29 +287,13 @@
 
       const padL = 34, padR = 14, padT = 18, padB = 26;
       const pw = w - padL - padR, ph = h - padT - padB;
-      const xm = (n) => padL + ((n - 1) / 19) * pw;
-      const ym = (val) => padT + ph - (val / 100) * ph;
+      const xm = n => padL + ((n - 1) / 19) * pw;
+      const ym = val => padT + ph - (val / 85) * ph;
 
       ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
-      for (const yv of [25, 50, 75]) {
-        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
-      }
+      for (const yv of [25, 50, 75]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
       ctx.strokeStyle = c.axis;
       ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
-
-      // Shaded band between lambda=1 and lambda=sqrt(2)
-      ctx.save();
-      ctx.fillStyle = c.c2; ctx.globalAlpha = 0.14;
-      ctx.beginPath();
-      for (let i = 0; i < 20; i++) {
-        const px = xm(i + 1), py = ym(PROLATE_SQRT2[i]);
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      for (let i = 19; i >= 0; i--) {
-        ctx.lineTo(xm(i + 1), ym(PROLATE_1[i]));
-      }
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
 
       const line = (arr, color, width, dash = []) => {
         ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
@@ -145,27 +301,24 @@
         arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(i + 1), ym(v)) : ctx.lineTo(xm(i + 1), ym(v)));
         ctx.stroke(); ctx.restore();
       };
-      line(PROLATE_SQRT2, c.c2, 1.5, [4, 3]);
-      line(PROLATE_1, c.c5, 1.5, [4, 3]);
-      line(ZETA_20, c.c3, 2.0);
-
-      // Points on zeta zeros
+      line(SMOOTH_20, c.muted, 1);
       ctx.fillStyle = c.c3;
-      for (let i = 0; i < 20; i++) {
-        ctx.beginPath(); ctx.arc(xm(i + 1), ym(ZETA_20[i]), 2.6, 0, Math.PI * 2); ctx.fill();
+      ZETA_20.forEach((z, i) => { ctx.beginPath(); ctx.arc(xm(i + 1), ym(z), 2.8, 0, Math.PI * 2); ctx.fill(); });
+      if (levelsRoot2) {
+        ctx.strokeStyle = c.c2; ctx.lineWidth = 1.5;
+        levelsRoot2.forEach((v, i) => { ctx.beginPath(); ctx.arc(xm(i + 1), ym(v), 4.4, 0, Math.PI * 2); ctx.stroke(); });
       }
+      if (levelsOne) line(levelsOne, c.c5, 1.5, [4, 3]);
 
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillStyle = c.muted;
-      ctx.fillText('75', 10, ym(75) + 3);
-      ctx.fillText('50', 10, ym(50) + 3);
-      ctx.fillText('25', 10, ym(25) + 3);
+      for (const yv of [25, 50, 75]) ctx.fillText(String(yv), 10, ym(yv) + 3);
       ctx.fillText('n=1', padL, h - 8);
       ctx.fillText('n=20', w - 38, h - 8);
-
-      ctx.fillStyle = c.c2; ctx.fillText('W_{√2}', padL + 8, padT + 10);
-      ctx.fillStyle = c.c3; ctx.fillText('● Zeta γₙ', padL + 58, padT + 10);
-      ctx.fillStyle = c.c5; ctx.fillText('W₁', padL + 122, padT + 10);
+      ctx.fillStyle = c.c3; ctx.fillText('● zeta zeros', padL + 8, padT + 8);
+      ctx.fillStyle = c.c2; ctx.fillText('○ levels, λ = √2', padL + 8, padT + 20);
+      ctx.fillStyle = c.c5; ctx.fillText('- - levels, λ = 1', padL + 8, padT + 32);
+      ctx.fillStyle = c.muted; ctx.fillText('— smooth zero count', padL + 8, padT + 44);
     }
 
     function drawDisk() {
@@ -174,47 +327,30 @@
       ctx.clearRect(0, 0, w, h);
 
       const cx = w / 2, cy = h / 2;
-      const R = Math.min(w, h) * 0.42;
+      const R = Math.min(w, h) * 0.45;
       const toPx = ([x, y]) => [cx + x * R, cy - y * R];
+      const keys = diskKeys(heads[3]);
 
-      // Concentric hyperbolic depth rings
-      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
-      for (const fr of [0.33, 0.66]) {
-        ctx.beginPath(); ctx.arc(cx, cy, R * fr, 0, Math.PI * 2); ctx.stroke();
-      }
-      // Unit horizon ○
       ctx.strokeStyle = c.c3; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
 
-      // Edges from parent to child for active hierarchy nodes 0..30
-      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.1;
-      for (let i = 1; i < POINCARE_GEO.length; i++) {
-        const p = Math.floor((i - 1) / 2);
-        const [x1, y1] = toPx(POINCARE_GEO[p]);
-        const [x2, y2] = toPx(POINCARE_GEO[i]);
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      for (let i = 1; i < N_NODES; i++) {
+        const [x1, y1] = toPx(keys[parentOf(i)]), [x2, y2] = toPx(keys[i]);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
-
-      // Nodes colored by depth
-      const depthColors = [c.c3, c.c4, c.c1, c.c5, c.c2];
-      for (let i = POINCARE_GEO.length - 1; i >= 0; i--) {
+      const depthColors = [c.c3, c.c4, c.c1, c.c5, c.c2, c.muted];
+      for (let i = N_NODES - 1; i >= 0; i--) {
         const d = Math.floor(Math.log2(i + 1));
-        const [px, py] = toPx(POINCARE_GEO[i]);
-        const rad = i === 0 ? 6 : (d === 1 ? 4.8 : (d === 2 ? 4 : 3.2));
+        const [px, py] = toPx(keys[i]);
         ctx.fillStyle = depthColors[d];
-        ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
-        if (i === 0) {
-          ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4; ctx.stroke();
-        }
+        ctx.beginPath(); ctx.arc(px, py, i === 0 ? 6 : 5 - 0.6 * d, 0, Math.PI * 2); ctx.fill();
+        if (i === 0) { ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4; ctx.stroke(); }
       }
-
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillStyle = c.fg;
-      const [rx, ry] = toPx(POINCARE_GEO[0]);
-      ctx.fillText('⊙ root', rx + 8, ry + 3);
-      ctx.fillStyle = c.muted;
-      ctx.fillText('depth 0→4', 8, 16);
-      ctx.fillText('horizon ○', w - 62, h - 8);
+      const [rx, ry] = toPx(keys[0]);
+      ctx.fillStyle = c.fg; ctx.fillText('root', rx + 8, ry + 3);
+      ctx.fillStyle = c.muted; ctx.fillText('lines: parent–child', 8, 16);
     }
 
     function drawLoss() {
@@ -224,67 +360,80 @@
 
       const padL = 34, padR = 14, padT = 18, padB = 26;
       const pw = w - padL - padR, ph = h - padT - padB;
-      const xm = (s) => padL + (s / 882) * pw;
-      const ym = (v) => padT + ph - ((v - 1.0) / 3.3) * ph;
+      const xm = s => padL + (s / N_STEPS) * pw;
+      const ym = v => padT + ph - ((Math.min(v, 4.3) - 1.0) / 3.3) * ph;
 
       ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
-      for (const yv of [1.5, 2.5, 3.5]) {
-        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
-      }
+      for (const yv of [1.5, 2.5, 3.5]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
       ctx.strokeStyle = c.axis;
       ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
 
-      // Entropy floor
       ctx.save(); ctx.strokeStyle = c.muted; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(padL, ym(LOSS.floor)); ctx.lineTo(w - padR, ym(LOSS.floor)); ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(padL, ym(FLOOR)); ctx.lineTo(w - padR, ym(FLOOR)); ctx.stroke(); ctx.restore();
 
-      const line = (arr, color, width) => {
-        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width;
-        ctx.beginPath();
-        arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(LOSS.steps[i]), ym(v)) : ctx.lineTo(xm(LOSS.steps[i]), ym(v)));
-        ctx.stroke(); ctx.restore();
-      };
-      line(LOSS.euc_dot, c.c4, 1.8);
-      line(LOSS.lor_h2, c.c5, 1.6);
-      line(LOSS.geo_h2, c.c1, 2.0);
-      line(LOSS.euc_dist, c.c2, 1.6);
-
+      const colours = [c.c4, c.c2, c.c5, c.c1];
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      heads.forEach((head, k) => {
+        ctx.strokeStyle = colours[k]; ctx.lineWidth = 1.7; ctx.setLineDash(head.key === 'geo' ? [5, 3] : []); ctx.beginPath();
+        head.losses.forEach((v, i) => i === 0 ? ctx.moveTo(xm(i), ym(v)) : ctx.lineTo(xm(i), ym(v)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = colours[k]; ctx.fillText(MODELS[k].name + (head.key === 'geo' ? ' - -' : ''), w - 128, padT + 8 + 12 * k);
+      });
       ctx.fillStyle = c.muted;
-      ctx.fillText('entropy floor (1.14)', padL + 6, ym(LOSS.floor) - 4);
+      ctx.fillText(`best possible (${FLOOR.toFixed(2)})`, padL + 6, ym(FLOOR) - 4);
       ctx.fillText('step 0', padL, h - 8);
-      ctx.fillText('step 900', w - 54, h - 8);
-      ctx.fillStyle = c.c4; ctx.fillText('Euc Dot (29%)', w - 98, padT + 12);
-      ctx.fillStyle = c.c1; ctx.fillText('Geo ℍ² (77%)', w - 98, padT + 25);
-      ctx.fillStyle = c.c2; ctx.fillText('Euc Dist (84%)', w - 98, padT + 38);
+      ctx.fillText(`step ${N_STEPS}`, w - 54, h - 8);
     }
 
-    function drawAll() {
-      drawProlate();
-      if (rightMode === 'disk') drawDisk(); else drawLoss();
+    function describeTraining() {
+      document.getElementById('rightSub').textContent = `step ${heads[0].step} / ${N_STEPS}`;
+      document.getElementById('accInfo').textContent =
+        'Parent found: ' + heads.map((h, k) => `${MODELS[k].name} ${Math.round(100 * h.parentFound)}%`).join(' · ');
+      document.getElementById('footInfo').textContent =
+        'Geodesic keys, distance from centre by depth: ' + depthRadii(heads[3]).map(r => r.toFixed(1)).join(', ');
     }
 
-    btnDisk.addEventListener('click', () => {
-      rightMode = 'disk';
-      btnDisk.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition';
-      btnLoss.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition';
-      rightTitle.textContent = 'Learned Hyperbolic Keys (Noise → ⊙)';
-      rightSub.textContent = '77.4% vs 29.0% dot';
-      drawAll();
-    });
-    btnLoss.addEventListener('click', () => {
-      rightMode = 'loss';
-      btnLoss.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition';
-      btnDisk.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition';
-      rightTitle.textContent = 'Cross-Entropy Loss (900 Adam Steps)';
-      rightSub.textContent = 'floor = 1.1398';
-      drawAll();
-    });
+    function drawRight() { if (rightMode === 'disk') drawDisk(); else drawLoss(); }
+    function drawAll() { drawProlate(); drawRight(); }
+
+    const ON = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition';
+    const OFF = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition';
+    function setMode(mode) {
+      rightMode = mode;
+      btnDisk.className = mode === 'disk' ? ON : OFF;
+      btnLoss.className = mode === 'loss' ? ON : OFF;
+      rightTitle.textContent = mode === 'disk' ? 'Keys of the geodesic head' : 'Cross-entropy while training';
+      drawRight();
+    }
+    btnDisk.addEventListener('click', () => setMode('disk'));
+    btnLoss.addEventListener('click', () => setMode('loss'));
+    document.getElementById('btnRetrain').addEventListener('click', () => { seed += 1; restartTraining(); });
 
     window.addEventListener('resize', drawAll);
     window.addEventListener('themechange', drawAll);
+
+    restartTraining();
     drawAll();
+    describeTraining();
+    // The levels take a moment; compute them after the first frame is up
+    setTimeout(() => {
+      levelsRoot2 = prolateLevels(Math.SQRT2, 20);
+      levelsOne = prolateLevels(1, 20);
+      document.getElementById('gapReadout').textContent =
+        `mean gap to zeros: √2 ${meanGap(levelsRoot2).toFixed(2)} · 1 ${meanGap(levelsOne).toFixed(1)}`;
+      drawProlate();
+    }, 30);
+
+    function tick() {
+      if (heads[0].step < N_STEPS) {
+        for (let s = 0; s < 6 && heads[0].step < N_STEPS; s++) heads.forEach(trainStep);
+        describeTraining();
+        drawRight();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   </script>
 </body>
 </html>

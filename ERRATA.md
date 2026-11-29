@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 and 43 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43 and 44 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -527,6 +527,21 @@ The conformal map, the streamlines, the stagnation points, Γ, the Kutta–Jouko
 | E171 | Surface pressure near the tail | The speed there was a typed 0.5 or 8.0. It is now the limit value | Page |
 | E172 | Script: lift and drag are zero when Γ = 0 | Its own output was 0.026 and 0.16, from integrating through the singular tail. The force is now also taken on a contour away from the wing, where it is zero | Script |
 | E173 | “Kutta cancels TE blowup to 4.16e-17” | Zero by construction, since Γ is solved for it | `data/` |
+
+### Lab 44 (prolate operator and hyperbolic attention)
+
+That the operator has no primes in it, that dot-product attention does poorly on the tree, and that distance-based and curved heads do much better are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E174 | The plotted values 2√(−Eₙ) | Artefacts of cutting the operator to a 520-state basis; they moved with the basis size (n = 20 at λ = √2: 93.6, converged 78.2). The levels are now computed directly, in the page and the script | Page, script, `proofs/prolate_lorentz_results.json` |
+| E175 | The zeta zeros lie between λ = 1 and λ = √2 | λ = √2 rises with the zeros at the same average rate; λ = 1 falls far below. The levels follow the smooth zero count, not individual zeros | Page, `data/` |
+| E176 | “r = 0.99897” | Any smoothly rising sequence scores that well against the zeros. The page gives the mean gap instead | Page, `data/` |
+| E177 | “77.4% vs 29.0% dot”, “Geo ℍ²” curve | The geodesic model was in no script, and flat distance attention, which did best, was left out of the header. Four heads are now trained in the page | Page, script |
+| E178 | “Learned Hyperbolic Keys (Noise → ⊙)”; depth radii | Fixed typed points, 31 of 63 nodes, with no training shown. The disk and radii now come from the head training on screen | Page |
+| E179 | “emerged unsupervised” | The heads are trained on ancestor targets built from the tree | Page |
+
+The boundary behaviour chosen far out for the levels was not checked against the Connes–Moscovici paper.
 
 ### Concept pass on labs 1–8
 

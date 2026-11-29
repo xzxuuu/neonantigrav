@@ -1,45 +1,29 @@
+"""Lab #44: two separate experiments.
+
+A. Negative levels of the prolate operator W_lambda = -d/dx((lambda^2 - x^2) d/dx) + (2 pi lambda x)^2
+   studied by Connes and Moscovici, outside |x| < lambda, with solutions finite at x = lambda and behaving like
+   sin(2 pi lambda x)/x far out. For lambda = sqrt(2), 2 sqrt(-E_n) rises at the average rate of the Riemann
+   zeta zeros. No primes enter, and the levels follow the smooth zero count, not the individual zeros.
+   (The choice of far-out behaviour was not checked against the paper.)
+B. Four small attention heads learning ancestor targets on a 63-node tree (supervised).
+
+An earlier version diagonalised W_lambda in a truncated Hermite basis of 520 states; those values move with the
+basis size and were not the operator's spectrum.
+
+Usage: python3 prolate_lorentz_lab.py [results.json]
+"""
 import json
 import math
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 
-# ============================================================
-# EXPERIMENT A: Connes-Moscovici Prolate Spheroidal Operator W_lambda
-#   Check exact UV match against Riemann-von Mangoldt & Zeta zeros!
-# ============================================================
-def prolate_negative_eigs(lam=1.0, M=520):
-    a = np.zeros((M, M), dtype=np.float64)
-    for n in range(1, M):
-        a[n - 1, n] = math.sqrt(n)
-    ad = a.T
-    s = 1.0 / math.sqrt(4.0 * math.pi)
-    Q = s * (a + ad)
-    iP = s * (a - ad)
-    P2 = -(iP @ iP)
-    Q2 = Q @ Q
-    neg_PQ2P = iP @ Q2 @ iP
-    # Connes-Moscovici operator: -d/dx((lam^2 - x^2) d/dx) + (2*pi*lam*x)^2
-    W = ((2.0 * math.pi) ** 2) * (lam * lam * (P2 + Q2) + neg_PQ2P)
-    W = 0.5 * (W + W.T)
-    K = M - 8
-    ev_e = np.linalg.eigvalsh(W[0:K:2, 0:K:2])
-    ev_o = np.linalg.eigvalsh(W[1:K:2, 1:K:2])
-    neg_e = np.sort(-ev_e[ev_e < -1.0])
-    neg_o = np.sort(-ev_o[ev_o < -1.0])
-    return neg_e, neg_o
-
-# In Connes-Moscovici (PNAS 2022, Theorem 1):
-# The operator is W_lam = -d/dx((lam^2 - x^2)d/dx) + (2*pi*lam*x)^2
-# Wait: for W_lam, the eigenvalue equation on |x| > lam has phase space
-# (x^2 - lam^2) * xi^2 - (2*pi*lam*x)^2 = E (where xi = 2*pi*p)
-# So xi ~ sqrt(E)/x from x = lam to x = sqrt(E)/(2*pi*lam).
-# Phase space area (1 side x > lam, xi > 0 and xi < 0) divided by 2*pi is:
-# N_1side(E) = (2 / (2*pi)) * integral_lam^{sqrt(E)/(2pi lam)} sqrt(E)/x dx
-#            = (sqrt(E) / pi) * ln(sqrt(E) / (2*pi*lam^2)) ... WAIT!
-# Let's check the EXACT factor: 2*sqrt(-E_n) vs sqrt(-E_n) for lam = sqrt(2) and lam = 1!
-neg_e1, neg_o1 = prolate_negative_eigs(lam=1.0, M=520)
-neg_e2, neg_o2 = prolate_negative_eigs(lam=math.sqrt(2.0), M=520)
-
-# Exact first 20 Riemann zeta zeros
 ZETA_20 = np.array([
     14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
     37.586178, 40.918719, 43.327073, 48.005151, 49.773832,
@@ -47,155 +31,162 @@ ZETA_20 = np.array([
     67.079811, 69.546402, 72.067158, 75.704691, 77.144840
 ])
 
-# Notice: for lam = sqrt(2), 2 * sqrt(-E_n) (from one parity = 1 side, since Connes-Moscovici
-# takes W_{sqrt(2)} with 4*W or 2*sqrt(-E_n)!) Let's check BOTH 2*sqrt(-E_n) for lam=sqrt(2) and lam=1!
-p_e2_x2 = 2.0 * np.sqrt(neg_e2[:20])
-p_e1_x2 = 2.0 * np.sqrt(neg_e1[:20])
 
-# ============================================================
-# EXPERIMENT B: Train Toy Euclidean vs. Lorentzian Attention Head (Adam)
-#   Task: Ancestor/Hierarchy Attention on 63-node tree (depth 5, root ⊙)
-#   Same 2D embedding budget per Q and K (4 floats/node)
-# ============================================================
+# ---------------------------------------------------------------- A. levels by shooting
+def mismatch(lam, g, T=40.0):
+    """Phase of the regular solution far out, relative to sin(ct - (E + c^2)/(2ct))/t; zero at a level."""
+    c, E = 2 * np.pi * lam ** 2, (g / 2) ** 2
+    d = 1e-7
+    du = -(c * c + E) / 2
+    sol = solve_ivp(lambda t, y: [y[1] / (t * t - 1), -(c * c * t * t + E) * y[0]], (1 + d, T),
+                    [1 + du * d, ((1 + d) ** 2 - 1) * du], method="DOP853", rtol=1e-10, atol=1e-12)
+    u, up = sol.y[0, -1], sol.y[1, -1] / (T * T - 1)
+    w, dw = T * u, u + T * up
+    k = c + (E + c * c) / (2 * c * T * T)
+    phase = math.atan2(k * w, dw) - c * T + (E + c * c) / (2 * c * T)
+    return math.atan2(math.sin(2 * phase), math.cos(2 * phase)) / 2
+
+
+def levels(lam, count):
+    found, g = [], 1.0
+    f = mismatch(lam, g)
+    while len(found) < count:
+        g2 = g + 0.6
+        f2 = mismatch(lam, g2)
+        if f * f2 < 0 and abs(f - f2) < 2.2:
+            found.append(brentq(lambda x: mismatch(lam, x), g, g2, xtol=1e-6))
+        g, f = g2, f2
+    return np.array(found)
+
+
+def smooth_zero(n):
+    return brentq(lambda g: g / (2 * np.pi) * (np.log(g / (2 * np.pi)) - 1) + 7 / 8 - (n - 0.5), 8, 200)
+
+
+# ---------------------------------------------------------------- B. attention heads
+N = 63
+target = np.zeros((N, N))
+target[0, 0] = 1.0
+for i in range(1, N):
+    chain, a = [], i
+    while a > 0:
+        a = (a - 1) // 2
+        chain.append(a)
+    w = np.array([0.55 ** k for k in range(len(chain))])
+    target[i, chain] = w / w.sum()
+entropy_floor = float(-np.mean(np.sum(target * np.log(target + 1e-12), axis=1)))
+parents = np.array([(i - 1) // 2 for i in range(1, N)])
+
+
+def train(kind, Q, K, steps=900, lr=0.06):
+    Q, K = Q.copy(), K.copy()
+    m = [np.zeros_like(Q), np.zeros_like(K)]
+    v = [np.zeros_like(Q), np.zeros_like(K)]
+    for step in range(1, steps + 1):
+        if kind == "dot":
+            logits = Q @ K.T
+        elif kind == "dist":
+            logits = -((Q[:, None, :] - K[None, :, :]) ** 2).sum(-1)
+        else:
+            q0 = np.sqrt(1 + (Q ** 2).sum(1))
+            k0 = np.sqrt(1 + (K ** 2).sum(1))
+            Lm = np.outer(q0, k0) - Q @ K.T                       # cosh of the geodesic distance
+            if kind == "lor":
+                logits, dl = -Lm, -np.ones_like(Lm)
+            else:
+                Lc = np.maximum(1 + 1e-12, Lm)
+                dist = np.arccosh(Lc)
+                logits = -dist ** 2
+                dl = np.where(Lc - 1 < 1e-9, -2.0, -2 * dist / np.sqrt(Lc * Lc - 1))
+        z = np.exp(logits - logits.max(1, keepdims=True))
+        probs = z / z.sum(1, keepdims=True)
+        loss = float(-np.sum(target * np.log(probs + 1e-12)) / N)
+        found = float(np.mean(probs[1:].argmax(1) == parents))
+        G = (probs - target) / N
+        if kind == "dot":
+            gQ, gK = G @ K, G.T @ Q
+        elif kind == "dist":
+            gQ = 2 * (G @ K - G.sum(1, keepdims=True) * Q)
+            gK = 2 * (G.T @ Q - G.sum(0)[:, None] * K)
+        else:
+            G = G * dl
+            gQ = (G @ k0)[:, None] * (Q / q0[:, None]) - G @ K
+            gK = (G.T @ q0)[:, None] * (K / k0[:, None]) - G.T @ Q
+        for idx, (param, grad) in enumerate(((Q, gQ), (K, gK))):
+            m[idx] = 0.9 * m[idx] + 0.1 * grad
+            v[idx] = 0.999 * v[idx] + 0.001 * grad ** 2
+            param -= lr * (m[idx] / (1 - 0.9 ** step)) / (np.sqrt(v[idx] / (1 - 0.999 ** step)) + 1e-8)
+    return loss, found, K
+
+
+KINDS = ("dot", "dist", "lor", "geo")
 rng = np.random.default_rng(42)
-depth = 5
-N_nodes = (1 << (depth + 1)) - 1  # 63 nodes
-parents = [-1] * N_nodes
-ancestors = [[] for _ in range(N_nodes)]
-for i in range(1, N_nodes):
-    p = (i - 1) // 2
-    parents[i] = p
-    ancestors[i] = [p] + ancestors[p]
+runs = {kind: [] for kind in KINDS}
+for _ in range(5):
+    Q0, K0 = rng.normal(0, 0.3, (N, 2)), rng.normal(0, 0.3, (N, 2))
+    for kind in KINDS:
+        loss, found, _ = train(kind, Q0, K0)
+        runs[kind].append((loss, found))
 
-target_attn = np.zeros((N_nodes, N_nodes))
-target_attn[0, 0] = 1.0
-for i in range(1, N_nodes):
-    anc = ancestors[i]
-    w_anc = np.array([0.55 ** k for k in range(len(anc))])
-    w_anc /= w_anc.sum()
-    for a, wa in zip(anc, w_anc):
-        target_attn[i, a] = wa
-
-entropy_floor = float(-np.mean(np.sum(target_attn * np.log(target_attn + 1e-12), axis=1)))
-
-def adam_step(params, grads, m, v, t, lr=0.06, b1=0.9, b2=0.999, eps=1e-8):
-    for i in range(len(params)):
-        m[i] = b1 * m[i] + (1.0 - b1) * grads[i]
-        v[i] = b2 * v[i] + (1.0 - b2) * (grads[i] ** 2)
-        mh = m[i] / (1.0 - b1 ** t)
-        vh = v[i] / (1.0 - b2 ** t)
-        params[i] -= lr * mh / (np.sqrt(vh) + eps)
-
-# Model 1: Euclidean Dot-Product Attention in R^2
-Q_euc = rng.normal(0, 0.3, size=(N_nodes, 2))
-K_euc = rng.normal(0, 0.3, size=(N_nodes, 2))
-m_e = [np.zeros_like(Q_euc), np.zeros_like(K_euc)]
-v_e = [np.zeros_like(Q_euc), np.zeros_like(K_euc)]
-euc_losses = []
-
-for step in range(1, 901):
-    logits = Q_euc @ K_euc.T
-    logits -= logits.max(axis=1, keepdims=True)
-    probs = np.exp(logits)
-    probs /= probs.sum(axis=1, keepdims=True)
-    loss = float(-np.mean(np.sum(target_attn * np.log(probs + 1e-12), axis=1)))
-    euc_losses.append(loss)
-    dlogits = (probs - target_attn) / N_nodes
-    adam_step([Q_euc, K_euc], [dlogits @ K_euc, dlogits.T @ Q_euc], m_e, v_e, step, lr=0.06)
-
-euc_top1 = float(np.mean([np.argmax(probs[i]) == parents[i] for i in range(1, N_nodes)]))
-
-# Model 2: Lorentzian Hyperbolic Attention on H^2 subset R^{2,1}
-#   x(u) = (sqrt(1 + ||u||^2), u_1, u_2), logits = <q, k>_L = -q0*k0 + uQ . uK
-uQ = rng.normal(0, 0.3, size=(N_nodes, 2))
-uK = rng.normal(0, 0.3, size=(N_nodes, 2))
-m_l = [np.zeros_like(uQ), np.zeros_like(uK)]
-v_l = [np.zeros_like(uQ), np.zeros_like(uK)]
-lor_losses = []
-
-for step in range(1, 901):
-    q0 = np.sqrt(1.0 + np.sum(uQ ** 2, axis=1, keepdims=True))
-    k0 = np.sqrt(1.0 + np.sum(uK ** 2, axis=1, keepdims=True))
-    logits = -(q0 @ k0.T) + (uQ @ uK.T)
-    logits -= logits.max(axis=1, keepdims=True)
-    probs_l = np.exp(logits)
-    probs_l /= probs_l.sum(axis=1, keepdims=True)
-    loss = float(-np.mean(np.sum(target_attn * np.log(probs_l + 1e-12), axis=1)))
-    lor_losses.append(loss)
-    dlogits = (probs_l - target_attn) / N_nodes
-    duQ = (dlogits @ uK) - (dlogits @ k0) * (uQ / q0)
-    duK = (dlogits.T @ uQ) - (dlogits.T @ q0) * (uK / k0)
-    adam_step([uQ, uK], [duQ, duK], m_l, v_l, step, lr=0.06)
-
-lor_top1 = float(np.mean([np.argmax(probs_l[i]) == parents[i] for i in range(1, N_nodes)]))
-
-# Also test Euclidean Distance Attention (-||q - k||^2) for total scientific fairness!
-Q_ed = rng.normal(0, 0.3, size=(N_nodes, 2))
-K_ed = rng.normal(0, 0.3, size=(N_nodes, 2))
-m_ed = [np.zeros_like(Q_ed), np.zeros_like(K_ed)]
-v_ed = [np.zeros_like(Q_ed), np.zeros_like(K_ed)]
-ed_losses = []
-for step in range(1, 901):
-    # -||q_i - k_j||^2 = -||q||^2 - ||k||^2 + 2 q.k
-    qn2 = np.sum(Q_ed ** 2, axis=1, keepdims=True)
-    kn2 = np.sum(K_ed ** 2, axis=1, keepdims=True)
-    logits = -(qn2 + kn2.T - 2.0 * (Q_ed @ K_ed.T))
-    logits -= logits.max(axis=1, keepdims=True)
-    probs_ed = np.exp(logits)
-    probs_ed /= probs_ed.sum(axis=1, keepdims=True)
-    loss = float(-np.mean(np.sum(target_attn * np.log(probs_ed + 1e-12), axis=1)))
-    ed_losses.append(loss)
-    dlogits = (probs_ed - target_attn) / N_nodes
-    # d(-||q_i - k_j||^2)/dq_i = -2(q_i - k_j)
-    dQ = 2.0 * (dlogits @ K_ed - np.sum(dlogits, axis=1, keepdims=True) * Q_ed)
-    dK = 2.0 * (dlogits.T @ Q_ed - np.sum(dlogits, axis=0)[:, None] * K_ed)
-    adam_step([Q_ed, K_ed], [dQ, dK], m_ed, v_ed, step, lr=0.06)
-
-ed_top1 = float(np.mean([np.argmax(probs_ed[i]) == parents[i] for i in range(1, N_nodes)]))
-
-# Learned Lorentzian Key radii by depth
-depth_radii = []
-for d in range(depth + 1):
-    st, en = (1 << d) - 1, (1 << (d + 1)) - 1
-    radii = np.arcsinh(np.linalg.norm(uK[st:en], axis=1))
-    depth_radii.append(round(float(np.mean(radii)), 3))
-
-# Project learned Lorentzian keys to Poincare disk for visualization!
-poincare_K = []
-for i in range(N_nodes):
-    k0_i = math.sqrt(1.0 + uK[i, 0]**2 + uK[i, 1]**2)
-    poincare_K.append([round(float(uK[i, 0] / (1.0 + k0_i)), 4),
-                       round(float(uK[i, 1] / (1.0 + k0_i)), 4)])
-
+root2, one = levels(math.sqrt(2.0), 20), levels(1.0, 20)
+smooth = np.array([smooth_zero(n) for n in range(1, 21)])
 out = {
-    "prolate_2sqrt_lam_sqrt2_first_10": [round(float(x), 2) for x in p_e2_x2[:10]],
-    "prolate_2sqrt_lam_1_first_10": [round(float(x), 2) for x in p_e1_x2[:10]],
-    "zeta_first_10": [round(float(x), 2) for x in ZETA_20[:10]],
-    "prolate_lam1_corr_with_zeta_20": round(float(np.corrcoef(p_e1_x2, ZETA_20)[0, 1]), 5),
-    "prolate_lam1_mean_ratio_n5_to_20": round(float(np.mean(p_e1_x2[4:] / ZETA_20[4:])), 4),
-    "prolate_lam2_mean_ratio_n5_to_20": round(float(np.mean(p_e2_x2[4:] / ZETA_20[4:])), 4),
+    "prolate_2sqrt_minus_E_lambda_sqrt2": [round(float(x), 3) for x in root2],
+    "prolate_2sqrt_minus_E_lambda_1": [round(float(x), 3) for x in one],
+    "mean_gap_to_zeros": {"sqrt2": round(float(np.mean(np.abs(root2 - ZETA_20))), 3),
+                          "1": round(float(np.mean(np.abs(one - ZETA_20))), 3)},
+    "mean_gap_sqrt2_to_smooth_count": round(float(np.mean(np.abs(root2 - smooth))), 3),
+    "correlation_of_offsets_from_smooth_levels_vs_zeros": round(float(np.corrcoef(root2 - smooth, ZETA_20 - smooth)[0, 1]), 3),
     "entropy_floor": round(entropy_floor, 4),
-    "euclidean_dot_loss": round(euc_losses[-1], 4),
-    "euclidean_dist_loss": round(ed_losses[-1], 4),
-    "lorentzian_H2_loss": round(lor_losses[-1], 4),
-    "euclidean_dot_top1": round(euc_top1, 4),
-    "euclidean_dist_top1": round(ed_top1, 4),
-    "lorentzian_H2_top1": round(lor_top1, 4),
-    "lorentzian_key_radius_by_depth": depth_radii,
-    "viz": {
-        "steps": list(range(0, 900, 18)),
-        "euc_dot": [round(euc_losses[i], 4) for i in range(0, 900, 18)],
-        "euc_dist": [round(ed_losses[i], 4) for i in range(0, 900, 18)],
-        "lor_h2": [round(lor_losses[i], 4) for i in range(0, 900, 18)],
-        "floor": round(entropy_floor, 4),
-        "zeta_20": [round(float(x), 2) for x in ZETA_20],
-        "prolate_20": [round(float(x), 2) for x in p_e2_x2],
-        "poincare_K": poincare_K,
-        "parents": parents
-    }
+    "attention_5_random_starts": {kind: {"final_loss_mean": round(float(np.mean([r[0] for r in runs[kind]])), 4),
+                                         "parent_found_each": [round(r[1], 3) for r in runs[kind]]} for kind in KINDS},
 }
+print(json.dumps(out, indent=2))
+if len(sys.argv) > 1:
+    Path(sys.argv[1]).write_text(json.dumps(out))
 
-with open("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/prolate_lorentz_results.json", "w") as f:
-    json.dump(out, f)
+# ---------------------------------------------------------------- Checks that can fail
+assert out["mean_gap_to_zeros"]["sqrt2"] < 1.0 and out["mean_gap_to_zeros"]["1"] > 5
+assert np.max(np.abs(root2 - smooth)[4:]) < 1.0                      # follows the smooth count
+assert abs(out["correlation_of_offsets_from_smooth_levels_vs_zeros"]) < 0.5   # but not the individual offsets
+loss = {k: out["attention_5_random_starts"][k]["final_loss_mean"] for k in KINDS}
+assert entropy_floor < loss["dist"] < min(loss["lor"], loss["geo"]) and max(loss["lor"], loss["geo"]) < loss["dot"]
+assert max(r[1] for r in runs["dot"]) < min(r[1] for r in runs["dist"])
+try:
+    import mpmath
+    assert max(abs(float(mpmath.zetazero(n).imag) - ZETA_20[n - 1]) for n in range(1, 21)) < 1e-5
+except ImportError:
+    print("mpmath not found: zeta zeros not rechecked")
 
-print(json.dumps({k: v for k, v in out.items() if k != "viz"}, indent=2))
+page = (Path(__file__).resolve().parent.parent / "labs" / "prolate_lorentz_viz.html").read_text()
+assert "PROLATE_SQRT2" not in page and "POINCARE_GEO" not in page and "0.99897" not in page
+typed = np.array(json.loads(re.search(r"const ZETA_20 = (\[.*?\]);", page).group(1)))
+assert np.array_equal(typed, ZETA_20)
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    code = cut("    const ZETA_20", "    // 3. DRAWING")
+    js = code[:code.rindex("// ===")] + r"""
+        const out = { root2: prolateLevels(Math.SQRT2, 20), one: prolateLevels(1, 20), floor: FLOOR, heads: {} };
+        const start = randomStart(42);
+        out.start = start;
+        for (const { key } of MODELS) {
+          const head = newHead(key, start);
+          for (let s = 0; s < N_STEPS; s++) trainStep(head);
+          out.heads[key] = { loss: head.losses[N_STEPS - 1], found: head.parentFound, first: head.losses[0] };
+        }
+        console.log(JSON.stringify(out));
+        """
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert np.max(np.abs(np.array(got["root2"]) - root2)) < 0.02 and np.max(np.abs(np.array(got["one"]) - one)) < 0.02
+    assert abs(got["floor"] - entropy_floor) < 1e-9
+    start = np.array(got["start"])
+    Q0, K0 = start[:2 * N].reshape(N, 2), start[2 * N:].reshape(N, 2)
+    for kind, head in got["heads"].items():
+        assert abs(train(kind, Q0, K0, steps=1)[0] - head["first"]) < 1e-9, kind
+        mine = train(kind, Q0, K0)
+        assert abs(mine[0] - head["loss"]) < 0.03 and abs(mine[1] - head["found"]) < 0.08, (kind, mine[:2], head)
+    print(json.dumps({"page_heads_seed_42": got["heads"]}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #44 checks passed")
