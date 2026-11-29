@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -165,6 +165,15 @@ What holds: the page’s decoder is exact minimum-weight matching, and below thr
 | E48 | “p_c ≈ 9.8%”, “Willow” geometry | Nothing computed 9.8%; these curves cross near 9.4%. This is code-capacity noise (X errors, perfect syndromes), not Willow’s circuit-level setting | Page and app text |
 | E49 | Badge “Logical State: INTACT” whenever there are no defects | A full row of flips has no defects and is a logical X | Page checks the logical parity |
 | E50 | Script: “exact MWPM” | Exact up to 14 defects, greedy above (0.7% of d = 7 shots at p = 14%, none at 3%) | Script docstring and output |
+
+### Lab 9 (Fibonacci braids and the Bell test)
+
+What holds: the braid matrices, the Yang–Baxter relation, the fusion dimensions and the CHSH value 2√2.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E51 | “99.29%” Hadamard braid | It was the unsquared trace overlap, and the braid split |0⟩ 38/62. An exhaustive search gives 99.96% at 13 crossings (53/47), and a 14-crossing NOT at 99.77% | Page words, labels; script now searches exhaustively and checks the page |
+| E52 | The two panels shown as one topic | The Bell pair is not produced by braiding | Page now says so |
 
 ### Lab 30 (vortices and double pendulum)
 

@@ -14,8 +14,8 @@
         <button data-op="S1" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₁⁻¹</button>
         <button data-op="s2" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₂</button>
         <button data-op="S2" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₂⁻¹</button>
-        <button id="hadBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Braid H (5)</button>
-        <button id="notBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Braid X (12)</button>
+        <button id="hadBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Braid H (13)</button>
+        <button id="notBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Braid X (14)</button>
         <button id="clrBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Clear</button>
       </div>
       <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
@@ -31,7 +31,7 @@
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
           <span class="font-medium text-[var(--foreground)]">Fibonacci Anyon Braid (τ ⊗ τ = 1 ⊕ τ)</span>
-          <span id="braidReadout" class="font-mono text-[var(--muted-foreground)]">H-fid: 99.29%</span>
+          <span id="braidReadout" class="font-mono text-[var(--muted-foreground)]">≈H: overlap 99.96%</span>
         </div>
         <canvas id="braidCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -53,6 +53,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate demonstrations.</strong> Both are about quantum behaviour with no classical counterpart, but the Bell pair on the right is not made by the braids on the left.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: computing by braiding.</strong> Fibonacci anyons are hypothetical particle-like excitations. Swapping them applies a fixed 2×2 rotation that depends only on how their paths wind around each other, not on timing or exact shape. Build a braid with the four σ buttons and watch where |0⟩ goes. Longer braids can approximate any one-qubit gate as closely as you like (a theorem); the H and NOT buttons load the best words of up to 14 swaps. A true Hadamard would give exactly 50/50; the remaining gap is the approximation error.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: the Bell test.</strong> For two entangled qubits measured at angles set by θ, the CHSH sum S reaches 2√2 at 45°. Any theory in which outcomes are fixed locally in advance gives at most 2.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> The braid relations, universality and the CHSH bounds are theorems. Fibonacci anyons themselves are not an established piece of hardware.</p>
+    </section>
   <script>
     // ========================================================
     // 1. EXACT COMPLEX 2x2 FIBONACCI ANYON BRAID ALGEBRA
@@ -87,8 +93,9 @@
       return Math.sqrt(cAbs2(tr)) / 2;
     }
 
-    const HAD_WORD = ['s1', 's1', 's2', 's1', 'S2'];
-    const NOT_WORD = ['S2', 's1', 's1', 'S2', 'S1', 's2', 's1', 's1', 's2', 'S1', 's2', 's1'];
+    // Best words found by exhaustive search up to 14 crossings (proofs/fibonacci_bell_lab.py)
+    const HAD_WORD = ['s1', 'S2', 's1', 'S2', 's1', 'S2', 'S2', 'S2', 's1', 'S2', 's1', 'S2', 's1'];
+    const NOT_WORD = ['S2', 'S2', 'S2', 's1', 'S2', 's1', 's1', 'S2', 's1', 's1', 's1', 'S2', 'S2', 'S1'];
 
     let braid = [...HAD_WORD];
     let bellDeg = 45;
@@ -232,7 +239,8 @@
       ctx.fillText(`${(p0 * 100).toFixed(0)}%`, bx0 + 2, barBot - p0 * barMaxH - 5);
       ctx.fillText(`${(p1 * 100).toFixed(0)}%`, bx0 + bw + 6, barBot - p1 * barMaxH - 5);
 
-      const bestTag = fH > fX ? `H-fid: ${(fH * 100).toFixed(2)}%` : `X-fid: ${(fX * 100).toFixed(2)}%`;
+      // overlap |Tr(U†T)|/2 with the target gate T; the average gate fidelity is (4·overlap² + 2)/6
+      const bestTag = fH > fX ? `≈H: overlap ${(fH * 100).toFixed(2)}%` : `≈NOT: overlap ${(fX * 100).toFixed(2)}%`;
       braidReadout.textContent = `${braid.length} crossings · ${bestTag}`;
       stateReadout.textContent = `|0⟩ ↦ P(|0⟩)=${(p0 * 100).toFixed(1)}% · P(|1⟩)=${(p1 * 100).toFixed(1)}% · d_τ = φ = 1.6180`;
     }
@@ -303,7 +311,7 @@
 
     document.querySelectorAll('.op-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (braid.length < 16) braid.push(btn.dataset.op);
+        if (braid.length < 20) braid.push(btn.dataset.op);
         drawBraid();
       });
     });

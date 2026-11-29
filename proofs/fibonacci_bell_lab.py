@@ -1,4 +1,6 @@
 import json
+import os
+import re
 import math
 import cmath
 import numpy as np
@@ -40,29 +42,30 @@ def gate_fidelity(U, target):
 X_gate = np.array([[0, 1], [1, 0]], dtype=np.complex128)
 H_gate = np.array([[1, 1], [1, -1]], dtype=np.complex128) / math.sqrt(2.0)
 
-def compile_braid(target, max_len=12, beam_width=350):
-    beam = [([], np.eye(2, dtype=np.complex128), gate_fidelity(np.eye(2), target))]
-    best = beam[0]
-    for depth in range(1, max_len + 1):
-        cand = []
-        for word, U, _ in beam:
-            last = word[-1] if word else None
-            for gname, G in gens.items():
-                if last and inv_map[last] == gname:
-                    continue
-                U2 = G @ U
-                fid = gate_fidelity(U2, target)
-                w2 = word + [gname]
-                if fid > best[2]:
-                    best = (w2, U2, fid)
-                cand.append((w2, U2, fid))
-        # Deduplicate roughly by trace & keep top beam_width
-        cand.sort(key=lambda x: x[2], reverse=True)
-        beam = cand[:beam_width]
-    return best[0], round(best[2], 6)
+def compile_braid(target, max_len=14):
+    """Exhaustive search over every braid word up to max_len without immediate cancellations."""
+    names = list(gens)
+    mats = np.array([gens[n] for n in names])
+    inverse = [names.index(inv_map[n]) for n in names]
+    U = mats.copy()
+    words = np.arange(4, dtype=np.int8)[:, None]
+    best_word, best_fid = None, -1.0
+    for length in range(1, max_len + 1):
+        if length > 1:
+            new_u, new_w = [], []
+            for g in range(4):
+                keep = words[:, -1] != inverse[g]
+                new_u.append(mats[g] @ U[keep])
+                new_w.append(np.hstack([words[keep], np.full((int(keep.sum()), 1), g, dtype=np.int8)]))
+            U, words = np.concatenate(new_u), np.concatenate(new_w)
+        fid = np.abs(np.einsum("ij,nij->n", target.conj(), U)) / 2.0
+        i = int(np.argmax(fid))
+        if fid[i] > best_fid + 1e-9:  # keep the shortest word reaching each level
+            best_fid, best_word = float(fid[i]), [names[k] for k in words[i]]
+    return best_word, round(best_fid, 6)
 
-x_word, x_fid = compile_braid(X_gate, max_len=12, beam_width=320)
-h_word, h_fid = compile_braid(H_gate, max_len=12, beam_width=320)
+x_word, x_fid = compile_braid(X_gate)
+h_word, h_fid = compile_braid(H_gate)
 
 # ============================================================
 # 2. EXACT BELL-CHSH VIOLATION ON ENTANGLED PAIR |Phi+>
@@ -107,3 +110,19 @@ print(json.dumps({
     "tsirelson_bound_2sqrt2": round(2.0 * math.sqrt(2.0), 6),
     "classical_bell_limit": 2.0
 }, indent=2))
+
+# Checks that can fail
+assert yb_err < 1e-12 and unitary_err < 1e-12
+assert fusion_vac_dims[:6] == [0, 1, 1, 2, 3, 5]
+assert h_fid > 0.9995 and len(h_word) == 13
+assert x_fid > 0.9975 and len(x_word) == 14
+assert abs(chsh_45 - 2.0 * math.sqrt(2.0)) < 1e-12
+page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "labs", "fibonacci_bell_viz.html"), encoding="utf-8").read()
+for name, word in (("HAD_WORD", h_word), ("NOT_WORD", x_word)):
+    typed = re.findall(r"'([sS][12])'", re.search(name + r" = \[([^\]]*)\]", page).group(1))
+    U = np.eye(2)
+    for g in typed:
+        U = gens[g] @ U
+    target = H_gate if name == "HAD_WORD" else X_gate
+    assert gate_fidelity(U, target) > (h_fid if name == "HAD_WORD" else x_fid) - 1e-6, f"page word {name} is not optimal"
+print("Lab #09 checks passed")
