@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -213,6 +213,17 @@ What holds: the quantum walk spreads ballistically (σ/T → 0.5412), full decoh
 |---|---|---|---|
 | E62 | “5.41× classical speedup” | A ratio of spreads at T = 100 that grows like √T, not a speed-up factor | App text; script field renamed |
 | E63 | “Power-law jumps beat local diffusion” | A searcher that never turns finds more still: the gain is from turning less | Page adds the straight searcher; script checks the ordering |
+
+### Lab 14 (Penrose tiling and the butterfly)
+
+What holds: the deflation tiling with thick/thin → φ, the Harper spectrum and the localisation transition at λ = 1.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E64 | The “10-Fold Bragg” view | Four typed rings of dots, the same at every generation, with “ring ratios = φ” (one was 1.34) and |k| = 53.24 | Page computes the diffraction of its own vertices; the strongest peak at generation 5 is near |k| = 86 |
+| E65 | Butterfly drawn from one Bloch phase | Bands appeared as single points | Exact band edges from two matrices per flux |
+| E66 | “Golden Cantor D_B ≈ 0.55”, “IPR jumps 150×” | Band-width scaling gives 0.498. 150× compared the ends of the sweep, and values above λ = 1 depended on round-off | Page text and IPR data (generic phase); script |
+| E67 | Script’s Fat/Thin | The labels were swapped, so it printed a ratio tending to 0.618 | Script |
 
 ### Lab 30 (vortices and double pendulum)
 

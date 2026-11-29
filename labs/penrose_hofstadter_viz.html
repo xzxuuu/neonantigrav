@@ -15,7 +15,7 @@
           <input id="genSlider" type="range" min="1" max="5" step="1" value="4" class="w-16 accent-[var(--primary)]" />
           <span id="genVal" class="text-[var(--foreground)] w-3">4</span>
         </label>
-        <button id="braggBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">10-Fold Bragg</button>
+        <button id="braggBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">Diffraction</button>
       </div>
       <div class="flex items-center gap-2 font-mono">
         <button id="goldBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Snap α = 1/φ</button>
@@ -28,7 +28,7 @@
       <!-- Left: Penrose P3 Tiling / 10-Fold Diffraction -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span id="leftTitle" class="font-medium text-[var(--foreground)]">Penrose P3 Quasicrystal (5D → 2D)</span>
+          <span id="leftTitle" class="font-medium text-[var(--foreground)]">Penrose P3 tiling (by deflation)</span>
           <span id="ratioReadout" class="font-mono text-[var(--muted-foreground)]">Fat/Thin = 1.6154</span>
         </div>
         <canvas id="penroseCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
@@ -38,7 +38,7 @@
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
           <span id="rightTitle" class="font-medium text-[var(--foreground)]">Hofstadter’s Butterfly (Drag Flux α)</span>
-          <span id="alphaReadout" class="font-mono text-[var(--muted-foreground)]">α = 1/φ ≈ 0.6180</span>
+          <span id="alphaReadout" class="font-mono text-[var(--muted-foreground)]"></span>
         </div>
         <canvas id="hofCanvas" class="w-full rounded border border-[var(--card-border)] cursor-ew-resize block" style="height: 280px;"></canvas>
       </div>
@@ -46,11 +46,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>10-fold Bragg peaks: 0°, 36°, 72°, 108°, 144°, 180°, 216°, 252°, 288°, 324°</span>
-      <span>Golden Cantor D_B ≈ 0.55 · IPR jumps 150× across λ=1</span>
+      <span id="leftNote">Thick/thin rhombs tend to φ</span>
+      <span>At flux 1/φ the spectrum is a fractal of dimension ≈ 0.50 · IPR rises sharply across λ = 1</span>
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two faces of the golden ratio.</strong> Both are about order that never repeats; they are different systems.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: a Penrose tiling.</strong> Cutting triangles into smaller golden triangles, again and again, gives a pattern with no repeating unit; the ratio of thick to thin rhombs tends to φ. Press Diffraction: the page adds up waves scattered from every vertex of this very patch. Sharp bright spots appear in ten-fold symmetry, which no repeating crystal can have. This is how quasicrystals were recognised. (The patch is small and starts from a ten-fold wheel, so the symmetry is exact here.)</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: Hofstadter’s butterfly.</strong> Allowed energies of an electron on a square lattice in a magnetic field, for each flux α. At α = p/q there are q bands (drawn exactly here, for q ≤ 23). At irrational α the limit is a fractal: at 1/φ its dimension is about 0.5. “λ=1 Phase Shift” shows the related Aubry–André model, where states go from spread out to pinned as the potential strength passes λ = 1.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> The deflation rules, band structure and localisation transition are theorems. The dimension 0.50 is numerical.</p>
+    </section>
   <script>
     const PHI = (1 + Math.sqrt(5)) / 2;
     const INV_PHI = 1 / PHI;
@@ -95,13 +101,14 @@
     function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
 
     // Symmetric tridiagonal + periodic corner eigensolver (fast Jacobi for q <= 25)
-    function harperEigenvalues(p, q) {
+    function harperEigenvalues(p, q, theta, twist) {
       const alpha = p / q;
       const A = Array.from({ length: q }, () => new Float64Array(q));
       for (let i = 0; i < q; i++) {
-        A[i][i] = 2 * Math.cos(2 * Math.PI * alpha * i);
-        A[i][(i + 1) % q] += 1;
-        A[(i + 1) % q][i] += 1;
+        A[i][i] = 2 * Math.cos(2 * Math.PI * alpha * i + theta);
+        const hop = i === q - 1 ? twist : 1; // the wrap-around bond carries the Bloch phase
+        A[i][(i + 1) % q] += hop;
+        A[(i + 1) % q][i] += hop;
       }
       // Cyclic Jacobi sweeps (converges in ~6 sweeps for q <= 25)
       for (let sweep = 0; sweep < 8; sweep++) {
@@ -137,15 +144,17 @@
     for (let q = 2; q <= 23; q++) {
       for (let p = 1; p < q; p++) {
         if (gcd(p, q) !== 1) continue;
-        const evs = harperEigenvalues(p, q);
+        // Band edges: (θ=0, periodic) and (θ=π/q, antiperiodic) give the extremes of every band
+        const a = harperEigenvalues(p, q, 0, 1).sort((x, y) => x - y);
+        const b = harperEigenvalues(p, q, Math.PI / q, -1).sort((x, y) => x - y);
         const alpha = p / q;
-        for (const e of evs) BUTTERFLY.push([alpha, e]);
+        for (let i = 0; i < q; i++) BUTTERFLY.push([alpha, Math.min(a[i], b[i]), Math.max(a[i], b[i]), q]);
       }
     }
 
-    // Verified Python Aubry-Andre IPR phase transition data (F13/F14 = 233/377)
+    // Mean inverse participation ratio, flux 233/377, from proofs/penrose_hofstadter_lab.py (stored, not computed here)
     const AA_LAM = [0.2, 0.5, 0.8, 0.92, 1.0, 1.08, 1.25, 1.6, 2.2];
-    const AA_IPR = [0.00443, 0.00554, 0.00838, 0.01253, 0.03753, 0.13357, 0.29509, 0.49796, 0.65686];
+    const AA_IPR = [0.00443, 0.00553, 0.0084, 0.01253, 0.03755, 0.20712, 0.38991, 0.56519, 0.70357];
 
     let state = { gen: 4, showBragg: false, showIPR: false, alpha: INV_PHI, draggingAlpha: false };
     let cachedTris = buildPenrose(4);
@@ -226,35 +235,56 @@
         const ratio = (nFat / Math.max(1, nThin)).toFixed(4);
         ratioReadout.textContent = `Fat/Thin = ${ratio} (φ=1.6180)`;
       } else {
-        // 10-Fold Forbidden Quasicrystal Bragg Diffraction Pattern (concentric golden rings)
-        const rings = [
-          { r: 0.25, sz: 2.6, a: 0.55, col: c.c5 },
-          { r: 0.405, sz: 3.4, a: 0.72, col: c.c1 },
-          { r: 0.655, sz: 4.8, a: 0.95, col: c.c3 },
-          { r: 0.88, sz: 3.0, a: 0.62, col: c.c2 }
-        ];
-        ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
-        for (const rg of rings) {
-          ctx.beginPath(); ctx.arc(cx, cy, rg.r * R, 0, Math.PI * 2); ctx.stroke();
-        }
-        // Central forward-scattering peak
-        ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
-        // Exact 10-fold peaks separated by 36 deg, scaled by powers of φ!
-        for (const rg of rings) {
-          ctx.fillStyle = rg.col; ctx.globalAlpha = rg.a;
-          for (let k = 0; k < 10; k++) {
-            const th = (k * 36) * Math.PI / 180 + (rg.r === 0.405 ? Math.PI / 10 : 0);
-            const px = cx + Math.cos(th) * rg.r * R;
-            const py = cy - Math.sin(th) * rg.r * R;
-            ctx.beginPath(); ctx.arc(px, py, rg.sz, 0, Math.PI * 2); ctx.fill();
+        const d = diffraction();
+        const side = Math.min(w, h) - 24;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(d.image, cx - side / 2, cy - side / 2, side, side);
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText(`|S(k)|² of ${d.n} vertices, |kx|,|ky| ≤ ${d.kmax.toFixed(0)}`, 8, 14);
+        ratioReadout.textContent = `strongest peak |k| = ${d.peakK.toFixed(1)}, ${(100 * d.peakI).toFixed(0)}% of centre`;
+      }
+    }
+
+    // |Σ exp(i k·r)|² / N² over the distinct vertices of the tiling on screen
+    const diffCache = new Map();
+    function diffraction() {
+      if (diffCache.has(state.gen)) return diffCache.get(state.gen);
+      const seen = new Map();
+      for (const [, Ax, Ay, Bx, By, Cx, Cy] of cachedTris) {
+        for (const [x, y] of [[Ax, Ay], [Bx, By], [Cx, Cy]]) seen.set(x.toFixed(5) + ',' + y.toFixed(5), [x, y]);
+      }
+      const v = [...seen.values()];
+      const kmax = 100 * Math.pow(PHI, state.gen - 5); // peaks scale with the inverse tile size
+      const M = 161, half = (M - 1) / 2;
+      const image = document.createElement('canvas');
+      image.width = M; image.height = M;
+      const ictx = image.getContext('2d');
+      const img = ictx.createImageData(M, M);
+      let peakI = 0, peakK = 0;
+      for (let iy = 0; iy <= half; iy++) {
+        const ky = (kmax * (iy - half)) / half;
+        for (let ix = 0; ix < M; ix++) {
+          const kx = (kmax * (ix - half)) / half;
+          let re = 0, im = 0;
+          for (const [x, y] of v) {
+            const a = kx * x + ky * y;
+            re += Math.cos(a); im += Math.sin(a);
+          }
+          const I = (re * re + im * im) / (v.length * v.length);
+          const k = Math.hypot(kx, ky);
+          if (k > 0.3 * kmax && k <= kmax && I > peakI) { peakI = I; peakK = k; }
+          const shade = Math.round(255 * Math.min(1, Math.pow(I / 0.3, 0.45)));
+          // the pattern is symmetric under k -> -k, so each value fills two pixels
+          for (const o of [4 * (iy * M + ix), 4 * ((M - 1 - iy) * M + (M - 1 - ix))]) {
+            img.data[o] = shade; img.data[o + 1] = Math.round(shade * 0.82); img.data[o + 2] = Math.round(shade * 0.35 + 20);
+            img.data[o + 3] = 255;
           }
         }
-        ctx.globalAlpha = 1;
-        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
-        ctx.fillText('10-fold Bragg symmetry (Δθ = 36°)', 10, 16);
-        ctx.fillText('ring ratios = φ', 10, h - 8);
-        ratioReadout.textContent = '10 exact peaks · |k|=53.24';
       }
+      ictx.putImageData(img, 0, 0);
+      const out = { image, kmax, peakI, peakK, n: v.length };
+      diffCache.set(state.gen, out);
+      return out;
     }
 
     function drawHof() {
@@ -273,8 +303,8 @@
 
         // Draw fractal butterfly dots
         ctx.fillStyle = c.c1; ctx.globalAlpha = 0.72;
-        for (const [a, e] of BUTTERFLY) {
-          ctx.fillRect(xm(a) - 0.8, ym(e) - 0.8, 1.8, 1.8);
+        for (const [a, lo, hi] of BUTTERFLY) {
+          ctx.fillRect(xm(a) - 0.7, ym(hi), 1.4, Math.max(1.2, ym(lo) - ym(hi)));
         }
         ctx.globalAlpha = 1;
 
@@ -291,9 +321,11 @@
           if (Math.abs(a - state.alpha) < bestDiff) { bestDiff = Math.abs(a - state.alpha); bestA = a; }
         }
         ctx.fillStyle = c.c3;
-        for (const [a, e] of BUTTERFLY) {
+        let bestQ = 0;
+        for (const [a, lo, hi, q] of BUTTERFLY) {
           if (Math.abs(a - bestA) < 1e-6) {
-            ctx.beginPath(); ctx.arc(sx, ym(e), 2.3, 0, Math.PI * 2); ctx.fill();
+            bestQ = q;
+            ctx.fillRect(xm(a) - 2, ym(hi), 4, Math.max(2, ym(lo) - ym(hi)));
           }
         }
 
@@ -304,8 +336,8 @@
         ctx.fillText('α=0', padL, h - 8);
         ctx.fillText('α=0.5', xm(0.5) - 14, h - 8);
         ctx.fillText('α=1', w - 28, h - 8);
-        const isGold = Math.abs(state.alpha - INV_PHI) < 0.012;
-        alphaReadout.textContent = isGold ? 'α = 1/φ ≈ 0.6180 (Golden Cantor)' : `α = ${state.alpha.toFixed(4)}`;
+        const bestP = Math.round(bestA * bestQ);
+        alphaReadout.textContent = `α = ${state.alpha.toFixed(4)} · shown: ${bestP}/${bestQ}, ${bestQ} bands`;
       } else {
         // Aubry-Andre lambda = 1 Self-Dual Localization Phase Transition
         const xm = (l) => padL + ((l - 0.1) / 2.2) * pw;
@@ -345,7 +377,7 @@
       braggBtn.className = state.showBragg
         ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono'
         : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono';
-      leftTitle.textContent = state.showBragg ? 'Forbidden 10-Fold Bragg Diffraction' : 'Penrose P3 Quasicrystal (5D → 2D)';
+      leftTitle.textContent = state.showBragg ? 'Diffraction of the vertices' : 'Penrose P3 tiling (by deflation)';
       drawPenrose();
     });
     document.getElementById('goldBtn').addEventListener('click', () => {
