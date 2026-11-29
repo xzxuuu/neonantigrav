@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35 and 36 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 and 37 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -451,6 +451,16 @@ The B3/S23 rule, the pulsar, the live top-to-bottom test and p_c ≈ 0.5927 are 
 | E144 | “Gosper Gun” | On the 64×52 wrap-around board the gliders came back and wrecked the gun after about 170 generations. The board is now a window on an endless plane | Page |
 | E145 | “D_f = 1.892” | Typed, and measured on every site connected to the top row. For the cluster that actually joins top to bottom the script gets 1.857 at these sizes; the page now estimates it from its own samples | Page, script, `data/` |
 | E146 | “p_c” button shows 0.593 with the slider elsewhere; “exact 91/48” | Slider and button now agree; 91/48 is proved for the triangular lattice and only expected here | Page |
+
+### Lab 37 (Aztec diamond and random matrices)
+
+The exact domino shuffling, the circle of radius n/√2 as the large-n boundary and the circular and elliptic laws are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E147 | “n = 40 (100% frozen outside n/√2)” | Right at the circle about 98% are frozen (n = 36); the script’s 100% was measured 7% further out, and the page uses n = 36. The page now counts the share for the tiling shown | Page, script, `data/` |
+| E148 | “±1 Coin Flips” | The matrix is not a ±1 matrix: it is a combination of two Hermitian matrices built from coin flips | Page, `data/` |
+| E149 | “Exact Wigner semicircle density curve” | An outline at an arbitrary height. It is now drawn on the same scale as a histogram of the eigenvalues | Page |
 
 ### Concept pass on labs 1–8
 

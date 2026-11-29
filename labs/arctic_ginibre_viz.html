@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>The Arctic Circle Theorem &amp; Ginibre Random Matrices</title>
+<title>Arctic circle tilings and random matrix eigenvalues</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,13 +25,13 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Arctic Circle · Aztec Diamond Dominoes</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Exact Propp shuffling · Frozen corners vs liquid center ⊙</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Random domino tilings (Aztec diamond)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Domino shuffling: every tiling equally likely</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnGrow" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Grow</button>
           <button id="btnResampleAz" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">New</button>
-          <button id="btnArcticCirc" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">⊙</button>
+          <button id="btnArcticCirc" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">circle</button>
         </div>
       </div>
 
@@ -51,12 +51,12 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Ginibre Circular &amp; Elliptic Law (N=72)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Random eigenvalues fill ⊙ · Drag τ from Circle to Semicircle</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Eigenvalues of a random 72×72 matrix</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">τ = 0 disk · τ = ±1 a line</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnGaussM" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Gauss</button>
-          <button id="btnCoinM" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">±1</button>
+          <button id="btnCoinM" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">coins</button>
           <button id="btnNewM" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">New</button>
         </div>
       </div>
@@ -72,6 +72,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: large random objects can have sharp, predictable shapes.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> The diamond is tiled with dominoes, each tiling equally likely (colour = which of four kinds). Near the corners they line up in one fixed way; inside they are mixed. For large n the boundary approaches the inscribed circle (Jockusch, Propp and Shor). At finite n the boundary is ragged, which is why the share frozen outside the circle is close to, not exactly, 100%.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> The eigenvalues of a random matrix. With no symmetry (τ = 0) they spread evenly over a disk (circular law); making the matrix more symmetric squashes the disk to an ellipse, and at τ = ±1 they fall on a line with the semicircle density, shown against a histogram. The same shapes appear whether the matrix is built from Gaussians or from coin flips (universality).</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> Both limit shapes are theorems about infinitely large sizes; what you see is one random sample at a modest size. The two panels are unrelated mathematics that happen to give round shapes.</p>
+</section>
 
 <script>
 (() => {
@@ -211,6 +218,19 @@
     drawAztec();
   }
 
+  // Share of dominoes centred outside the circle of radius n/√2 that sit in their corner's frozen orientation
+  function frozenOutside(dominoes, n) {
+    let outside = 0, frozen = 0;
+    for (const d of dominoes) {
+      const dr = d.r + (d.k > 1 ? 0.5 : 0) - (n - 0.5), dc = d.c + (d.k < 2 ? 0.5 : 0) - (n - 0.5);
+      if (Math.hypot(dr, dc) <= n / Math.SQRT2) continue;
+      outside++;
+      const corner = Math.abs(dr) > Math.abs(dc) ? (dr < 0 ? 0 : 1) : (dc < 0 ? 2 : 3);
+      if (d.k === corner) frozen++;
+    }
+    return outside ? frozen / outside : 1;
+  }
+
   const azCanvas = document.getElementById('aztecCanvas');
   const actx = azCanvas.getContext('2d');
   const azStat = document.getElementById('azStat');
@@ -223,7 +243,7 @@
     styleBtn(btnResampleAz, false);
     styleBtn(btnArcticCirc, showArcticCircle);
     const log10Cnt = ((azOrder * (azOrder + 1)) / 2) * Math.log10(2);
-    azStat.textContent = `n=${azOrder} · 10^${log10Cnt.toFixed(0)} tilings`;
+    azStat.textContent = `n=${azOrder} · 10^${log10Cnt.toFixed(0)} tilings · outside circle ${(100 * frozenOutside(azDominoes, azOrder)).toFixed(1)}% frozen`;
   }
 
   function drawAztec() {
@@ -540,9 +560,20 @@
     styleBtn(btnGaussM, rmtDist === 'gauss');
     styleBtn(btnCoinM, rmtDist === 'coin');
     styleBtn(btnNewM, false);
-    if (Math.abs(tau) < 0.03) rmtStat.textContent = 'Circular Law (r=1)';
-    else if (Math.abs(tau) > 0.97) rmtStat.textContent = 'Wigner Semicircle';
-    else rmtStat.textContent = `a=${(1 + tau).toFixed(2)}, b=${(1 - tau).toFixed(2)}`;
+    if (Math.abs(tau) < 0.03) rmtStat.textContent = 'disk of radius 1';
+    else if (Math.abs(tau) > 0.97) rmtStat.textContent = 'semicircle law';
+    else rmtStat.textContent = `ellipse ${(1 + tau).toFixed(2)} × ${(1 - tau).toFixed(2)}`;
+  }
+
+  const HIST_LO = -2.2, HIST_W = 0.275, HIST_N = 16;
+  const semicircle = x => Math.sqrt(Math.max(0, 4 - x * x)) / (2 * Math.PI);
+  function lineHistogram(values) {
+    const bins = new Array(HIST_N).fill(0);
+    for (const v of values) {
+      const i = Math.floor((v - HIST_LO) / HIST_W);
+      if (i >= 0 && i < HIST_N) bins[i] += 1 / (values.length * HIST_W);
+    }
+    return bins;
   }
 
   function drawRMT() {
@@ -577,22 +608,25 @@
     rctx.stroke();
     rctx.restore();
 
-    // When near Wigner Semicircle (|tau| > 0.96), draw exact Wigner semicircle density curve!
+    // At τ = ±1 the eigenvalues lie on a line: histogram them against Wigner's density √(4 − x²) / 2π
     if (Math.abs(tau) > 0.96) {
       const horiz = tau > 0;
-      rctx.strokeStyle = t.isDark ? 'rgba(56,189,248,0.65)' : 'rgba(2,132,199,0.65)';
-      rctx.fillStyle = t.isDark ? 'rgba(56,189,248,0.12)' : 'rgba(2,132,199,0.10)';
+      const tall = 2.6 * scale;      // pixels per unit of probability density
+      const at = (u, rho) => horiz ? [cx + u * scale, cy - rho * tall] : [cx + rho * tall, cy - u * scale];
+      const bins = lineHistogram(curEigs.map(e => e[horiz ? 0 : 1]));
+      rctx.fillStyle = t.isDark ? 'rgba(56,189,248,0.28)' : 'rgba(2,132,199,0.24)';
+      bins.forEach((rho, i) => {
+        const [ax, ay] = at(HIST_LO + i * HIST_W, 0), [bx, by] = at(HIST_LO + (i + 1) * HIST_W, rho);
+        rctx.fillRect(Math.min(ax, bx) + 0.5 * dpr, Math.min(ay, by), Math.abs(bx - ax) - dpr, Math.abs(by - ay));
+      });
+      rctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.9)' : 'rgba(217,119,6,0.9)';
       rctx.lineWidth = 1.5 * dpr;
       rctx.beginPath();
       for (let i = 0; i <= 80; i++) {
         const u = -2 + (4 * i) / 80;
-        const rho = Math.sqrt(Math.max(0, 4 - u * u)) * 0.55;
-        const px = horiz ? cx + u * scale : cx + rho * scale;
-        const py = horiz ? cy - rho * scale : cy - u * scale;
+        const [px, py] = at(u, semicircle(u));
         if (i === 0) rctx.moveTo(px, py); else rctx.lineTo(px, py);
       }
-      rctx.closePath();
-      rctx.fill();
       rctx.stroke();
     }
 
@@ -613,7 +647,7 @@
     // HUD labels
     rctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     rctx.fillStyle = rmtDist === 'gauss' ? '#38bdf8' : '#34d399';
-    rctx.fillText(rmtDist === 'gauss' ? 'Gaussian i.i.d.' : '±1 Coin Flips (Tao–Vu)', 8 * dpr, 14 * dpr);
+    rctx.fillText(rmtDist === 'gauss' ? 'built from Gaussians' : 'built from ±1 coin flips', 8 * dpr, 14 * dpr);
     rctx.fillStyle = t.muted;
     rctx.textAlign = 'right';
     rctx.fillText('Re(λ) / Im(λ)', w - 8 * dpr, 14 * dpr);

@@ -15,7 +15,7 @@ rng = np.random.default_rng(1998)
 # Order-k Aztec diamond consists of 2x2-indexed squares (x, y) with x, y in [-k, k-1]
 # satisfying |x + 0.5| + |y + 0.5| <= k.
 # Checkerboard coloring: cell (x, y) is BLACK if (x + y + k) % 2 == 0, else WHITE.
-# Wait: easier standard convention on integer grid (r, c) in [0..2k-1]:
+# Convention used here, on the integer grid (r, c) in [0..2k-1]:
 # Cell (r, c) is inside A_k iff |r - (k - 0.5)| + |c - (k - 0.5)| <= k.
 # Four domino types determined by which end sits on the BLACK square (where (r + c) % 2 == k % 2?):
 # Let's use the cleanest standard active-block formulation:
@@ -38,7 +38,7 @@ rng = np.random.default_rng(1998)
 #     2) Slide every surviving domino by 1 in its direction (N: r-1, S: r+1, W: c-1, E: c+1)
 #     3) Fill every empty active 2x2 block of A_{k+1} randomly with (N+S) or (W+E)!
 
-def aztec_shuffle(N):
+def aztec_shuffle(N, cut=1.07):
     # Represent dominoes as list of (r, c, kind) in current A_k coordinates [0..2k-1]
     # kind: 'N' covers (r,c),(r,c+1); 'S' covers (r,c),(r,c+1); 'W' covers (r,c),(r+1,c); 'E' covers (r,c),(r+1,c)
     dominoes = []
@@ -137,7 +137,7 @@ def aztec_shuffle(N):
         dr = (r + (0.5 if kind in ('W', 'E') else 0.0)) - center
         dc = (c + (0.5 if kind in ('N', 'S') else 0.0)) - center
         rad = np.hypot(dr, dc)
-        if rad > 1.07 * R_arctic:
+        if rad > cut * R_arctic:
             frozen_total += 1
             # Expected frozen corner orientation:
             if abs(dr) > abs(dc):
@@ -158,7 +158,8 @@ def aztec_shuffle(N):
         "exact_tiling_verified": exact_cover,
         "log10_total_tilings": round((N * (N + 1) / 2) * np.log10(2.0), 2),
         "arctic_radius": round(float(R_arctic), 4),
-        "outside_frozen_purity": round(frozen_match / max(1, frozen_total), 5),
+        "frozen_share_beyond_cut": round(frozen_match / max(1, frozen_total), 5),
+        "cut_in_units_of_the_arctic_radius": cut,
         "inside_liquid_orientations": liq_fracs,
     }
 
@@ -210,3 +211,66 @@ out = {
     "random_matrix_laws": rmt_results,
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+at_circle = [aztec_shuffle(36, cut=1.0)["frozen_share_beyond_cut"] for _ in range(30)]
+assert aztec_res["exact_tiling_verified"] and aztec_res["frozen_share_beyond_cut"] > 0.99
+assert 0.97 < np.mean(at_circle) < 0.995                  # right at the circle: nearly, not exactly, all frozen
+r = rmt_results
+for key, mean_r2 in (("circular_gaussian_tau0", 0.5), ("circular_bernoulli_tau0", 0.5), ("elliptic_tau0.5", 0.5),
+                     ("wigner_semicircle_tau1", 0.25)):
+    assert r[key]["inside_support_frac"] > 0.95 and abs(r[key]["mean_normalized_r2"] - mean_r2) < 0.03, key
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "arctic_ginibre_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "let seed = 21; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;",
+        cut("  const MAX_AZ", "  function resetAztec"),
+        cut("  // Share of dominoes centred outside", "  const azCanvas"),
+        cut("  const N_RMT", "  const rmtCanvas"),
+        cut("  const HIST_LO", "  function drawRMT"),
+        r"""
+        const out = { shares: [], cover: true };
+        for (let t = 0; t < 30; t++) {
+          azOrder = 0; azDominoes = [];
+          for (let i = 0; i < MAX_AZ; i++) azStepOnce();
+          const M = 2 * MAX_AZ, c = new Array(M * M).fill(0);
+          for (const d of azDominoes) { c[d.r * M + d.c]++; c[d.k < 2 ? d.r * M + d.c + 1 : (d.r + 1) * M + d.c]++; }
+          for (let r = 0; r < M; r++) for (let k = 0; k < M; k++) if (c[r * M + k] !== (inAztec(r, k, MAX_AZ) ? 1 : 0)) out.cover = false;
+          out.shares.push(frozenOutside(azDominoes, MAX_AZ));
+        }
+        const bins = new Array(HIST_N).fill(0);
+        out.disk = [];
+        for (const dist of ['gauss', 'coin']) {
+          rmtDist = dist;
+          for (let t = 0; t < 6; t++) {
+            generateBaseMatrices();
+            tau = 0; solveRMT();
+            out.disk.push(curEigs.reduce((a, [x, y]) => a + x * x + y * y, 0) / N_RMT);
+            tau = 1; solveRMT();
+            lineHistogram(curEigs.map(e => e[0])).forEach((v, i) => bins[i] += v / 12);
+          }
+        }
+        out.bins = bins;
+        out.theory = bins.map((_, i) => { let s = 0; for (let k = 0; k < 20; k++) s += semicircle(HIST_LO + (i + (k + 0.5) / 20) * HIST_W); return s / 20; });
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert got["cover"] and 0.97 < np.mean(got["shares"]) < 0.995
+    assert abs(np.mean(got["shares"]) - np.mean(at_circle)) < 0.006
+    assert all(abs(x - 0.5) < 0.08 for x in got["disk"])
+    assert max(abs(a - b) for a, b in zip(got["bins"], got["theory"])) < 0.05
+    print(json.dumps({"page_frozen_outside_circle_n36_mean": round(float(np.mean(got["shares"])), 4),
+                      "script_same": round(float(np.mean(at_circle)), 4),
+                      "page_histogram_max_gap_from_semicircle": round(max(abs(a - b) for a, b in zip(got["bins"], got["theory"])), 4)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #37 checks passed")
