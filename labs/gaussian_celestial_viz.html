@@ -60,7 +60,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate">Celestial Sphere · SO⁺(3,1) ≅ PSL(2,ℂ)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag to steer · Boost z′ = e⁻ᶯ z preserves every circle</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Boost z′ = e⁻ᶯ z preserves circles · tint: Doppler; size: styling</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-beta="0" class="beta-btn px-1.5 py-0.5 text-[11px] font-mono rounded border cursor-pointer">0c</button>
@@ -131,7 +131,7 @@
   }
 
   // ---------- Primality helpers ----------
-  const MAX_N = 5000;
+  const MAX_N = 12000; // large enough for the whole step √8 walk, which ends near |z| = 93.5
   const isPrimeInt = new Uint8Array(MAX_N + 1);
   isPrimeInt.fill(1);
   isPrimeInt[0] = isPrimeInt[1] = 0;
@@ -197,7 +197,31 @@
     return { visited, edges, count, maxR, touchesEdge };
   }
 
-  // Precompute Ulam spiral 61 x 61 (numbers 1 .. 3721)
+  // The whole walk, not cut off at the box: every Gaussian prime reachable from 1+i
+  function fullWalk(maxStep) {
+    const lim = Math.ceil(maxStep);
+    const maxSq = maxStep * maxStep + 1e-9;
+    const seen = new Set(['1,1']);
+    const stack = [[1, 1]];
+    let maxR = Math.SQRT2;
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      maxR = Math.max(maxR, Math.hypot(a, b));
+      for (let da = -lim; da <= lim; da++) {
+        for (let db = -lim; db <= lim; db++) {
+          if (da * da + db * db > maxSq) continue;
+          const key = (a + da) + ',' + (b + db);
+          if (!seen.has(key) && isGaussianPrime(a + da, b + db)) {
+            seen.add(key);
+            stack.push([a + da, b + db]);
+          }
+        }
+      }
+    }
+    return { count: seen.size, maxR };
+  }
+
+  // Ulam spiral 61 x 61 starting at 41 (numbers 41 .. 3761), so that n²+n+41 lies on a central diagonal
   const ULAM_N = 61;
   const ulamCells = [];
   const eulerSet = new Set();
@@ -208,7 +232,7 @@
     let x = 0, y = 0;
     let dx = 1, dy = 0;
     let segLen = 1, segPassed = 0, turns = 0;
-    for (let k = 1; k <= ULAM_N * ULAM_N; k++) {
+    for (let k = 41; k < 41 + ULAM_N * ULAM_N; k++) {
       if (isPrimeInt[k]) {
         ulamCells.push({ x, y, k, euler: eulerSet.has(k) });
       }
@@ -254,13 +278,17 @@
     if (leftMode === 'gauss') {
       leftTitle.textContent = 'Gaussian Primes in ℤ[i] & Moat';
       leftSub.textContent = 'BFS stepping stones from 1+i across the complex plane';
-      leftStat.textContent = moatData.touchesEdge
-        ? `${moatData.count} primes · escapes box`
-        : `${moatData.count} primes · trapped r≤${moatData.maxR.toFixed(2)}`;
+      if (moatData.touchesEdge) {
+        const full = fullWalk(moatStep);
+        leftStat.textContent = `leaves box · ${full.count} primes, ends r=${full.maxR.toFixed(2)}`;
+      } else {
+        leftStat.textContent = `${moatData.count} primes · trapped r≤${moatData.maxR.toFixed(2)}`;
+      }
     } else {
-      leftTitle.textContent = 'Ulam Prime Spiral (61×61)';
-      leftSub.textContent = 'Discriminant −163 quadratic diagonal from center ⊙';
-      leftStat.textContent = `${ulamCells.length} primes · Euler 40/40`;
+      leftTitle.textContent = 'Ulam Spiral from 41 (61×61)';
+      leftSub.textContent = 'n²+n+41 (discriminant −163) on the central diagonal ⊙';
+      const onDiagonal = ulamCells.filter((c) => c.euler && c.x === c.y).length;
+      leftStat.textContent = `${ulamCells.length} primes · ${onDiagonal}/40 Euler on one diagonal`;
     }
   }
 
@@ -354,7 +382,7 @@
       lctx.fillStyle = t.isDark ? '#fbbf24' : '#b45309';
       lctx.fillText('● Reachable', 8 * dpr, 15 * dpr);
       lctx.fillStyle = t.isDark ? '#818cf8' : '#4f46e5';
-      lctx.fillText('● Beyond moat', 8 * dpr, 28 * dpr);
+      lctx.fillText(moatData.touchesEdge ? '● Not reached inside box' : '● Beyond moat', 8 * dpr, 28 * dpr);
     } else {
       const pad = 10 * dpr;
       const cell = Math.min(w - pad * 2, h - pad * 2) / ULAM_N;

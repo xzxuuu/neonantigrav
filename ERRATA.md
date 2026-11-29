@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -111,6 +111,17 @@ What holds, and it is most of the lab: 240 roots and 6,720 edges, a 30-fold Coxe
 | E29 | Script field `outer_to_inner_ring_ratios_phi`, “exact ratio φ” | It paired ring i with ring i+4 and printed 2.96, 1.99, 1.96, 1.99. The golden pairs are (1,2), (3,6), (4,7), (5,8) | Script, `proofs/e8_results.json`; now asserted |
 | E30 | “8 golden rings”, shown at every tilt | Only at 0° are the points on those rings | Page header follows the tilt |
 | E31 | “Moonshine”, “Ramanujan” | No moonshine object is computed, only the j-expansion is quoted; the usual credit of the near-integer to Ramanujan is doubtful (from memory) | Lab title and app text |
+
+### Lab 4 (Gaussian primes and the celestial sphere)
+
+What holds: the √2 walk is trapped (100 primes, r ≤ 11.70), n²+n+41 gives 40 primes, and a boost acts on the sky as a Möbius map preserving circles.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E32 | Ulam view: a “quadratic diagonal from center” for n²+n+41 | In a spiral starting at 1 the points are on slanted lines that miss the centre. The central diagonal appears in a spiral starting at 41 | Page now draws the spiral from 41; asserted in the script |
+| E33 | Steps 2 and √8 “escape”, with primes “beyond the moat” | Both walks are also trapped: 720 primes to r = 45.31 and 2,996 to r = 93.47. The page counted only what was inside its box | Page computes the whole walk |
+| E34 | Script: largest radius 43.46 and 51.86 for those steps | Cut off by the script’s ±40 box; 45.31 and 93.47 | Script has no box; asserted |
+| E35 | “SO⁺(3,1) ≅ PSL(2,ℂ) to 1.2e-16” | The isomorphism is a theorem; the number checks one boost direction on 60 points | App text |
 
 ### Lab 30 (vortices and double pendulum)
 

@@ -39,7 +39,7 @@ for a in range(-R, R + 1):
 
 # BFS from (1, 1) (norm sqrt(2), smallest Gaussian prime!) for step sizes sqrt(2), 2, sqrt(8)
 def moat_max_radius(step_sq):
-    gp_set = set(gprimes)
+    # The whole walk from 1+i, with no bounding box: it ends by itself for these steps
     start = (1, 1)
     vis = {start}
     q = deque([start])
@@ -47,16 +47,13 @@ def moat_max_radius(step_sq):
     max_step = int(math.ceil(math.sqrt(step_sq)))
     while q:
         a, b = q.popleft()
-        r = math.hypot(a, b)
-        if r > max_r:
-            max_r = r
+        max_r = max(max_r, math.hypot(a, b))
         for da in range(-max_step, max_step + 1):
             for db in range(-max_step, max_step + 1):
-                if 0 < da * da + db * db <= step_sq:
-                    nb = (a + da, b + db)
-                    if nb in gp_set and nb not in vis:
-                        vis.add(nb)
-                        q.append(nb)
+                nb = (a + da, b + db)
+                if 0 < da * da + db * db <= step_sq and nb not in vis and is_gaussian_prime(*nb):
+                    vis.add(nb)
+                    q.append(nb)
     return round(max_r, 3), len(vis)
 
 moat_2 = moat_max_radius(2)   # step <= sqrt(2)
@@ -121,3 +118,31 @@ print(json.dumps({
     "boosted_star_circle_exactness_err": circle_residual,
     "boost_beta_0_85_shrink_factor_exp_minus_eta": round(math.exp(-eta), 5)
 }, indent=2))
+
+# Checks that can fail
+assert euler_all_prime
+assert moat_2 == (11.705, 100)
+assert moat_4 == (45.31, 720)
+assert moat_8 == (93.472, 2996)
+assert mobius_err < 1e-12 and circle_residual < 1e-9
+
+
+def spiral_positions(start, count):
+    """Square spiral as drawn on the page."""
+    x = y = passed = turns = 0
+    dx, dy, side = 1, 0, 1
+    out = {}
+    for k in range(start, start + count):
+        out[k] = (x, y)
+        x, y, passed = x + dx, y + dy, passed + 1
+        if passed == side:
+            passed, dx, dy, turns = 0, -dy, dx, turns + 1
+            if turns % 2 == 0:
+                side += 1
+    return out
+
+
+# started at 41, all 40 values of n^2 + n + 41 lie on the central diagonal; started at 1 they do not
+assert all(x == y for x, y in (spiral_positions(41, 61 * 61)[v] for v in euler_40))
+assert sum(abs(x) == abs(y) for x, y in (spiral_positions(1, 61 * 61)[v] for v in euler_40)) < 10
+print("Lab #04 checks passed")
