@@ -36,7 +36,7 @@ LABS = [
     ("platonic",   "Superposition & Diffusion",  "platonic_diffusion_viz.html",  "AI & Mind",     ["fe", "phi"]),
     ("penrose",    "Penrose & Hofstadter",       "penrose_hofstadter_viz.html",  "Topology",      ["phi"]),
     ("ising",      "2D Ising & Feigenbaum",      "criticality_edge_viz.html",    "Chaos",         ["phi"]),
-    ("turing",     "Turing 110 & Gray-Scott",    "turing_dual_viz.html",         "Randomness",    []),
+    ("turing",     "Rule 110 & Gray-Scott Spots","turing_dual_viz.html",         "Randomness",    []),
     ("hopf",       "Hopf Fibration & Berry",     "hopf_berry_viz.html",          "Topology",      []),
     ("fib",        "Fibonacci Anyons & CHSH",    "fibonacci_bell_viz.html",      "Quantum",       ["phi"]),
     ("drum",       "Quantum Drum & Sinai",       "quantum_drum_viz.html",        "Chaos",         ["gue"]),

@@ -10,34 +10,35 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button data-rule="110" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Rule 110 (Turing)</button>
-        <button data-rule="90" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 90 (Fractal)</button>
-        <button data-rule="30" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 30 (Chaos)</button>
+        <button data-rule="110" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Rule 110 (universal)</button>
+        <button data-rule="90" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 90 (fractal)</button>
+        <button data-rule="30" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 30 (random-looking)</button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button data-morph="coral" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Coral</button>
         <button data-morph="mitosis" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Mitosis</button>
-        <button data-morph="spots" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Solitons</button>
-        <button id="reseedMorph" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Seed ⊙</button>
+        <button data-morph="spots" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Spots</button>
+        <button id="reseedMorph" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Seed</button>
+        <button id="noiseMorph" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Faint noise</button>
       </div>
     </div>
 
     <!-- Dual Panels -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- Left: Turing 1936 ECA -->
+      <!-- Left: elementary cellular automata -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Turing 1936: Binary Universe (0 &amp; 1)</span>
-          <span id="ecaReadout" class="font-mono text-[var(--muted-foreground)]">H₄ = 3.79 · zlib = 0.37</span>
+          <span class="font-medium text-[var(--foreground)]">One-row cellular automaton</span>
+          <span id="ecaReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="ecaCanvas" class="w-full rounded border border-[var(--card-border)] cursor-pointer block" style="height: 275px;"></canvas>
       </div>
 
-      <!-- Right: Turing 1952 Reaction-Diffusion Morphogenesis -->
+      <!-- Right: Gray-Scott reaction-diffusion -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Turing 1952: Morphogenesis (Click/Drag)</span>
-          <span id="morphReadout" class="font-mono text-[var(--muted-foreground)]">F=0.055 · k=0.062</span>
+          <span class="font-medium text-[var(--foreground)]">Gray–Scott (click or drag)</span>
+          <span id="morphReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="morphCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 275px;"></canvas>
       </div>
@@ -45,27 +46,30 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Click left to re-seed ECA · Drag right to paint living activator v</span>
-      <span>Rule 90 dim = 1.584963 (ln 3 / ln 2)</span>
+      <span>Click left for a new row · drag right to add chemical v</span>
+      <span id="dimLine">…</span>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: rules that only look at their neighbours can build large, complicated patterns.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Each row is made from the one above: a cell’s next value depends on itself and its two neighbours. Rule 90 from one cell draws the Sierpiński triangle, three copies at each doubling, so its dimension is log 3 / log 2. Rule 30 looks random. Rule 110 shows moving structures, and Matthew Cook proved (published 2004) that it can carry out any computation when given a specially prepared, endless background; a random row on 192 cells shows its structures, not that proof. The two numbers are measured from the picture on screen.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Two chemicals that react and spread (the Gray–Scott model). A large seed grows into coral, dividing blobs or spots. This is not the mechanism Turing proposed in 1952. His is an instability: a uniform state that is steady without spreading is destabilised by it, so a pattern grows out of the faintest noise. Press “Faint noise” and watch v die away instead: in these three settings the pattern exists only because something large started it.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two panels are separate systems; they share only the theme. The Rule 90 dimension and Rule 110’s universality are theorems; the entropy, the zip ratio and the chemical patterns are computer measurements.</p>
+  </section>
 
   <script>
     // ========================================================
     // 1. ELEMENTARY CELLULAR AUTOMATA (RULES 110, 90, 30)
     // ========================================================
-    const ECA_META = {
-      110: { label: 'H₄ = 3.79 · zlib = 0.37 (Gliders)', seed: 'random' },
-      90:  { label: 'dim = 1.585 (Sierpiński)', seed: 'single' },
-      30:  { label: 'H₄ = 4.00 · zlib = 1.00 (Chaos)', seed: 'single' }
-    };
+    const ECA_SEED = { 110: 'random', 90: 'single', 30: 'single' };
     let curRule = 110;
     const ECA_W = 192, ECA_H = 148;
     let ecaGrid = new Uint8Array(ECA_W * ECA_H);
 
     function runECA() {
       ecaGrid.fill(0);
-      if (ECA_META[curRule].seed === 'single') {
+      if (ECA_SEED[curRule] === 'single') {
         ecaGrid[(ECA_W / 2) | 0] = 1;
       } else {
         for (let x = 0; x < ECA_W; x++) ecaGrid[x] = Math.random() < 0.5 ? 1 : 0;
@@ -81,11 +85,60 @@
           ecaGrid[next + x] = (curRule >> idx) & 1;
         }
       }
-      document.getElementById('ecaReadout').textContent = ECA_META[curRule].label;
+      describeECA();
+    }
+
+    // Entropy of 4-cell blocks (at most 4 bits) over the lower half of the picture on screen
+    function blockEntropy(grid) {
+      const counts = new Array(16).fill(0);
+      let total = 0;
+      for (let y = ECA_H / 2; y < ECA_H; y++) {
+        for (let x = 0; x + 3 < ECA_W; x++) {
+          const i = y * ECA_W + x;
+          counts[8 * grid[i] + 4 * grid[i + 1] + 2 * grid[i + 2] + grid[i + 3]]++;
+          total++;
+        }
+      }
+      return -counts.reduce((h, n) => n ? h + (n / total) * Math.log2(n / total) : h, 0);
+    }
+    // The same half packed 8 cells to a byte
+    function packLowerHalf(grid) {
+      const cells = grid.subarray((ECA_H / 2) * ECA_W);
+      const bytes = new Uint8Array(cells.length >> 3);
+      for (let i = 0; i < bytes.length; i++) for (let b = 0; b < 8; b++) bytes[i] |= cells[8 * i + b] << (7 - b);
+      return bytes;
+    }
+    async function compressedRatio(grid) {
+      const bytes = packLowerHalf(grid);
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+      return (await new Response(stream).arrayBuffer()).byteLength / bytes.length;
+    }
+    // Rule 90 from one cell: live cells in the first 64 rows against the first 32
+    function rule90Dimension() {
+      const w = 192;
+      let row = new Uint8Array(w), count = 0, c32 = 0;
+      row[w / 2] = 1;
+      for (let t = 0; t < 64; t++) {
+        count += row.reduce((a, b) => a + b, 0);
+        if (t === 31) c32 = count;
+        row = row.map((_, x) => row[(x - 1 + w) % w] ^ row[(x + 1) % w]);
+      }
+      return { c32, c64: count, dim: Math.log2(count / c32) };
+    }
+
+    let ecaShown = 0;
+    function describeECA() {
+      const out = document.getElementById('ecaReadout');
+      const grid = ecaGrid.slice(), ticket = ++ecaShown;
+      const entropy = `block entropy ${blockEntropy(grid).toFixed(2)}/4`;
+      out.textContent = entropy;
+      if (typeof CompressionStream === 'function') {
+        compressedRatio(grid).then(r => { if (ticket === ecaShown) out.textContent = `${entropy} · zips to ${r.toFixed(2)}`; });
+      }
     }
 
     // ========================================================
-    // 2. LIVE 76x76 GRAY-SCOTT REACTION-DIFFUSION (TURING 1952)
+    // 2. LIVE 76x76 GRAY-SCOTT REACTION-DIFFUSION
     // ========================================================
     const G = 76;
     const GN = G * G;
@@ -95,12 +148,13 @@
     let V2 = new Float32Array(GN);
 
     const PRESETS = {
-      coral:   { F: 0.0545, k: 0.0620, label: 'F=0.055 · k=0.062 (Coral)' },
-      mitosis: { F: 0.0367, k: 0.0649, label: 'F=0.037 · k=0.065 (Mitosis)' },
-      spots:   { F: 0.0300, k: 0.0620, label: 'F=0.030 · k=0.062 (Solitons)' }
+      coral:   { F: 0.0545, k: 0.0620 },
+      mitosis: { F: 0.0367, k: 0.0649 },
+      spots:   { F: 0.0300, k: 0.0620 }
     };
     let curMorph = 'coral';
-    const Du = 0.16, Dv = 0.08; // Du / Dv = 2.0 -> diffusion-driven Turing instability!
+    const Du = 0.16, Dv = 0.08;
+    // None of these presets has a Turing instability: the patterns need a large seed (proofs/turing_lab.py)
 
     function seedCircumpunct() {
       U.fill(1.0);
@@ -116,6 +170,14 @@
             V[idx] = 0.25 + (Math.random() - 0.5) * 0.04;
           }
         }
+      }
+    }
+
+    // The uniform state with a little noise: nothing grows from this
+    function seedNoise() {
+      for (let i = 0; i < GN; i++) {
+        V[i] = 0.01 * Math.random();
+        U[i] = 1 - V[i];
       }
     }
 
@@ -197,7 +259,15 @@
       }
     }
 
+    function describeMorph() {
+      const { F, k } = PRESETS[curMorph];
+      let top = 0;
+      for (let i = 0; i < GN; i++) if (V[i] > top) top = V[i];
+      document.getElementById('morphReadout').textContent = `F ${F} · k ${k} · max v ${top.toFixed(3)}`;
+    }
+
     function drawMorph() {
+      describeMorph();
       const { ctx, w, h } = prep(morphCanvas);
       const c = getColors();
       ctx.clearRect(0, 0, w, h);
@@ -272,15 +342,18 @@
             ? 'morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
             : 'morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
         });
-        document.getElementById('morphReadout').textContent = PRESETS[curMorph].label;
         seedCircumpunct();
       });
     });
     document.getElementById('reseedMorph').addEventListener('click', () => seedCircumpunct());
+    document.getElementById('noiseMorph').addEventListener('click', () => seedNoise());
 
     window.addEventListener('resize', () => { drawECA(); drawMorph(); });
     window.addEventListener('themechange', () => { drawECA(); drawMorph(); });
 
+    const d90 = rule90Dimension();
+    document.getElementById('dimLine').textContent =
+      `Rule 90 from one cell: ${d90.c64} live cells in 64 rows, ${d90.c32} in 32 → dimension ${d90.dim.toFixed(4)}`;
     runECA(); drawECA();
     seedCircumpunct();
     stepGrayScott(60); // warm up slightly so ⊙ is already blooming on frame 1!

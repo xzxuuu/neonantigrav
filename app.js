@@ -1555,7 +1555,7 @@
       correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1.4× (first reported 14.17×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'complex',
       labNums: [26, 29, 34, 70, 81, 93, 100],
-      sectorA: 'Wolff 64×64 Ising Order, Rule 90 (log₂3=1.585b!) & Turing Spots (•)',
+      sectorA: 'Wolff 64×64 Ising Order, Rule 90 (log₂3=1.585b!) & Gray-Scott spots (•)',
       sectorB: '2D NS Inverse Cascade, Rule 110 Edge-of-Chaos & 1.58b Ising-⊙ (○)',
       decoupling: 'Adds SIX first-ever citations (#26 2D Ising/Feigenbaum, #29 3-Body Fig-8, #34 Rule 110/90, #70 Turing Morphogenesis, #81 Chladni Plates ⊙, #93 2D Turbulence ⊙ → 74/100 Labs Cited, 310 Links, 20th C++17 Engine; Chaos 12/14, Randomness 9/11!): (1) 1-core C++17 Wolff 64×64 2D Ising (671 ms) captures Onsager T_c=2.269 (C_v peak 2.01 @ T=2.27, 2,110× χ spike), logistic Feigenbaum δ₇=4.669191 (err 1.06e−5), & Yoshida-4 3-Body Figure-8 choreography (10 periods: dE 1.22e−11, return err 2.74e−8); (2) Rule 90 Sierpinski count N(256)=6,561=3⁸ yields dim=1.584963 === log₂(3) (the exact 1.58-bit ternary BitNet-⊙ identity!) while Rule 110 sits at the Class IV edge (H=0.9527 vs Rule 4 0.5115 & Rule 30 1.0000); (3) 2/3-dealiased 2D Navier–Stokes hits Taylor–Green L_∞=1.33e−15 & shifts energy centroid downward k_E: 9.76→9.53, Chladni (3,5) hits 6.94e−18 orthogonality, and Schnakenberg Turing proves Re λ(0)=−0.100 < 0 vs k*=0.49 (+0.2631 > 0, d_c=8.568); and (4) 5.56 KB zero-float 1.58b TL1 Ising-⊙ structure-factor classifier beats naive (|m|,E) 8/8 regimes (up to +44.9 pts: 80.2% vs 35.3% @ 10% flip + 25% occ) in 376.59 ns/map (2.655M/s = 14.17× faster & 14.62× smaller than FP32, 2,000/2,000 bit-exact)!',
       badge: 'DISCOVERY #49 · Ising-⊙',

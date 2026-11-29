@@ -52,6 +52,9 @@ eca_stats = {}
 for name, rnum in [("Rule_250_Periodic", 250), ("Rule_90_Fractal", 90), ("Rule_110_Turing_Complete", 110), ("Rule_30_Chaos", 30)]:
     g = run_eca(rnum, width=256, steps=256, seed_mode="random")
     eca_stats[name] = analyze_grid(g)
+    # on a ring of 256 = 2^8 cells Rule 90 always dies out, so it is measured on 257
+    if rnum == 90:
+        eca_stats[name] = analyze_grid(run_eca(rnum, width=257, steps=256, seed_mode="random"))
 
 # Also verify exact Hausdorff dimension of single-seed Rule 90 (Sierpinski gasket)
 g90 = run_eca(90, width=513, steps=256, seed_mode="single")
@@ -61,54 +64,104 @@ c256 = int(np.sum(g90[:256]))
 sierpinski_dim = math.log(c256 / c128) / math.log(2.0)
 
 # ============================================================
-# 2. TURING 1952 MORPHOGENESIS: GRAY-SCOTT LINEAR STABILITY CHECK
-#    du/dt = Du*lap(u) - u*v^2 + F*(1-u)
-#    dv/dt = Dv*lap(v) + u*v^2 - (F+k)*v
-#    Compute maximum Turing growth rate Re(lambda(q)) vs wavenumber q
-#    at Mitosis regime (F = 0.0367, k = 0.0649, Du = 0.20, Dv = 0.10)
+# 2. DO THE PAGE'S GRAY-SCOTT PRESETS HAVE A TURING INSTABILITY?
+#    u' = u + Du*L u - u v^2 + F (1 - u),  v' = v + Dv*L v + u v^2 - (F + k) v   (time step 1)
+#    L is the page's 9-point Laplacian. A Turing instability needs a uniform state that is
+#    stable without diffusion (wave number 0) and unstable for some other wave vector.
 # ============================================================
-F, k_rate = 0.0367, 0.0649
-Du, Dv = 0.20, 0.10
-# Non-trivial homogeneous steady state exists when F >= 4*(F+k)^2 -> check Jacobian at active state
-# Or for saddle-node / excitable Gray-Scott (F = 0.055, k = 0.062 -> Coral):
-# Let's check exact Turing instability for classic Pearson spots (F = 0.030, k = 0.055 -> F > 4(F+k)^2!)
-F_t, k_t = 0.035, 0.057  # 4*(0.092)^2 = 0.033856 < 0.035!
-disc = math.sqrt(1.0 - 4.0 * ((F_t + k_t) ** 2) / F_t)
-u_star = 0.5 * (1.0 - disc)  # upper v steady state (active branch)
-v_star = (F_t / (F_t + k_t)) * (1.0 - u_star)
-# Jacobian of reaction terms at (u*, v*):
-# f_u = -v*^2 - F,  f_v = -2*u*v*,  g_u = v*^2,  g_v = 2*u*v* - (F+k) = +(F+k)
-fu = -(v_star ** 2) - F_t
-fv = -2.0 * u_star * v_star
-gu = v_star ** 2
-gv = 2.0 * u_star * v_star - (F_t + k_t)
+Du, Dv, G_SIDE = 0.16, 0.08, 76
+PRESETS = {"coral": (0.0545, 0.0620), "mitosis": (0.0367, 0.0649), "spots": (0.0300, 0.0620)}
 
-qs = np.linspace(0.0, 2.0, 200)
-max_re = []
-for q in qs:
-    q2 = q * q
-    # J(q) = [[fu - Du*q^2, fv], [gu, gv - Dv*q^2]]
-    tr = (fu - Du * q2) + (gv - Dv * q2)
-    det = (fu - Du * q2) * (gv - Dv * q2) - fv * gu
-    d = tr * tr - 4.0 * det
-    if d >= 0:
-        lam_max = 0.5 * (tr + math.sqrt(d))
-    else:
-        lam_max = 0.5 * tr
-    max_re.append(lam_max)
 
-best_idx = int(np.argmax(max_re))
-turing_info = {
-    "homogeneous_q0_growth": round(float(max_re[0]), 5),
-    "peak_turing_wavenumber_q_star": round(float(qs[best_idx]), 4),
-    "peak_turing_wavelength_2pi_over_q": round(float(2.0 * math.pi / max(qs[best_idx], 1e-6)), 2),
-    "peak_turing_growth_rate": round(float(max_re[best_idx]), 5),
-    "diffusion_ratio_Du_over_Dv": round(Du / Dv, 2),
-}
+def uniform_states(F, k):
+    states = [(1.0, 0.0)]
+    disc = 1.0 - 4.0 * (F + k) ** 2 / F
+    if disc >= 0:
+        for sign in (-1.0, 1.0):
+            u = 0.5 * (1.0 + sign * math.sqrt(disc))
+            states.append((u, F * (1.0 - u) / (F + k)))
+    return states
+
+
+def multiplier(u, v, F, k, kx, ky):
+    lap = 0.4 * (math.cos(kx) + math.cos(ky)) + 0.2 * math.cos(kx) * math.cos(ky) - 1.0
+    J = np.array([[-v * v - F + Du * lap, -2 * u * v], [v * v, 2 * u * v - (F + k) + Dv * lap]])
+    return float(np.max(np.abs(np.linalg.eigvals(np.eye(2) + J))))
+
+
+waves = [2 * math.pi * n / G_SIDE for n in range(G_SIDE // 2 + 1)]
+turing_info = {}
+for name, (F, k) in PRESETS.items():
+    rows = []
+    for u, v in uniform_states(F, k):
+        flat = multiplier(u, v, F, k, 0.0, 0.0)
+        worst = max(multiplier(u, v, F, k, kx, ky) for kx in waves for ky in waves if kx or ky)
+        rows.append({"u": round(u, 4), "v": round(v, 4), "growth_uniform": round(flat, 5),
+                     "largest_growth_patterned": round(worst, 5),
+                     "turing_unstable": bool(flat < 1 - 1e-9 and worst > 1 + 1e-9)})
+    turing_info[name] = rows
 
 print(json.dumps({
     "eca_comparison": eca_stats,
     "rule90_sierpinski_dim": round(sierpinski_dim, 6),
     "exact_ln3_over_ln2": round(math.log(3.0) / math.log(2.0), 6),
-    "turing_morphogenesis_dispersion": turing_info
+    "gray_scott_uniform_states": turing_info
 }, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+assert abs(sierpinski_dim - math.log2(3)) < 1e-9
+assert not any(row["turing_unstable"] for rows in turing_info.values() for row in rows)
+assert eca_stats["Rule_90_Fractal"]["density_p1"] > 0.2
+assert eca_stats["Rule_110_Turing_Complete"]["zlib_complexity_ratio"] < eca_stats["Rule_30_Chaos"]["zlib_complexity_ratio"]
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "turing_dual_viz.html").read_text()
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "const document = { getElementById: () => ({}) };",
+        "let seed = 3; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;",
+        cut("    const ECA_SEED", "    const ecaCanvas"),
+        r"""
+        (async () => {
+          const out = { dim: rule90Dimension(), eca: {}, gs: {} };
+          for (const r of [110, 90, 30]) {
+            curRule = r; runECA();
+            out.eca[r] = { H: blockEntropy(ecaGrid), zip: await compressedRatio(ecaGrid),
+                           packed: Array.from(packLowerHalf(ecaGrid)), grid: Array.from(ecaGrid) };
+          }
+          const top = () => V.reduce((m, v) => Math.max(m, v), 0);
+          for (const name of Object.keys(PRESETS)) {
+            curMorph = name;
+            seedCircumpunct(); stepGrayScott(4000); const seeded = top();
+            seedNoise(); stepGrayScott(4000);
+            out.gs[name] = { seeded, noise: top() };
+          }
+          console.log(JSON.stringify(out));
+        })();
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert got["dim"]["c64"] == 729 and got["dim"]["c32"] == 243
+    for r, d in got["eca"].items():
+        grid = np.array(d.pop("grid"), dtype=np.uint8).reshape(148, 192)
+        lut = np.array([(int(r) >> i) & 1 for i in range(8)], dtype=np.uint8)
+        assert all(np.array_equal(grid[t + 1], lut[(np.roll(grid[t], 1) << 2) | (grid[t] << 1) | np.roll(grid[t], -1)])
+                   for t in range(147))
+        mine = analyze_grid(grid)                       # same measurements as above, on the page's own picture
+        assert abs(mine["block_entropy_H4_bits"] - d["H"]) < 1e-3
+        packed = np.packbits(grid[74:].reshape(-1)).tobytes()
+        assert list(packed) == d.pop("packed")
+        assert abs(len(zlib.compress(packed)) / len(packed) - d["zip"]) < 0.05
+    for name, d in got["gs"].items():
+        assert d["seeded"] > 0.2 and d["noise"] < 0.001, (name, d)
+    print(json.dumps({"page_eca": {r: {k: round(v, 3) for k, v in d.items()} for r, d in got["eca"].items()},
+                      "page_gray_scott_max_v": got["gs"]}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #34 checks passed")

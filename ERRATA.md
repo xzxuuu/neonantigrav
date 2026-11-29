@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 and 33 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 and 34 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -418,6 +418,17 @@ The threshold ω_c = √(2gL)/a, the averaged potential, the Mathieu equations a
 | E132 | “Trapped (q < .908)” | Typed from q alone; it stayed on screen after the ion had gone through an electrode and been removed. The status now reports the computed stability and, separately, whether the ion is still inside | Page |
 | E133 | “Oscillating RF saddle traps ion for 0 < q < 0.908” for the trap drawn | That range is where the motion stays bounded, not where it fits inside finite electrodes. Near either end the ion hits one. The ion now starts closer to the centre, and hits are on the true electrode surfaces | Page, `data/` |
 | E134 | “Upright STABLE” beside a hanging pendulum | It described the upright position, from the slider. Both the stability (now computed) and where the bob is are shown | Page |
+
+### Lab 34 (cellular automata and Gray–Scott patterns)
+
+The Rule 90 dimension log₂3 and the three seeded Gray–Scott patterns are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E135 | “Turing 1952: Morphogenesis”, “diffusion-driven Turing instability”, lab title “Turing Spots” | None of the three settings has a Turing instability. From faint noise the pattern chemical dies out; the patterns need a large seed. A “Faint noise” button now shows this | Page, title and `data/`, `app.js` |
+| E136 | “Turing 1936: Binary Universe” over cellular automata | Turing’s 1936 paper is about Turing machines | Page |
+| E137 | “H₄ = 3.79 · zlib = 0.37” and the other readouts | Typed, and not those of the picture shown. Both numbers are now measured from it | Page |
+| E138 | The proof script supports the instability; its Rule 90 statistics | Its own output put the fastest growth at wave number 0, and its Rule 90 row was all zeros (on a ring of 256 cells the rule dies out). It now tests the page’s three settings and measures Rule 90 on 257 cells | Script |
 
 ### Concept pass on labs 1–8
 
