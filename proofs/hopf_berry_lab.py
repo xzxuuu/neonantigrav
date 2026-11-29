@@ -89,3 +89,11 @@ print(json.dumps({
     "exact_abs_linking_number": 1,
     "berry_phase_verification": berry_checks
 }, indent=2))
+
+# Checks that can fail
+assert abs(lk - 1.0) < 1e-3
+# the page draws the same curves after the rotation (x, y, z) -> (x, z, -y), which keeps the linking number
+rotate = lambda c: np.stack([c[:, 0], c[:, 2], -c[:, 1]], axis=1)
+assert abs(gauss_linking_number(rotate(f1), rotate(f2)) - 1.0) < 1e-3
+assert all(b["abs_err"] < 1e-3 for b in berry_checks)
+print("Lab #15 checks passed")

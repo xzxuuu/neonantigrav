@@ -67,7 +67,7 @@ omega_H_num = 2.0 * math.pi / period_H
 
 # ============================================================
 # 2. EXACT 2D TOPOLOGICAL HIGGS VORTEX PROFILE f(r) (n = 1)
-#    f'' + (1/r) f' - (n^2 / r^2) f + f*(1 - f^2) = 0, f(0)=0, f(inf)=1
+#    f'' + (1/r) f' - (n^2 / r^2) f + mu^2 f*(1 - f^2) = 0, f(0)=0, f(inf)=1  (same mu as above)
 #    Solve by imaginary-time relaxation on r in [0, 8]
 # ============================================================
 Nr = 160
@@ -80,7 +80,7 @@ for _ in range(3000):
     f_new = f.copy()
     r_mid = rs[1:-1]
     lap = (f[2:] - 2 * f[1:-1] + f[:-2]) / (dr * dr) + (f[2:] - f[:-2]) / (2 * dr * r_mid)
-    rhs = lap - (1.0 / (r_mid * r_mid)) * f[1:-1] + f[1:-1] * (1.0 - f[1:-1] ** 2)
+    rhs = lap - (1.0 / (r_mid * r_mid)) * f[1:-1] + mu * mu * f[1:-1] * (1.0 - f[1:-1] ** 2)
     f_new[1:-1] = f[1:-1] + 0.001 * rhs
     f = np.clip(f_new, 0.0, 1.0)
 
@@ -97,3 +97,10 @@ print(json.dumps({
     "vortex_f_at_r2": round(float(f[int(2.0 / dr)]), 4),
     "vortex_f_at_r5": round(float(f[int(5.0 / dr)]), 4)
 }, indent=2))
+
+# Checks that can fail
+assert abs(omega_H_num - omega_H_exact) < 2e-3
+assert abs(f[-1] - 1.0) < 1e-12 and np.all(np.diff(f) >= -1e-9)
+residual = (f[2:] - 2 * f[1:-1] + f[:-2]) / dr ** 2 + (f[2:] - f[:-2]) / (2 * dr * rs[1:-1]) - f[1:-1] / rs[1:-1] ** 2 + mu ** 2 * f[1:-1] * (1 - f[1:-1] ** 2)
+assert np.max(np.abs(residual[3:])) < 0.05, "profile must solve the mu = 1.5 equation"
+print("Lab #16 checks passed")

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -224,6 +224,27 @@ What holds: the deflation tiling with thick/thin → φ, the Harper spectrum and
 | E65 | Butterfly drawn from one Bloch phase | Bands appeared as single points | Exact band edges from two matrices per flux |
 | E66 | “Golden Cantor D_B ≈ 0.55”, “IPR jumps 150×” | Band-width scaling gives 0.498. 150× compared the ends of the sweep, and values above λ = 1 depended on round-off | Page text and IPR data (generic phase); script |
 | E67 | Script’s Fat/Thin | The labels were swapped, so it printed a ratio tending to 0.618 | Script |
+
+### Lab 15 (Hopf fibration and Berry phase)
+
+What holds: fibres link once and γ = −Ω/2; the two panels are one structure.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E68 | “Lk = +1” over the drawn fibres | The page swapped two axes, mirroring the figure, so the drawn curves had linking number −1 | Page uses a rotation |
+| E69 | Precessing vector next to the phase | It circled the opposite way to the loop whose phase was shown | Page |
+
+### Lab 16 (Mexican hat and vortices)
+
+What holds: the dynamics conserves the U(1) charge, ω = √2μ, and winding is quantised.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E70 | “false vacuum φ=0” | φ = 0 is the maximum of this potential; a false vacuum is a metastable minimum | Page |
+| E71 | “Noether drift 4.0×10⁻¹⁵” | Typed from a different run | Page shows the live change |
+| E72 | Vortex arrow lengths | A fixed tanh, badly wrong for winding 2 | Page solves the radial equation |
+| E73 | “Higgs”, “cosmic string” | No gauge field: the global model | Page text |
+| E74 | Script vortex profile | Solved with μ = 1 while the rest used μ = 1.5 | Script |
 
 ### Lab 30 (vortices and double pendulum)
 

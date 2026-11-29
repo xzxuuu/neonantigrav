@@ -10,8 +10,8 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="ssbBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Drop SSB (•→○)</button>
-        <button id="higgsBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Higgs (Radial)</button>
+        <button id="ssbBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Start near the top</button>
+        <button id="higgsBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Radial swing</button>
         <button id="goldBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Goldstone + Q</button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
@@ -27,7 +27,7 @@
       <!-- Left: 3D Mexican-Hat Higgs Potential & Symplectic Field Ball -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">3D Higgs Potential V(φ) (Drag to Rotate)</span>
+          <span class="font-medium text-[var(--foreground)]">Mexican-hat potential, uniform field (drag)</span>
           <span id="noetherReadout" class="font-mono text-[var(--muted-foreground)]">Q = 0.000 · E = 0.56</span>
         </div>
         <canvas id="hatCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 275px;"></canvas>
@@ -36,7 +36,7 @@
       <!-- Right: 2D Topological Higgs Vortex / Cosmic String -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Topological Vortex φ(x,y) = f(r) e^{inθ}</span>
+          <span class="font-medium text-[var(--foreground)]">Global vortex φ = f(r) e^{inθ}</span>
           <span id="vortexReadout" class="font-mono text-[var(--muted-foreground)]">Winding n = +1 · f(0) = 0</span>
         </div>
         <canvas id="vortexCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
@@ -45,11 +45,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Noether U(1) drift: 4.0×10⁻¹⁵ · Higgs ω_H = √2μ = 2.121</span>
-      <span>Core • pinned at false vacuum φ=0 · Rim ○ winds 2πn</span>
+      <span><span id="driftNote"></span> · small radial swings: ω = √2μ = 2.121</span>
+      <span>Core φ=0 sits on top of the potential · far away the phase winds by 2πn</span>
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The idea.</strong> A complex field with a Mexican-hat potential has a symmetry (rotating its phase) that its lowest-energy states break: φ = 0 is a hilltop, and the ground state is a whole circle of points.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: motion in the hat.</strong> The ball is a field with the same value everywhere. The phase symmetry gives a conserved charge Q (Noether’s theorem), shown live. Swinging in and out is the massive “radial” mode; moving round the trough costs nothing extra, the Goldstone mode. There is no friction, so the ball never settles.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: vortices.</strong> If the phase winds a whole number of times around a point, the field must vanish there: it cannot choose a phase. That winding cannot be undone smoothly. The arrow lengths now follow the solved radial profile. A winding-2 vortex and the pair are snapshots: they would move or split if evolved.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">What it is not.</strong> There is no gauge field, so this is the global model (Goldstone), not the Higgs mechanism, and these are not cosmic strings with confined magnetic flux.</p>
+    </section>
   <script>
     // ========================================================
     // 1. LIVE SYMPLECTIC VELOCITY-VERLET IN MEXICAN-HAT V(phi)
@@ -59,6 +65,7 @@
     const MU = 1.5, LAM = 2.25, V0 = 0.25 * (MU ** 4) / LAM;
     let p1 = 0.08, p2 = 0.02, v1 = 0.14, v2 = 0.24;
     let trail = [];
+    let startQ = null; // U(1) charge at the start of this run
     let rotY = 0.6, rotX = 0.56, dragging = false, lastX = 0, lastY = 0;
 
     function pot(r2) { return -0.5 * MU * MU * r2 + 0.25 * LAM * r2 * r2 + V0; }
@@ -77,6 +84,7 @@
 
     function setFieldPreset(kind) {
       trail = [];
+      startQ = null;
       if (kind === 'ssb') { p1 = 0.06; p2 = 0.02; v1 = 0.08; v2 = 0.18; }
       else if (kind === 'higgs') { p1 = 1.32; p2 = 0.0; v1 = 0.0; v2 = 0.0; }
       else { p1 = 1.15; p2 = 0.0; v1 = 0.0; v2 = 0.92; }
@@ -89,6 +97,26 @@
     }
 
     let vortexMode = '1';
+    // Static radial profile: f'' + f'/r - n² f/r² + μ² f (1 - f²) = 0, f(0)=0, f(∞)=1, by relaxation
+    function radialProfile(n) {
+      const N = 120, rMax = 6, dr = rMax / N, f = new Float64Array(N + 1);
+      for (let i = 0; i <= N; i++) f[i] = Math.tanh(i * dr);
+      f[N] = 1;
+      for (let sweep = 0; sweep < 4000; sweep++) {
+        for (let i = 1; i < N; i++) {
+          const r = i * dr;
+          const num = (f[i + 1] + f[i - 1]) / (dr * dr) + (f[i + 1] - f[i - 1]) / (2 * dr * r) + MU * MU * f[i];
+          const den = 2 / (dr * dr) + (n * n) / (r * r) + MU * MU * f[i] * f[i];
+          f[i] = num / den;
+        }
+      }
+      return (r) => {
+        if (r >= rMax) return 1;
+        const i = Math.floor(r / dr), t = r / dr - i;
+        return f[i] * (1 - t) + f[i + 1] * t;
+      };
+    }
+    const PROFILE = { 1: radialProfile(1), 2: radialProfile(2) };
     const hatCanvas = document.getElementById('hatCanvas');
     const vortexCanvas = document.getElementById('vortexCanvas');
     const noetherReadout = document.getElementById('noetherReadout');
@@ -171,7 +199,7 @@
         ctx.stroke();
       }
 
-      // False vacuum peak dot • at (0, V0, 0)
+      // The symmetric point φ = 0: the local maximum of V
       const [pkx, pky] = proj3(0, V0, 0, cx, cy, sc);
       ctx.fillStyle = c.c4; ctx.beginPath(); ctx.arc(pkx, pky, 3.2, 0, Math.PI * 2); ctx.fill();
 
@@ -195,6 +223,8 @@
       const Q = p1 * v2 - p2 * v1;
       const E = 0.5 * (v1 * v1 + v2 * v2) + zCur;
       noetherReadout.textContent = `Q = ${Q.toFixed(3)} · E = ${E.toFixed(3)}`;
+      if (startQ === null) startQ = Q;
+      document.getElementById('driftNote').textContent = `U(1) charge change this run: ${Math.abs(Q - startQ).toExponential(1)}`;
     }
 
     function drawVortex() {
@@ -227,12 +257,12 @@
           if (vortexMode === 'pair') {
             const r1 = Math.hypot(x + 1.15, y), r2 = Math.hypot(x - 1.15, y);
             const th1 = Math.atan2(y, x + 1.15), th2 = Math.atan2(y, x - 1.15);
-            mag = Math.tanh(r1 * 1.1) * Math.tanh(r2 * 1.1);
+            mag = PROFILE[1](r1) * PROFILE[1](r2); // two single vortices multiplied: a snapshot, not a static solution
             phase = th1 - th2;
           } else {
             const n = parseInt(vortexMode, 10);
             const r = Math.hypot(x, y);
-            mag = Math.tanh(r * 0.85);
+            mag = PROFILE[Math.abs(n)](r);
             phase = n * Math.atan2(y, x);
           }
           const px = ox + ix * step, py = oy + iy * step;

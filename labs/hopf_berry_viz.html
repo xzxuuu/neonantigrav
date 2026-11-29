@@ -52,6 +52,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">The idea: one structure, seen twice.</strong> A qubit’s state is a point on a 3-sphere. States differing only by an overall phase look identical in measurements, and form a circle. Collapsing each circle to a point gives the Bloch sphere. That is the Hopf fibration.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: the circles.</strong> Each loop is the circle of states over one point of the Bloch sphere, drawn in ordinary space by stereographic projection. Any two of them are linked exactly once (linking number +1). Far loops near |1⟩ are squeezed inwards to fit the picture.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: the Berry phase.</strong> Carry the state slowly around the circle of latitude θ. Back at the same Bloch point, you are at a different place on its fibre: the phase has shifted by minus half the solid angle enclosed. At the equator that is −π, so the state changes sign. The dial shows this geometric part only; a real spinning state also gains a dynamical phase.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> All of this is established mathematics and physics (Hopf 1931; Berry 1984).</p>
+    </section>
   <script>
     let state = {
       toriCount: 2,
@@ -124,13 +130,14 @@
         const x2 = c * Math.sin(psi + 0.5 * phi);
         const x3 = s * Math.cos(psi - 0.5 * phi);
         const x4 = s * Math.sin(psi - 0.5 * phi);
-        // Stereographic projection from (0,0,0,1) -> (X, Z, Y) so torus axis is vertical Y
+        // Stereographic projection from (0,0,0,1), then a rotation (x1, x2, x3) -> (x1, x3, -x2) so the torus axis is vertical.
+        // A plain swap of two axes would mirror the figure and reverse the linking number.
         const den = Math.max(0.18, 1.0 - x4);
         // Smooth radial compression via tanh-like damping for extreme south-pole fibers
         const X = x1 / den, Z = x2 / den, Y = x3 / den;
         const r = Math.hypot(X, Y, Z);
         const clamp = r > 2.4 ? (2.4 + Math.tanh((r - 2.4) * 0.4) * 0.7) / r : 1.0;
-        pts.push([X * clamp, Y * clamp, Z * clamp]);
+        pts.push([X * clamp, Y * clamp, -Z * clamp]);
       }
       return pts;
     }
@@ -191,7 +198,7 @@
       }
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
-      ctx.fillText('live fiber (pink) · θ-torus (gold)', 10, h - 8);
+      ctx.fillText('thick: the fibre being traced · others: its torus', 10, h - 8);
     }
 
     function drawBloch() {
@@ -240,7 +247,7 @@
       // Precessing Bloch state vector |psi(t)>
       const bx = sinT * Math.cos(state.precess);
       const by = cosT;
-      const bz = sinT * Math.sin(state.precess);
+      const bz = -sinT * Math.sin(state.precess); // φ increases (anticlockwise seen from |0⟩), as γ = −Ω/2 assumes
       const [vx, vy] = pr(bx, by, bz);
       ctx.strokeStyle = c.c4; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
