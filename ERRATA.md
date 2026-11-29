@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -245,6 +245,16 @@ What holds: the dynamics conserves the U(1) charge, ω = √2μ, and winding is 
 | E72 | Vortex arrow lengths | A fixed tanh, badly wrong for winding 2 | Page solves the radial equation |
 | E73 | “Higgs”, “cosmic string” | No gauge field: the global model | Page text |
 | E74 | Script vortex profile | Solved with μ = 1 while the rest used μ = 1.5 | Script |
+
+### Lab 18 (spiral waves and knots)
+
+What holds: the Barkley spirals with ±1 cores, and the Jones polynomials as listed for each named knot.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E75 | Right and left trefoil, cinquefoil drawings | Each trefoil button drew the other one, and the cinquefoil was mirrored | Page curves |
+| E76 | “Kauffman state sum” | The page did none: polynomials were typed beside unrelated curves | Page computes them from the curve |
+| E77 | “BZ” spirals | Barkley’s generic excitable-medium model, not a model of the BZ chemistry | Page heading and text |
 
 ### Lab 30 (vortices and double pendulum)
 

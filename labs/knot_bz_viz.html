@@ -22,7 +22,7 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">BZ Excitable Spiral Waves · 2D Winding Q</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Spiral waves, Barkley model · core charge Q</div>
           <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click to spark waves · Collisions annihilate, cores ±1 persist</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -49,7 +49,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate" id="knotTitle">3D Knot &amp; Jones Polynomial V(t)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="knotSub">Drag to spin · Kauffman state sum over ⊙ circle smoothings</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="knotSub">Drag to spin · polynomial computed from this curve</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-k="unknot" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">0₁</button>
@@ -71,6 +71,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate topics.</strong> Both count something that cannot change under smooth deformation, but the waves and the knots are not connected here.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: spiral waves.</strong> An excitable medium, like heart tissue or the Belousov–Zhabotinsky chemical reaction, can hold rotating spirals. This is Barkley’s simplified two-variable model, not the reaction chemistry. Each spiral core carries a winding number ±1; a pair of opposite charges has total zero, which is why waves can create or destroy them only in pairs.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: knots.</strong> The Jones polynomial can tell knots apart, including a knot from its mirror image. The page computes it from the curve on screen: it finds the crossings, splits each in both possible ways, counts the loops in every case (the Kauffman state sum), and corrects for the writhe.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Invariance of the Jones polynomial is a theorem. The spiral behaviour is numerical.</p>
+    </section>
 <script>
 (() => {
   function theme() {
@@ -317,46 +323,26 @@
   const KNOTS = {
     unknot: {
       name: 'Unknot 0₁ (⊙)',
-      sub: '0 crossings · trivial circle (1 Kauffman state)',
-      polyStr: 'V(t) = 1',
-      terms: [[0, 1]],
-      states: 1,
-      fibStr: '|V(ζ₅)| = 1.00',
       curve: (s) => [2.2 * Math.cos(s), 2.2 * Math.sin(s), 0],
     },
     trefR: {
       name: 'Right Trefoil 3₁',
-      sub: 'Chiral (w=+3, 8 states) · ≠ mirror image',
-      polyStr: 'V(t) = t + t³ − t⁴',
-      terms: [[1, 1], [3, 1], [4, -1]],
-      states: 8,
-      fibStr: '|V(ζ₅)| = 1.54',
-      curve: (s) => [
-        0.88 * (Math.sin(s) + 2 * Math.sin(2 * s)),
-        0.88 * (Math.cos(s) - 2 * Math.cos(2 * s)),
-        -0.95 * Math.sin(3 * s),
-      ],
-    },
-    trefL: {
-      name: 'Left Trefoil 3̄₁',
-      sub: 'Mirror chiral (w=−3, 8 states) · t → t⁻¹',
-      polyStr: 'V(t) = t⁻¹ + t⁻³ − t⁻⁴',
-      terms: [[-1, 1], [-3, 1], [-4, -1]],
-      states: 8,
-      fibStr: '|V(ζ₅)| = 1.54',
       curve: (s) => [
         0.88 * (Math.sin(s) + 2 * Math.sin(2 * s)),
         0.88 * (Math.cos(s) - 2 * Math.cos(2 * s)),
         +0.95 * Math.sin(3 * s),
       ],
     },
+    trefL: {
+      name: 'Left Trefoil 3̄₁',
+      curve: (s) => [
+        0.88 * (Math.sin(s) + 2 * Math.sin(2 * s)),
+        0.88 * (Math.cos(s) - 2 * Math.cos(2 * s)),
+        -0.95 * Math.sin(3 * s),
+      ],
+    },
     fig8: {
       name: 'Figure-Eight 4₁',
-      sub: 'Amphichiral palindrome (w=0, 16 states)',
-      polyStr: 'V(t) = t⁻² − t⁻¹ + 1 − t + t²',
-      terms: [[-2, 1], [-1, -1], [0, 1], [1, -1], [2, 1]],
-      states: 16,
-      fibStr: '|V(ζ₅)| = 2/φ',
       curve: (s) => [
         0.92 * (2 + Math.cos(2 * s)) * Math.cos(3 * s),
         0.92 * (2 + Math.cos(2 * s)) * Math.sin(3 * s),
@@ -365,18 +351,91 @@
     },
     cinq: {
       name: 'Cinquefoil 5₁ (2,5)',
-      sub: 'Torus knot (w=+5, 32 Kauffman states)',
-      polyStr: 'V(t) = t² + t⁴ − t⁵ + t⁶ − t⁷',
-      terms: [[2, 1], [4, 1], [5, -1], [6, 1], [7, -1]],
-      states: 32,
-      fibStr: '|V(ζ₅)| = φ⁻²',
       curve: (s) => [
         (1.85 + 0.78 * Math.cos(5 * s)) * Math.cos(2 * s),
         (1.85 + 0.78 * Math.cos(5 * s)) * Math.sin(2 * s),
-        0.95 * Math.sin(5 * s),
+        -0.95 * Math.sin(5 * s),
       ],
     },
   };
+
+  // ---- Jones polynomial of the curve that is actually drawn ----
+  // Project on the xy-plane (viewer at +z), find the crossings, write the PD code,
+  // then sum the Kauffman bracket over all 2^n smoothings.
+  function jonesFromCurve(curve, N = 480) {
+    const P = [];
+    for (let i = 0; i < N; i++) P.push(curve(((i + 0.37) / N) * 2 * Math.PI));
+    const hits = [];
+    for (let i = 0; i < N; i++) {
+      const a = P[i], b = P[(i + 1) % N];
+      for (let j = i + 2; j < N; j++) {
+        if (i === 0 && j === N - 1) continue;
+        const c = P[j], d = P[(j + 1) % N];
+        const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+        const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+        if (t < 0 || t >= 1 || u < 0 || u >= 1) continue;
+        const zi = a[2] + t * (b[2] - a[2]), zj = c[2] + u * (d[2] - c[2]);
+        hits.push({ i: i + t, j: j + u, iOver: zi > zj,
+          di: [b[0] - a[0], b[1] - a[1]], dj: [d[0] - c[0], d[1] - c[1]] });
+      }
+    }
+    const n = hits.length;
+    const visits = [];
+    hits.forEach((h, k) => visits.push({ s: h.i, k, first: true }, { s: h.j, k, first: false }));
+    visits.sort((x, y) => x.s - y.s);
+    const E = 2 * n; // edge e runs from visit e to visit e + 1
+    const at = hits.map(() => ({}));
+    visits.forEach((v, e) => {
+      const over = v.first === hits[v.k].iOver;
+      at[v.k][over ? 'over' : 'under'] = { into: (e + E - 1) % E, out: e };
+    });
+    let writhe = 0;
+    const pd = hits.map((h, k) => {
+      const o = h.iOver ? h.di : h.dj, un = h.iOver ? h.dj : h.di;
+      const sign = o[0] * un[1] - o[1] * un[0] > 0 ? 1 : -1;
+      writhe += sign;
+      const { over, under } = at[k];
+      // counter-clockwise from the incoming under-edge
+      return sign > 0 ? [under.into, over.out, under.out, over.into] : [under.into, over.into, under.out, over.out];
+    });
+    const poly = new Map(); // exponent of A -> coefficient
+    for (let state = 0; state < 1 << n; state++) {
+      const parent = Array.from({ length: E }, (_, e) => e);
+      const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+      let power = 0;
+      pd.forEach(([a, b, c, d], k) => {
+        const isA = !((state >> k) & 1);
+        power += isA ? 1 : -1;
+        const pairs = isA ? [[a, b], [c, d]] : [[a, d], [b, c]];
+        for (const [x, y] of pairs) parent[find(x)] = find(y);
+      });
+      const loops = n ? new Set(parent.map((_, e) => find(e))).size : 1;
+      // multiply A^power by (-A² - A⁻²)^(loops - 1)
+      let term = new Map([[power, 1]]);
+      for (let l = 1; l < loops; l++) {
+        const next = new Map();
+        for (const [p, c] of term) for (const q of [p + 2, p - 2]) next.set(q, (next.get(q) || 0) - c);
+        term = next;
+      }
+      for (const [p, c] of term) poly.set(p, (poly.get(p) || 0) + c);
+    }
+    const terms = [];
+    const flip = Math.abs(writhe) % 2 ? -1 : 1;
+    for (const [p, c] of poly) if (c) terms.push([-(p - 3 * writhe) / 4, c * flip]); // t = A⁻⁴
+    terms.sort((x, y) => x[0] - y[0]);
+    return { terms, writhe, crossings: n };
+  }
+
+  function polyText(terms) {
+    const sup = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+    return 'V(t) = ' + terms.map(([e, c], i) => {
+      const mono = e === 0 ? '1' : 't' + (e === 1 ? '' : sup(e));
+      const body = Math.abs(c) === 1 ? mono : Math.abs(c) + mono;
+      return (c < 0 ? (i ? ' − ' : '−') : i ? ' + ' : '') + body;
+    }).join('');
+  }
 
   let curKnotKey = 'trefR';
   let rotY = 0.45, rotX = 0.52;
@@ -393,9 +452,11 @@
   function updateKnotUI() {
     const K = KNOTS[curKnotKey];
     knotTitle.textContent = K.name;
-    knotSub.textContent = K.sub;
-    knotPoly.textContent = K.polyStr;
-    knotStat.textContent = K.fibStr;
+    if (!K.jones) K.jones = jonesFromCurve(K.curve);
+    const { terms, writhe, crossings } = K.jones;
+    knotSub.textContent = `${crossings} crossings, writhe ${writhe > 0 ? '+' : ''}${writhe} · ${1 << crossings} states summed`;
+    knotPoly.textContent = polyText(terms);
+    knotStat.textContent = `|V(ζ₅)| = ${evalJonesAbs(terms, (2 * Math.PI) / 5).toFixed(3)}`;
     knotBtns.forEach(b => styleBtn(b, b.dataset.k === curKnotKey));
   }
 
@@ -413,6 +474,7 @@
     const { w, h, dpr } = resizeCanvas(knotCanvas);
     const t = theme();
     const K = KNOTS[curKnotKey];
+    if (!K.jones) K.jones = jonesFromCurve(K.curve);
 
     kctx.save();
     kctx.fillStyle = t.canvasBg;
@@ -499,7 +561,7 @@
     const amps = new Float32Array(NANG);
     for (let i = 0; i < NANG; i++) {
       const th = (2 * Math.PI * i) / NANG;
-      amps[i] = evalJonesAbs(K.terms, th);
+      amps[i] = evalJonesAbs(K.jones.terms, th);
       if (amps[i] > maxAmp) maxAmp = amps[i];
     }
 
@@ -522,7 +584,7 @@
 
     // Mark Fibonacci root t = exp(2*pi*i/5) on polar plot
     const thFib = (2 * Math.PI) / 5;
-    const rFib = (evalJonesAbs(K.terms, thFib) / maxAmp) * insetR;
+    const rFib = (evalJonesAbs(K.jones.terms, thFib) / maxAmp) * insetR;
     kctx.fillStyle = '#38bdf8';
     kctx.beginPath();
     kctx.arc(ix + rFib * Math.cos(thFib), iy - rFib * Math.sin(thFib), 2.8 * dpr, 0, Math.PI * 2);

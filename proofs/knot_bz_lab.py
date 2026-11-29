@@ -244,20 +244,34 @@ def run_bz_annihilation():
     u[92:97] = 1.0
     v[96:102] = 0.6
 
-    peak_before = float(u.sum())
-    for _ in range(900):
+    # Control: the left pulse alone. A collision test means nothing unless the control still has activity.
+    u1, v1 = u.copy(), v.copy()
+    u1[92:97] = 0.0
+    v1[96:102] = 0.0
+
+    def step(u, v):
         u_th = (v + b) / a
         du = (u * (1.0 - u) * (u - u_th)) / eps
         dv = u - v
         p = np.pad(u, 1, mode="edge")
         lap = p[:-2] + p[2:] - 2.0 * u
-        u = np.clip(u + dt * du + lap_coeff * lap, 0.0, 1.0)
-        v = np.clip(v + dt * dv, 0.0, 1.0)
+        return np.clip(u + dt * du + lap_coeff * lap, 0.0, 1.0), np.clip(v + dt * dv, 0.0, 1.0)
+
+    peak_before = float(u.sum())
+    single_when_pair_gone = None
+    pair_gone_at = None
+    for it in range(900):
+        u, v = step(u, v)
+        u1, v1 = step(u1, v1)
+        if pair_gone_at is None and u.sum() < 1e-4:
+            pair_gone_at, single_when_pair_gone = it, float(u1.sum())
     after = float(u.sum())
     return {
         "u_sum_initial": round(peak_before, 4),
         "u_sum_after_collision": round(after, 6),
         "annihilated": bool(after < 1e-4),
+        "colliding_pair_gone_at_step": pair_gone_at,
+        "single_pulse_activity_at_that_step": round(single_when_pair_gone or 0.0, 4),
     }
 
 bz_spiral = run_bz_spiral()
@@ -271,3 +285,9 @@ out = {
     "bz_head_on_annihilation": bz_collide,
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+assert knot_table["trefoil_right_3_1"]["writhe"] == 3 and trefoil_chiral
+assert abs(knot_table["figure_eight_4_1"]["abs_V_fib_root"] - 2 / ((1 + 5 ** 0.5) / 2)) < 1e-5
+assert bz_collide["annihilated"] and bz_collide["single_pulse_activity_at_that_step"] > 0.5, "control pulse must still be travelling"
+print("Lab #18 checks passed")
