@@ -18,9 +18,10 @@
         <button id="kcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">K_c = 2.0</button>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="kurBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Kuramoto ⊙</button>
-        <button id="chiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Chimera (Identical)</button>
-        <button id="kickBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Scramble</button>
+        <button id="kurBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Kuramoto</button>
+        <button id="chiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Chimera (identical)</button>
+        <button id="kickBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Restart</button>
+        <button id="syncBtn" class="hidden px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Start in step</button>
       </div>
     </div>
 
@@ -29,7 +30,7 @@
       <!-- Left: Live Swarm / Chimera on Unit Circle ⊙ -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span id="leftTitle" class="font-medium text-[var(--foreground)]">Live Kuramoto Swarm: Z(t) = R e^{iΨ}</span>
+          <span id="leftTitle" class="font-medium text-[var(--foreground)]">100 oscillators and their centre</span>
           <span id="rReadout" class="font-mono text-[var(--muted-foreground)]">R = 0.00</span>
         </div>
         <canvas id="swarmCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
@@ -38,8 +39,8 @@
       <!-- Right: Ott-Antonsen Phase Transition / Chimera Local Order Profile -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Phase Transition: R(K) = √(1 − 2/K)</span>
-          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">K_c = 2γ = 2.00</span>
+          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Order R against coupling K</span>
+          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">K_c = 2 for many oscillators</span>
         </div>
         <canvas id="curveCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -47,10 +48,16 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>At K=4.0: Sim R=0.7088 vs Exact √½=0.7071 · Josephson / Neural Phase-Locking</span>
-      <span>Chimera gap: R_coh=1.00 vs R_chaos=0.20</span>
+      <span id="footLine">…</span>
     </div>
   </div>
+
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: coupled rhythms fall into step only if the pull between them beats their differences, and even identical ones can split into a part in step and a part that is not.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Kuramoto.</strong> Each of 100 oscillators has its own speed (spread with half-width 1) and is pulled towards the average of all, with strength K. The arrow from the centre has length R: near 0 when they are scattered, 1 when all agree. For infinitely many, nothing locks below K = 2 and above it R = √(1 − 2/K) (Kuramoto; Ott and Antonsen showed how the reduction to R becomes exact). The dots are measured from these same 100 as the page loads, so you can see where a small crowd misses the formula: below K = 2 it still jitters around 0.1.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Chimera.</strong> Now all 96 are identical, each coupled more strongly to near neighbours on a ring, with a phase lag. Started with a random patch, part of the ring stays in step while part does not. Press “Start in step” and the whole ring stays in step under the same rules: the split comes from how it was started, not from any difference between oscillators.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two modes are different models, and the K slider belongs to the first only. Chimeras were found numerically (Kuramoto and Battogtokh, 2002) and Abrams and Strogatz (2004) analysed this cosine coupling for infinitely many oscillators, with a lag of 1.39 in their example; this page uses 1.457 and a finite ring, where such a state can wander and need not last for ever. Kuramoto models are used as simplified pictures of firefly flashes, neurons and Josephson junction arrays; nothing here models one of those in particular.</p>
+  </section>
 
   <script>
     // ========================================================
@@ -66,26 +73,47 @@
     }
 
     let K = 2.80;
+    const DT_KUR = 0.035;
+    let recentR = [];
     let mode = 'kuramoto'; // 'kuramoto' | 'chimera'
     let trailZ = [];
 
-    function stepKuramoto(dt) {
+    // One Euler step of dθ_i/dt = ω_i + K R sin(Ψ − θ_i); returns the centre before the step
+    function advanceSwarm(theta, coupling, dt) {
       let cx = 0, cy = 0;
-      for (let i = 0; i < N_KUR; i++) { cx += Math.cos(thetaK[i]); cy += Math.sin(thetaK[i]); }
+      for (let i = 0; i < N_KUR; i++) { cx += Math.cos(theta[i]); cy += Math.sin(theta[i]); }
       cx /= N_KUR; cy /= N_KUR;
       for (let i = 0; i < N_KUR; i++) {
-        const th = thetaK[i];
-        const dth = omegas[i] + K * (cy * Math.cos(th) - cx * Math.sin(th));
-        thetaK[i] = (th + dt * dth) % (Math.PI * 2);
+        const th = theta[i];
+        const dth = omegas[i] + coupling * (cy * Math.cos(th) - cx * Math.sin(th));
+        theta[i] = (th + dt * dth) % (Math.PI * 2);
       }
-      trailZ.push([cx, cy]);
-      if (trailZ.length > 90) trailZ.shift();
       return [cx, cy, Math.hypot(cx, cy)];
     }
 
+    function stepKuramoto(dt) {
+      const z = advanceSwarm(thetaK, K, dt);
+      trailZ.push([z[0], z[1]]);
+      if (trailZ.length > 90) trailZ.shift();
+      recentR.push(z[2]);
+      if (recentR.length > 480) recentR.shift();
+      return z;
+    }
+
+    // The same 100 oscillators run to equilibrium at a chosen K, then averaged in time
+    function settledR(coupling) {
+      const theta = Float64Array.from({ length: N_KUR }, (_, i) => 2 * Math.PI * ((i * 0.6180339887) % 1));
+      for (let s = 0; s < 800; s++) advanceSwarm(theta, coupling, DT_KUR);
+      let sum = 0;
+      for (let s = 0; s < 800; s++) sum += advanceSwarm(theta, coupling, DT_KUR)[2];
+      return sum / 800;
+    }
+    const formulaR = coupling => coupling > 2 ? Math.sqrt(1 - 2 / coupling) : 0;
+
     // ========================================================
     // 2. LIVE CHIMERA STATE ON 96 IDENTICAL OSCILLATORS
-    //    Abrams-Strogatz cosine kernel G_jk = (1 + A cos(x_j - x_k))/M, alpha = 1.457
+    //    Cosine kernel G_jk = (1 + A cos(x_j - x_k))/M (the form Abrams and Strogatz solved),
+    //    phase lag alpha = 1.457 (the value Kuramoto and Battogtokh used with another kernel)
     // ========================================================
     const M_CHI = 96;
     const A_CHI = 0.995, ALPHA_CHI = 1.457;
@@ -96,10 +124,11 @@
       cosX[j] = Math.cos(x); sinX[j] = Math.sin(x);
     }
 
-    function seedChimera() {
+    // 'bumped': random only near the middle of the ring (Abrams and Strogatz). 'inStep': nearly equal phases.
+    function seedChimera(start = 'bumped') {
       for (let j = 0; j < M_CHI; j++) {
         const x = -Math.PI + (j / M_CHI) * 2 * Math.PI;
-        thetaC[j] = 6.0 * Math.exp(-0.76 * x * x) * (Math.random() - 0.5);
+        thetaC[j] = start === 'inStep' ? 0.05 * (Math.random() - 0.5) : 6.0 * Math.exp(-0.76 * x * x) * (Math.random() - 0.5);
       }
       // Fast warm-up so Chimera dome is crisp right away
       for (let s = 0; s < 160; s++) stepChimera(0.05);
@@ -139,9 +168,9 @@
       return out;
     }
 
-    // Verified Python Kuramoto points
-    const PY_K = [0.4,0.8,1.2,1.6,1.9,2.1,2.3,2.6,3.0,3.5,4.0,4.8];
-    const PY_R = [0.073,0.087,0.070,0.104,0.145,0.226,0.373,0.481,0.580,0.656,0.709,0.765];
+    const SWEEP_K = [0.4, 0.8, 1.2, 1.6, 1.9, 2.1, 2.3, 2.6, 3.0, 3.5, 4.0, 4.8];
+    const SWEEP_R = SWEEP_K.map(settledR);
+    const AT4 = SWEEP_R[SWEEP_K.indexOf(4.0)];
 
     const swarmCanvas = document.getElementById('swarmCanvas');
     const curveCanvas = document.getElementById('curveCanvas');
@@ -151,6 +180,7 @@
     const leftTitle = document.getElementById('leftTitle');
     const rightTitle = document.getElementById('rightTitle');
     const rightSub = document.getElementById('rightSub');
+    const footLine = document.getElementById('footLine');
 
     function getColors() {
       const s = getComputedStyle(document.documentElement);
@@ -209,12 +239,13 @@
           ctx.stroke(); ctx.restore();
         }
 
-        // Individual oscillators on the rim ○
+        const meanR = recentR.reduce((p, q) => p + q, 0) / Math.max(1, recentR.length);
+        // Individual oscillators on the rim; larger dots have |ω| < K R, slow enough to follow the centre
         for (let i = 0; i < N_KUR; i++) {
           const th = thetaK[i];
           const px = cx + Math.cos(th) * R;
           const py = cy - Math.sin(th) * R;
-          const locked = Math.abs(omegas[i]) < K * Rval;
+          const locked = Math.abs(omegas[i]) < K * meanR;
           ctx.fillStyle = locked ? c.c2 : c.c1;
           ctx.globalAlpha = locked ? 0.92 : 0.45;
           ctx.beginPath(); ctx.arc(px, py, locked ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
@@ -229,7 +260,8 @@
         ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.stroke();
 
         ctx.fillStyle = c.muted; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
-        rReadout.textContent = `R = ${Rval.toFixed(3)} ${K > 2 ? '(Phase-Locked)' : '(Incoherent)'}`;
+        rReadout.textContent = `R ${Rval.toFixed(2)} · avg ${meanR.toFixed(2)} · formula ${formulaR(K).toFixed(2)}`;
+        footLine.textContent = `At K = 4 this swarm of 100 averages R = ${AT4.toFixed(3)}; the formula for infinitely many gives √½ = ${Math.SQRT1_2.toFixed(3)}.`;
       } else {
         // Chimera Ring: position j around ring, color by phase sin(theta), radial height by R_local!
         const rLoc = computeLocalR();
@@ -251,9 +283,10 @@
           ctx.beginPath(); ctx.arc(px, py, rl > 0.78 ? 3.5 : 3.0, 0, Math.PI * 2); ctx.fill();
         }
         ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
-        ctx.fillText('Coherent Dome (green)', 10, 16);
-        ctx.fillText('Chaotic Sea (rainbow)', 10, h - 8);
-        rReadout.textContent = `R_loc: ${minR.toFixed(2)} ↔ ${maxR.toFixed(2)}`;
+        ctx.fillText('far out: in step with neighbours', 10, 16);
+        ctx.fillText('further in, coloured by phase: out of step', 10, h - 8);
+        rReadout.textContent = `local order ${minR.toFixed(2)} to ${maxR.toFixed(2)}`;
+        footLine.textContent = `Local order = R over 7 neighbours (1 = in step). On the ring now: lowest ${minR.toFixed(2)}, highest ${maxR.toFixed(2)}.`;
       }
     }
 
@@ -283,9 +316,9 @@
         }
         ctx.stroke();
 
-        // Python Monte Carlo verification dots
+        // The live swarm's own oscillators, settled and time-averaged at each K
         ctx.fillStyle = c.c1;
-        PY_K.forEach((kv, i) => { ctx.beginPath(); ctx.arc(xm(kv), ym(PY_R[i]), 3.0, 0, Math.PI * 2); ctx.fill(); });
+        SWEEP_K.forEach((kv, i) => { ctx.beginPath(); ctx.arc(xm(kv), ym(SWEEP_R[i]), 3.0, 0, Math.PI * 2); ctx.fill(); });
 
         // Live (K, R(t)) indicator
         ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(xm(K), ym(liveR), 5.5, 0, Math.PI * 2); ctx.fill();
@@ -294,14 +327,15 @@
         ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
         ctx.fillText('1.0', 8, ym(1.0) + 8); ctx.fillText('0.5', 8, ym(0.5) + 3);
         ctx.fillText('K=0', padL, h - 8); ctx.fillText('K_c=2.0', xm(2.0) - 18, h - 8); ctx.fillText('5.0', w - 26, h - 8);
-        ctx.fillStyle = c.c2; ctx.fillText('Exact √(1−2/K)', padL + 8, padT + 12);
-        ctx.fillStyle = c.c1; ctx.fillText('● N=300 Sim', padL + 8, padT + 25);
+        ctx.fillStyle = c.c2; ctx.fillText('— √(1−2/K), infinitely many', padL + 8, padT + 12);
+        ctx.fillStyle = c.c1; ctx.fillText('● these 100, time-averaged', padL + 8, padT + 25);
       } else {
         // Live Chimera spatial profile: phase theta_j vs ring index j, plus R_local(j)!
         const rLoc = computeLocalR();
         const xm = (j) => padL + (j / (M_CHI - 1)) * pw;
-        const ym = (v) => padT + ph - v * ph;
-        ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+        const top = 32;   // room for the legend above the plot
+        const ym = (v) => top + (h - top - padB) * (1 - v);
+        ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, top); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
 
         // Phase dots (normalized 0..1)
         ctx.fillStyle = c.c4; ctx.globalAlpha = 0.65;
@@ -318,18 +352,19 @@
         }
         ctx.stroke();
         ctx.font = '10px ui-monospace, monospace';
-        ctx.fillStyle = c.c2; ctx.fillText('— R_local(x) Coherence', padL + 8, padT + 12);
-        ctx.fillStyle = c.c4; ctx.fillText('● Oscillator Phases θ_j', padL + 8, padT + 25);
-        ctx.fillStyle = c.muted; ctx.fillText('Ring Space x ∈ [−π, π]', w / 2 - 58, h - 8);
+        ctx.fillStyle = c.c2; ctx.fillText('— local order (0 to 1)', padL + 8, 12);
+        ctx.fillStyle = c.c4; ctx.fillText('● phase θ / 2π', padL + 8, 24);
+        ctx.fillStyle = c.muted; ctx.fillText('place on the ring, −π to π', w / 2 - 72, h - 8);
       }
     }
 
-    kSlider.addEventListener('input', () => { K = parseFloat(kSlider.value); kVal.textContent = K.toFixed(2); });
-    document.getElementById('kcBtn').addEventListener('click', () => { K = 2.0; kSlider.value = '2.0'; kVal.textContent = '2.00'; });
+    kSlider.addEventListener('input', () => { K = parseFloat(kSlider.value); kVal.textContent = K.toFixed(2); recentR = []; });
+    document.getElementById('kcBtn').addEventListener('click', () => { K = 2.0; kSlider.value = '2.0'; kVal.textContent = '2.00'; recentR = []; });
+    document.getElementById('syncBtn').addEventListener('click', () => seedChimera('inStep'));
     document.getElementById('kickBtn').addEventListener('click', () => {
       if (mode === 'kuramoto') {
         for (let i = 0; i < N_KUR; i++) thetaK[i] = Math.random() * Math.PI * 2;
-        trailZ = [];
+        trailZ = []; recentR = [];
       } else {
         seedChimera();
       }
@@ -343,9 +378,14 @@
       document.getElementById('chiBtn').className = m === 'chimera'
         ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
         : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
-      leftTitle.textContent = m === 'kuramoto' ? 'Live Kuramoto Swarm: Z(t) = R e^{iΨ}' : 'Chimera Ring: 96 Identical Oscillators';
-      rightTitle.textContent = m === 'kuramoto' ? 'Phase Transition: R(K) = √(1 − 2/K)' : 'Coexistence: Sync Dome + Chaotic Sea';
-      rightSub.textContent = m === 'kuramoto' ? 'K_c = 2γ = 2.00' : 'Abrams–Strogatz α=1.457';
+      for (const id of ['kSlider', 'kcBtn']) {
+        const el = document.getElementById(id);
+        el.disabled = m === 'chimera'; el.style.opacity = m === 'chimera' ? 0.4 : 1;
+      }
+      document.getElementById('syncBtn').classList.toggle('hidden', m !== 'chimera');
+      leftTitle.textContent = m === 'kuramoto' ? '100 oscillators and their centre' : '96 identical oscillators on a ring';
+      rightTitle.textContent = m === 'kuramoto' ? 'Order R against coupling K' : 'The same ring, unrolled';
+      rightSub.textContent = m === 'kuramoto' ? 'K_c = 2 for many oscillators' : 'A = 0.995, lag α = 1.457';
     };
     document.getElementById('kurBtn').addEventListener('click', () => setMode('kuramoto'));
     document.getElementById('chiBtn').addEventListener('click', () => setMode('chimera'));

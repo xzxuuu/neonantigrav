@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -350,6 +350,17 @@ The caustic curves and the diffraction theory were correct.
 | E110 | “⟨r⟩ = 0.395” and “⟨r⟩ = 0.543 (4.9%)”, also beside the live ray readout | Both were typed, and the second was computed for an obstacle of radius 0.42 while the page draws 0.38. The page now computes both from level lists for the shapes shown (0.394 and 0.520) and draws the spacing histograms. The script’s disk list also skipped two levels | Page, script |
 | E111 | “Poisson → GOE repulsion transition” | Two separate shapes are compared; nothing is varied. The link from ray behaviour to level statistics is conjectured (Berry–Tabor; Bohigas–Giannoni–Schmit) | Page and `data/` |
 | E112 | “Chladni nodal lines” | These are membrane modes, not a stiff plate’s. Painting every pixel with small amplitude also filled a central disk (radius 0.37 at m = 7). The exact nodal circles and diameters are drawn instead | Page |
+
+### Lab 28 (Kuramoto model and chimeras)
+
+K_c = 2, R = √(1 − 2/K) for infinitely many oscillators, and the coexistence of in-step and out-of-step parts on the ring are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E113 | Dots labelled “N=300 Sim” and “At K=4.0: Sim R=0.7088” beside a live swarm | Stored from a separate Python run with 300 oscillators; the swarm shown has 100. The page now settles and averages its own 100 at each K | Page |
+| E114 | “(Phase-Locked)” whenever K > 2 | It reported the slider, not the swarm. The readout now gives R now, its average and the formula | Page |
+| E115 | “Abrams–Strogatz α=1.457” | Abrams and Strogatz’s cosine coupling is used, but 1.457 is the lag Kuramoto and Battogtokh used with an exponential coupling; Abrams and Strogatz’s example had 1.39 | Page, script comment |
+| E116 | “Chimera gap: R_coh=1.00 vs R_chaos=0.20”; “symmetry breaking” with no other outcome shown | The numbers were typed (now live). A start with all phases nearly equal stays in step under the same rules, which the new button shows | Page and `data/` |
 
 ### Lab 30 (vortices and double pendulum)
 

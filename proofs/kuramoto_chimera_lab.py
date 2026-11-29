@@ -45,7 +45,8 @@ for K in Ks:
     R_exact.append(round(math.sqrt(1.0 - 2.0 / K) if K > 2.0 else 0.0, 4))
 
 # ============================================================
-# 2. CHIMERA STATE ON IDENTICAL OSCILLATORS (Abrams & Strogatz 2004)
+# 2. CHIMERA STATE ON IDENTICAL OSCILLATORS (cosine kernel as in Abrams & Strogatz 2004;
+#    alpha = 1.457 is the value Kuramoto & Battogtokh used with an exponential kernel)
 #    N = 128 identical oscillators, cosine kernel G(x) = (1 + A cos x)/(2pi),
 #    phase lag alpha = 1.457 (just below pi/2 = 1.571!)
 # ============================================================
@@ -89,3 +90,56 @@ print(json.dumps({
     "chimera_R_local_min_chaotic": round(float(np.min(R_loc)), 4),
     "chimera_coexistence_gap": round(float(np.max(R_loc) - np.min(R_loc)), 4)
 }, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+R_sim_a, R_ex_a = np.array(R_sim), np.array(R_exact)
+above = np.array(Ks) >= 2.6
+assert np.max(np.abs(R_sim_a - R_ex_a)[above]) < 0.04          # N = 300 follows the formula well above K_c
+assert np.max(R_sim_a[np.array(Ks) < 1.7]) < 0.2               # and stays small well below it
+assert R_loc.max() > 0.98 and R_loc.min() < 0.6                # coherent and incoherent parts together
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "kuramoto_chimera_viz.html").read_text()
+assert "PY_R" not in page and "const A_CHI = 0.995, ALPHA_CHI = 1.457;" in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        cut("const N_KUR", "const swarmCanvas"),
+        r"""
+        let seed = 7; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+        const range = () => { const r = computeLocalR(); return [Math.min(...r), Math.max(...r)]; };
+        const out = { K: SWEEP_K, R: SWEEP_R, chimera: [], inStep: null };
+        for (let trial = 0; trial < 4; trial++) {
+          seedChimera();
+          for (let s = 0; s < 6000; s++) stepChimera(0.055);
+          // lowest and highest local order seen over the next stretch of time
+          let lo = 1, hi = 0;
+          for (let s = 0; s < 2000; s++) { stepChimera(0.055); if (s % 100 === 0) { const [a, b] = range(); lo += a; hi += b; } }
+          out.chimera.push([(lo - 1) / 20, hi / 20]);
+        }
+        seedChimera('inStep');
+        for (let s = 0; s < 6000; s++) stepChimera(0.055);
+        out.inStep = range();
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for k, r in zip(got["K"], got["R"]):
+        if k >= 2.6:
+            assert abs(r - math.sqrt(1 - 2 / k)) < 0.05, (k, r)
+        if k < 1.7:
+            assert r < 0.2, (k, r)
+    for lo, hi in got["chimera"]:
+        assert lo < 0.6 and hi > 0.97, (lo, hi)                 # the split persists to t of about 400
+    assert got["inStep"][0] > 0.999                             # a start in step stays in step
+    print(json.dumps({"page_N100_R": {str(k): round(r, 3) for k, r in zip(got["K"], got["R"])},
+                      "page_chimera_local_order_low_high": [[round(a, 3), round(b, 3)] for a, b in got["chimera"]],
+                      "page_in_step_lowest": round(got["inStep"][0], 5)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #28 checks passed")
