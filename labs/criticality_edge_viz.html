@@ -18,7 +18,7 @@
         <button id="tcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Snap T_c = 2.269</button>
       </div>
       <div class="flex items-center gap-1.5 font-mono">
-        <button id="edgeBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Snap Edge r_∞</button>
+        <button id="edgeBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Snap to r_∞</button>
         <button id="pauseBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pause</button>
       </div>
     </div>
@@ -28,7 +28,7 @@
       <!-- Left: Live 2D Ising Wolff Conformal Criticality -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Live 2D Ising / Hopfield CFT (c = ½)</span>
+          <span class="font-medium text-[var(--foreground)]">Live 2D Ising model (64×64)</span>
           <span id="isingReadout" class="font-mono text-[var(--muted-foreground)]">|M| = 0.00 · Critical</span>
         </div>
         <canvas id="isingCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
@@ -38,7 +38,7 @@
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
           <span class="font-medium text-[var(--foreground)]">Feigenbaum Cascade &amp; Lyapunov λ(r)</span>
-          <span id="lyapReadout" class="font-mono text-[var(--muted-foreground)]">r = 3.570 · λ = 0.00</span>
+          <span id="lyapReadout" class="font-mono text-[var(--muted-foreground)]">r = 3.570</span>
         </div>
         <canvas id="feigCanvas" class="w-full rounded border border-[var(--card-border)] cursor-ew-resize block" style="height: 275px;"></canvas>
       </div>
@@ -46,10 +46,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Kramers–Wannier: sinh(2βJ)·sinh(2β*J) = 1 · Fisher info peaks 8.3× at T_c</span>
-      <span>r₁ = 1+√5 = 2φ · δ → 4.66920</span>
+      <span id="isingExact">averaging…</span>
+      <span id="deltaReadout"></span>
     </div>
   </div>
+
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: at a threshold, details stop mattering.</strong> Two different thresholds, each with numbers that do not depend on the fine print of the system.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: order against noise.</strong> Spins that prefer to agree with their neighbours, shaken by temperature T. Below T_c = 2/ln(1+√2) ≈ 2.269 most spins align; above it they do not. The footer compares the running average of |M| with Onsager’s exact value for an infinite lattice. They agree well below T_c; at and above T_c a 64×64 lattice still shows magnetisation the infinite one does not. The critical point is described by a conformal field theory with c = ½: established theory, not measured here.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: order against chaos.</strong> The map x → r·x(1−x) settles on cycles of length 1, 2, 4, 8, … which pile up at r_∞ ≈ 3.5699, where the Lyapunov exponent λ (the rate at which nearby starting points separate) is zero. λ in the header is computed at your r; the curve is sampled at 220 points and misses narrow windows. The spacings of successive doublings shrink by δ ≈ 4.6692. The footer computes δ for this map and for x → r·sin(πx): a different formula, the same number.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">What links them.</strong> Renormalisation explains why both kinds of number are universal. They are different problems with different numbers, nothing is calculated jointly, and “edge of chaos” is not the temperature T_c.</p>
+    </section>
 
   <script>
     // ========================================================
@@ -90,24 +97,58 @@
     // ========================================================
     // 2. PRECOMPUTE FEIGENBAUM BIFURCATION & LYAPUNOV EXPONENT
     // ========================================================
-    const R_MIN = 2.8, R_MAX = 4.0, R_EDGE = 3.5699456;
+    const R_MIN = 2.8, R_MAX = 4.0, R_EDGE = 3.5699456718;
     const FEIG_COLS = 220;
     const BIF_PTS = [];
     const LYAP_ARR = [];
 
+    // Lyapunov exponent of the logistic map at r (long run)
+    function lyapunov(r, transient, n) {
+      let x = 0.371, sum = 0;
+      for (let k = 0; k < transient; k++) x = r * x * (1 - x);
+      for (let k = 0; k < n; k++) {
+        x = r * x * (1 - x);
+        sum += Math.log(Math.max(1e-12, Math.abs(r * (1 - 2 * x))));
+      }
+      return sum / n;
+    }
+
+    // Successive ratios of superstable parameters (cycles of length 1, 2, 4, ... through x = 1/2).
+    // f(r, x) returns [value, d/dr, d/dx]; r0, r1 are the first two superstable parameters.
+    function feigenbaumRatios(f, r0, r1, kMax) {
+      const rs = [r0, r1];
+      for (let k = 2; k <= kMax; k++) {
+        let r = rs[k - 1] + (rs[k - 1] - rs[k - 2]) / 4.67;
+        for (let it = 0; it < 40; it++) {
+          let x = 0.5, d = 0;
+          for (let n = 0; n < (1 << k); n++) {
+            const [v, dr, dx] = f(r, x);
+            d = dr + dx * d;
+            x = v;
+          }
+          const step = (x - 0.5) / d;
+          r -= step;
+          if (Math.abs(step) < 1e-14) break;
+        }
+        rs.push(r);
+      }
+      return rs.slice(1, -1).map((r, i) => (r - rs[i]) / (rs[i + 2] - r));
+    }
+    const LOGISTIC = (r, x) => [r * x * (1 - x), x * (1 - x), r * (1 - 2 * x)];
+    const SINE = (r, x) => [r * Math.sin(Math.PI * x), Math.sin(Math.PI * x), r * Math.PI * Math.cos(Math.PI * x)];
+    const deltaLogistic = feigenbaumRatios(LOGISTIC, 2, 1 + Math.sqrt(5), 9);
+    const deltaSine = feigenbaumRatios(SINE, 0.5, 0.7777338, 9);
+    document.getElementById('deltaReadout').textContent =
+      `δ at period 256: logistic ${deltaLogistic[deltaLogistic.length - 1].toFixed(3)} · sine ${deltaSine[deltaSine.length - 1].toFixed(3)}`;
+
     for (let i = 0; i < FEIG_COLS; i++) {
       const r = R_MIN + (i / (FEIG_COLS - 1)) * (R_MAX - R_MIN);
       let x = 0.371;
-      for (let k = 0; k < 180; k++) x = r * x * (1 - x);
-      let lSum = 0;
+      for (let k = 0; k < 400; k++) x = r * x * (1 - x);
       const ys = [];
-      for (let k = 0; k < 64; k++) {
-        x = r * x * (1 - x);
-        lSum += Math.log(Math.max(1e-9, Math.abs(r * (1 - 2 * x))));
-        if (k >= 24) ys.push(x);
-      }
+      for (let k = 0; k < 40; k++) { x = r * x * (1 - x); ys.push(x); }
       BIF_PTS.push({ r, ys });
-      LYAP_ARR.push({ r, l: lSum / 64 });
+      LYAP_ARR.push({ r, l: lyapunov(r, 500, 3000) });
     }
 
     let curR = R_EDGE;
@@ -152,6 +193,9 @@
       return { ctx, w, h };
     }
 
+    let avgTemp = null, frames = 0, samples = 0, magSum = 0;
+    const onsagerM = (T) => (T < TC ? Math.pow(1 - Math.pow(Math.sinh(2 / T), -4), 0.125) : 0);
+
     function drawIsing() {
       const { ctx, w, h } = prep(isingCanvas);
       const c = getColors();
@@ -176,8 +220,15 @@
         }
       }
       const mag = Math.abs(sum) / N;
-      const regime = temp < TC - 0.14 ? 'Frozen Order' : (temp > TC + 0.14 ? 'Thermal Noise' : '⊙ Critical CFT');
+      const regime = temp < TC - 0.14 ? 'below T_c' : (temp > TC + 0.14 ? 'above T_c' : 'near T_c');
       isingReadout.textContent = `|M| = ${mag.toFixed(2)} · ${regime}`;
+      // running average at this temperature, after a burn-in, against the infinite-lattice value
+      if (temp !== avgTemp) { avgTemp = temp; frames = 0; samples = 0; magSum = 0; }
+      if (running && ++frames > 90) { magSum += mag; samples++; }
+      const exact = onsagerM(temp);
+      document.getElementById('isingExact').textContent = samples < 30
+        ? `averaging… · Onsager (infinite lattice) ${exact.toFixed(3)}`
+        : `average |M| ${(magSum / samples).toFixed(3)} · Onsager (infinite lattice) ${exact.toFixed(3)}`;
     }
 
     function drawFeig() {
@@ -227,10 +278,9 @@
       ctx.save(); ctx.strokeStyle = c.fg; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, lyBot); ctx.stroke(); ctx.restore();
 
-      // Nearest Lyapunov value
-      const idx = Math.max(0, Math.min(LYAP_ARR.length - 1, Math.round(((curR - R_MIN) / (R_MAX - R_MIN)) * (FEIG_COLS - 1))));
-      const curL = LYAP_ARR[idx].l;
-      ctx.fillStyle = curL > 0.02 ? c.c4 : (curL < -0.04 ? c.c2 : c.c3);
+      // exponent computed at the cursor's own r
+      const curL = lyapunov(curR, 2000, 100000);
+      ctx.fillStyle = curL > 0.002 ? c.c4 : (curL < -0.002 ? c.c2 : c.c3);
       ctx.beginPath(); ctx.arc(cx, ym2(curL), 4, 0, Math.PI * 2); ctx.fill();
 
       ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
@@ -239,16 +289,18 @@
       ctx.fillText('r_∞', xm(R_EDGE) - 8, h - 5);
       ctx.fillText('4.0', w - 26, h - 5);
 
-      const tag = Math.abs(curR - R_EDGE) < 0.025 ? '⊙ Edge of Chaos' : (curL > 0.02 ? 'Chaos' : 'Periodic');
-      lyapReadout.textContent = `r=${curR.toFixed(3)} · λ=${curL >= 0 ? '+' : ''}${curL.toFixed(2)} (${tag})`;
+      const tag = Math.abs(curR - R_EDGE) < 1e-6 ? 'edge of chaos' : (curL > 0.002 ? 'chaos' : (curL < -0.002 ? 'periodic' : 'marginal'));
+      const shown = Math.abs(curL) < 0.0005 ? '0.000' : `${curL > 0 ? '+' : ''}${curL.toFixed(3)}`;
+      lyapReadout.textContent = `r=${curR.toFixed(4)} · λ=${shown} (${tag})`;
     }
 
     tempSlider.addEventListener('input', () => {
       temp = parseFloat(tempSlider.value);
       tempVal.textContent = temp.toFixed(2);
+      drawIsing();
     });
     document.getElementById('tcBtn').addEventListener('click', () => {
-      temp = TC; tempSlider.value = TC.toFixed(2); tempVal.textContent = TC.toFixed(2);
+      temp = TC; tempSlider.value = TC.toFixed(2); tempVal.textContent = TC.toFixed(3); drawIsing();
     });
     document.getElementById('edgeBtn').addEventListener('click', () => { curR = R_EDGE; drawFeig(); });
     document.getElementById('pauseBtn').addEventListener('click', (e) => {

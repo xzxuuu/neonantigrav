@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -332,6 +332,15 @@ The caustic curves and the diffraction theory were correct.
 | E102 | “Ringdown (~250 Hz)” | The readout jumped from 104 to 250 Hz while the drawn wave never sped up. The audio used a different frequency law | Page: one continuous waveform; merger and ringdown labelled sketches |
 | E103 | Ring of test masses, and the script’s “exact” area 1 − h² | The displacement is h/2, so the area is 1 − h²/4. The 0.19 s and 28.1 M☉ are source-frame; a detector sees 0.165 s and 30.6 M☉ | Page and script |
 | E104 | Script’s “exact” odd/even peak ratios | They used an unexplained factor 1.45 | Script now states the idealised result (1 + 6R)² as such |
+
+### Lab 26 (Ising model and period doubling)
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E105 | “Fisher info peaks 8.3× at T_c” | Typed. It was the script’s largest heat capacity divided by its value at T = 1.6, on a 24×24 lattice, with the maximum at T = 2.36. The ratio depends on the chosen baseline | Page and `data/`; page now compares |M| with Onsager’s value |
+| E106 | The script shows δ → 4.6692 | Its period-64 bracket missed the root, giving a last ratio of 3.808. The constant itself is right | Script; page now computes δ for two maps |
+| E107 | “λ = +0.04, edge of chaos” at r∞ | λ(r∞) = 0. The readout used the nearest of 220 samples with 64 iterations; its sign was wrong at some positions | Page computes λ at the cursor’s r |
+| E108 | “r₁ = 1+√5”, “Hopfield CFT”, “⊙ Critical CFT” | 1+√5 is the superstable period-2 parameter (the first doubling is at r = 3); there is no Hopfield network; the label came from the slider alone | Page and `data/` |
 
 ### Lab 30 (vortices and double pendulum)
 
