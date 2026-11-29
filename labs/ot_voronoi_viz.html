@@ -486,6 +486,19 @@
     return pts;
   }
 
+  // Pairs of straight source→target segments that properly cross each other
+  function countCrossings(from, to) {
+    const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    let count = 0;
+    for (let i = 0; i < from.length; i++) {
+      for (let j = i + 1; j < from.length; j++) {
+        if (side(from[i], to[i], from[j]) * side(from[i], to[i], to[j]) < -1e-12 &&
+            side(from[j], to[j], from[i]) * side(from[j], to[j], to[i]) < -1e-12) count++;
+      }
+    }
+    return count;
+  }
+
   let otPreset = 'ringCirc';
   let useRandom = false;
   let playingOT = true;
@@ -493,6 +506,7 @@
   let otPhase = 0.0;
   let srcPts = [], dstOpt = [], dstRand = [];
   let w2OptVal = 0, w2RandVal = 0;
+  let optCrossings = 0;
 
   function buildOT(key) {
     otPreset = key;
@@ -517,8 +531,9 @@
     const assign = hungarian(cost);
 
     srcPts = A;
-    dstOpt = assign.map(j => B[j]);
+    dstOpt = Array.from(assign, j => B[j]);
     dstRand = perm.map(j => B[j]);
+    optCrossings = countCrossings(srcPts, dstOpt);
 
     let sOpt = 0, sRand = 0;
     for (let i = 0; i < N_OT; i++) {
@@ -544,7 +559,7 @@
     styleBtn(btnPlayOT, false);
     btnPlayOT.textContent = playingOT ? '❚❚' : '▶';
     if (!useRandom) {
-      otStat.textContent = `W₂=${w2OptVal.toFixed(2)} · 0 crossings`;
+      otStat.textContent = `W₂=${w2OptVal.toFixed(2)} · ${optCrossings} crossings`;
     } else {
       const ratio = (w2RandVal / w2OptVal) ** 2;
       otStat.textContent = `Rand ${ratio.toFixed(1)}× action`;
