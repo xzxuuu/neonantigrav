@@ -1,0 +1,14 @@
+// Reproduces the on-screen states quoted in the ledger. Serve a scratch copy on 127.0.0.1:8879, open any lab page, evaluate in the console.
+(async()=>{const R={};const wait=(t=200)=>new Promise(r=>setTimeout(r,t));
+async function load(f){document.querySelectorAll('iframe').forEach(e=>e.remove());const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:0;top:0;width:1200px;height:900px;z-index:9999';document.body.appendChild(fr);await new Promise(r=>{fr.onload=r;fr.src='/labs/'+f+'_viz.html'});const w=fr.contentWindow;w.AudioContext=undefined;w.webkitAudioContext=undefined;await wait(400);return [w,w.document]}
+const set=(w,d,id,v)=>{const s=d.getElementById(id);s.value=v;s.dispatchEvent(new w.Event('input',{bubbles:true}))};
+const txt=(d,id)=>d.getElementById(id).innerText.replace(/\s+/g,' ');
+const tab=(d,n)=>d.querySelector(`[data-tab="${n}"]`).click();
+{const [w,d]=await load('retrocity_palindrome');tab(d,'trans');await wait();d.querySelector('[data-bs="8"]').click();await wait();const c=d.getElementById('transCanvas'),r=c.getBoundingClientRect();for(let y=5;y<r.height&&!R.l79;y+=8)for(let x=5;x<r.width;x+=8){c.dispatchEvent(new w.MouseEvent('click',{clientX:r.left+x,clientY:r.top+y}));const s=txt(d,'trCellReadout');if(s.includes('✦')&&s.includes('NO (carry')){R.l79=s;break}}
+ tab(d,'lychrel');await wait();d.querySelector('[data-ln="196"]').click();await wait();R.l79_196=txt(d,'lyBadge')+' | '+txt(d,'lyMetrics')}
+{const [w,d]=await load('adscft_holography');d.querySelector('[data-mode="two"][data-ang="116"]').click();await wait();set(w,d,'slRtAngle',92);await wait();R.l80=txt(d,'rtBadge')+' | '+txt(d,'rtExplain')}
+{const [w,d]=await load('chladni_cymatics');R.l81=[];for(const b of d.querySelectorAll('#plPresets .pill-btn')){b.click();await wait();R.l81.push(txt(d,'plBadge')+' | '+txt(d,'plMetrics'))}for(const [m,n,a] of [[5,5,45],[3,3,-45]]){set(w,d,'slM',m);set(w,d,'slN',n);set(w,d,'slAlpha',a);await wait();R.l81.push(txt(d,'plBadge')+' | '+txt(d,'plMetrics'))}}
+{const [w,d]=await load('musical_tuning_tonnetz');tab(d,'commas');await wait();d.querySelector('[data-nt="19"]').click();await wait();R.l82=txt(d,'lblNtet')}
+{const [w,d]=await load('wavelet_gabor_scattering');R.l83_header=d.querySelector('header').innerText.replace(/\s+/g,' ').slice(0,200);tab(d,'dwt');await wait();set(w,d,'slDwtK',8);await wait();R.l83_dwt=txt(d,'dwtBadge');tab(d,'scat');await wait();set(w,d,'slScEps',4);await wait();R.l83_scat=txt(d,'scBadge')+' | '+txt(d,'scExplain')}
+{const [w,d]=await load('replicator_ess_dynamics');tab(d,'spatial');await wait();set(w,d,'slSpB',2.15);d.getElementById('btnSpPlay').click();d.getElementById('btnSpSingle').click();for(let i=0;i<186;i++)d.getElementById('btnSpStep').click();await wait();R.l85=txt(d,'spBadge')+' | '+txt(d,'lblSpB')}
+document.querySelectorAll('iframe').forEach(e=>e.remove());return R})()
