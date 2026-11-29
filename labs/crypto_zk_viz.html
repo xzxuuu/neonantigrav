@@ -26,7 +26,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate" id="ecTitle">Elliptic Curve · y² ≡ x³+7 (mod 79)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="ecSub">Prime order n=67 · k·G jumps chaotically across 𝔽₇₉²</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="ecSub">Prime order n=67 · k·G jumps around 𝔽₇₉²</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnECMod" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">𝔽₇₉</button>
@@ -55,7 +55,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate">Zero-Knowledge Proof · 3-Coloring ⊙</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click any edge to challenge · Reveals 0 bits of secret coloring</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click an edge to challenge · demo: no commitments modelled</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnAutoZK" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Auto 15×</button>
@@ -205,7 +205,7 @@
     kVal.textContent = String(kScalar);
     if (ecMode === 'mod') {
       ecTitle.textContent = 'Elliptic Curve · y² ≡ x³+7 (mod 79)';
-      ecSub.textContent = 'Prime order n=67 · k·G jumps chaotically across 𝔽₇₉²';
+      ecSub.textContent = 'Prime order n=67 · k·G jumps around 𝔽₇₉²';
       const pt = ecOrbit[kScalar];
       ecStat.textContent = `${kScalar}G=(${pt[0]},${pt[1]})`;
     } else {
@@ -314,6 +314,29 @@
       const ry = m * (rx - px) + py; // third intersection R
       const sumY = -ry;              // P + Q = (rx, -ry)
 
+      if (Math.abs(qx - px) <= 1e-4 && Math.abs(py + qy) < 1e-3) {
+        ectx.strokeStyle = 'rgba(251,191,36,0.72)';
+        ectx.lineWidth = 1.4 * dpr;
+        ectx.beginPath();
+        ectx.moveTo(toX(px), 0);
+        ectx.lineTo(toX(px), h);
+        ectx.stroke();
+        for (const [x, y, col, lbl] of [[px, py, '#34d399', 'P'], [qx, qy, '#38bdf8', 'Q']]) {
+          ectx.fillStyle = col;
+          ectx.beginPath();
+          ectx.arc(toX(x), toY(y), 4.2 * dpr, 0, Math.PI * 2);
+          ectx.fill();
+          ectx.fillText(lbl, toX(x) + 6 * dpr, toY(y) - 5 * dpr);
+        }
+        ectx.fillStyle = '#fbbf24';
+        ectx.textAlign = toX(px) > w / 2 ? 'right' : 'left'; // keep the label inside the canvas
+        ectx.fillText('P+Q = 𝒪 (point at infinity)', toX(px) + (toX(px) > w / 2 ? -8 : 8) * dpr, 14 * dpr);
+        ecStat.textContent = 'P + Q = 𝒪';
+        ectx.restore();
+        return;
+      }
+      ecStat.textContent = 'P + Q = −R';
+
       // Chord line through P, Q, R
       ectx.strokeStyle = 'rgba(251,191,36,0.72)';
       ectx.lineWidth = 1.4 * dpr;
@@ -390,8 +413,9 @@
     [1,3],[1,5],[1,7],
   ];
   const SECRET_HONEST = [2, 0, 0, 1, 0, 1, 0, 1, 0, 2];
-  // Cheater has 1 broken edge: (2, 3) both color 0!
+  // The cheating colouring is invalid on several edges; the count below is computed, not assumed
   const SECRET_CHEAT  = [2, 0, 0, 0, 0, 1, 0, 1, 0, 2];
+  const BAD_EDGES = ZK_EDGES.filter(([u, v]) => SECRET_CHEAT[u] === SECRET_CHEAT[v]).length;
   const PERMS6 = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
   const PAL = ['#38bdf8', '#fbbf24', '#f472b6'];
 
@@ -410,6 +434,7 @@
   let curPerm = [0, 1, 2];
   let revealedEdge = -1;
   let roundsPassed = 0;
+  let randomPassed = 0; // only challenges the verifier chose at random bound the cheater
   let caught = false;
   let autoRem = 0;
 
@@ -418,8 +443,8 @@
     return base.map(c => curPerm[c]);
   }
 
-  function challengeEdge(edgeIdx) {
-    if (caught) { roundsPassed = 0; caught = false; }
+  function challengeEdge(edgeIdx, isRandom = false) {
+    if (caught) { roundsPassed = 0; randomPassed = 0; caught = false; }
     // Fresh random 3-color permutation every round!
     curPerm = PERMS6[Math.floor(Math.random() * 6)];
     revealedEdge = edgeIdx;
@@ -430,6 +455,7 @@
       autoRem = 0;
     } else {
       roundsPassed++;
+      if (isRandom) randomPassed++;
     }
     updateZKUI();
     drawZK();
@@ -447,14 +473,17 @@
     styleBtn(btnAutoZK, autoRem > 0);
     styleBtn(btnCheat, cheatMode);
     styleBtn(btnPeek, peekMode);
-    const conf = (1 - Math.pow(15 / 16, roundsPassed)) * 100;
-    zkRound.textContent = `Rounds: ${roundsPassed} · 0 bits leaked`;
+    // A cheater has at least one bad edge, so each random challenge misses it with probability at most 15/16
+    const conf = (1 - Math.pow(15 / 16, randomPassed)) * 100;
+    zkRound.textContent = peekMode
+      ? `Rounds: ${roundsPassed} · Peek on: colouring shown`
+      : `Rounds: ${roundsPassed} (${randomPassed} random) · edge colours only`;
     if (caught) {
       zkStat.style.color = '#fb7185';
       zkStat.textContent = '✗ CHEATER CAUGHT!';
     } else {
-      zkStat.style.color = roundsPassed > 0 ? '#34d399' : 'var(--muted-foreground)';
-      zkStat.textContent = `Soundness ${conf.toFixed(1)}%`;
+      zkStat.style.color = randomPassed > 0 ? '#34d399' : 'var(--muted-foreground)';
+      zkStat.textContent = `Soundness ≥ ${conf.toFixed(1)}%`;
     }
   }
 
@@ -523,7 +552,7 @@
     zctx.textAlign = 'left';
     zctx.textBaseline = 'alphabetic';
     zctx.fillStyle = cheatMode ? '#fb7185' : '#34d399';
-    zctx.fillText(cheatMode ? 'Prover: CHEATER (1 bad edge)' : 'Prover: HONEST (valid 3-color)', 8 * dpr, 13 * dpr);
+    zctx.fillText(cheatMode ? `Prover: CHEATER (${BAD_EDGES} bad edges)` : 'Prover: HONEST (valid 3-color)', 8 * dpr, 13 * dpr);
 
     zctx.restore();
   }
@@ -550,13 +579,14 @@
   });
 
   btnAutoZK.addEventListener('click', () => {
-    if (caught) { roundsPassed = 0; caught = false; }
+    if (caught) { roundsPassed = 0; randomPassed = 0; caught = false; }
     autoRem = 15;
     updateZKUI();
   });
   btnCheat.addEventListener('click', () => {
     cheatMode = !cheatMode;
     roundsPassed = 0;
+    randomPassed = 0;
     caught = false;
     revealedEdge = -1;
     autoRem = 0;
@@ -579,7 +609,7 @@
     frame++;
     if (autoRem > 0 && frame % 7 === 0) {
       autoRem--;
-      challengeEdge(Math.floor(Math.random() * ZK_EDGES.length));
+      challengeEdge(Math.floor(Math.random() * ZK_EDGES.length), true);
     }
     requestAnimationFrame(tick);
   }

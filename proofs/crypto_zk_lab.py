@@ -143,15 +143,18 @@ for _ in range(12000):
 freqs = np.array(list(pair_counts.values()), dtype=np.float64) / 12000.0
 tv_dist_uniform_6 = 0.5 * float(np.sum(np.abs(freqs - 1.0 / 6.0)))
 
-# Soundness error of a cheater with 1 bad edge over k = 45 rounds: (15/16)^45
+# The page's cheating colouring, and how often a random challenge catches it
+COLORS_CHEAT = [2, 0, 0, 0, 0, 1, 0, 1, 0, 2]
+bad_edges = [i for i, (u, v) in enumerate(EDGES_ZK) if COLORS_CHEAT[u] == COLORS_CHEAT[v]]
+# Worst case for the verifier: a cheater with exactly one bad edge, (15/16)^45 survival
 k_rounds = 45
 cheat_survive_exact = (1.0 - 1.0 / len(EDGES_ZK)) ** k_rounds
 mc_caught = 0
+page_cheat_caught = 0
 for _ in range(4000):
-    # Cheater caught if at least one of 45 random edge picks hits the bad edge (index 0)
     picks = rng.integers(0, len(EDGES_ZK), size=k_rounds)
-    if np.any(picks == 0):
-        mc_caught += 1
+    mc_caught += bool(np.any(picks == 0))
+    page_cheat_caught += int(picks[0]) in bad_edges  # one round against the page's cheater
 
 out = {
     "elliptic_curve_secp_mod_p": {
@@ -169,9 +172,19 @@ out = {
         "vertices": len(COLORS_SECRET),
         "edges": len(EDGES_ZK),
         "secret_coloring_conflicts": conflicts,
+        "page_cheater_bad_edges": len(bad_edges),
+        "page_cheater_caught_per_random_round": round(page_cheat_caught / 4000.0, 4),
         "zk_marginal_tv_from_uniform_6": round(tv_dist_uniform_6, 4),
         "cheater_caught_45_rounds_exact": round(1.0 - cheat_survive_exact, 4),
         "cheater_caught_45_rounds_mc": round(mc_caught / 4000.0, 4),
     },
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+assert (p, n_order) == (79, 67) and assoc_failures == 0 and order_closure_ok
+assert schnorr_pass == 100 and schnorr_cheat_pass <= 8  # a guess succeeds with probability about 1/67
+assert conflicts == 0 and len(bad_edges) == 3
+assert abs(page_cheat_caught / 4000.0 - 3 / 16) < 0.025
+assert abs(mc_caught / 4000.0 - (1.0 - cheat_survive_exact)) < 0.02
+print("Lab #06 checks passed (a toy 67-element group: no security, no commitments)")

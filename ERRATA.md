@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -133,6 +133,17 @@ What holds: integer curvatures, tangency, the (−1,2,2,3) centres b·z in ℤ[i
 | E37 | “863 exact integer circles” | 1,723 in the complete (−1,2,2,3) packing with b ≤ 600 | App text; asserted in the script |
 | E38 | Tagged “Heegner −163”; “Complex Descartes ℤ[i]” over all three gaskets | ℤ[i] belongs to ℚ(√−1); nothing here involves −163. Only the first gasket, as placed, has Gaussian-integer b·z | Tag and spine text removed; page heading |
 | E39 | “D ≈ 1.306” beside the circle count | A known value, not computed on the page | Page says “known” |
+
+### Lab 6 (elliptic curve and zero-knowledge demo)
+
+What holds: the curve, its prime order 67, the group law, the Schnorr identity and the random-challenge soundness bound.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E40 | “CHEATER (1 bad edge)” | The cheating colouring has 3 bad edges, caught with probability 3/16 per random round | Page counts them |
+| E41 | “Soundness X%” after any challenges | The bound needs random challenges; clicking one good edge 60 times showed 97.9% against a cheater | Page counts only Auto rounds |
+| E42 | “0 bits leaked”, “0-bit-leak”, also with Peek on | The page models no commitments and picks the permutation after the challenge, so it is not a zero-knowledge protocol | Page and app text |
+| E43 | P + Q drawn as a finite point when P = −Q | The sum is the point at infinity | Page |
 
 ### Lab 30 (vortices and double pendulum)
 
