@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -144,6 +144,16 @@ What holds: the curve, its prime order 67, the group law, the Schnorr identity a
 | E41 | “Soundness X%” after any challenges | The bound needs random challenges; clicking one good edge 60 times showed 97.9% against a cheater | Page counts only Auto rounds |
 | E42 | “0 bits leaked”, “0-bit-leak”, also with Peek on | The page models no commitments and picks the permutation after the challenge, so it is not a zero-knowledge protocol | Page and app text |
 | E43 | P + Q drawn as a finite point when P = −Q | The sum is the point at infinity | Page |
+
+### Lab 8 (Page curve and Krylov complexity)
+
+What holds: the random-circuit Page curve matches Page’s formula, and the random-matrix Krylov complexity (peak 22.2) reproduces.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E44 | “Chaotic 22.22 vs Integrable 3.35” | The runs started from different states, and the “integrable” chain was disordered. From the same start the disordered chain peaks at 13.3; a clean chain started on one site exceeds the random-matrix curve, so this is not a general chaos test | Page data and labels; script, which records the counter-example |
+| E45 | “Quantum Island Switches On”, “black hole”, “wormhole” | No island, gravity or radiation physics is computed: a random-circuit qubit model | Page labels |
+| E46 | Script’s “theoretical plateau D/2 = 23.5” | Over the script’s own time window the late-time mean is 21.1, and nothing derives 23.5 for this model | Field removed |
 
 ### Lab 30 (vortices and double pendulum)
 

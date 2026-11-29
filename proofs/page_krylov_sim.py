@@ -1,11 +1,14 @@
 import json
 import math
+import os
+import re
+import sys
 import numpy as np
 
 rng = np.random.default_rng(2026)
 
 # ============================================================
-# 1. EXACT UNITARY BLACK-HOLE EVAPORATION -> THE PAGE CURVE
+# 1. THE PAGE CURVE IN A RANDOM-CIRCUIT TOY MODEL OF EVAPORATION
 #    N = 10 qubits (dim = 1024). Each step: chaotic Haar scrambling
 #    on remaining BH qubits, then emit 1 Hawking qubit to radiation.
 # ============================================================
@@ -58,8 +61,9 @@ s_sim = s_sim_accum / N_TRIALS
 
 # ============================================================
 # 2. EXACT LANCZOS ALGORITHM -> KRYLOV STATE COMPLEXITY C_K(t)
-#    Compare Chaotic Black-Hole GUE Hamiltonian (D = 48)
-#    vs. Integrable 1D Tight-Binding / Regular Hamiltonian (D = 48)
+#    A GUE random-matrix Hamiltonian against a disordered 1D tight-binding chain
+#    (D = 48), both from the SAME starting state. Krylov complexity depends strongly
+#    on the starting state, so this is not by itself a test of chaos (see the end).
 # ============================================================
 D = 48
 
@@ -123,15 +127,22 @@ for idx in range(25):
         single_b = b_arr
 ck_gue = ck_gue_acc / 25.0
 
-# Integrable / Quasi-Periodic Reference (1D chain with weak disorder -> localization / low complexity)
+# Disordered 1D chain (localisation limits its spread)
 H_int = np.zeros((D, D), dtype=np.complex128)
 for i in range(D - 1):
     H_int[i, i + 1] = H_int[i + 1, i] = 0.65
 for i in range(D):
     H_int[i, i] = rng.uniform(-1.2, 1.2)
-psi0_loc = np.zeros(D, dtype=np.complex128)
-psi0_loc[0] = 1.0
-ck_int, _, _ = evolve_krylov_complexity(H_int, psi0_loc, times)
+psi0_same = np.ones(D, dtype=np.complex128) / math.sqrt(D)  # same start as the random-matrix runs
+ck_int, _, _ = evolve_krylov_complexity(H_int, psi0_same, times)
+
+# Counter-example kept on purpose: a clean (integrable) chain started on one site
+H_clean = np.zeros((D, D), dtype=np.complex128)
+for i in range(D - 1):
+    H_clean[i, i + 1] = H_clean[i + 1, i] = 0.65
+psi0_site = np.zeros(D, dtype=np.complex128)
+psi0_site[0] = 1.0
+ck_clean, _, _ = evolve_krylov_complexity(H_clean, psi0_site, times)
 
 # Pick 15 evenly spaced wavepacket snapshots for compact HTML embedding
 snap_indices = [int(round(i * (len(times) - 1) / 14)) for i in range(15)]
@@ -156,15 +167,14 @@ out = {
         "ck_integrable": [round(float(x), 3) for x in ck_int],
         "peak_ck": round(float(np.max(ck_gue)), 2),
         "plateau_ck": round(float(np.mean(ck_gue[-15:])), 2),
-        "theoretical_plateau": round((D - 1) / 2.0, 1),
         "snap_times": wp_times,
         "wavepackets": wp_snaps,
     }
 }
 
-out_path = "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/page_krylov_results.json"
-with open(out_path, "w") as f:
-    json.dump(out, f)
+if len(sys.argv) > 1:  # optional: python3 page_krylov_sim.py results.json
+    with open(sys.argv[1], "w") as f:
+        json.dump(out, f)
 
 print(json.dumps({
     "page_sim": out["page_curve"]["sim_unitary"],
@@ -173,6 +183,17 @@ print(json.dumps({
     "final_entropy_bits": out["page_curve"]["final_entropy_bits"],
     "krylov_peak_chaotic": out["krylov"]["peak_ck"],
     "krylov_plateau_chaotic": out["krylov"]["plateau_ck"],
-    "krylov_theoretical_D_over_2": out["krylov"]["theoretical_plateau"],
-    "krylov_final_integrable": out["krylov"]["ck_integrable"][-1]
+    "krylov_peak_disordered_same_start": round(float(np.max(ck_int)), 2),
+    "krylov_peak_clean_chain_one_site": round(float(np.max(ck_clean)), 2)
 }, indent=2))
+
+# Checks that can fail
+assert np.allclose(s_sim, s_page_theory, atol=0.02) and s_sim[-1] < 1e-9
+assert 20.0 < ck_gue.max() < 24.0
+assert ck_int.max() < 0.75 * ck_gue.max()
+assert ck_clean.max() > ck_gue.max(), "the contrast is not a general chaos criterion"
+page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "labs", "page_krylov_viz.html"), encoding="utf-8").read()
+for name, values in (("sim", out["page_curve"]["sim_unitary"]), ("bh", out["krylov"]["ck_chaotic_bh"]), ("integ", out["krylov"]["ck_integrable"])):
+    typed = [float(x) for x in re.search(r"\b%s: \[([^\]]*)\]" % name, page).group(1).split(",")]
+    assert len(typed) == len(values) and np.allclose(typed, values, atol=2e-3), f"page data {name} differs"
+print("Lab #08 checks passed")
