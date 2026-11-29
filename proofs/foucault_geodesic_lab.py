@@ -4,7 +4,7 @@ Verification lab for Island 3 (Differential Geometry & Parallel Transport):
    - Numerical 3D parallel transport ODE around latitude circles vs Gauss-Bonnet -2*pi*sin(lat)
 2. Exact Riemannian Geodesics on Curved Surfaces z = f(x, y):
    - Positive-curvature Gaussian Hill (focusing lens) vs Negative-curvature Saddle (divergence)
-   - Exact Riemannian speed conservation g_ij xdot^i xdot^j = const to machine precision
+   - Riemannian speed g_ij xdot^i xdot^j conserved up to integration error (about 5e-10 here)
 """
 import json
 import numpy as np
@@ -150,3 +150,14 @@ out = {
     "geodesics_negative_saddle_diverging": geo_saddle,
 }
 print(json.dumps(out, indent=2))
+
+# Checks that can fail
+import math
+for city in foucault_cities:
+    # integrated transport agrees with -2*pi*sin(latitude), here and through the closed-form daily angle
+    assert city["holonomy_vs_gauss_bonnet_err_rad"] < 1e-9, city
+    assert abs(abs(city["foucault_deg_per_day"]) - abs(360.0 * math.sin(math.radians(city["lat_deg"])))) < 1e-2, city
+assert max(r["max_speed2_drift"] for r in geo_hill + geo_saddle) < 1e-8
+assert geo_hill[0]["final_y"] < geo_hill[0]["y0"], "rays over the hill top draw together"
+assert all(r["final_y"] > r["y0"] for r in geo_saddle), "rays on the saddle spread"
+print("Lab #20 checks passed")

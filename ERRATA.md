@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -274,6 +274,16 @@ What holds: winding and Chern numbers, edge states and their chirality.
 | E80 | “Trivial”, “insulating” at m = 0 and ±2 | The bulk gap is zero there | Page |
 | E81 | W typed from the clean threshold, also with noise on | With noise it disagreed with the actual bonds near the transition | Page computes it from the bonds |
 | E82 | “disorder-proof” edge states | Holds deep in the phase; near w = v the 20-site chain’s states are not at zero | Page and app text |
+
+### Lab 20 (Foucault pendulum and geodesics)
+
+What holds: the holonomy −360° sin λ and the geodesic equations.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E83 | “Hill K>0” | The Gaussian hill has negative curvature beyond radius 1 | Page |
+| E84 | “Panthéon” caption at every latitude, “°/day” | Only Paris; the turn is per sidereal day | Page |
+| E85 | “to 1.78e-15 rad”; speed conserved “to machine precision” | The first was the best of the script’s rows; speed drifts about 5e-10 | App text and docstring |
 
 ### Lab 30 (vortices and double pendulum)
 

@@ -26,7 +26,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate">Foucault Pendulum · S² Parallel Transport</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag globe · Holonomy Δφ = −360° sin(λ) = Gauss–Bonnet cap</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag globe · Δφ = −360° sin λ per sidereal day</div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
           <button data-lat="90" class="lat-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">90°</button>
@@ -52,10 +52,10 @@
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-semibold tracking-tight truncate">Riemannian Geodesics · Curvature K</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Initially parallel lines converge on K&gt;0 hill, diverge on K&lt;0 saddle</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Parallel starts: meet over a hill top, spread on a saddle</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button id="btnHill" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Hill K&gt;0</button>
+          <button id="btnHill" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Hill</button>
           <button id="btnSaddle" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Saddle K&lt;0</button>
         </div>
       </div>
@@ -72,6 +72,12 @@
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two things curvature does.</strong> Both panels show effects that exist only because a surface is curved.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: carrying a direction round a loop.</strong> A Foucault pendulum’s swing plane is carried round a circle of latitude as the Earth turns. After one turn (a sidereal day) it has not returned to its start: it has turned by −360° sin λ. That equals, up to whole turns, the solid angle of the cap enclosed: the total curvature inside the loop (Gauss–Bonnet).</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: straight lines.</strong> On a surface the straightest paths are geodesics. Started parallel, they draw together where the curvature is positive and spread where it is negative. The hill here has positive curvature only near its top (inside radius 1); its flanks curve like a saddle.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Differential geometry; the pendulum is the ideal small-swing one.</p>
+    </section>
 <script>
 (() => {
   function theme() {
@@ -152,7 +158,7 @@
   function updateFoucUI() {
     latVal.textContent = (latDeg > 0 ? '+' : '') + latDeg.toFixed(1);
     const dphiDay = -360 * Math.sin((latDeg * Math.PI) / 180);
-    foucStat.textContent = `${dphiDay >= 0 ? '+' : ''}${dphiDay.toFixed(0)}°/day`;
+    foucStat.textContent = `${dphiDay >= 0 ? '+' : ''}${dphiDay.toFixed(0)}°/sidereal day`;
     latBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.lat) - latDeg) < 0.6));
   }
 
@@ -307,7 +313,7 @@
     fctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     fctx.textAlign = 'center';
     fctx.fillStyle = t.muted;
-    fctx.fillText('Panthéon ⊙', dx, dy - dialR - 6 * dpr);
+    fctx.fillText(Math.abs(latDeg - 48.9) < 0.6 ? 'Paris, Panthéon ⊙' : `latitude ${latDeg.toFixed(1)}°`, dx, dy - dialR - 6 * dpr);
     const curDeg = (-precAng * 180) / Math.PI;
     fctx.fillStyle = '#fbbf24';
     fctx.fillText(`Δφ=${curDeg >= 0 ? '+' : ''}${curDeg.toFixed(0)}°`, dx, dy + dialR + 12 * dpr);
