@@ -112,12 +112,12 @@
       });
     }
 
-    function fluidVel(x, y, skipIdx = -1) {
+    function fluidVel(x, y, skipIdx = -1, list = vortices) {
       let vx = 0, vy = 0;
       const core2 = 0.055;
-      for (let j = 0; j < vortices.length; j++) {
+      for (let j = 0; j < list.length; j++) {
         if (j === skipIdx) continue;
-        const v = vortices[j];
+        const v = list[j];
         const dx = x - v.x, dy = y - v.y;
         const fac = v.g / (dx * dx + dy * dy + core2);
         vx -= dy * fac;
@@ -126,16 +126,21 @@
       return [vx, vy];
     }
 
+    // One RK4 step of all vortices together: each stage moves every vortex before any velocity is evaluated
+    function stepVortices(list, dt) {
+      const rates = (at) => at.map((v, i) => fluidVel(v.x, v.y, i, at));
+      const moved = (k, h) => list.map((v, i) => ({ ...v, x: v.x + h * k[i][0], y: v.y + h * k[i][1] }));
+      const k1 = rates(list);
+      const k2 = rates(moved(k1, 0.5 * dt));
+      const k3 = rates(moved(k2, 0.5 * dt));
+      const k4 = rates(moved(k3, dt));
+      return moved(k1.map((k, i) => [0, 1].map((c) => (k[c] + 2 * k2[i][c] + 2 * k3[i][c] + k4[i][c]) / 6)), dt);
+    }
+
     function stepFluid(dt) {
-      // Midpoint advection for vortices
-      const nv = vortices.map((v, i) => {
-        const [vx1, vy1] = fluidVel(v.x, v.y, i);
-        const [vx2, vy2] = fluidVel(v.x + 0.5 * dt * vx1, v.y + 0.5 * dt * vy1, i);
-        let nx = v.x + dt * vx2, ny = v.y + dt * vy2;
-        if (vMode === 'dipole' && nx > 1.95) nx -= 3.9;
-        return { ...v, x: nx, y: ny };
-      });
-      vortices = nv;
+      // 4 substeps: a single step of this size is too coarse for the tight merger clusters
+      for (let s = 0; s < 4; s++) vortices = stepVortices(vortices, dt / 4);
+      if (vMode === 'dipole') vortices = vortices.map((v) => (v.x > 1.95 ? { ...v, x: v.x - 3.9 } : v));
       // Advect tracers
       for (let i = 0; i < tracers.length; i++) {
         const p = tracers[i];
