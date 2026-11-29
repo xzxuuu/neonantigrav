@@ -19,11 +19,11 @@
       </div>
       <div class="flex items-center gap-2.5">
         <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-          <span>Observer Det</span>
+          <span title="angle between the two detector states">Detector angle φ</span>
           <input id="detSlider" type="range" min="0" max="90" step="1" value="0" class="w-24 accent-[var(--primary)]" />
-          <span id="detVal" class="text-[var(--foreground)] w-8">0%</span>
+          <span id="detVal" class="text-[var(--foreground)] w-8">0°</span>
         </label>
-        <button id="halfBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">50/50 (45°)</button>
+        <button id="halfBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">45° (D = V)</button>
       </div>
     </div>
 
@@ -32,7 +32,7 @@
       <!-- Left: Feynman Path Integral Cornu Spiral -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Feynman Sum Σ e^{iS/ħ} (Cornu Spiral)</span>
+          <span class="font-medium text-[var(--foreground)]">Sum of e^{iS/ħ} over one midpoint</span>
           <span id="cornuReadout" class="font-mono text-[var(--muted-foreground)]">Δy_cl ∝ √ħ</span>
         </div>
         <canvas id="cornuCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
@@ -41,7 +41,7 @@
       <!-- Right: Double-Slit Interference & Complementarity Circle -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Double-Slit &amp; Circle D² + V² = 1</span>
+          <span class="font-medium text-[var(--foreground)]">Two paths: fringes vs which-path</span>
           <span id="compReadout" class="font-mono text-[var(--muted-foreground)]">V=1.00 · D=0.00</span>
         </div>
         <canvas id="slitCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
@@ -50,11 +50,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Gold core = stationary action (δS=0) · Outer spirals cancel destructively</span>
-      <span>Exact Fresnel phase = 45° · D² + V² = 1.0000</span>
+      <span>Highlighted: |y| &lt; 0.75√ħ, near the stationary point · the curled ends nearly cancel</span>
+      <span id="phaseNote"></span>
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate ideas from quantum mechanics.</strong> Left: why the classical path emerges. Right: why learning the path costs you the interference.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: adding arrows.</strong> Quantum mechanics gives each path a little arrow of angle S/ħ (S is the action) and adds them all. Here the “paths” differ only in one midpoint y, with S = πy²/2, which is a single Fresnel integral and not a full path integral. Near y = 0, where S barely changes, the arrows line up; far away they spin and cancel. Make ħ small and only a narrow region near the classical path matters.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: which way did it go?</strong> A detector records which slit was used by ending in one of two states, at angle φ. At φ = 0 it learns nothing and the fringes are full; at 90° it knows everything and they vanish. Then V (fringe visibility) = cos φ and D (how well the states can be told apart) = sin φ, so D² + V² = 1. The fringe curve’s envelope is drawn by hand.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> The Fresnel integral and the relation D² + V² ≤ 1 are theorems; equality holds here because the slits are equal and the detector states pure.</p>
+    </section>
   <script>
     let hbar = 0.28;
     let detDeg = 0;
@@ -118,6 +124,10 @@
         }
         pts.push({ x: sx, y: sy, yVal: y });
       }
+      // The end-to-end arrow of the drawn (truncated) sum; the integral over all y points at exactly 45°
+      const first = pts[0], last = pts[pts.length - 1];
+      const angle = Math.atan2(last.y - first.y, last.x - first.x) * 180 / Math.PI;
+      document.getElementById('phaseNote').textContent = `Drawn sum |y| ≤ 2.6: phase ${angle.toFixed(1)}° · whole line: 45°`;
       // Recenter spiral at midpoint (where y = 0, i = steps/2)
       const mid = pts[steps / 2];
       const cx = w / 2, cy = h / 2;
@@ -198,7 +208,7 @@
       ctx.strokeStyle = c.axis;
       ctx.beginPath(); ctx.moveTo(padL, curveBot); ctx.lineTo(w - padR, curveBot); ctx.stroke();
 
-      // Classical envelope (dashed)
+      // Envelope (dashed): a hand-chosen Gaussian; slit diffraction is not computed
       ctx.save(); ctx.strokeStyle = c.c4; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
       ctx.beginPath();
       for (let i = 0; i <= 180; i++) {
@@ -223,7 +233,7 @@
       }
       ctx.stroke();
 
-      // Lower section: Exact Complementarity Quarter-Circle D^2 + V^2 = 1!
+      // Lower section: V = cos φ and D = sin φ for equal slits and pure detector states, so D² + V² = 1 by construction
       const qR = 46;
       const qx = padL + 22, qy = h - 16;
       ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
@@ -259,11 +269,11 @@
     });
     detSlider.addEventListener('input', () => {
       detDeg = parseInt(detSlider.value, 10);
-      detVal.textContent = `${Math.round((detDeg / 90) * 100)}%`;
+      detVal.textContent = `${detDeg}°`;
       drawSlit();
     });
     document.getElementById('halfBtn').addEventListener('click', () => {
-      detDeg = 45; detSlider.value = '45'; detVal.textContent = '50%';
+      detDeg = 45; detSlider.value = '45'; detVal.textContent = '45°';
       drawSlit();
     });
 

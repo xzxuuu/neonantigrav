@@ -40,13 +40,19 @@ xs = np.linspace(-3.0, 3.0, 2000)
 for deg in [0, 30, 45, 60, 90]:
     phi = math.radians(deg)
     overlap = math.cos(phi)
-    # Exact density matrix partial trace over detector register:
-    # rho_screen(x) = 1/2 |A1|^2 + 1/2 |A2|^2 + Re(A1* A2 <d_1|d_2>)
-    I_central = 1.0 + overlap * np.cos(8.0 * xs)  # central envelope ~ 1
+    # Build the two detector states, entangle them with the slits and trace the detector out
+    d1 = np.array([1.0, 0.0])
+    d2 = np.array([math.cos(phi), math.sin(phi)])
+    joint = np.stack([d1, d2]) / math.sqrt(2.0)  # rows: slit, columns: detector
+    rho_slit = joint @ joint.conj().T
+    I_central = 1.0 + 2.0 * np.real(rho_slit[0, 1] * np.exp(1j * 8.0 * xs))  # central envelope ~ 1
     I_max = float(np.max(I_central))
     I_min = float(np.min(I_central))
     V = (I_max - I_min) / (I_max + I_min)
-    D = math.sqrt(max(0.0, 1.0 - overlap * overlap))
+    # Distinguishability: trace distance between the two detector states
+    diff = np.outer(d1, d1) - np.outer(d2, d2)
+    D = float(0.5 * np.sum(np.abs(np.linalg.eigvalsh(diff))))
+    assert abs(D * D + V * V - 1.0) < 1e-4 and abs(V - abs(overlap)) < 1e-4
     comp_checks.append({
         "detector_angle_deg": deg,
         "visibility_V": round(V, 6),
@@ -58,3 +64,5 @@ print(json.dumps({
     "feynman_stationary_phase": hbar_tests,
     "complementarity_circle": comp_checks
 }, indent=2))
+
+print("Lab #11 checks passed")
