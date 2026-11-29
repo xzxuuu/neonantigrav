@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 and 31 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 and 32 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -399,6 +399,16 @@ The elastic collision, its phase shift and the FPUT return (6% and then 99% at �
 | E127 | “Mode 1 bleeds to 6% — then snaps back to 99.1%” while the α slider moves | True only at α = 0.25. The line is now computed for the chosen α (at α = 0.10 it returns only to 56% in the same time; at α = 0 nothing leaves) | Page |
 | E128 | “1965 Zabusky–Kruskal cosine”; script docstring “32-Mass Chain” | The cosine run uses other parameters than theirs, and the chain has 16 masses | Page, script |
 
+### Lab 32 (rock–paper–scissors and the spatial prisoner’s dilemma)
+
+xyz conservation when the game is zero-sum, spiralling in or out otherwise, and about 30% cooperation from a random start at b = 1.85 against none well mixed are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E129 | “Space rescues cooperation (31% …)” over the opening one-defector pattern | On the 65×65 grid shown, cooperation died at generation 33 and the panel stayed solid red. On a 99×99 grid it survives (about 30%, checked to generation 2000) | Page |
+| E130 | That caption while the b slider moves | It was fixed text. The share is now only shown live, beside the well-mixed value | Page, `data/` |
+| E131 | Script: “Sharp extinction threshold past b = 2.0” | At b = 2.05 a few percent remain from a random start. The script’s one-defector row printed 0 because of its grid size | Script |
+
 ### Concept pass on labs 1–8
 
 Beyond individual claims, each of these pages now states its one idea, how to see it, and what is theorem, conjecture, construction or illustration, and says whether paired panels are linked. Changes in substance: lab 1 draws the spiral’s image under 1/z and loses a control that meant nothing; lab 2 says the GUE agreement is the Montgomery–Odlyzko conjecture; lab 6 adds a Schnorr proof joining its two panels; lab 8 gives its two unrelated models separate sliders. The links *between* labs (spine tags and the 494 bridges) have not been reviewed.
@@ -412,4 +422,4 @@ Beyond individual claims, each of these pages now states its one idea, how to se
 - **Baselines:** "Llama-3" means a very small byte-level model with no scaled-RoPE or sliding-window control; classical compressors were run without the warm-up context the method receives, and the projected enwik9 size is larger than `xz -9e`; several classifier comparisons use naive estimators on synthetic noise.
 - **Not corrected in place:** figures with titles or labels drawn inside them, `research/` scripts, explorers and JSON (including their docstrings), `labs/`, `proofs/` and `data/` (proof scripts are now being corrected lab by lab, see the seal note above; the seal covers only identifier fields of `data/labs.json`), older wording in `ROADMAP.md` and `README.md`, and the web app's descriptions and “Verified” badges (five discovery cards carry a correction note).
 - **Reproducibility and publication:** hardcoded local paths, weights and data outside the repository, no requirements file or licence, no human author or AI-assistance statement.
-- **Not examined:** long training runs, GPU experiments, most research scripts, LaTeX compilation, and, in these reviews, the physics in the labs (the later lab audit is recorded here only for lab 30).
+- **Not examined:** long training runs, GPU experiments, most research scripts, LaTeX compilation, and, in these reviews, the physics in the labs (see the lab audit sections above for what the later audit has covered).

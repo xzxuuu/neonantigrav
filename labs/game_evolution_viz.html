@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Evolutionary Game Theory · RPS Simplex &amp; Nowak–May Spatial Dilemma</title>
+<title>Rock–paper–scissors and the spatial prisoner’s dilemma</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,12 +25,12 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">RPS Replicator Simplex · Nash ⊙</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click simplex to launch · ε=0 conserves H = x·y·z exactly</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Rock–paper–scissors, replicator</div>
+          <div id="rpsSub" class="text-[11px] text-[var(--muted-foreground)] truncate"></div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button data-e="-0.3" class="e-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">In</button>
-          <button data-e="0" class="e-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">⊙ 0</button>
+          <button data-e="0" class="e-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">0</button>
           <button data-e="0.3" class="e-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Out</button>
         </div>
       </div>
@@ -50,12 +50,12 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Spatial Prisoner’s Dilemma (Nowak–May)</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Space rescues cooperation (31% at b=1.85 vs 0% well-mixed)</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Prisoner’s dilemma on a grid</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Nowak–May rule; click grid to restart</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button id="btnPersian" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">⊙ Carpet</button>
-          <button id="btnRandPD" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">90% C</button>
+          <button id="btnPersian" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">One defector</button>
+          <button id="btnRandPD" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Random 90% C</button>
         </div>
       </div>
 
@@ -70,6 +70,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: which strategy spreads depends on the payoffs and on who meets whom.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A very large population plays rock–paper–scissors with everyone meeting everyone; each point is the mix of the three strategies, and a strategy grows when it does better than average. A win is worth 1 and a loss costs 1 + ε. At ε = 0 the mix cycles for ever and the product xyz stays the same (watch the number). With ε &lt; 0 it spirals in to equal thirds; with ε &gt; 0 it spirals out, lingering ever longer near one strategy at a time. (The page keeps each share above 0.001%.)</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Each cell cooperates or defects, plays its 3×3 neighbourhood (itself included), then copies the best scorer there. A cooperator earns 1 per cooperating neighbour, a defector b. If everyone met everyone, defectors would take over for any b &gt; 1. On the grid, cooperators can survive in clusters: at b = 1.85 about 30% of cells, from one defector or from a random start. Colours: blue stayed C, red stayed D, yellow turned D, light blue turned C.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The panels are two separate games; they share only the question. The rock–paper–scissors facts are theorems about this equation. The grid results are computer experiments with one particular update rule on a 99×99 grid whose edges wrap round; other rules, grid sizes and b can change them (past b = 2 only a few percent survive from a random start).</p>
+</section>
 
 <script>
 (() => {
@@ -197,8 +204,14 @@
     ];
   }
 
+  function rpsCaption(eps) {
+    if (Math.abs(eps) < 0.005) return 'Zero-sum: each loop keeps xyz. Click to launch';
+    return eps < 0 ? 'Win outweighs loss: spirals in to ⅓ each' : 'Loss outweighs win: spirals out to the edges';
+  }
+
   function updateRPSUI() {
-    rpsEpsVal.textContent = (rpsEps > 0 ? '+' : '') + rpsEps.toFixed(2);
+    document.getElementById('rpsSub').textContent = rpsCaption(rpsEps);
+    rpsEpsVal.textContent = (rpsEps > 0.005 ? '+' : '') + (Math.abs(rpsEps) < 0.005 ? 0 : rpsEps).toFixed(2);
     eBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.e) - rpsEps) < 0.02));
   }
 
@@ -281,7 +294,7 @@
     rctx.textAlign = 'left';
 
     const H = orbits[0].x[0] * orbits[0].x[1] * orbits[0].x[2];
-    rpsStat.textContent = `H=xyz=${H.toFixed(4)}`;
+    rpsStat.textContent = `blue xyz ${H.toFixed(4)}`;
     rctx.restore();
   }
 
@@ -314,11 +327,12 @@
   });
 
   // =========================================================================
-  // RIGHT PANEL: NOWAK & MAY (1992) SPATIAL PRISONER'S DILEMMA (65x65 ODD TORUS)
+  // RIGHT PANEL: NOWAK & MAY (1992) SPATIAL PRISONER'S DILEMMA (99x99 TORUS)
   // =========================================================================
-  const L_PD = 65; // odd grid preserves exact 8-fold Persian Carpet symmetry!
+  const L_PD = 99; // odd, so one defector in the middle keeps the 8-fold symmetry; at 65 cooperation dies at generation 33
   let bTemp = 1.85;
   let pdMode = 'persian';
+  let pdGen = 0;
   let curG = new Uint8Array(L_PD * L_PD); // 1=C, 0=D
   let prevG = new Uint8Array(L_PD * L_PD);
   let nxtG = new Uint8Array(L_PD * L_PD);
@@ -332,6 +346,7 @@
 
   function seedPD(mode) {
     pdMode = mode;
+    pdGen = 0;
     if (mode === 'persian') {
       curG.fill(1);
       const mid = L_PD >> 1;
@@ -346,6 +361,7 @@
   }
 
   function stepPD() {
+    pdGen++;
     prevG.set(curG);
     // 1) Compute payoffs on 3x3 Moore neighborhood + self
     for (let r = 0; r < L_PD; r++) {
@@ -429,7 +445,7 @@
     pctx.drawImage(pdOff, ox, oy, side, side);
 
     const cPct = (100 * cTot) / (L_PD * L_PD);
-    pdStat.textContent = `Coop: ${cPct.toFixed(0)}%`;
+    pdStat.textContent = `gen ${pdGen} · C ${cPct.toFixed(0)}% · all mixed: 0%`;
     pctx.restore();
   }
 
