@@ -10,12 +10,12 @@
     <!-- Preset Buttons -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button data-p="siegel" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Golden Siegel (φ)</button>
-        <button data-p="circle" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">c=0 (Unit ○)</button>
+        <button data-p="siegel" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Golden Siegel disk</button>
+        <button data-p="circle" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">c = 0 (circle)</button>
         <button data-p="rabbit" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Douady Rabbit</button>
         <button data-p="dendrite" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dendrite (c=i)</button>
-        <button data-p="cusp" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">π Cusp (¼+ε)</button>
-        <button data-p="cantor" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Cantor Dust</button>
+        <button data-p="cusp" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Near ¼ (π)</button>
+        <button data-p="cantor" class="pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dust</button>
       </div>
       <span id="cReadout" class="text-[var(--muted-foreground)]">c = −0.391 − 0.587i</span>
     </div>
@@ -25,8 +25,8 @@
       <!-- Left: Mandelbrot Set M (Parameter Space) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Mandelbrot Set 𝓜 (Drag Crosshair c)</span>
-          <span id="mStatus" class="font-mono text-[var(--muted-foreground)]">On ∂𝓜 (Golden Mirror)</span>
+          <span class="font-medium text-[var(--foreground)]">Mandelbrot set 𝓜 (drag c)</span>
+          <span id="mStatus" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="mCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 275px;"></canvas>
       </div>
@@ -34,8 +34,8 @@
       <!-- Right: Live Julia Set J_c (Dynamical State Space) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Live Julia Set 𝓙_c: z ↦ z² + c</span>
-          <span id="jStatus" class="font-mono text-[var(--muted-foreground)]">Connected · Siegel Swirl ⊙</span>
+          <span class="font-medium text-[var(--foreground)]">Julia set of z ↦ z² + c</span>
+          <span id="jStatus" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="jCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -43,19 +43,27 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Dave Boll (c = ¼ + 10⁻¹⁰): N = 314,157 → √ε·N = 3.14157 (π)</span>
-      <span>Inside 𝓜: Connected · Outside 𝓜: Cantor Dust</span>
+      <span id="piLine">…</span>
+      <span>c in 𝓜: Julia set connected · c outside: dust</span>
     </div>
   </div>
 
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the Mandelbrot set is a map of all the Julia sets of z ↦ z² + c, one for each point c.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A point c belongs to 𝓜 if repeating z ↦ z² + c from 0 stays bounded.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> For the c you picked: the dark region is the starting points whose orbits stay bounded, and its edge is the Julia set. The two panels are exactly linked: the Julia set is in one piece when c is in 𝓜 and falls apart into dust when it is not (Fatou and Julia).</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">π.</strong> Just to the right of c = ¼, at ¼ + ε, the orbit of 0 creeps through a narrow gap before escaping, and the number of steps times √ε tends to π (noticed by Dave Boll in 1991; proved by Aaron Klebanoff in 2001).</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> Those are theorems. The pictures and the in-or-out reading are computed with a limited number of steps, so very close to the edge of 𝓜 they can be wrong: at c = ¼ + 10⁻¹⁰ escape takes over 300,000 steps. At the golden parameter, the dots circle the fixed point inside a Siegel disk, a region where the map acts as an irrational rotation.</p>
+  </section>
+
   <script>
     const PRESETS = {
-      siegel:   { re: -0.390541, im: -0.586788, tag: 'On ∂𝓜 (Golden Mirror)', jTag: 'Golden Siegel Disk ⊙ (e^{2πi/φ})' },
-      circle:   { re:  0.000000, im:  0.000000, tag: 'Center of 𝓜', jTag: 'Exact Unit Circle ○' },
-      rabbit:   { re: -0.122561, im:  0.744862, tag: 'Period-3 Bulb', jTag: 'Connected · Douady Rabbit' },
-      dendrite: { re:  0.000000, im:  1.000000, tag: 'Misiurewicz ∂𝓜', jTag: 'Zero-Area Fractal Dendrite' },
-      cusp:     { re:  0.254000, im:  0.000000, tag: 'Just Outside ¼ (π Cusp)', jTag: 'Pinching into Cantor Dust' },
-      cantor:   { re:  0.340000, im:  0.420000, tag: 'Outside 𝓜', jTag: 'Totally Disconnected Cantor Dust' }
+      siegel:   { re: -0.390541, im: -0.586788, tag: 'on the boundary of 𝓜', jTag: 'connected · golden Siegel disk' },
+      circle:   { re:  0.000000, im:  0.000000, tag: 'centre of the main body', jTag: 'the unit circle' },
+      rabbit:   { re: -0.122561, im:  0.744862, tag: 'period-3 bulb', jTag: 'connected · Douady rabbit' },
+      dendrite: { re:  0.000000, im:  1.000000, tag: 'on the boundary of 𝓜', jTag: 'connected · branching, no area' },
+      cusp:     { re:  0.254000, im:  0.000000, tag: 'just right of ¼, outside', jTag: 'dust' },
+      cantor:   { re:  0.340000, im:  0.420000, tag: 'outside 𝓜', jTag: 'dust' }
     };
 
     let curC = { re: PRESETS.siegel.re, im: PRESETS.siegel.im };
@@ -67,18 +75,43 @@
     const mStatus = document.getElementById('mStatus');
     const jStatus = document.getElementById('jStatus');
 
-    // Offscreen low-overhead crisp raster buffers (180x145 -> smooth 60 FPS drag!)
-    const RW = 190, RH = 152;
-    const mOff = document.createElement('canvas'); mOff.width = RW; mOff.height = RH;
-    const mOffCtx = mOff.getContext('2d');
-    const mImg = mOffCtx.createImageData(RW, RH);
+    // Rasters have the same shape as the canvases, and one unit is the same length across and up
+    const RH = 168;
+    function makeRaster() {
+      const off = document.createElement('canvas');
+      return { off, ctx: off.getContext('2d'), img: null, view: null };
+    }
+    const mRas = makeRaster(), jRas = makeRaster();
+    const M_BOX = { re: -0.6, im: 0, w: 3.1, h: 2.48 }, J_BOX = { re: 0, im: 0, w: 3.7, h: 2.96 };
 
-    const jOff = document.createElement('canvas'); jOff.width = RW; jOff.height = RH;
-    const jOffCtx = jOff.getContext('2d');
-    const jImg = jOffCtx.createImageData(RW, RH);
+    // The smallest window of the canvas's shape that contains the box
+    function viewFor(box, w, h) {
+      const unit = Math.max(box.w / w, box.h / h);
+      return { re0: box.re - unit * w / 2, re1: box.re + unit * w / 2, im0: box.im - unit * h / 2, im1: box.im + unit * h / 2 };
+    }
+    function fitRaster(ras, box, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(120, rect.width), h = Math.max(120, rect.height);
+      const rw = Math.round(RH * w / h);
+      if (!ras.img || ras.off.width !== rw) {
+        ras.off.width = rw; ras.off.height = RH;
+        ras.img = ras.ctx.createImageData(rw, RH);
+      }
+      ras.view = viewFor(box, w, h);
+    }
 
-    // Mandelbrot viewport: re in [-2.15, 0.95], im in [-1.24, 1.24]
-    const M_RE0 = -2.15, M_RE1 = 0.95, M_IM0 = -1.24, M_IM1 = 1.24;
+    // Steps for the orbit of 0 to leave |z| ≤ 2, or null if it has not after `cap` steps
+    function criticalEscape(cr, ci, cap) {
+      let zr = 0, zi = 0;
+      for (let n = 1; n <= cap; n++) {
+        const nr = zr * zr - zi * zi + cr;
+        zi = 2 * zr * zi + ci;
+        zr = nr;
+        if (zr * zr + zi * zi > 4) return n;
+      }
+      return null;
+    }
+    const STATUS_CAP = 20000;
 
     function palette(t, inside, isLight) {
       if (inside) return isLight ? [20, 24, 38] : [10, 12, 20];
@@ -89,15 +122,16 @@
       return [r, g, b];
     }
 
-    function computeMandelbrotRaster() {
+    // Escape-time picture; (reAt, imAt) gives a pixel's point, orbit(re, im) the start and the constant
+    function paint(ras, maxIt, orbit) {
       const isLight = document.documentElement.classList.contains('light');
-      const d = mImg.data;
-      const maxIt = 80;
+      const d = ras.img.data, rw = ras.off.width, v = ras.view;
       for (let py = 0; py < RH; py++) {
-        const ci = M_IM1 - (py / (RH - 1)) * (M_IM1 - M_IM0);
-        for (let px = 0; px < RW; px++) {
-          const cr = M_RE0 + (px / (RW - 1)) * (M_RE1 - M_RE0);
-          let zr = 0, zi = 0, it = 0, zr2 = 0, zi2 = 0;
+        const im = v.im1 - (py / (RH - 1)) * (v.im1 - v.im0);
+        for (let px = 0; px < rw; px++) {
+          const re = v.re0 + (px / (rw - 1)) * (v.re1 - v.re0);
+          let [zr, zi, cr, ci] = orbit(re, im);
+          let it = 0, zr2 = zr * zr, zi2 = zi * zi;
           while (zr2 + zi2 <= 16 && it < maxIt) {
             zi = 2 * zr * zi + ci;
             zr = zr2 - zi2 + cr;
@@ -108,14 +142,19 @@
           let t = 0;
           if (!inside) {
             const sm = it + 1 - Math.log2(Math.log2(Math.max(4, zr2 + zi2)) * 0.5);
-            t = Math.pow(Math.max(0, sm) / maxIt, 0.55);
+            t = Math.pow(Math.max(0, sm) / Math.max(80, maxIt * 0.4), 0.55);
           }
           const [r, g, b] = palette(t, inside, isLight);
-          const idx = (py * RW + px) * 4;
+          const idx = (py * rw + px) * 4;
           d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
         }
       }
-      mOffCtx.putImageData(mImg, 0, 0);
+      ras.ctx.putImageData(ras.img, 0, 0);
+    }
+
+    function computeMandelbrotRaster() {
+      fitRaster(mRas, M_BOX, mCanvas);
+      paint(mRas, 120, (re, im) => [0, 0, re, im]);
     }
 
     function prep(canvas) {
@@ -131,110 +170,86 @@
       return { ctx, w, h };
     }
 
-    function isInsideM(cr, ci) {
-      let zr = 0, zi = 0;
-      for (let i = 0; i < 160; i++) {
-        const nr = zr * zr - zi * zi + cr;
-        zi = 2 * zr * zi + ci;
-        zr = nr;
-        if (zr * zr + zi * zi > 4) return false;
-      }
-      return true;
-    }
-
     function drawMandelbrot() {
       const { ctx, w, h } = prep(mCanvas);
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(mOff, 0, 0, w, h);
+      ctx.drawImage(mRas.off, 0, 0, w, h);
 
       // Crosshair at current c
-      const cx = ((curC.re - M_RE0) / (M_RE1 - M_RE0)) * w;
-      const cy = ((M_IM1 - curC.im) / (M_IM1 - M_IM0)) * h;
+      const v = mRas.view;
+      const cx = ((curC.re - v.re0) / (v.re1 - v.re0)) * w;
+      const cy = ((v.im1 - curC.im) / (v.im1 - v.im0)) * h;
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8); ctx.stroke();
       ctx.fillStyle = '#f59e0b';
       ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#111827'; ctx.lineWidth = 1; ctx.stroke();
 
-      const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
+      const fmt = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(3);
       cReadout.textContent = `c = ${curC.re.toFixed(3)} ${fmt(curC.im)}i`;
     }
 
-    function drawJulia(customMTag = null, customJTag = null) {
-      const isLight = document.documentElement.classList.contains('light');
-      const d = jImg.data;
-      const maxIt = 72;
-      const cr = curC.re, ci = curC.im;
-      const spanX = 1.85, spanY = 1.48;
+    // √ε·N for c = ¼ + ε on the real axis
+    function piEstimate(eps) {
+      const n = criticalEscape(0.25 + eps, 0, 1e7);
+      return { n, value: Math.sqrt(eps) * n };
+    }
+    const PI_SMALL = piEstimate(1e-10);
 
-      for (let py = 0; py < RH; py++) {
-        const z0i = spanY - (py / (RH - 1)) * (2 * spanY);
-        for (let px = 0; px < RW; px++) {
-          let zr = -spanX + (px / (RW - 1)) * (2 * spanX);
-          let zi = z0i;
-          let it = 0, zr2 = zr * zr, zi2 = zi * zi;
-          while (zr2 + zi2 <= 16 && it < maxIt) {
-            zi = 2 * zr * zi + ci;
-            zr = zr2 - zi2 + cr;
-            zr2 = zr * zr; zi2 = zi * zi;
-            it++;
-          }
-          const inside = it === maxIt;
-          let t = 0;
-          if (!inside) {
-            const sm = it + 1 - Math.log2(Math.log2(Math.max(4, zr2 + zi2)) * 0.5);
-            t = Math.pow(Math.max(0, sm) / maxIt, 0.55);
-          }
-          const [r, g, b] = palette(t, inside, isLight);
-          const idx = (py * RW + px) * 4;
-          d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
-        }
-      }
-      jOffCtx.putImageData(jImg, 0, 0);
+    let curTags = null;
+    function drawJulia(tags = curTags) {
+      curTags = tags;
+      const cr = curC.re, ci = curC.im;
+      const escape = criticalEscape(cr, ci, STATUS_CAP);
+      fitRaster(jRas, J_BOX, jCanvas);
+      // Outside 𝓜 the picture needs more steps than the critical orbit took, or dust looks solid
+      const maxIt = escape === null ? 200 : Math.min(600, Math.max(120, escape + 60));
+      paint(jRas, maxIt, (re, im) => [re, im, cr, ci]);
 
       const { ctx, w, h } = prep(jCanvas);
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(jOff, 0, 0, w, h);
+      ctx.drawImage(jRas.off, 0, 0, w, h);
+      const v = jRas.view;
+      const toPx = (zr, zi) => [((zr - v.re0) / (v.re1 - v.re0)) * w, ((v.im1 - zi) / (v.im1 - v.im0)) * h];
 
-      // If near Golden Siegel Disk, overlay its invariant swirling fixed point orbit ⊙!
-      if (Math.hypot(cr - PRESETS.siegel.re, ci - PRESETS.siegel.im) < 0.015) {
+      // Near the golden parameter: one orbit circling the fixed point inside the Siegel disk
+      if (Math.hypot(cr - PRESETS.siegel.re, ci - PRESETS.siegel.im) < 0.000002) {
         let zr = -0.368684 + 0.14, zi = -0.337745;
         ctx.fillStyle = '#fbbf24';
         for (let k = 0; k < 220; k++) {
-          const px = ((zr + spanX) / (2 * spanX)) * w;
-          const py = ((spanY - zi) / (2 * spanY)) * h;
+          const [px, py] = toPx(zr, zi);
           ctx.fillRect(px - 1, py - 1, 2, 2);
           const nr = zr * zr - zi * zi + cr;
           zi = 2 * zr * zi + ci;
           zr = nr;
         }
-        // Center fixed point •
-        const fx = ((-0.368684 + spanX) / (2 * spanX)) * w;
-        const fy = ((spanY - (-0.337745)) / (2 * spanY)) * h;
+        const [fx, fy] = toPx(-0.368684, -0.337745);
         ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill();
       }
 
-      if (customMTag) {
-        mStatus.textContent = customMTag;
-        jStatus.textContent = customJTag;
-      } else {
-        const inside = isInsideM(cr, ci);
-        mStatus.textContent = inside ? 'Inside 𝓜' : 'Outside 𝓜';
-        jStatus.textContent = inside ? 'Connected Universe' : 'Shattered Cantor Dust';
-      }
+      const found = escape === null ? `0 stays bounded for ${STATUS_CAP} steps` : `0 escapes at step ${escape}`;
+      mStatus.textContent = tags ? tags.tag : found;
+      jStatus.textContent = tags ? tags.jTag : escape === null ? 'taken as connected' : 'dust';
+
+      const small = `ε = 10⁻¹⁰: ${PI_SMALL.n.toLocaleString('en-US')} steps, √ε·N = ${PI_SMALL.value.toFixed(5)}`;
+      const eps = cr - 0.25;
+      document.getElementById('piLine').textContent = (Math.abs(ci) < 1e-9 && eps > 1e-9)
+        ? `Here c = ¼ + ${eps.toPrecision(2)}: √ε·N = ${piEstimate(eps).value.toFixed(3)} · ${small}`
+        : `c = ¼ + ε, N steps to escape · ${small} (π = 3.14159…)`;
     }
 
     function setFromM(e) {
       const rect = mCanvas.getBoundingClientRect();
       const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-      curC.re = M_RE0 + fx * (M_RE1 - M_RE0);
-      curC.im = M_IM1 - fy * (M_IM1 - M_IM0);
+      const v = mRas.view;
+      curC.re = v.re0 + fx * (v.re1 - v.re0);
+      curC.im = v.im1 - fy * (v.im1 - v.im0);
       document.querySelectorAll('.pre-btn').forEach((b) => {
         b.className = 'pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
       });
       drawMandelbrot();
-      drawJulia();
+      drawJulia(null);
     }
 
     mCanvas.addEventListener('pointerdown', (e) => { draggingM = true; mCanvas.setPointerCapture(e.pointerId); setFromM(e); });
@@ -253,16 +268,16 @@
             : 'pre-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
         });
         drawMandelbrot();
-        drawJulia(p.tag, p.jTag);
+        drawJulia(p);
       });
     });
 
-    window.addEventListener('resize', () => { drawMandelbrot(); drawJulia(); });
+    window.addEventListener('resize', () => { computeMandelbrotRaster(); drawMandelbrot(); drawJulia(); });
     window.addEventListener('themechange', () => { computeMandelbrotRaster(); drawMandelbrot(); drawJulia(); });
 
     computeMandelbrotRaster();
     drawMandelbrot();
-    drawJulia(PRESETS.siegel.tag, PRESETS.siegel.jTag);
+    drawJulia(PRESETS.siegel);
   </script>
 </body>
 </html>

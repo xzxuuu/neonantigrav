@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 and 34 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34 and 35 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -429,6 +429,17 @@ The Rule 90 dimension log₂3 and the three seeded Gray–Scott patterns are rig
 | E136 | “Turing 1936: Binary Universe” over cellular automata | Turing’s 1936 paper is about Turing machines | Page |
 | E137 | “H₄ = 3.79 · zlib = 0.37” and the other readouts | Typed, and not those of the picture shown. Both numbers are now measured from it | Page |
 | E138 | The proof script supports the instability; its Rule 90 statistics | Its own output put the fastest growth at wave number 0, and its Rule 90 row was all zeros (on a ring of 256 cells the rule dies out). It now tests the page’s three settings and measures Rule 90 on 257 cells | Script |
+
+### Lab 35 (Mandelbrot and Julia sets)
+
+The preset parameters, the golden Siegel orbit, the connected-or-dust link and the count 314,157 at c = ¼ + 10⁻¹⁰ are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E139 | “Exact Unit Circle” at c = 0, and every other picture | Each window was stretched to the canvas: the circle was about 1.4 times wider than tall at 1024 px. Both axes now use one scale | Page |
+| E140 | “Inside 𝓜 / Connected” while dragging | Decided after 160 steps: c = 0.2501, which escapes at step 312, read as inside. Now 20,000 steps, and the reading says what was computed | Page |
+| E141 | “Totally Disconnected Cantor Dust” drawn with filled patches | The picture stopped at 72 steps while the critical orbit escapes at 75. The limit now follows the escape step | Page |
+| E142 | “Dave Boll’s π = 314,157”; “π Cusp” preset beside the 10⁻¹⁰ figures | 314,157 is a step count; √ε·N approximates π. The preset has ε = 0.004 (√ε·N = 3.04). Both are now computed on the page | Page, `data/` |
 
 ### Concept pass on labs 1–8
 
