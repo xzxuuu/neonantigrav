@@ -16,7 +16,7 @@
       </div>
       <div class="flex items-center gap-1.5 font-mono">
         <button id="fieldBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Score Field: On</button>
-        <button id="reseedBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Diffuse Noise → ⊙</button>
+        <button id="reseedBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">New noise</button>
       </div>
     </div>
 
@@ -25,8 +25,8 @@
       <!-- Left: Emergent Platonic Polytopes in Neural Superposition -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Emergent Neural Superposition Weights W</span>
-          <span id="angleReadout" class="font-mono text-[var(--muted-foreground)]">62.06° vs 63.43° ideal</span>
+          <span class="font-medium text-[var(--foreground)]">Trained weights of a toy network</span>
+          <span id="angleReadout" class="font-mono text-[var(--muted-foreground)]">…</span>
         </div>
         <canvas id="solidCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 280px;"></canvas>
       </div>
@@ -34,8 +34,8 @@
       <!-- Right: Live Reverse-Time Score-Based Diffusion Ex Nihilo -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Exact Score-Based Diffusion (Void → ⊙)</span>
-          <span id="diffReadout" class="font-mono text-[var(--muted-foreground)]">t = 3.20 (Noise)</span>
+          <span class="font-medium text-[var(--foreground)]">Score-based sampling of a chosen shape</span>
+          <span id="diffReadout" class="font-mono text-[var(--muted-foreground)]">t = 3.20</span>
         </div>
         <canvas id="diffCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
       </div>
@@ -43,28 +43,35 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Drag left to rotate 3D weights · trained purely on ReLU(WᵀWx+b) MSE</span>
-      <span>Right: dx = [½x + ½∇log p_t(x)] dt</span>
+      <span>Drag left to rotate · loss: squared error of ReLU(WᵀWx + b)</span>
+      <span>Right: dx/ds = ½x + ½∇log p_t(x), s = reversed time</span>
     </div>
   </div>
 
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate demonstrations about neural networks and shape; nothing passes between them.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: superposition.</strong> A tiny network must store M features, rarely switched on, in only 2 or 3 numbers and recover them (Elhage and others, 2022). Training spreads the M directions as far apart as it can: a pentagon, an octahedron, an icosahedron. These are one chosen run each, each with its own sparsity. The pentagon and octahedron come out from almost any start; the icosahedron from only a minority of starts (3 of 12 tried in the script), although it is the one with the lowest loss.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: diffusion.</strong> Start from random points and follow the score, the direction in which the blurred target becomes more likely, while removing the blur. The target, a centre point and a ring, is written into the page, so its score is known exactly: nothing is learned here. A real diffusion model has to learn the score from examples.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The sampling equation is exact theory (the probability-flow form); the polytopes are a computer result for a toy model, not a law about large networks.</p>
+  </section>
+
   <script>
     // ========================================================
-    // 1. REAL TRAINED WEIGHT VECTORS FROM PYTHON SUPERPOSITION
+    // 1. WEIGHT VECTORS TRAINED BY proofs/superposition_platonic_lab.py (one chosen seed each)
     // ========================================================
     const SOLIDS = {
       pent: {
-        d: 2, label: '71.25° vs 72.00° ideal (φ)',
+        d: 2, ideal: 72,
         edgeThresh: 1.55,
         vecs: [[0.8647,-0.7284,0],[0.9562,0.6106,0],[-0.2498,1.0873,0],[-1.1272,0.0846,0],[-0.4092,-1.0402,0]]
       },
       oct: {
-        d: 3, label: '89.70° ± 0.06° vs 90.00° ideal',
+        d: 3, ideal: 90,
         edgeThresh: 1.65,
         vecs: [[0.6086,0.1661,0.7785],[0.6614,-0.6272,-0.3884],[0.4235,0.7628,-0.4988],[-0.4188,-0.7539,0.4954],[-0.6832,0.6377,0.4029],[-0.628,-0.163,-0.7907]]
       },
       ico: {
-        d: 3, label: '62.06° vs 63.43° ideal (arccos 1/√5)',
+        d: 3, ideal: Math.acos(1 / Math.sqrt(5)) * 180 / Math.PI,
         edgeThresh: 1.48,
         vecs: [[-0.7536,-0.3659,0.7698],[1.0595,-0.4348,0.0098],[-0.1083,1.1221,-0.2121],[-1.0838,0.4515,-0.0336],[0.2903,-0.7174,-0.866],[-0.8184,-0.689,-0.4099],[0.8158,0.6938,0.3962],[-0.4604,0.2506,-1.0614],[0.4044,-0.2194,1.0481],[0.7344,0.4306,-0.7963],[-0.2766,0.721,0.8724],[0.0802,-1.1067,0.2662]]
       }
@@ -74,7 +81,7 @@
     let rotY = 0.5, rotX = 0.32, dragging3D = false, lastX = 0, lastY = 0;
 
     // ========================================================
-    // 2. EXACT ANALYTICAL SCORE-BASED DIFFUSION (VOID -> ⊙)
+    // 2. SCORE-BASED SAMPLING: the target (centre point and ring) is chosen here; its score is exact
     // ========================================================
     const ANCHORS = [{ x: 0, y: 0, w: 0.24 }];
     const K_RING = 32;
@@ -140,6 +147,18 @@
       }
       diffT -= h;
     }
+
+    // Mean over the weight vectors of the angle to the closest other one
+    function meanNearestAngle(vecs) {
+      const unit = vecs.map(v => { const n = Math.hypot(...v); return v.map(x => x / n); });
+      return unit.reduce((sum, a, i) => {
+        const closest = Math.max(...unit.map((b, j) => i === j ? -1 : a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+        return sum + Math.acos(Math.min(1, closest)) * 180 / Math.PI;
+      }, 0) / unit.length;
+    }
+    // Standard deviation of the noise and size of the shrunk signal at time t
+    const noiseSize = t => Math.sqrt(1 - Math.exp(-t));
+    const signalSize = t => Math.exp(-0.5 * t);
 
     const solidCanvas = document.getElementById('solidCanvas');
     const diffCanvas = document.getElementById('diffCanvas');
@@ -236,7 +255,7 @@
         ctx.strokeStyle = c.fg; ctx.lineWidth = 1.1; ctx.stroke();
       });
 
-      angleReadout.textContent = S.label;
+      angleReadout.textContent = `nearest angle ${meanNearestAngle(S.vecs).toFixed(2)}° (ideal ${S.ideal.toFixed(2)}°)`;
     }
 
     function drawDiffusion() {
@@ -288,8 +307,7 @@
       }
       ctx.globalAlpha = 1;
 
-      const phase = diffT > 2.2 ? 'Isotropic Noise' : (diffT > 0.7 ? 'Symmetry Breaking' : '⊙ Crystallized');
-      diffReadout.textContent = `t = ${diffT.toFixed(2)} (${phase})`;
+      diffReadout.textContent = `t = ${diffT.toFixed(2)} · noise ${noiseSize(diffT).toFixed(2)}, signal ${signalSize(diffT).toFixed(2)}`;
     }
 
     // Interactions

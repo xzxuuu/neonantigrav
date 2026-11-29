@@ -1,5 +1,11 @@
 import json
 import math
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 
 def train_superposition(M, d, sparsity=0.92, steps=1800, batch=512, seed=42):
@@ -92,9 +98,82 @@ results = {
     "icosahedron_M12_d3": {**icosahedron, "ideal_angle_deg": round(math.degrees(math.acos(1.0 / math.sqrt(5.0))), 2)},
 }
 
-out_path = "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/superposition_results.json"
-with open(out_path, "w") as f:
-    json.dump(results, f)
+if len(sys.argv) > 1:
+    with open(sys.argv[1], "w") as f:
+        json.dump(results, f)
 
 summary = {k: {kk: vv for kk, vv in v.items() if kk != "vectors"} for k, v in results.items()}
 print(json.dumps(summary, indent=2))
+
+# ============================================================
+# How often does a random start give the icosahedron?
+# ============================================================
+ICO_ANGLE = math.degrees(math.acos(1.0 / math.sqrt(5.0)))
+
+
+def pair_angles(vectors):
+    U = np.array(vectors, dtype=float)
+    U /= np.linalg.norm(U, axis=1, keepdims=True)
+    return np.degrees(np.arccos(np.clip(U @ U.T, -1, 1)))
+
+
+def is_icosahedron(vectors, tol=8.0):
+    A = pair_angles(vectors)[np.triu_indices(12, 1)]
+    ideal = np.array([ICO_ANGLE, 180 - ICO_ANGLE, 180.0])
+    return bool(np.max(np.min(np.abs(A[:, None] - ideal[None, :]), axis=1)) < tol)
+
+
+trials = [train_superposition(M=12, d=3, sparsity=0.96, steps=3200, seed=s) for s in range(12)]
+ico_hits = sum(is_icosahedron(r["vectors"]) for r in trials)
+print(json.dumps({"icosahedron_from_seeds_0_to_11": ico_hits,
+                  "losses_hit_vs_miss": [[r["final_mse"] for r in trials if is_icosahedron(r["vectors"])],
+                                         [r["final_mse"] for r in trials if not is_icosahedron(r["vectors"])]]}))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+assert abs(pentagon["mean_nearest_angle_deg"] - 72) < 2 and abs(octahedron["mean_nearest_angle_deg"] - 90) < 1
+assert is_icosahedron(icosahedron["vectors"])
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "platonic_diffusion_viz.html").read_text()
+for key, run in (("pent", pentagon), ("oct", octahedron), ("ico", icosahedron)):
+    block = re.search(key + r": \{.*?vecs: (\[\[.*?\]\])", page, re.S).group(1)
+    typed = np.array(json.loads(block))[:, :run["d"]]
+    assert np.max(np.abs(typed - np.array(run["vectors"]))) < 2e-3, key
+assert f"({ico_hits} of 12 tried in the script)" in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "let seed = 4; Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;",
+        cut("    const SOLIDS", "    let curSolid"),
+        cut("    const ANCHORS", "    function randn"),
+        cut("    function randn", "    // Mean over the weight vectors").split("const solidCanvas")[0],
+        cut("    // Mean over the weight vectors", "    const solidCanvas"),
+        r"""
+        const out = { angles: Object.values(SOLIDS).map(S => meanNearestAngle(S.vecs)) };
+        resetDiffusion();
+        while (diffT > 0.021) stepDiffusion(0.022);
+        const core = particles.filter(p => Math.hypot(p.x, p.y) < 0.45);
+        out.coreShare = core.length / particles.length;
+        const ring = particles.filter(p => Math.hypot(p.x, p.y) >= 0.45);
+        out.ringRadius = ring.reduce((a, p) => a + Math.hypot(p.x, p.y), 0) / ring.length;
+        // score against a finite difference of the log density at one point and time
+        const logp = (x, y, t) => {
+          const al = Math.exp(-0.5 * t), v = 1 - Math.exp(-t) + SIGMA0_SQ * Math.exp(-t);
+          return Math.log(ANCHORS.reduce((a, c) => a + c.w * Math.exp(-((x - al * c.x) ** 2 + (y - al * c.y) ** 2) / (2 * v)), 0));
+        };
+        const h = 1e-5, sc = exactScore(0.3, -0.4, 0.7);
+        out.score = [sc, [(logp(0.3 + h, -0.4, 0.7) - logp(0.3 - h, -0.4, 0.7)) / (2 * h), (logp(0.3, -0.4 + h, 0.7) - logp(0.3, -0.4 - h, 0.7)) / (2 * h)]];
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for angle, run in zip(got["angles"], (pentagon, octahedron, icosahedron)):
+        assert abs(angle - run["mean_nearest_angle_deg"]) < 0.05
+    assert abs(got["coreShare"] - 0.24) < 0.08 and abs(got["ringRadius"] - 1) < 0.35
+    assert np.allclose(got["score"][0], got["score"][1], rtol=1e-5)
+    print(json.dumps({"page_angles": [round(a, 2) for a in got["angles"]], "final_core_share": got["coreShare"],
+                      "final_ring_radius": round(got["ringRadius"], 3)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #45 checks passed")

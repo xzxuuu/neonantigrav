@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43 and 44 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44 and 45 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -542,6 +542,16 @@ That the operator has no primes in it, that dot-product attention does poorly on
 | E179 | “emerged unsupervised” | The heads are trained on ancestor targets built from the tree | Page |
 
 The boundary behaviour chosen far out for the levels was not checked against the Connes–Moscovici paper.
+
+### Lab 45 (superposition and score-based sampling)
+
+The trained pentagon, octahedron and icosahedron weights and the exact sampling equation are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E180 | “62.06° vs 63.43° ideal” and the other angle readouts | Typed. They are mean angles to the nearest direction, now computed and named as such | Page |
+| E181 | “Emergent” icosahedron | It is a chosen run: only 3 of 12 random starts give that shape (it is the lowest-loss one) | Page, script, `data/` |
+| E182 | “Diffuse Noise → ⊙”, “⊙ Crystallized” from t = 0.7 | The ⊙ target is written into the page, not learned, and at t = 0.7 the noise is still as large as the signal. The readout now gives both sizes | Page |
 
 ### Concept pass on labs 1–8
 
