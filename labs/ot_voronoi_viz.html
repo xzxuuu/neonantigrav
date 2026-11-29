@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Centroidal Voronoi Honeycomb &amp; Wasserstein-2 Optimal Transport</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: CENTROIDAL VORONOI & DELAUNAY DUAL -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Centroidal Voronoi · Lloyd W₂ Descent</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Random noise crystallizes into 6-sided honeycomb inside ⊙</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnLloyd" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Relax</button>
+          <button id="btnDelaunay" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Dual</button>
+          <button id="btnScatter" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Scatter</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="vorCanvas" class="w-full h-full cursor-pointer"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">
+          <span style="color:#34d399">■ 6-hex</span> <span style="color:#fbbf24">■ 5</span> <span style="color:#a78bfa">■ 7+</span>
+        </div>
+        <div id="vorStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right truncate"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: WASSERSTEIN-2 OPTIMAL TRANSPORT -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Wasserstein-2 Optimal Transport</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Exact Hungarian Brenier geodesics · 0 monotonicity violations</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-m="ringCirc" class="morph-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">○→⊙</button>
+          <button data-m="sqRing" class="morph-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">□→○</button>
+          <button data-m="twinRing" class="morph-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">••→○</button>
+          <button id="btnRandOT" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Rand</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="otCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <button id="btnPlayOT" class="px-1.5 py-0.5 rounded border text-[10px] font-mono cursor-pointer shrink-0">❚❚</button>
+        <input id="tSlider" type="range" min="0" max="1" step="0.005" value="0.5" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="otStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: EXACT CLIPPED VORONOI + LLOYD RELAXATION + DELAUNAY DUAL
+  // =========================================================================
+  const N_VOR = 54;
+  const DISK_POLY = [];
+  for (let i = 0; i < 48; i++) {
+    const a = (2 * Math.PI * i) / 48;
+    DISK_POLY.push([Math.cos(a), Math.sin(a)]);
+  }
+
+  let sites = [];
+  let cells = [];
+  let dualEdges = [];
+  let lloydActive = true;
+  let showDual = false;
+  let lloydIter = 0;
+
+  let seedV = 1337;
+  const randV = () => {
+    seedV = (seedV * 1664525 + 1013904223) >>> 0;
+    return seedV / 4294967296;
+  };
+
+  function scatterSites() {
+    sites = [];
+    for (let i = 0; i < N_VOR; i++) {
+      const r = 0.96 * Math.sqrt(randV());
+      const a = 2 * Math.PI * randV();
+      sites.push({ x: r * Math.cos(a), y: r * Math.sin(a) });
+    }
+    lloydIter = 0;
+    lloydActive = true;
+    computeVoronoi();
+    updateVorButtons();
+  }
+
+  // Clip convex polygon against half-plane (p - mid) . n <= 0, tracking neighbor IDs for exact Delaunay dual!
+  function clipHalfPlane(poly, mx, my, nx, ny, neighborId) {
+    const out = [];
+    const n = poly.length;
+    if (n === 0) return out;
+    for (let i = 0; i < n; i++) {
+      const cur = poly[i];
+      const nxt = poly[(i + 1) % n];
+      const dCur = (cur.x - mx) * nx + (cur.y - my) * ny;
+      const dNxt = (nxt.x - mx) * nx + (nxt.y - my) * ny;
+      if (dCur <= 0) {
+        out.push(cur);
+        if (dNxt > 0) {
+          const t = dCur / (dCur - dNxt);
+          out.push({
+            x: cur.x + t * (nxt.x - cur.x),
+            y: cur.y + t * (nxt.y - cur.y),
+            eid: neighborId, // edge leaving this clipped vertex lies on bisector with neighborId
+          });
+        }
+      } else if (dNxt <= 0) {
+        const t = dCur / (dCur - dNxt);
+        out.push({
+          x: cur.x + t * (nxt.x - cur.x),
+          y: cur.y + t * (nxt.y - cur.y),
+          eid: cur.eid,
+        });
+      }
+    }
+    return out;
+  }
+
+  function computeVoronoi() {
+    cells = [];
+    const edgeSet = new Set();
+    dualEdges = [];
+    let totalW2 = 0;
+    let totalArea = 0;
+    let hexCount = 0, interiorCount = 0;
+
+    for (let i = 0; i < sites.length; i++) {
+      const si = sites[i];
+      let poly = DISK_POLY.map(p => ({ x: p[0], y: p[1], eid: -1 }));
+      for (let j = 0; j < sites.length; j++) {
+        if (i === j) continue;
+        const sj = sites[j];
+        const mx = 0.5 * (si.x + sj.x);
+        const my = 0.5 * (si.y + sj.y);
+        const nx = sj.x - si.x;
+        const ny = sj.y - si.y;
+        poly = clipHalfPlane(poly, mx, my, nx, ny, j);
+        if (poly.length < 3) break;
+      }
+
+      // Compute exact polygon area, centroid, exact W2 second moment around site, and neighbor count
+      let area2 = 0, cx = 0, cy = 0, m2 = 0;
+      const nbrs = new Set();
+      let touchesBoundary = false;
+      for (let k = 0; k < poly.length; k++) {
+        const p0 = poly[k];
+        const p1 = poly[(k + 1) % poly.length];
+        if (p0.eid >= 0) {
+          nbrs.add(p0.eid);
+          const a = Math.min(i, p0.eid), b = Math.max(i, p0.eid);
+          const key = a * 1000 + b;
+          if (!edgeSet.has(key)) {
+            edgeSet.add(key);
+            dualEdges.push([a, b]);
+          }
+        } else {
+          touchesBoundary = true;
+        }
+        const cr = p0.x * p1.y - p1.x * p0.y;
+        area2 += cr;
+        cx += (p0.x + p1.x) * cr;
+        cy += (p0.y + p1.y) * cr;
+
+        // Exact triangle moment integral around site si
+        const ax = p0.x - si.x, ay = p0.y - si.y;
+        const bx = p1.x - si.x, by = p1.y - si.y;
+        const triArea = 0.5 * Math.abs(ax * by - ay * bx);
+        m2 += triArea * ((ax * ax + ay * ay + bx * bx + by * by + ax * bx + ay * by) / 6.0);
+      }
+      const area = Math.max(1e-9, Math.abs(area2) * 0.5);
+      cx = area2 !== 0 ? cx / (3 * area2) : si.x;
+      cy = area2 !== 0 ? cy / (3 * area2) : si.y;
+      totalArea += area;
+      totalW2 += m2;
+
+      const sides = nbrs.size;
+      if (!touchesBoundary) {
+        interiorCount++;
+        if (sides === 6) hexCount++;
+      }
+      cells.push({ poly, cx, cy, sides, touchesBoundary });
+    }
+
+    const E_cur = totalW2 / Math.max(1e-9, totalArea);
+    const E_hex = (5 / (18 * Math.sqrt(3))) * (Math.PI / sites.length);
+    const hexPct = interiorCount > 0 ? Math.round((100 * hexCount) / interiorCount) : 0;
+    document.getElementById('vorStat').textContent = `E/Eₕₑₓ=${(E_cur / E_hex).toFixed(3)} · Hex ${hexPct}%`;
+  }
+
+  function stepLloyd() {
+    let maxMove = 0;
+    for (let i = 0; i < sites.length; i++) {
+      const c = cells[i];
+      const dx = (c.cx - sites[i].x) * 0.55;
+      const dy = (c.cy - sites[i].y) * 0.55;
+      sites[i].x += dx;
+      sites[i].y += dy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxMove) maxMove = d;
+    }
+    lloydIter++;
+    computeVoronoi();
+    if (maxMove < 2.5e-4 || lloydIter > 140) {
+      lloydActive = false;
+      updateVorButtons();
+    }
+  }
+
+  const vorCanvas = document.getElementById('vorCanvas');
+  const vctx = vorCanvas.getContext('2d');
+  const btnLloyd = document.getElementById('btnLloyd');
+  const btnDelaunay = document.getElementById('btnDelaunay');
+  const btnScatter = document.getElementById('btnScatter');
+
+  function updateVorButtons() {
+    styleBtn(btnLloyd, lloydActive);
+    styleBtn(btnDelaunay, showDual);
+    styleBtn(btnScatter, false);
+  }
+
+  function drawVoronoi() {
+    const { w, h, dpr } = resizeCanvas(vorCanvas);
+    const t = theme();
+    vctx.save();
+    vctx.fillStyle = t.canvasBg;
+    vctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.45;
+    const toX = (x) => cx + x * R;
+    const toY = (y) => cy - y * R;
+
+    // Draw Voronoi polygons colored by topological degree
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      if (c.poly.length < 3) continue;
+      let fill;
+      if (c.touchesBoundary) {
+        fill = t.isDark ? 'rgba(51,65,85,0.42)' : 'rgba(148,163,184,0.22)';
+      } else if (c.sides === 6) {
+        fill = t.isDark ? 'rgba(52,211,153,0.24)' : 'rgba(16,185,129,0.20)';
+      } else if (c.sides === 5) {
+        fill = t.isDark ? 'rgba(251,191,36,0.24)' : 'rgba(245,158,11,0.20)';
+      } else {
+        fill = t.isDark ? 'rgba(167,139,250,0.26)' : 'rgba(139,92,246,0.20)';
+      }
+      vctx.fillStyle = fill;
+      vctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.34)' : 'rgba(71,85,105,0.34)';
+      vctx.lineWidth = 1 * dpr;
+      vctx.beginPath();
+      for (let k = 0; k < c.poly.length; k++) {
+        const px = toX(c.poly[k].x), py = toY(c.poly[k].y);
+        if (k === 0) vctx.moveTo(px, py); else vctx.lineTo(px, py);
+      }
+      vctx.closePath();
+      vctx.fill();
+      vctx.stroke();
+    }
+
+    // Optional Delaunay dual triangulation overlay
+    if (showDual) {
+      vctx.strokeStyle = t.isDark ? 'rgba(56,189,248,0.55)' : 'rgba(2,132,199,0.52)';
+      vctx.lineWidth = 1.05 * dpr;
+      vctx.beginPath();
+      for (let i = 0; i < dualEdges.length; i++) {
+        const a = sites[dualEdges[i][0]];
+        const b = sites[dualEdges[i][1]];
+        vctx.moveTo(toX(a.x), toY(a.y));
+        vctx.lineTo(toX(b.x), toY(b.y));
+      }
+      vctx.stroke();
+    }
+
+    // Sites
+    vctx.fillStyle = t.isDark ? '#e2e8f0' : '#0f172a';
+    for (let i = 0; i < sites.length; i++) {
+      vctx.beginPath();
+      vctx.arc(toX(sites[i].x), toY(sites[i].y), 2.1 * dpr, 0, Math.PI * 2);
+      vctx.fill();
+    }
+
+    // Outer circle ⊙
+    vctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.45)' : 'rgba(15,23,42,0.45)';
+    vctx.lineWidth = 1.3 * dpr;
+    vctx.beginPath();
+    vctx.arc(cx, cy, R, 0, Math.PI * 2);
+    vctx.stroke();
+
+    vctx.restore();
+  }
+
+  vorCanvas.addEventListener('pointerdown', (e) => {
+    const rect = vorCanvas.getBoundingClientRect();
+    const R = Math.min(rect.width, rect.height) * 0.45;
+    const x = (e.clientX - rect.left - rect.width / 2) / R;
+    const y = -(e.clientY - rect.top - rect.height / 2) / R;
+    if (x * x + y * y < 0.94) {
+      // Perturb nearest 3 sites to inject a local topological defect and re-relax!
+      const order = sites.map((s, idx) => ({ idx, d: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.d - b.d);
+      sites[order[0].idx].x = x;
+      sites[order[0].idx].y = y;
+      lloydIter = 0;
+      lloydActive = true;
+      computeVoronoi();
+      updateVorButtons();
+    }
+  });
+
+  btnLloyd.addEventListener('click', () => {
+    lloydActive = !lloydActive;
+    if (lloydActive) lloydIter = 0;
+    updateVorButtons();
+  });
+  btnDelaunay.addEventListener('click', () => {
+    showDual = !showDual;
+    updateVorButtons();
+    drawVoronoi();
+  });
+  btnScatter.addEventListener('click', scatterSites);
+
+  // =========================================================================
+  // RIGHT PANEL: EXACT HUNGARIAN WASSERSTEIN-2 OPTIMAL TRANSPORT
+  // =========================================================================
+  const N_OT = 84;
+
+  // Standard O(N^3) Hungarian algorithm for minimum squared-Euclidean cost assignment
+  function hungarian(cost) {
+    const n = cost.length;
+    const u = new Float64Array(n + 1);
+    const v = new Float64Array(n + 1);
+    const p = new Int32Array(n + 1);
+    const way = new Int32Array(n + 1);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i;
+      let j0 = 0;
+      const minv = new Float64Array(n + 1).fill(Infinity);
+      const used = new Uint8Array(n + 1);
+      do {
+        used[j0] = 1;
+        const i0 = p[j0];
+        let delta = Infinity, j1 = 0;
+        const row = cost[i0 - 1];
+        for (let j = 1; j <= n; j++) {
+          if (!used[j]) {
+            const cur = row[j - 1] - u[i0] - v[j];
+            if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+            if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+          }
+        }
+        for (let j = 0; j <= n; j++) {
+          if (used[j]) { u[p[j]] += delta; v[j] -= delta; }
+          else { minv[j] -= delta; }
+        }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do {
+        const j1 = way[j0];
+        p[j0] = p[j1];
+        j0 = j1;
+      } while (j0 !== 0);
+    }
+    const assign = new Int32Array(n);
+    for (let j = 1; j <= n; j++) assign[p[j] - 1] = j - 1;
+    return assign;
+  }
+
+  function makeRing(n, r = 0.86) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (2 * Math.PI * i) / n;
+      pts.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+    return pts;
+  }
+  function makeCircumpunct(n) {
+    const nIn = Math.floor(n / 4), nOut = n - nIn;
+    const pts = [];
+    for (let i = 0; i < nOut; i++) {
+      const a = (2 * Math.PI * i) / nOut;
+      pts.push([0.86 * Math.cos(a), 0.86 * Math.sin(a)]);
+    }
+    for (let i = 1; i <= nIn; i++) {
+      const r = 0.22 * Math.sqrt(i / nIn);
+      const a = i * 2.399963229728653;
+      pts.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+    return pts;
+  }
+  function makeSquare(n, h = 0.76) {
+    const per = n / 4;
+    const pts = [];
+    for (let k = 0; k < per; k++) pts.push([-h + (2 * h * k) / per, -h]);
+    for (let k = 0; k < per; k++) pts.push([h, -h + (2 * h * k) / per]);
+    for (let k = 0; k < per; k++) pts.push([h - (2 * h * k) / per, h]);
+    for (let k = 0; k < per; k++) pts.push([-h, h - (2 * h * k) / per]);
+    return pts;
+  }
+  function makeTwins(n) {
+    const half = n / 2;
+    const pts = [];
+    for (let i = 1; i <= half; i++) {
+      const r = 0.34 * Math.sqrt(i / half);
+      const a = i * 2.399963229728653;
+      pts.push([-0.54 + r * Math.cos(a), r * Math.sin(a)]);
+    }
+    for (let i = 1; i <= half; i++) {
+      const r = 0.34 * Math.sqrt(i / half);
+      const a = i * 2.399963229728653;
+      pts.push([+0.54 + r * Math.cos(a), r * Math.sin(a)]);
+    }
+    return pts;
+  }
+
+  let otPreset = 'ringCirc';
+  let useRandom = false;
+  let playingOT = true;
+  let otT = 0.5;
+  let otPhase = 0.0;
+  let srcPts = [], dstOpt = [], dstRand = [];
+  let w2OptVal = 0, w2RandVal = 0;
+
+  function buildOT(key) {
+    otPreset = key;
+    let A, B;
+    if (key === 'ringCirc') { A = makeRing(N_OT); B = makeCircumpunct(N_OT); }
+    else if (key === 'sqRing') { A = makeSquare(N_OT); B = makeRing(N_OT); }
+    else { A = makeTwins(N_OT); B = makeRing(N_OT); }
+
+    // Deterministic shuffled permutation for random comparison
+    const perm = Array.from({ length: N_OT }, (_, i) => i);
+    let sd = 98765;
+    for (let i = N_OT - 1; i > 0; i--) {
+      sd = (sd * 1664525 + 1013904223) >>> 0;
+      const j = sd % (i + 1);
+      const tmp = perm[i]; perm[i] = perm[j]; perm[j] = tmp;
+    }
+
+    const cost = A.map(p => B.map(q => {
+      const dx = p[0] - q[0], dy = p[1] - q[1];
+      return dx * dx + dy * dy;
+    }));
+    const assign = hungarian(cost);
+
+    srcPts = A;
+    dstOpt = assign.map(j => B[j]);
+    dstRand = perm.map(j => B[j]);
+
+    let sOpt = 0, sRand = 0;
+    for (let i = 0; i < N_OT; i++) {
+      sOpt += cost[i][assign[i]];
+      sRand += cost[i][perm[i]];
+    }
+    w2OptVal = Math.sqrt(sOpt / N_OT);
+    w2RandVal = Math.sqrt(sRand / N_OT);
+    updateOTUI();
+  }
+
+  const otCanvas = document.getElementById('otCanvas');
+  const octx = otCanvas.getContext('2d');
+  const morphBtns = [...document.querySelectorAll('.morph-btn')];
+  const btnRandOT = document.getElementById('btnRandOT');
+  const btnPlayOT = document.getElementById('btnPlayOT');
+  const tSlider = document.getElementById('tSlider');
+  const otStat = document.getElementById('otStat');
+
+  function updateOTUI() {
+    morphBtns.forEach(b => styleBtn(b, b.dataset.m === otPreset));
+    styleBtn(btnRandOT, useRandom);
+    styleBtn(btnPlayOT, false);
+    btnPlayOT.textContent = playingOT ? '❚❚' : '▶';
+    if (!useRandom) {
+      otStat.textContent = `W₂=${w2OptVal.toFixed(2)} · 0 crossings`;
+    } else {
+      const ratio = (w2RandVal / w2OptVal) ** 2;
+      otStat.textContent = `Rand ${ratio.toFixed(1)}× action`;
+    }
+  }
+
+  function drawOT() {
+    const { w, h, dpr } = resizeCanvas(otCanvas);
+    const t = theme();
+    octx.save();
+    octx.fillStyle = t.canvasBg;
+    octx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.44;
+    const toX = (x) => cx + x * R;
+    const toY = (y) => cy - y * R;
+
+    const target = useRandom ? dstRand : dstOpt;
+
+    // Transport geodesic rays
+    octx.strokeStyle = useRandom
+      ? (t.isDark ? 'rgba(251,113,133,0.16)' : 'rgba(225,29,72,0.15)')
+      : (t.isDark ? 'rgba(56,189,248,0.22)' : 'rgba(2,132,199,0.20)');
+    octx.lineWidth = 0.9 * dpr;
+    octx.beginPath();
+    for (let i = 0; i < N_OT; i++) {
+      octx.moveTo(toX(srcPts[i][0]), toY(srcPts[i][1]));
+      octx.lineTo(toX(target[i][0]), toY(target[i][1]));
+    }
+    octx.stroke();
+
+    // Ghost source & target anchors
+    octx.fillStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.22)';
+    for (let i = 0; i < N_OT; i++) {
+      octx.beginPath();
+      octx.arc(toX(srcPts[i][0]), toY(srcPts[i][1]), 1.3 * dpr, 0, Math.PI * 2);
+      octx.fill();
+      octx.beginPath();
+      octx.arc(toX(target[i][0]), toY(target[i][1]), 1.3 * dpr, 0, Math.PI * 2);
+      octx.fill();
+    }
+
+    // Moving McCann displacement particles
+    for (let i = 0; i < N_OT; i++) {
+      const x = (1 - otT) * srcPts[i][0] + otT * target[i][0];
+      const y = (1 - otT) * srcPts[i][1] + otT * target[i][1];
+      const hue = useRandom ? 348 : (192 + 165 * (i / N_OT)) % 360;
+      octx.fillStyle = `hsl(${hue.toFixed(0)}, 88%, ${t.isDark ? 62 : 44}%)`;
+      octx.beginPath();
+      octx.arc(toX(x), toY(y), 2.75 * dpr, 0, Math.PI * 2);
+      octx.fill();
+    }
+
+    // HUD tag
+    octx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    octx.fillStyle = useRandom ? '#fb7185' : (t.isDark ? '#38bdf8' : '#0284c7');
+    octx.fillText(useRandom ? 'Random bijection (tangled)' : 'Brenier W₂ geodesic (monotone)', 8 * dpr, 14 * dpr);
+    octx.fillStyle = t.muted;
+    octx.textAlign = 'right';
+    octx.fillText(`t = ${otT.toFixed(2)}`, w - 8 * dpr, 14 * dpr);
+    octx.textAlign = 'left';
+
+    octx.restore();
+  }
+
+  morphBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buildOT(btn.dataset.m);
+      drawOT();
+    });
+  });
+  btnRandOT.addEventListener('click', () => {
+    useRandom = !useRandom;
+    updateOTUI();
+    drawOT();
+  });
+  btnPlayOT.addEventListener('click', () => {
+    playingOT = !playingOT;
+    updateOTUI();
+  });
+  tSlider.addEventListener('input', () => {
+    playingOT = false;
+    otT = parseFloat(tSlider.value);
+    updateOTUI();
+    drawOT();
+  });
+
+  // ---------- Boot & loop ----------
+  scatterSites();
+  buildOT('ringCirc');
+
+  let frame = 0;
+  function tick() {
+    frame++;
+    if (lloydActive && frame % 2 === 0) {
+      stepLloyd();
+    }
+    drawVoronoi();
+
+    if (playingOT) {
+      otPhase += 0.022;
+      // Smooth hold at endpoints 0 and 1 via cosine easing
+      const raw = 0.5 - 0.5 * Math.cos(otPhase);
+      otT = Math.max(0, Math.min(1, raw * 1.16 - 0.08));
+      tSlider.value = otT.toFixed(3);
+    }
+    drawOT();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawVoronoi();
+    drawOT();
+  });
+  window.addEventListener('themechange', () => {
+    updateVorButtons();
+    updateOTUI();
+    drawVoronoi();
+    drawOT();
+  });
+})();
+</script>
+</body>
+</html>

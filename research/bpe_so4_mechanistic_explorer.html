@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery #20 (Vicennial) · Subword BPE-1024 &amp; SO(4) Syntax-Rotation Anatomy</title>
+<style>
+  :root {
+    --bg: #060911;
+    --panel: #0e1424;
+    --panel2: #131c31;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --teal: #10b981;
+    --gold: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.light {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --teal: #059669;
+    --gold: #d97706;
+    --rose: #e11d48;
+    --violet: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 22px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .glyph {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 24px; font-weight: 700; color: var(--teal); border: 2px solid var(--teal);
+    background: radial-gradient(circle, rgba(16,185,129,0.24), transparent 70%);
+  }
+  h1 { margin: 0; font-size: 1.28rem; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn, button.btn {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); text-decoration: none;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  a.btn:hover, button.btn:hover { border-color: var(--teal); color: var(--teal); }
+
+  .banner {
+    background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(245,158,11,0.10));
+    border: 1px solid rgba(16,185,129,0.34); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .banner-eq { font-family: var(--mono); font-size: 0.90rem; font-weight: 700; color: var(--teal); }
+  .banner-sub { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .kpi .lbl { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 1.38rem; font-weight: 800; font-family: var(--mono); margin: 3px 0 2px; }
+  .kpi .note { font-size: 0.78rem; color: var(--muted); }
+  .ok { color: var(--teal); } .acc { color: var(--accent); } .gold { color: var(--gold); } .vio { color: var(--violet); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 0.99rem; }
+  .tag {
+    font-family: var(--mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--teal);
+  }
+  .desc { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  canvas {
+    width: 100%; height: 285px; display: block; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); cursor: pointer; font-size: 0.77rem; font-weight: 600;
+  }
+  .pill.active { background: var(--teal); color: #031510; border-color: var(--teal); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="glyph" aria-hidden="true">⊙</div>
+      <div>
+        <h1>Discovery #20 (Vicennial) · Subword BPE-1024 &amp; SO(4) Syntax-Rotation Anatomy</h1>
+        <div class="sub">3:1 SO(4) Beats Llama-3 on Real BPE Subwords (−0.322 bpb) · 7.4× Mid-Layer Rank Preservation · Emergent '[' 169° &amp; Whitespace 3× Reset</div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="../index.html">← 100-Lab Observatory</a>
+      <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div>
+      <div class="banner-eq">BPE-1024 (2.34 B/tok): 3:1 SO(4) = 2.811 bpb vs Llama-3 = 3.133 (−0.322!) · Pure SO(4) @ 8× = 2.867 (Δ=−0.004) · '[' θ = 169.2°</div>
+      <div class="banner-sub" id="bannerMeta">Loading verified BPE-1024 &amp; mechanistic SO(4) anatomy telemetry...</div>
+    </div>
+    <div class="tag" id="devBadge">Vicennial #20</div>
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-hd">
+        <h2>1. Subword BPE-1024 Shootout &amp; 8× Extrapolation (T=128→1,024)</h2>
+        <span class="tag">3:1 SO(4) Wins T=128 · Pure Wins 8×</span>
+      </div>
+      <p class="desc">On real BPE-1024 Wikipedia subwords ('the ', 'ing', 'vision', 'comp'), 3:1 SO(4) Sandwich (25% KV) wins T=128 (2.811 vs Llama-3 3.133, 10.8× less variance!), while Pure SO(4) (0% KV) monotonically improves to win 8× OOD (2.867 vs 3.174).</p>
+      <div class="ctrl-row" id="p1Ctrl">
+        <button class="pill active" data-v="extrap">8× Context Extrapolation (bpb)</button>
+        <button class="pill" data-v="curve">Training Curves (Steps 110–550)</button>
+      </div>
+      <canvas id="c1"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>2. Natural Mid-Layer Rank Preservation by SO(4) (L0 → L4)</h2>
+        <span class="tag">7.4× Higher Rank @ L2 (No S₂!)</span>
+      </div>
+      <p class="desc">Without any explicit S₂ loss, Llama-3 collapses effective rank 10.8× by Layer 2 (56.1 → 5.2). Exact SO(4) unit-norm rotations naturally preserve 91% of rank at L1 (51.0 vs 17.3) and 7.4× higher rank at L2 (38.3 vs 5.2) before projecting to logits at L4.</p>
+      <canvas id="c2"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>3. Mechanistic SO(4) Syntax Anatomy: Angle θ vs. Retention γ</h2>
+        <span class="tag">Whitespace 3× State Reset!</span>
+      </div>
+      <p class="desc">Exact geodesic rotation angle θ = arccos((Tr(M)−2)/2) and memory retention gate γ across 6 syntactic classes on unseen Wikipedia (zero syntax labels). Whitespace spontaneously learns a 3.0× sharper reset (γ=0.238, θ=129.9°±0.2°).</p>
+      <div class="ctrl-row" id="p3Ctrl">
+        <button class="pill active" data-l="L0">Layer 0 (Syntax Binding)</button>
+        <button class="pill" data-l="L3">Layer 3 (Deep Context)</button>
+      </div>
+      <canvas id="c3"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>4. Strongest vs. Gentlest SO(4) Character Rotations (Real Wiki)</h2>
+        <span class="tag">'[' = 169.2° Near-180° Switch!</span>
+      </div>
+      <p class="desc">Top rotating bytes vs. gentlest bytes in Layer 0. Opening bracket '[' learns a massive 169.2° near-involution (γ=0.754, pushing a Wiki [[link]] frame!), followed by markup quote ''' (147.2°) and period '.' (145.3°), while 's', 'n', ']', 't' rotate gently.</p>
+      <canvas id="c4"></canvas>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <h2>5. Verified BPE-1024 Subword Benchmark &amp; Layerwise Rank Matrix (2 Seeds × 550 Steps)</h2>
+      <span class="tag">bpe_so4_mechanistic_data.json</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture (BPE-1024, 2.22 B/tok val)</th>
+            <th>KV-Cache</th>
+            <th>T=128 bpb (mean ± std)</th>
+            <th>T=128 PPL</th>
+            <th>T=512 bpb (4×)</th>
+            <th>T=1,024 bpb (8×)</th>
+            <th>8× Drift (Δ)</th>
+            <th>Layerwise r_eff (L0 → L4)</th>
+          </tr>
+        </thead>
+        <tbody id="bpeTable"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  let D = null;
+  let p1View = "extrap";
+  let anatLayer = "L0";
+
+  function cvVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  function prep(id){
+    const cv = document.getElementById(id);
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(r.width)), h = Math.max(220, Math.round(r.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function axes(ctx, pad, w, h, xl, yl){
+    const mut = cvVar("--muted"), gr = cvVar("--border");
+    ctx.strokeStyle = gr; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (h - pad.t - pad.b) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    }
+    ctx.strokeStyle = mut; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+    ctx.fillStyle = mut; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+    if (xl) ctx.fillText(xl, pad.l + (w - pad.l - pad.r)/2, h - 7);
+    if (yl) {
+      ctx.save(); ctx.translate(13, pad.t + (h - pad.t - pad.b)/2);
+      ctx.rotate(-Math.PI/2); ctx.fillText(yl, 0, 0); ctx.restore();
+    }
+  }
+
+  function renderKPIs(){
+    const b = D.bpe_results, an = D.so4_anatomy;
+    const h3 = b.hyb_so4_bpe.summary, l3 = b.llama3_bpe.summary, p4 = b.pure_so4_bpe.summary;
+    const ws = an.by_class.L0.find(x => x.class.startsWith("Whitespace"));
+    const lt = an.by_class.L0.find(x => x.class.startsWith("Lowercase"));
+    const items = [
+      {
+        lbl: "Best BPE-1024 @ T=128 (25% KV)",
+        val: `${h3.mean_bpb["128"].toFixed(4)} bpb`,
+        cls: "ok",
+        note: `3:1 SO(4) beats Llama-3 (${l3.mean_bpb["128"].toFixed(3)}, −0.322) & 3:1 Diag (2.897) w/ 10.8× less std`
+      },
+      {
+        lbl: "Best BPE-1024 @ 8× OOD (0% KV)",
+        val: `${p4.mean_bpb["1024"].toFixed(4)} bpb`,
+        cls: "acc",
+        note: `Pure Cartan-SO(4) improves Δ=${p4.drift_8x_bpb.toFixed(4)} (−0.308 ahead of Llama-3 @ T=1,024)`
+      },
+      {
+        lbl: "Natural Mid-Layer Rank (No S₂)",
+        val: `${p4.r_layers[2].toFixed(1)} vs ${l3.r_layers[2].toFixed(1)}`,
+        cls: "vio",
+        note: `7.4× higher Layer-2 effective rank than Llama-3 (3.0× higher at L1: 51.0 vs 17.3)`
+      },
+      {
+        lbl: "Emergent Syntax Mechanics (L0)",
+        val: `'[' 169.2° · γ 0.24`,
+        cls: "gold",
+        note: `Wiki '[' rotates 169.2°; Whitespace resets ${(lt.mean_gamma / ws.mean_gamma).toFixed(1)}× faster (γ=${ws.mean_gamma.toFixed(3)} ± 0.2°)`
+      }
+    ];
+    document.getElementById("kpiStrip").innerHTML = items.map(i => `
+      <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
+    document.getElementById("bannerMeta").textContent =
+      `BPE-1024 (${D.bpe_info.train_tokens.toLocaleString()} train toks, ${D.bpe_info.bytes_per_token_val} B/tok val) · 2 seeds × 550 steps + SO(4) Syntax Anatomy · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+  }
+
+  function drawP1(){
+    const { ctx, w, h } = prep("c1");
+    const pad = { l: 48, r: 42, t: 22, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+
+    const lines = [
+      { k: "hyb_so4_bpe",  l: "3:1 SO(4) Sandwich (25% KV · 2.811)", c: cvVar("--teal"), d: [] },
+      { k: "pure_so4_bpe", l: "Pure Cartan-SO(4) (0% KV · Δ=−0.004)",c: cvVar("--accent"), d: [] },
+      { k: "hyb_diag_bpe", l: "3:1 Diag Hybrid (25% KV · 2.897)",    c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_bpe",   l: "Llama-3 RoPE+SwiGLU (100% KV · 3.133)",c: cvVar("--rose"), d: [] },
+    ];
+
+    if (p1View === "curve") {
+      axes(ctx, pad, w, h, "Training Step (BPE-1024 Subword Wikipedia)", "Equivalent Validation bpb (lower = better)");
+      const yMin = 2.75, yMax = 3.85;
+      const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+      lines.forEach(ln => {
+        const c = D.bpe_results[ln.k].curve || [];
+        ctx.strokeStyle = ln.c; ctx.lineWidth = 2.4; ctx.setLineDash(ln.d);
+        ctx.beginPath();
+        c.forEach((pt, i) => {
+          const x = pad.l + ((pt.step - 110) / 440) * pw, y = yOf(pt.bpb);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+      });
+      ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+      [2.8, 3.0, 3.2, 3.4, 3.6, 3.8].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
+      ctx.textAlign = "center";
+      [110, 220, 330, 440, 550].forEach(s => ctx.fillText(String(s), pad.l + ((s-110)/440)*pw, h - 20));
+    } else {
+      axes(ctx, pad, w, h, "Zero-Shot Subword Context Length T (Trained on T = 128 BPE Tokens)", "Equivalent Validation bpb (lower = better)");
+      const lens = ["128", "256", "512", "1024"];
+      const xOf = i => pad.l + (i / 3) * pw;
+      const yMin = 2.76, yMax = 3.24;
+      const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+      lines.forEach(ln => {
+        const mb = D.bpe_results[ln.k].summary.mean_bpb;
+        ctx.strokeStyle = ln.c; ctx.lineWidth = 2.5; ctx.setLineDash(ln.d);
+        ctx.beginPath();
+        lens.forEach((L, i) => {
+          const x = xOf(i), y = yOf(mb[L]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+        lens.forEach((L, i) => {
+          ctx.beginPath(); ctx.arc(xOf(i), yOf(mb[L]), 4.2, 0, Math.PI*2);
+          ctx.fillStyle = ln.c; ctx.fill();
+        });
+      });
+      ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+      [2.8, 2.9, 3.0, 3.1, 3.2].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
+      ctx.textAlign = "center";
+      ["T=128", "T=256", "T=512", "T=1,024 (8×)"].forEach((lb, i) => ctx.fillText(lb, xOf(i), h - 20));
+    }
+
+    const lx = w - 252, ly = pad.t + (p1View === "curve" ? 8 : ph - lines.length * 15 - 8);
+    ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+    ctx.fillRect(lx - 6, ly - 5, 240, lines.length * 15 + 8);
+    ctx.globalAlpha = 1;
+    lines.forEach((ln, i) => {
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.2; ctx.setLineDash(ln.d);
+      ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 15, ly + i*15 + 5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = fg; ctx.font = "9.4px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ln.l, lx + 20, ly + i*15 + 8);
+    });
+  }
+
+  function drawP2(){
+    const { ctx, w, h } = prep("c2");
+    const pad = { l: 48, r: 22, t: 22, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "Network Depth (L0 = Subword Emb → L4 = Final Layer)", "Natural Effective Rank r_eff = exp(S₂)");
+
+    const lines = [
+      { k: "pure_so4_bpe", l: "Pure Cartan-SO(4) (L1=51.0, L2=38.3!)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_so4_bpe",  l: "3:1 SO(4) Sandwich (L1=27.0, L2=7.1)",  c: cvVar("--accent"), d: [] },
+      { k: "hyb_diag_bpe", l: "3:1 Diag Hybrid (L1=24.8, L2=6.1)",     c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_bpe",   l: "Llama-3 SwiGLU (L1=17.3, L2=5.2)",      c: cvVar("--rose"), d: [] },
+    ];
+    const yOf = v => pad.t + (1 - v / 62) * ph;
+    lines.forEach(ln => {
+      const rl = D.bpe_results[ln.k].summary.r_layers;
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.5; ctx.setLineDash(ln.d);
+      ctx.beginPath();
+      rl.forEach((v, i) => {
+        const x = pad.l + (i / 4) * pw, y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      rl.forEach((v, i) => {
+        ctx.beginPath(); ctx.arc(pad.l + (i / 4) * pw, yOf(v), 4.0, 0, Math.PI*2);
+        ctx.fillStyle = ln.c; ctx.fill();
+      });
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    [0, 15, 30, 45, 60].forEach(v => ctx.fillText(String(v), pad.l - 6, yOf(v) + 3));
+    ctx.textAlign = "center";
+    ["L0 (Emb)", "L1", "L2", "L3", "L4 (Out)"].forEach((lb, i) => ctx.fillText(lb, pad.l + (i/4)*pw, h - 20));
+    const lx = w - 246, ly = pad.t + 8;
+    ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+    ctx.fillRect(lx - 6, ly - 5, 232, lines.length * 15 + 8);
+    ctx.globalAlpha = 1;
+    lines.forEach((ln, i) => {
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.2; ctx.setLineDash(ln.d);
+      ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 15, ly + i*15 + 5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = fg; ctx.font = "9.5px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ln.l, lx + 20, ly + i*15 + 8);
+    });
+  }
+
+  function drawP3(){
+    const { ctx, w, h } = prep("c3");
+    const pad = { l: 50, r: 22, t: 24, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "Memory Retention Gate γ (Lower = Stronger State Reset!)", "Geodesic SO(4) Rotation Angle θ (Degrees)");
+
+    const rows = D.so4_anatomy.by_class[anatLayer];
+    const xOf = g => pad.l + ((g - 0.15) / (0.85 - 0.15)) * pw;
+    const yMin = anatLayer === "L0" ? 115 : 95, yMax = anatLayer === "L0" ? 138 : 138;
+    const yOf = a => pad.t + (1 - (a - yMin) / (yMax - yMin)) * ph;
+
+    const cols = [cvVar("--rose"), cvVar("--gold"), cvVar("--violet"), cvVar("--accent"), cvVar("--teal"), "#94a3b8"];
+    const lblOff = [
+      { dx: -10, dy: -11, al: "right" }, // Wiki/XML
+      { dx: 10,  dy: 4,   al: "left"  }, // Whitespace
+      { dx: -10, dy: 14,  al: "right" }, // Punctuation
+      { dx: -10, dy: 14,  al: "right" }, // Digits
+      { dx: -10, dy: -10, al: "right" }, // Lowercase
+      { dx: -10, dy: 4,   al: "right" }, // Uppercase
+    ];
+    rows.forEach((r, i) => {
+      const x = xOf(r.mean_gamma), y = yOf(r.mean_angle_deg);
+      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI*2);
+      ctx.fillStyle = cols[i % cols.length]; ctx.fill();
+      ctx.strokeStyle = cvVar("--bg"); ctx.lineWidth = 1.6; ctx.stroke();
+      const o = lblOff[i];
+      ctx.fillStyle = fg; ctx.font = "bold 9.3px monospace"; ctx.textAlign = o.al;
+      const shortC = r.class.split(" (")[0];
+      ctx.fillText(`${shortC} (${r.mean_angle_deg.toFixed(1)}°, γ=${r.mean_gamma.toFixed(2)})`, x + o.dx, y + o.dy);
+    });
+
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "center";
+    [0.2, 0.35, 0.5, 0.65, 0.8].forEach(v => ctx.fillText(v.toFixed(2), xOf(v), h - 20));
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const v = yMin + (yMax - yMin) * (i / 4);
+      ctx.fillText(v.toFixed(0) + "°", pad.l - 6, yOf(v) + 3);
+    }
+  }
+
+  function drawP4(){
+    const { ctx, w, h } = prep("c4");
+    const pad = { l: 56, r: 96, t: 20, b: 32 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+
+    const top5 = D.so4_anatomy.top_rotating_chars_L0.slice(0, 5);
+    const bot5 = D.so4_anatomy.gentlest_chars_L0.slice(0, 5);
+    const all = top5.concat(bot5);
+    const minA = 90, maxA = 178;
+    const xOf = a => pad.l + ((a - minA) / (maxA - minA)) * pw;
+
+    // grid
+    ctx.strokeStyle = cvVar("--border"); ctx.lineWidth = 1;
+    [100, 120, 140, 160, 175].forEach(v => {
+      const x = xOf(v);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText(v + "°", x, h - 16);
+    });
+    ctx.fillStyle = mut; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Layer-0 Geodesic SO(4) Rotation Angle θ (Degrees)", pad.l + pw/2, h - 4);
+
+    const rowH = ph / all.length;
+    all.forEach((c, i) => {
+      const y = pad.t + i * rowH + rowH * 0.16;
+      const bh = rowH * 0.68;
+      const bw = xOf(c.mean_angle_deg) - pad.l;
+      ctx.fillStyle = i < 5 ? cvVar("--rose") : cvVar("--teal");
+      ctx.fillRect(pad.l, y, bw, bh);
+      ctx.fillStyle = fg; ctx.font = "bold 10.5px monospace"; ctx.textAlign = "right";
+      ctx.fillText(`'${c.char}'`, pad.l - 8, y + bh * 0.72);
+      ctx.fillStyle = fg; ctx.font = "bold 9.5px monospace"; ctx.textAlign = "left";
+      ctx.fillText(`${c.mean_angle_deg.toFixed(1)}° (γ=${c.mean_gamma.toFixed(2)})`, pad.l + bw + 5, y + bh * 0.72);
+    });
+  }
+
+  function renderTable(){
+    document.getElementById("bpeTable").innerHTML = D.arch_order.map(k => {
+      const s = D.bpe_results[k].summary, mb = s.mean_bpb;
+      const dCls = s.drift_8x_bpb < 0 ? "ok" : (s.drift_8x_bpb > 0.2 ? "gold" : "");
+      return `<tr>
+        <td><strong>${s.label}</strong></td>
+        <td class="mono">${s.kv_cache}</td>
+        <td class="mono ${k==='hyb_so4_bpe'?'ok':''}"><strong>${mb["128"].toFixed(4)}</strong> ± ${s.std_128_bpb.toFixed(4)}</td>
+        <td class="mono">${s.mean_ppl["128"].toFixed(1)}</td>
+        <td class="mono">${mb["512"].toFixed(4)}</td>
+        <td class="mono ${k==='pure_so4_bpe'?'ok':''}"><strong>${mb["1024"].toFixed(4)}</strong></td>
+        <td class="mono ${dCls}"><strong>${s.drift_8x_bpb >= 0 ? "+" : ""}${s.drift_8x_bpb.toFixed(4)}</strong></td>
+        <td class="mono">[${s.r_layers.map(x=>x.toFixed(1)).join(", ")}]</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderAll(){
+    if (!D) return;
+    renderKPIs(); drawP1(); drawP2(); drawP3(); drawP4(); renderTable();
+  }
+
+  document.getElementById("p1Ctrl").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    p1View = b.dataset.v;
+    document.querySelectorAll("#p1Ctrl .pill").forEach(x => x.classList.toggle("active", x === b));
+    drawP1();
+  });
+  document.getElementById("p3Ctrl").addEventListener("click", e => {
+    const b = e.target.closest("button[data-l]"); if (!b) return;
+    anatLayer = b.dataset.l;
+    document.querySelectorAll("#p3Ctrl .pill").forEach(x => x.classList.toggle("active", x === b));
+    drawP3();
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("light"); renderAll();
+  });
+  window.addEventListener("resize", renderAll);
+
+  fetch("bpe_so4_mechanistic_data.json").then(r => r.json()).then(j => { D = j; renderAll(); });
+})();
+</script>
+</body>
+</html>

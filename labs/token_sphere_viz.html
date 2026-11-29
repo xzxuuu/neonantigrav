@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tokens on the Sphere · Transformer Particle Dynamics</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2">
+          <span>⊙ Tokens on the Sphere S² · Transformer Particle Dynamics</span>
+          <span class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">dxᵢ/dt = P_{xᵢ⊥}(∑ Aᵢⱼ V xⱼ)</span>
+        </div>
+        <div id="regimeDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          High-β Self-Attention creates long-lived metastable concept clusters before punctuated collapse. Drag sphere to rotate.
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 flex-wrap">
+        <button data-mode="attractive" class="mode-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Attractive (V=I)</button>
+        <button data-mode="repulsive" class="mode-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Platonic (V=−I)</button>
+        <button data-mode="sinkhorn" class="mode-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Sinkhorn OT</button>
+        <button data-mode="rotational" class="mode-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Rotational (R_α)</button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <!-- LEFT: 3D SPHERE CANVAS -->
+      <div class="lg:col-span-7 relative rounded-lg border border-[var(--border)] overflow-hidden min-h-[370px]">
+        <canvas id="sphereCanvas" class="w-full h-[380px] cursor-grab active:cursor-grabbing"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span id="overlayLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            N = 48 tokens on S² · LayerNorm = P_{x⊥}
+          </span>
+          <span id="overlayRight" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Drag to orbit · Trails on
+          </span>
+        </div>
+        <div id="platonicBar" class="hidden absolute bottom-2 left-2.5 flex items-center gap-1">
+          <button data-n="4" class="plat-btn px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer">N=4 Tetrahedron</button>
+          <button data-n="6" class="plat-btn px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer">N=6 Octahedron</button>
+          <button data-n="12" class="plat-btn px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer">N=12 Icosahedron</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: CONTROLS + LIVE TELEMETRY + STAIRCASE CHART -->
+      <div class="lg:col-span-5 flex flex-col gap-2.5 justify-between">
+        <!-- TELEMETRY CARDS -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Layer Depth t</div>
+            <div id="valDepth" class="text-base font-mono font-bold text-[var(--primary)]">0.00</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Clusters K(t)</div>
+            <div id="valClusters" class="text-base font-mono font-bold" style="color:#fbbf24">48</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Effective Rank</div>
+            <div id="valRank" class="text-base font-mono font-bold" style="color:#34d399">3.00</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div id="lblMetric4" class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Free Energy E_β</div>
+            <div id="valMetric4" class="text-base font-mono font-bold" style="color:#f472b6">0.350</div>
+          </div>
+        </div>
+
+        <!-- LIVE STAIRCASE / RANK CHART -->
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Metastable Staircase &amp; Effective Rank</span>
+            <span class="flex items-center gap-2">
+              <span style="color:#fbbf24">━ Clusters K</span>
+              <span style="color:#38bdf8">━ Eff Rank</span>
+              <span style="color:#34d399">━ Energy</span>
+            </span>
+          </div>
+          <canvas id="chartCanvas" class="w-full h-[126px] rounded"></canvas>
+        </div>
+
+        <!-- SLIDERS & ACTIONS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="betaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Inverse Temp β (1/√d_k)</label>
+            <span id="betaVal" class="font-mono font-semibold text-[11px]">8.0</span>
+          </div>
+          <input id="betaSlider" type="range" min="0.5" max="14.0" step="0.5" value="8.0" class="w-full cursor-pointer" />
+
+          <div id="alphaWrap" class="hidden flex flex-col gap-1 pt-1 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="alphaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Value Rotation Angle α</label>
+              <span id="alphaVal" class="font-mono font-semibold text-[11px]">72°</span>
+            </div>
+            <input id="alphaSlider" type="range" min="0" max="90" step="2" value="72" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap pt-1">
+            <button id="btnPlay" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">⏸ Pause</button>
+            <button id="btnReset" class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">↺ New Seed</button>
+            <button id="btnInject" class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">+ Inject Token</button>
+            <button id="btnSpin" class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">Orbit: On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const MODE_INFO = {
+    attractive: {
+      desc: 'Attractive Self-Attention (V = I): high β produces a metastable concept staircase before final rank-1 collapse. Zero free-energy violations.',
+      metric4: 'Free Energy E_β',
+      defaultBeta: 8.0,
+      defaultN: 48,
+    },
+    repulsive: {
+      desc: 'Repulsive Attention (V = −I): tokens repel on S² and spontaneously crystallize into exact Platonic polyhedra (Tetrahedron, Octahedron, Icosahedron).',
+      metric4: 'Min Dot ⟨xᵢ,xⱼ⟩',
+      defaultBeta: 3.0,
+      defaultN: 12,
+    },
+    sinkhorn: {
+      desc: 'Sinkhorn Doubly-Stochastic OT Attention: balances rows & columns to exact 1.000, resisting attention-sink domination and rank collapse.',
+      metric4: 'Max Col Mass',
+      defaultBeta: 6.5,
+      defaultN: 48,
+    },
+    rotational: {
+      desc: 'Rotational Value V = cos(α)I + sin(α)Ω: breaks gradient-flow heat death and locks tokens into immortal swirling orbits on S².',
+      metric4: 'Mean |dx/dt|',
+      defaultBeta: 5.5,
+      defaultN: 44,
+    },
+  };
+
+  let mode = 'attractive';
+  let platonicN = 12;
+  let beta = 8.0;
+  let alphaDeg = 72;
+  let running = true;
+  let autoOrbit = true;
+  let seedCounter = 7;
+
+  let tokens = []; // [{x,y,z, hue, trail:[[x,y,z],...]}]
+  let simTime = 0;
+  let history = []; // [{t, K, rank, E}]
+  let lastA = null;
+  let lastSpeed = 0;
+
+  // 3D camera spherical angles
+  let camYaw = 0.55;
+  let camPitch = 0.38;
+  let dragging = false;
+  let dragX = 0, dragY = 0;
+
+  // Skew rotation axis for rotational V
+  const rotAxis = (() => {
+    const v = [0.3, 0.5, 0.8124];
+    const n = Math.hypot(...v);
+    return v.map(c => c / n);
+  })();
+
+  // DOM
+  const sphereCanvas = document.getElementById('sphereCanvas');
+  const sCtx = sphereCanvas.getContext('2d');
+  const chartCanvas = document.getElementById('chartCanvas');
+  const cCtx = chartCanvas.getContext('2d');
+  const modeBtns = [...document.querySelectorAll('.mode-btn')];
+  const platBtns = [...document.querySelectorAll('.plat-btn')];
+  const platonicBar = document.getElementById('platonicBar');
+  const alphaWrap = document.getElementById('alphaWrap');
+  const regimeDesc = document.getElementById('regimeDesc');
+  const overlayLeft = document.getElementById('overlayLeft');
+  const betaSlider = document.getElementById('betaSlider');
+  const betaVal = document.getElementById('betaVal');
+  const alphaSlider = document.getElementById('alphaSlider');
+  const alphaVal = document.getElementById('alphaVal');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnReset = document.getElementById('btnReset');
+  const btnInject = document.getElementById('btnInject');
+  const btnSpin = document.getElementById('btnSpin');
+  const valDepth = document.getElementById('valDepth');
+  const valClusters = document.getElementById('valClusters');
+  const valRank = document.getElementById('valRank');
+  const lblMetric4 = document.getElementById('lblMetric4');
+  const valMetric4 = document.getElementById('valMetric4');
+
+  // Seeded PRNG (mulberry32)
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function randNormal(rng) {
+    const u = Math.max(1e-12, rng());
+    const v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function makeToken(x, y, z) {
+    const n = Math.hypot(x, y, z) || 1;
+    const nx = x / n, ny = y / n, nz = z / n;
+    const hue = ((Math.atan2(ny, nx) / (2 * Math.PI)) * 360 + 360) % 360;
+    return { x: nx, y: ny, z: nz, hue, trail: [[nx, ny, nz]] };
+  }
+
+  function initTokens() {
+    const rng = mulberry32(seedCounter * 9973 + 17);
+    const N = mode === 'repulsive' ? platonicN : MODE_INFO[mode].defaultN;
+    tokens = [];
+    if (mode === 'sinkhorn') {
+      // Skewed distribution (dense cluster + sparse tokens) to show Sinkhorn balancing
+      for (let i = 0; i < Math.floor(N * 0.55); i++) {
+        tokens.push(makeToken(1.0 + 0.38 * randNormal(rng), 0.38 * randNormal(rng), 0.38 * randNormal(rng)));
+      }
+      while (tokens.length < N) {
+        tokens.push(makeToken(randNormal(rng), randNormal(rng), randNormal(rng)));
+      }
+    } else {
+      for (let i = 0; i < N; i++) {
+        tokens.push(makeToken(randNormal(rng), randNormal(rng), randNormal(rng)));
+      }
+    }
+    simTime = 0;
+    history = [];
+    lastA = null;
+    recordTelemetry();
+    overlayLeft.textContent = `N = ${tokens.length} tokens on S² · ${mode === 'sinkhorn' ? 'Doubly-Stochastic OT' : 'LayerNorm = P_{x⊥}'}`;
+  }
+
+  function computeAttention(pts) {
+    const N = pts.length;
+    const A = Array.from({ length: N }, () => new Float64Array(N));
+    if (mode === 'sinkhorn') {
+      const K = Array.from({ length: N }, () => new Float64Array(N));
+      for (let i = 0; i < N; i++) {
+        let maxS = -1e9;
+        for (let j = 0; j < N; j++) {
+          const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
+          if (s > maxS) maxS = s;
+        }
+        for (let j = 0; j < N; j++) {
+          const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
+          K[i][j] = Math.exp(s - maxS) + 1e-12;
+        }
+      }
+      const u = new Float64Array(N).fill(1);
+      const v = new Float64Array(N).fill(1);
+      for (let it = 0; it < 10; it++) {
+        for (let i = 0; i < N; i++) {
+          let sum = 0;
+          for (let j = 0; j < N; j++) sum += K[i][j] * v[j];
+          u[i] = 1.0 / (sum + 1e-15);
+        }
+        for (let j = 0; j < N; j++) {
+          let sum = 0;
+          for (let i = 0; i < N; i++) sum += K[i][j] * u[i];
+          v[j] = 1.0 / (sum + 1e-15);
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          A[i][j] = u[i] * K[i][j] * v[j];
+        }
+      }
+      return A;
+    }
+
+    for (let i = 0; i < N; i++) {
+      let maxS = -1e9;
+      for (let j = 0; j < N; j++) {
+        const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
+        if (s > maxS) maxS = s;
+      }
+      let sum = 0;
+      for (let j = 0; j < N; j++) {
+        const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
+        const e = Math.exp(s - maxS);
+        A[i][j] = e;
+        sum += e;
+      }
+      const inv = 1 / (sum || 1);
+      for (let j = 0; j < N; j++) A[i][j] *= inv;
+    }
+    return A;
+  }
+
+  function applyV(vx, vy, vz) {
+    if (mode === 'repulsive') return [-vx, -vy, -vz];
+    if (mode === 'rotational') {
+      const a = (alphaDeg * Math.PI) / 180;
+      const c = Math.cos(a), s = Math.sin(a);
+      // Omega * v = rotAxis x v
+      const cx = rotAxis[1] * vz - rotAxis[2] * vy;
+      const cy = rotAxis[2] * vx - rotAxis[0] * vz;
+      const cz = rotAxis[0] * vy - rotAxis[1] * vx;
+      return [c * vx + s * cx, c * vy + s * cy, c * vz + s * cz];
+    }
+    return [vx, vy, vz];
+  }
+
+  function stepODE(dt) {
+    const N = tokens.length;
+    const A = computeAttention(tokens);
+    lastA = A;
+    let speedSum = 0;
+    const next = new Array(N);
+    for (let i = 0; i < N; i++) {
+      let mx = 0, my = 0, mz = 0;
+      const row = A[i];
+      for (let j = 0; j < N; j++) {
+        const w = row[j];
+        mx += w * tokens[j].x;
+        my += w * tokens[j].y;
+        mz += w * tokens[j].z;
+      }
+      const [vx, vy, vz] = applyV(mx, my, mz);
+      const t = tokens[i];
+      const dot = t.x * vx + t.y * vy + t.z * vz;
+      const tx = vx - dot * t.x;
+      const ty = vy - dot * t.y;
+      const tz = vz - dot * t.z;
+      speedSum += Math.hypot(tx, ty, tz);
+
+      const nx = t.x + dt * tx;
+      const ny = t.y + dt * ty;
+      const nz = t.z + dt * tz;
+      const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+      next[i] = [nx * inv, ny * inv, nz * inv];
+    }
+    lastSpeed = speedSum / N;
+    for (let i = 0; i < N; i++) {
+      tokens[i].x = next[i][0];
+      tokens[i].y = next[i][1];
+      tokens[i].z = next[i][2];
+      const tr = tokens[i].trail;
+      const prev = tr[tr.length - 1];
+      if (!prev || Math.hypot(prev[0] - next[i][0], prev[1] - next[i][1], prev[2] - next[i][2]) > 0.025) {
+        tr.push(next[i]);
+        if (tr.length > 26) tr.shift();
+      }
+    }
+    simTime += dt;
+  }
+
+  // Exact 3x3 symmetric eigenvalues for Effective Rank of token covariance
+  function effectiveRank() {
+    const N = tokens.length;
+    let c00 = 0, c01 = 0, c02 = 0, c11 = 0, c12 = 0, c22 = 0;
+    for (let i = 0; i < N; i++) {
+      const { x, y, z } = tokens[i];
+      c00 += x * x; c01 += x * y; c02 += x * z;
+      c11 += y * y; c12 += y * z; c22 += z * z;
+    }
+    // Analytic 3x3 symmetric eigensolver (Cardano)
+    const p1 = c01 * c01 + c02 * c02 + c12 * c12;
+    let eigs;
+    if (p1 < 1e-14) {
+      eigs = [c00, c11, c22];
+    } else {
+      const q = (c00 + c11 + c22) / 3;
+      const p2 = (c00 - q) ** 2 + (c11 - q) ** 2 + (c22 - q) ** 2 + 2 * p1;
+      const p = Math.sqrt(p2 / 6);
+      const b00 = (c00 - q) / p, b01 = c01 / p, b02 = c02 / p;
+      const b11 = (c11 - q) / p, b12 = c12 / p, b22 = (c22 - q) / p;
+      const detB = b00 * (b11 * b22 - b12 * b12) - b01 * (b01 * b22 - b12 * b02) + b02 * (b01 * b12 - b11 * b02);
+      const r = Math.max(-1, Math.min(1, detB / 2));
+      const phi = Math.acos(r) / 3;
+      const l1 = q + 2 * p * Math.cos(phi);
+      const l3 = q + 2 * p * Math.cos(phi + (2 * Math.PI) / 3);
+      const l2 = 3 * q - l1 - l3;
+      eigs = [l1, l2, l3];
+    }
+    const sum = eigs.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+    let H = 0;
+    for (const ev of eigs) {
+      const p = Math.max(0, ev) / sum;
+      if (p > 1e-12) H -= p * Math.log(p);
+    }
+    return Math.exp(H);
+  }
+
+  function countClusters() {
+    const N = tokens.length;
+    const vis = new Uint8Array(N);
+    let count = 0;
+    for (let i = 0; i < N; i++) {
+      if (vis[i]) continue;
+      count++;
+      const stack = [i];
+      vis[i] = 1;
+      while (stack.length) {
+        const u = stack.pop();
+        const tu = tokens[u];
+        for (let v = 0; v < N; v++) {
+          if (!vis[v] && tu.x * tokens[v].x + tu.y * tokens[v].y + tu.z * tokens[v].z >= 0.98) {
+            vis[v] = 1;
+            stack.push(v);
+          }
+        }
+      }
+    }
+    return count;
+  }
+
+  function freeEnergy() {
+    const N = tokens.length;
+    let total = 0;
+    for (let i = 0; i < N; i++) {
+      let maxS = -1e9;
+      for (let j = 0; j < N; j++) {
+        const s = beta * (tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z);
+        if (s > maxS) maxS = s;
+      }
+      let sum = 0;
+      for (let j = 0; j < N; j++) {
+        const s = beta * (tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z);
+        sum += Math.exp(s - maxS);
+      }
+      total += (maxS + Math.log(sum / N)) / (2 * beta);
+    }
+    return total / N;
+  }
+
+  function recordTelemetry() {
+    const K = countClusters();
+    const rank = effectiveRank();
+    const E = freeEnergy();
+    history.push({ t: simTime, K, rank, E });
+    if (history.length > 240) history.shift();
+
+    valDepth.textContent = simTime.toFixed(2);
+    valClusters.textContent = String(K);
+    valRank.textContent = rank.toFixed(3);
+    lblMetric4.textContent = MODE_INFO[mode].metric4;
+
+    if (mode === 'attractive') {
+      valMetric4.textContent = E.toFixed(4);
+    } else if (mode === 'repulsive') {
+      let minDot = 1;
+      for (let i = 0; i < tokens.length; i++) {
+        for (let j = i + 1; j < tokens.length; j++) {
+          const d = tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z;
+          if (d < minDot) minDot = d;
+        }
+      }
+      valMetric4.textContent = minDot.toFixed(4);
+    } else if (mode === 'sinkhorn') {
+      let maxCol = 1.0;
+      if (lastA) {
+        maxCol = 0;
+        for (let j = 0; j < tokens.length; j++) {
+          let s = 0;
+          for (let i = 0; i < tokens.length; i++) s += lastA[i][j];
+          if (s > maxCol) maxCol = s;
+        }
+      }
+      valMetric4.textContent = maxCol.toFixed(3);
+    } else {
+      valMetric4.textContent = lastSpeed.toFixed(3);
+    }
+  }
+
+  // 3D PROJECTION
+  function rotPoint(x, y, z) {
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const x1 = cy * x + sy * z;
+    const z1 = -sy * x + cy * z;
+    const y2 = cp * y - sp * z1;
+    const z2 = sp * y + cp * z1;
+    return [x1, y2, z2];
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  function drawSphere() {
+    const { w, h, dpr } = resize(sphereCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.39;
+
+    sCtx.save();
+    // Background
+    const bg = sCtx.createRadialGradient(cx, cy, R * 0.08, cx, cy, Math.max(w, h) * 0.65);
+    if (isLight) {
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.6, '#f1f5f9');
+      bg.addColorStop(1, '#e2e8f0');
+    } else {
+      bg.addColorStop(0, '#121d36');
+      bg.addColorStop(0.55, '#090f1d');
+      bg.addColorStop(1, '#050811');
+    }
+    sCtx.fillStyle = bg;
+    sCtx.fillRect(0, 0, w, h);
+
+    // Sphere translucent shell + rim
+    const sphGrad = sCtx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.06, cx, cy, R);
+    if (isLight) {
+      sphGrad.addColorStop(0, 'rgba(255,255,255,0.85)');
+      sphGrad.addColorStop(0.75, 'rgba(203,213,225,0.22)');
+      sphGrad.addColorStop(1, 'rgba(148,163,184,0.38)');
+    } else {
+      sphGrad.addColorStop(0, 'rgba(56,189,248,0.12)');
+      sphGrad.addColorStop(0.7, 'rgba(15,23,42,0.28)');
+      sphGrad.addColorStop(1, 'rgba(56,189,248,0.20)');
+    }
+    sCtx.fillStyle = sphGrad;
+    sCtx.beginPath();
+    sCtx.arc(cx, cy, R, 0, Math.PI * 2);
+    sCtx.fill();
+
+    // Subtle wireframe meridians & parallels
+    sCtx.strokeStyle = isLight ? 'rgba(71,85,105,0.14)' : 'rgba(148,163,184,0.12)';
+    sCtx.lineWidth = 1 * dpr;
+    for (const lat of [-Math.PI / 4, 0, Math.PI / 4]) {
+      const rl = Math.cos(lat), yl = Math.sin(lat);
+      sCtx.beginPath();
+      for (let k = 0; k <= 64; k++) {
+        const a = (k / 64) * Math.PI * 2;
+        const [rx, ry] = rotPoint(rl * Math.cos(a), yl, rl * Math.sin(a));
+        if (k === 0) sCtx.moveTo(cx + rx * R, cy - ry * R);
+        else sCtx.lineTo(cx + rx * R, cy - ry * R);
+      }
+      sCtx.stroke();
+    }
+    for (let m = 0; m < 4; m++) {
+      const lon = (m * Math.PI) / 4;
+      sCtx.beginPath();
+      for (let k = 0; k <= 64; k++) {
+        const a = (k / 64) * Math.PI * 2;
+        const [rx, ry] = rotPoint(Math.cos(a) * Math.cos(lon), Math.sin(a), Math.cos(a) * Math.sin(lon));
+        if (k === 0) sCtx.moveTo(cx + rx * R, cy - ry * R);
+        else sCtx.lineTo(cx + rx * R, cy - ry * R);
+      }
+      sCtx.stroke();
+    }
+
+    // Outer circle rim
+    sCtx.strokeStyle = isLight ? 'rgba(2,132,199,0.45)' : 'rgba(56,189,248,0.42)';
+    sCtx.lineWidth = 1.5 * dpr;
+    sCtx.beginPath();
+    sCtx.arc(cx, cy, R, 0, Math.PI * 2);
+    sCtx.stroke();
+
+    // Project all tokens
+    const proj = tokens.map((t, idx) => {
+      const [rx, ry, rz] = rotPoint(t.x, t.y, t.z);
+      return { idx, t, rx, ry, rz, px: cx + rx * R, py: cy - ry * R };
+    });
+
+    // Platonic polyhedron edges in repulsive mode (nearest-neighbor chords)
+    if (mode === 'repulsive' && tokens.length <= 12) {
+      const edgeDot = tokens.length === 4 ? -0.5 : tokens.length === 6 ? -0.1 : 0.35;
+      sCtx.strokeStyle = isLight ? 'rgba(217,119,6,0.55)' : 'rgba(251,191,36,0.55)';
+      sCtx.lineWidth = 1.4 * dpr;
+      for (let i = 0; i < tokens.length; i++) {
+        for (let j = i + 1; j < tokens.length; j++) {
+          const d = tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z;
+          if (d > edgeDot) {
+            sCtx.beginPath();
+            sCtx.moveTo(proj[i].px, proj[i].py);
+            sCtx.lineTo(proj[j].px, proj[j].py);
+            sCtx.stroke();
+          }
+        }
+      }
+    } else if (lastA) {
+      // Strong attention chords
+      const thresh = Math.max(0.14, 2.6 / tokens.length);
+      for (let i = 0; i < tokens.length; i++) {
+        for (let j = i + 1; j < tokens.length; j++) {
+          const w = 0.5 * (lastA[i][j] + lastA[j][i]);
+          if (w > thresh) {
+            const alpha = Math.min(0.42, (w - thresh) * 1.8);
+            sCtx.strokeStyle = isLight ? `rgba(2,132,199,${alpha})` : `rgba(56,189,248,${alpha})`;
+            sCtx.lineWidth = 1.0 * dpr;
+            sCtx.beginPath();
+            sCtx.moveTo(proj[i].px, proj[i].py);
+            sCtx.lineTo(proj[j].px, proj[j].py);
+            sCtx.stroke();
+          }
+        }
+      }
+    }
+
+    // Draw trails
+    for (const p of proj) {
+      const tr = p.t.trail;
+      if (tr.length < 2) continue;
+      sCtx.strokeStyle = `hsla(${p.t.hue}, 82%, ${isLight ? 42 : 62}%, ${p.rz > 0 ? 0.42 : 0.14})`;
+      sCtx.lineWidth = 1.3 * dpr;
+      sCtx.beginPath();
+      for (let k = 0; k < tr.length; k++) {
+        const [rx, ry] = rotPoint(tr[k][0], tr[k][1], tr[k][2]);
+        if (k === 0) sCtx.moveTo(cx + rx * R, cy - ry * R);
+        else sCtx.lineTo(cx + rx * R, cy - ry * R);
+      }
+      sCtx.stroke();
+    }
+
+    // Painter's algorithm depth sort for token spheres
+    proj.sort((a, b) => a.rz - b.rz);
+    for (const p of proj) {
+      const front = (p.rz + 1) * 0.5; // 0 (back) -> 1 (front)
+      const rad = (3.4 + front * 3.8) * dpr;
+      const alpha = 0.28 + front * 0.72;
+      sCtx.fillStyle = `hsla(${p.t.hue}, 88%, ${isLight ? 45 : 64}%, ${alpha})`;
+      sCtx.beginPath();
+      sCtx.arc(p.px, p.py, rad, 0, Math.PI * 2);
+      sCtx.fill();
+
+      if (front > 0.55) {
+        sCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.65)';
+        sCtx.lineWidth = 0.9 * dpr;
+        sCtx.stroke();
+      }
+    }
+
+    // Central circumpunct emblem ⊙ at origin
+    sCtx.strokeStyle = isLight ? 'rgba(217,119,6,0.42)' : 'rgba(251,191,36,0.38)';
+    sCtx.lineWidth = 1.1 * dpr;
+    sCtx.beginPath();
+    sCtx.arc(cx, cy, 5.5 * dpr, 0, Math.PI * 2);
+    sCtx.stroke();
+    sCtx.fillStyle = isLight ? '#d97706' : '#fbbf24';
+    sCtx.beginPath();
+    sCtx.arc(cx, cy, 1.8 * dpr, 0, Math.PI * 2);
+    sCtx.fill();
+
+    sCtx.restore();
+  }
+
+  function drawChart() {
+    const { w, h, dpr } = resize(chartCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    cCtx.save();
+    cCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    cCtx.fillRect(0, 0, w, h);
+
+    // Horizontal grid lines
+    cCtx.strokeStyle = isLight ? 'rgba(100,116,139,0.18)' : 'rgba(148,163,184,0.12)';
+    cCtx.lineWidth = 1 * dpr;
+    for (const f of [0.25, 0.5, 0.75]) {
+      cCtx.beginPath();
+      cCtx.moveTo(0, h * f);
+      cCtx.lineTo(w, h * f);
+      cCtx.stroke();
+    }
+
+    if (history.length < 2) { cCtx.restore(); return; }
+    const padX = 8 * dpr, padY = 10 * dpr;
+    const plotW = w - padX * 2;
+    const plotH = h - padY * 2;
+    const maxK = Math.max(4, tokens.length);
+
+    function plotLine(color, getY) {
+      cCtx.strokeStyle = color;
+      cCtx.lineWidth = 1.8 * dpr;
+      cCtx.beginPath();
+      for (let i = 0; i < history.length; i++) {
+        const x = padX + (i / (history.length - 1)) * plotW;
+        const y = padY + (1 - Math.max(0, Math.min(1, getY(history[i])))) * plotH;
+        if (i === 0) cCtx.moveTo(x, y);
+        else cCtx.lineTo(x, y);
+      }
+      cCtx.stroke();
+    }
+
+    // Energy (normalized 0..0.55)
+    plotLine('#34d399', pt => pt.E / 0.55);
+    // Effective Rank (1..3)
+    plotLine('#38bdf8', pt => (pt.rank - 1) / 2);
+    // Cluster Count K staircase (log scale so 48 -> 5 -> 3 -> 2 -> 1 pops cleanly!)
+    plotLine('#fbbf24', pt => Math.log(pt.K) / Math.log(maxK));
+
+    cCtx.restore();
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function updateUI() {
+    modeBtns.forEach(b => styleBtn(b, b.dataset.mode === mode));
+    platBtns.forEach(b => styleBtn(b, Number(b.dataset.n) === platonicN));
+    platonicBar.classList.toggle('hidden', mode !== 'repulsive');
+    alphaWrap.classList.toggle('hidden', mode !== 'rotational');
+    regimeDesc.textContent = MODE_INFO[mode].desc;
+    betaSlider.value = String(beta);
+    betaVal.textContent = beta.toFixed(1);
+    alphaSlider.value = String(alphaDeg);
+    alphaVal.textContent = `${alphaDeg}°`;
+    styleBtn(btnPlay, running);
+    btnPlay.textContent = running ? '⏸ Pause' : '▶ Play';
+    btnSpin.textContent = autoOrbit ? 'Orbit: On' : 'Orbit: Off';
+  }
+
+  // Events
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      beta = MODE_INFO[mode].defaultBeta;
+      running = true;
+      updateUI();
+      initTokens();
+    });
+  });
+
+  platBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      platonicN = Number(btn.dataset.n);
+      updateUI();
+      initTokens();
+    });
+  });
+
+  betaSlider.addEventListener('input', () => {
+    beta = Number(betaSlider.value);
+    betaVal.textContent = beta.toFixed(1);
+  });
+
+  alphaSlider.addEventListener('input', () => {
+    alphaDeg = Number(alphaSlider.value);
+    alphaVal.textContent = `${alphaDeg}°`;
+  });
+
+  btnPlay.addEventListener('click', () => { running = !running; updateUI(); });
+  btnReset.addEventListener('click', () => { seedCounter++; initTokens(); });
+  btnSpin.addEventListener('click', () => { autoOrbit = !autoOrbit; updateUI(); });
+  btnInject.addEventListener('click', () => {
+    const a = Math.random() * Math.PI * 2;
+    const z = Math.random() * 2 - 1;
+    const r = Math.sqrt(Math.max(0, 1 - z * z));
+    tokens.push(makeToken(r * Math.cos(a), z, r * Math.sin(a)));
+    overlayLeft.textContent = `N = ${tokens.length} tokens on S² · Token injected`;
+    recordTelemetry();
+  });
+
+  // Drag to rotate 3D sphere
+  sphereCanvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    dragX = e.clientX;
+    dragY = e.clientY;
+    sphereCanvas.setPointerCapture(e.pointerId);
+  });
+  sphereCanvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    camYaw += (e.clientX - dragX) * 0.008;
+    camPitch = Math.max(-1.35, Math.min(1.35, camPitch + (e.clientY - dragY) * 0.008));
+    dragX = e.clientX;
+    dragY = e.clientY;
+  });
+  sphereCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+  window.addEventListener('themechange', () => {
+    updateUI();
+    drawSphere();
+    drawChart();
+  });
+
+  let frameCount = 0;
+  function loop() {
+    if (running) {
+      stepODE(0.055);
+      if (frameCount % 3 === 0) recordTelemetry();
+    }
+    if (autoOrbit && !dragging) {
+      camYaw += 0.0045;
+    }
+    drawSphere();
+    drawChart();
+    frameCount++;
+    requestAnimationFrame(loop);
+  }
+
+  updateUI();
+  initTokens();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>High-Dimensional Geometry & Johnson–Lindenstrauss</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ High-Dimensional Geometry, Concentration &amp; Johnson–Lindenstrauss</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">r_c = (√d − 1)/2 · Peel = 1 − 0.99ᵈ · cos θ ~ N(0, 1/d)</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Raise dimension d past 9 to watch the "inner" tangent sphere explode outside the hypercube box — while all volume retreats into a 1% peel and random vectors lock to 90°!
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="paradox" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">High-D Paradoxes &amp; Equator</button>
+        <button data-tab="jl" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Johnson–Lindenstrauss (JL)</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: HIGH-D PARADOXES (POKING-OUT SPHERE, ORANGE PEEL, ALMOST-ORTHOGONALITY) -->
+    <div id="paneParadox" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="paradoxCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span id="paradoxLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              Left: Poking-Out Inner Sphere ⊙ · Right: Gaussian Soap Bubble &amp; 1% Peel
+            </span>
+            <span id="escapeBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
+              ESCAPES BOX!
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <label for="dimSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Ambient Dimension d (Log Scale 2 → 1,000)</label>
+            <span id="dimVal" class="font-mono font-bold text-xs text-[var(--primary)]">d = 10</span>
+          </div>
+          <input id="dimSlider" type="range" min="0" max="100" step="1" value="26" class="w-full cursor-pointer" />
+          <div class="flex items-center gap-1 flex-wrap">
+            <button data-d="2" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=2</button>
+            <button data-d="5" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=5 (Peak V_d · r=φ⁻¹)</button>
+            <button data-d="9" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=9 (Touches Box)</button>
+            <button data-d="10" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=10 (Escapes!)</button>
+            <button data-d="100" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=100</button>
+            <button data-d="1000" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=1000</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Inner Sphere Radius r_c</div>
+            <div id="valRc" class="text-base font-mono font-bold" style="color:#fbbf24">1.081</div>
+            <div id="valRcSub" class="text-[10px] font-mono text-[var(--muted-foreground)]">(√d − 1) / 2 vs box 1.0</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Outer 1% Peel Volume</div>
+            <div id="valPeel" class="text-base font-mono font-bold" style="color:#34d399">9.56%</div>
+            <div id="valVol" class="text-[10px] font-mono text-[var(--muted-foreground)]">V_d = 2.550</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Pairwise cos θ of Random Unit Vectors on S^(d−1)</span>
+            <span id="valAngleBand" class="font-bold text-[var(--primary)]">90° ± 36.9°</span>
+          </div>
+          <canvas id="orthoCanvas" class="w-full h-[185px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Why LLM Superposition works:</strong> In d = 1000, 95% of random directions sit within 90° ± 3.6° — letting neural networks pack <em>exponentially many</em> almost-orthogonal concepts into a single residual stream!
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: LIVE JOHNSON-LINDENSTRAUSS RANDOM PROJECTION -->
+    <div id="paneJL" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="jlScatterCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span id="jlTopLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              1,128 Pairwise Distances · True D = 512 → Random Projection k = 64 (8.0×)
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
+              ┄ Exact Isometric y = x
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <label for="kSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Projected Dimension k (Blind Gaussian Matrix P ∈ ℝ^(k×512))</label>
+            <span id="kVal" class="font-mono font-bold text-xs text-[var(--primary)]">k = 64 (8.0× compression)</span>
+          </div>
+          <input id="kSlider" type="range" min="8" max="256" step="8" value="64" class="w-full cursor-pointer" />
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button data-k="16" class="k-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">k=16 (32×)</button>
+              <button data-k="32" class="k-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">k=32 (16×)</button>
+              <button data-k="64" class="k-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">k=64 (8×)</button>
+              <button data-k="160" class="k-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">k=160 (3.2×)</button>
+            </div>
+            <button id="btnResampleJL" class="px-2.5 py-0.5 text-[11px] font-semibold rounded border cursor-pointer">↺ New Random Matrix P</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Distortion Std (Emp / Th)</div>
+            <div id="valJLStd" class="text-base font-mono font-bold" style="color:#38bdf8">0.088 / 0.088</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Exact theory 1 / √(2k)</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">95% Pairwise Error ≤ ε</div>
+            <div id="valJLErr" class="text-base font-mono font-bold" style="color:#34d399">16.2%</div>
+            <div id="valJLMean" class="text-[10px] font-mono text-[var(--muted-foreground)]">Mean ratio = 1.000</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Ratio Histogram ‖Px_i−Px_j‖ / ‖x_i−x_j‖ vs N(1, 1/(2k))</span>
+          </div>
+          <canvas id="jlHistCanvas" class="w-full h-[185px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Dimension-Free Miracle:</strong> A completely blind random matrix P preserves all 1,128 pairwise distances with accuracy depending <em>only</em> on k (std = 1/√(2k)), completely independent of ambient dimension D!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Exact log-Gamma (Lanczos) for V_d = pi^(d/2) / Gamma(d/2 + 1)
+  function logGamma(z) {
+    const p = [676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,
+      12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+    z -= 1;
+    let x = 0.99999999999980993;
+    for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+    const t = z + p.length - 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function unitBallVol(d) {
+    const lv = (d / 2) * Math.log(Math.PI) - logGamma(d / 2 + 1);
+    return lv < -700 ? 0 : Math.exp(lv);
+  }
+  function randN() {
+    return Math.sqrt(-2 * Math.log(Math.max(1e-12, Math.random()))) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  // ---------------- TAB 1: HIGH-D PARADOXES ----------------
+  let curD = 10;
+  const paradoxCanvas = document.getElementById('paradoxCanvas');
+  const orthoCanvas = document.getElementById('orthoCanvas');
+  const dimSlider = document.getElementById('dimSlider');
+  const dimVal = document.getElementById('dimVal');
+  const escapeBadge = document.getElementById('escapeBadge');
+  const valRc = document.getElementById('valRc');
+  const valRcSub = document.getElementById('valRcSub');
+  const valPeel = document.getElementById('valPeel');
+  const valVol = document.getElementById('valVol');
+  const valAngleBand = document.getElementById('valAngleBand');
+
+  function sliderToD(v) {
+    // Log scale from d=2 to d=1000
+    const d = Math.round(2 * Math.pow(500, v / 100));
+    return Math.max(2, Math.min(1000, d));
+  }
+  function dToSlider(d) {
+    return Math.round(100 * Math.log(d / 2) / Math.log(500));
+  }
+
+  function drawParadoxes() {
+    const d = curD;
+    const rc = (Math.sqrt(d) - 1) / 2;
+    const peel = 1 - Math.pow(0.99, d);
+    const vol = unitBallVol(d);
+
+    dimVal.textContent = `d = ${d}`;
+    valRc.textContent = rc.toFixed(3);
+    valRcSub.textContent = d === 5 ? 'Exact φ⁻¹ = 0.6180!' : `(√${d}−1)/2 vs box 1.0`;
+    valPeel.textContent = `${(100 * peel).toFixed(d >= 500 ? 3 : 2)}%`;
+    valVol.textContent = d > 250 ? 'V_d < 1e-180 (→ 0!)' : `V_d = ${vol < 0.01 ? vol.toExponential(2) : vol.toFixed(3)}`;
+
+    if (rc < 0.999) {
+      escapeBadge.textContent = `INSIDE BOX (r_c = ${rc.toFixed(2)})`;
+      escapeBadge.style.color = '#38bdf8';
+      escapeBadge.style.borderColor = 'rgba(56,189,248,0.6)';
+    } else if (Math.abs(rc - 1) < 0.002) {
+      escapeBadge.textContent = 'd = 9 · TOUCHES HYPERCUBE WALL!';
+      escapeBadge.style.color = '#fbbf24';
+      escapeBadge.style.borderColor = 'rgba(251,191,36,0.8)';
+    } else {
+      escapeBadge.textContent = `ESCAPES HYPERCUBE (${rc.toFixed(2)}× WALL)!`;
+      escapeBadge.style.color = '#fb7185';
+      escapeBadge.style.borderColor = 'rgba(251,113,133,0.8)';
+    }
+
+    // --- LEFT/RIGHT SPLIT CANVAS: Poking-out Sphere + Orange Peel / Bubble ---
+    const ctx = paradoxCanvas.getContext('2d');
+    const { w, h, dpr } = resize(paradoxCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const midX = w * 0.5;
+    // Vertical divider
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.2)' : 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath(); ctx.moveTo(midX, 34 * dpr); ctx.lineTo(midX, h - 12 * dpr); ctx.stroke();
+
+    // LEFT HALF: Poking-out Inner Sphere in [-1, 1]^d cross-section
+    const lx = w * 0.25, ly = h * 0.54;
+    const maxRView = Math.max(1.35, Math.min(2.3, rc * 1.08));
+    const unitPx = Math.min(w * 0.20, (h - 62 * dpr) * 0.44) / (maxRView / 1.1);
+
+    // Outer hypercube [-1, 1]^2 face slice
+    ctx.strokeStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.strokeRect(lx - unitPx, ly - unitPx, unitPx * 2, unitPx * 2);
+
+    // 4 corner spheres of radius 0.5 centered at (+-0.5, +-0.5)
+    ctx.fillStyle = isLight ? 'rgba(2,132,199,0.14)' : 'rgba(56,189,248,0.16)';
+    ctx.strokeStyle = isLight ? 'rgba(2,132,199,0.5)' : 'rgba(56,189,248,0.45)';
+    ctx.lineWidth = 1.2 * dpr;
+    for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) {
+      ctx.beginPath();
+      ctx.arc(lx + sx * unitPx, ly + sy * unitPx, 0.5 * unitPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Central "inner" sphere of exact radius r_c = (sqrt(d)-1)/2 (clamped visually when huge)
+    const rcDraw = Math.min(rc, 2.2) * unitPx;
+    ctx.fillStyle = rc > 1 ? 'rgba(251,113,133,0.18)' : 'rgba(251,191,36,0.22)';
+    ctx.strokeStyle = rc > 1 ? '#fb7185' : '#fbbf24';
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath(); ctx.arc(lx, ly, rcDraw, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = isLight ? '#334155' : '#cbd5e1';
+    ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Inner Sphere r_c = ${rc.toFixed(2)} (Box = 1.00)`, lx, h - 10 * dpr);
+
+    // RIGHT HALF: Orange Peel & Gaussian Soap Bubble Ring
+    const rx = w * 0.75, ry = h * 0.54;
+    const radO = Math.min(w * 0.19, (h - 68 * dpr) * 0.44);
+    // Outer 1% peel volume visual (ring area proportional to peel fraction!)
+    const innerFrac = Math.sqrt(Math.max(0, 1 - peel));
+    ctx.fillStyle = isLight ? 'rgba(5,150,105,0.28)' : 'rgba(52,211,153,0.34)';
+    ctx.beginPath(); ctx.arc(rx, ry, radO, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#090f1d';
+    ctx.beginPath(); ctx.arc(rx, ry, radO * innerFrac, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath(); ctx.arc(rx, ry, radO, 0, Math.PI * 2); ctx.stroke();
+
+    // Gaussian soap bubble shell thickness readout inside ring
+    const relShell = (100 * (1 / Math.sqrt(2))) / Math.sqrt(d);
+    ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+    ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+    ctx.fillText(`${(100 * peel).toFixed(1)}%`, rx, ry - 4 * dpr);
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.fillText('in outer 1% skin', rx, ry + 10 * dpr);
+    ctx.fillText(`Gaussian Bubble ±${relShell.toFixed(1)}% @ √d`, rx, h - 10 * dpr);
+    ctx.restore();
+
+    // --- RIGHT BOTTOM: EXACT PAIRWISE COSINE DISTRIBUTION ON S^(d-1) ---
+    // Exact PDF of u.v on S^(d-1): proportional to (1 - c^2)^((d-3)/2) on [-1, 1]
+    const band95 = Math.min(90, (180 / Math.PI) * Math.asin(Math.min(1, 1.96 / Math.sqrt(d))));
+    valAngleBand.textContent = `95% within 90° ± ${band95.toFixed(1)}°`;
+
+    const oCtx = orthoCanvas.getContext('2d');
+    const om = resize(orthoCanvas);
+    oCtx.save();
+    oCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    oCtx.fillRect(0, 0, om.w, om.h);
+
+    const pL = 24 * om.dpr, pR = 14 * om.dpr, pT = 14 * om.dpr, pB = 22 * om.dpr;
+    const pw = om.w - pL - pR, ph = om.h - pT - pB;
+    const gx = c => pL + ((c + 1) / 2) * pw;
+
+    // Exact beta-like density normalized to peak = 1 (or log-scaled safely)
+    const expPow = (d - 3) / 2;
+    const N_S = 180;
+    const ys = new Float64Array(N_S + 1);
+    let maxY = 1e-12;
+    for (let i = 0; i <= N_S; i++) {
+      const c = -0.996 + (1.992 * i) / N_S;
+      const val = Math.pow(Math.max(1e-12, 1 - c * c), expPow);
+      ys[i] = val;
+      if (val > maxY) maxY = val;
+    }
+
+    // Fill equatorial concentration spike
+    oCtx.fillStyle = isLight ? 'rgba(2,132,199,0.22)' : 'rgba(56,189,248,0.26)';
+    oCtx.beginPath();
+    oCtx.moveTo(gx(-1), pT + ph);
+    for (let i = 0; i <= N_S; i++) {
+      const c = -0.996 + (1.992 * i) / N_S;
+      oCtx.lineTo(gx(c), pT + ph - (ys[i] / maxY) * ph * 0.92);
+    }
+    oCtx.lineTo(gx(1), pT + ph);
+    oCtx.closePath();
+    oCtx.fill();
+
+    oCtx.strokeStyle = '#38bdf8';
+    oCtx.lineWidth = 2.2 * om.dpr;
+    oCtx.beginPath();
+    for (let i = 0; i <= N_S; i++) {
+      const c = -0.996 + (1.992 * i) / N_S;
+      const y = pT + ph - (ys[i] / maxY) * ph * 0.92;
+      if (i === 0) oCtx.moveTo(gx(c), y); else oCtx.lineTo(gx(c), y);
+    }
+    oCtx.stroke();
+
+    // 90 deg vertical line
+    oCtx.setLineDash([4 * om.dpr, 4 * om.dpr]);
+    oCtx.strokeStyle = 'rgba(251,191,36,0.55)';
+    oCtx.beginPath(); oCtx.moveTo(gx(0), pT); oCtx.lineTo(gx(0), pT + ph); oCtx.stroke();
+    oCtx.setLineDash([]);
+
+    oCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    oCtx.font = `600 ${9 * om.dpr}px ui-monospace, monospace`;
+    oCtx.textAlign = 'center';
+    for (const [c, lbl] of [[-1, '−1 (180°)'], [-0.5, '−0.5'], [0, '0 (90°)'], [0.5, '+0.5'], [1, '+1 (0°)']]) {
+      oCtx.fillText(lbl, gx(c), pT + ph + 13 * om.dpr);
+    }
+    oCtx.restore();
+  }
+
+  // ---------------- TAB 2: LIVE JOHNSON-LINDENSTRAUSS RANDOM PROJECTION ----------------
+  const D_HI = 512;
+  const N_PTS = 48; // 1,128 exact pairwise distances!
+  let jlK = 64;
+  let Xhi = [];
+  let trueDists = [];
+  let projDists = [];
+  let ratios = [];
+
+  const jlScatterCanvas = document.getElementById('jlScatterCanvas');
+  const jlHistCanvas = document.getElementById('jlHistCanvas');
+  const jlTopLeft = document.getElementById('jlTopLeft');
+  const kSlider = document.getElementById('kSlider');
+  const kVal = document.getElementById('kVal');
+  const valJLStd = document.getElementById('valJLStd');
+  const valJLErr = document.getElementById('valJLErr');
+  const valJLMean = document.getElementById('valJLMean');
+  const btnResampleJL = document.getElementById('btnResampleJL');
+
+  function buildHighDimDataset() {
+    Xhi = [];
+    const centers = Array.from({ length: 4 }, () => Float64Array.from({ length: D_HI }, () => randN() * 1.4 / Math.sqrt(D_HI)));
+    for (let i = 0; i < N_PTS; i++) {
+      const c = centers[i % 4];
+      const v = new Float64Array(D_HI);
+      for (let j = 0; j < D_HI; j++) v[j] = c[j] + randN() / Math.sqrt(D_HI);
+      Xhi.push(v);
+    }
+    trueDists = [];
+    for (let i = 0; i < N_PTS; i++) {
+      for (let j = i + 1; j < N_PTS; j++) {
+        let s = 0;
+        for (let t = 0; t < D_HI; t++) { const d = Xhi[i][t] - Xhi[j][t]; s += d * d; }
+        trueDists.push(Math.sqrt(s));
+      }
+    }
+  }
+
+  function runJLProjection() {
+    const invSqrtK = 1 / Math.sqrt(jlK);
+    // Random projection P (jlK x D_HI) applied directly to Xhi -> Xlo (N_PTS x jlK)
+    const Xlo = Array.from({ length: N_PTS }, () => new Float64Array(jlK));
+    for (let r = 0; r < jlK; r++) {
+      const row = new Float64Array(D_HI);
+      for (let c = 0; c < D_HI; c++) row[c] = randN() * invSqrtK;
+      for (let i = 0; i < N_PTS; i++) {
+        let dot = 0;
+        const xi = Xhi[i];
+        for (let c = 0; c < D_HI; c++) dot += row[c] * xi[c];
+        Xlo[i][r] = dot;
+      }
+    }
+    projDists = [];
+    ratios = [];
+    let idx = 0;
+    for (let i = 0; i < N_PTS; i++) {
+      for (let j = i + 1; j < N_PTS; j++) {
+        let s = 0;
+        for (let r = 0; r < jlK; r++) { const d = Xlo[i][r] - Xlo[j][r]; s += d * d; }
+        const dp = Math.sqrt(s);
+        projDists.push(dp);
+        ratios.push(dp / trueDists[idx++]);
+      }
+    }
+    drawJL();
+  }
+
+  function drawJL() {
+    const comp = (D_HI / jlK).toFixed(1);
+    kVal.textContent = `k = ${jlK} (${comp}× compression)`;
+    jlTopLeft.textContent = `${trueDists.length.toLocaleString()} Pairwise Distances · True D = ${D_HI} → Random Projection k = ${jlK} (${comp}×)`;
+
+    const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+    const std = Math.sqrt(ratios.reduce((a, b) => a + (b - mean) ** 2, 0) / ratios.length);
+    const thStd = 1 / Math.sqrt(2 * jlK);
+    const absErr = ratios.map(r => Math.abs(r - 1)).sort((a, b) => a - b);
+    const p95 = absErr[Math.floor(0.95 * absErr.length)];
+
+    valJLStd.textContent = `${std.toFixed(3)} / ${thStd.toFixed(3)}`;
+    valJLErr.textContent = `${(100 * p95).toFixed(1)}%`;
+    valJLMean.textContent = `Mean ratio = ${mean.toFixed(3)}`;
+
+    const isLight = document.documentElement.dataset.theme === 'light';
+
+    // 1. Scatter: Projected Distance vs True 512-D Distance
+    const ctx = jlScatterCanvas.getContext('2d');
+    const { w, h, dpr } = resize(jlScatterCanvas);
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const pL = 36 * dpr, pR = 18 * dpr, pT = 34 * dpr, pB = 26 * dpr;
+    const pw = w - pL - pR, ph = h - pT - pB;
+    const maxD = Math.max(...trueDists, ...projDists) * 1.06;
+    const minD = Math.min(...trueDists) * 0.85;
+    const toX = v => pL + ((v - minD) / (maxD - minD)) * pw;
+    const toY = v => pT + ph - ((v - minD) / (maxD - minD)) * ph;
+
+    // 1 +- 2*thStd JL cone
+    const epsBand = 2 * thStd;
+    ctx.fillStyle = isLight ? 'rgba(217,119,6,0.10)' : 'rgba(251,191,36,0.10)';
+    ctx.beginPath();
+    ctx.moveTo(toX(minD), toY(minD * (1 + epsBand)));
+    ctx.lineTo(toX(maxD), toY(maxD * (1 + epsBand)));
+    ctx.lineTo(toX(maxD), toY(maxD * (1 - epsBand)));
+    ctx.lineTo(toX(minD), toY(minD * (1 - epsBand)));
+    ctx.closePath();
+    ctx.fill();
+
+    // Diagonal y = x
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath(); ctx.moveTo(toX(minD), toY(minD)); ctx.lineTo(toX(maxD), toY(maxD)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 1,128 pairwise distance dots
+    ctx.fillStyle = isLight ? 'rgba(2,132,199,0.45)' : 'rgba(56,189,248,0.52)';
+    for (let i = 0; i < trueDists.length; i++) {
+      ctx.fillRect(toX(trueDists[i]) - 1.2 * dpr, toY(projDists[i]) - 1.2 * dpr, 2.4 * dpr, 2.4 * dpr);
+    }
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('True 512-D Distance ‖x_i − x_j‖ →', pL + pw / 2, h - 7 * dpr);
+    ctx.restore();
+
+    // 2. Distortion Ratio Histogram vs Exact Gaussian N(1, 1/(2k))
+    const hCtx = jlHistCanvas.getContext('2d');
+    const hm = resize(jlHistCanvas);
+    hCtx.save();
+    hCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    hCtx.fillRect(0, 0, hm.w, hm.h);
+
+    const hL = 22 * hm.dpr, hR = 14 * hm.dpr, hT = 14 * hm.dpr, hB = 22 * hm.dpr;
+    const hW = hm.w - hL - hR, hH = hm.h - hT - hB;
+    const rMin = 0.5, rMax = 1.5;
+    const gx = r => hL + ((r - rMin) / (rMax - rMin)) * hW;
+
+    const nBins = 32;
+    const bw = (rMax - rMin) / nBins;
+    const counts = new Float64Array(nBins);
+    for (const r of ratios) {
+      const b = Math.floor((r - rMin) / bw);
+      if (b >= 0 && b < nBins) counts[b]++;
+    }
+    const peakDens = Math.max(1 / (thStd * Math.sqrt(2 * Math.PI)), Math.max(...counts) / (ratios.length * bw)) * 1.1;
+    const gy = d => hT + hH - (d / peakDens) * hH;
+
+    hCtx.fillStyle = isLight ? 'rgba(5,150,105,0.28)' : 'rgba(52,211,153,0.34)';
+    for (let b = 0; b < nBins; b++) {
+      const dens = counts[b] / (ratios.length * bw);
+      const x0 = gx(rMin + b * bw), x1 = gx(rMin + (b + 1) * bw);
+      hCtx.fillRect(x0 + 1, gy(dens), Math.max(1, x1 - x0 - 2), hT + hH - gy(dens));
+    }
+
+    // Analytic Gaussian N(1, 1/(2k))
+    hCtx.strokeStyle = '#fbbf24';
+    hCtx.lineWidth = 2 * hm.dpr;
+    hCtx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const r = rMin + ((rMax - rMin) * i) / 120;
+      const g = Math.exp(-0.5 * ((r - 1) / thStd) ** 2) / (thStd * Math.sqrt(2 * Math.PI));
+      if (i === 0) hCtx.moveTo(gx(r), gy(g)); else hCtx.lineTo(gx(r), gy(g));
+    }
+    hCtx.stroke();
+
+    hCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    hCtx.font = `600 ${9 * hm.dpr}px ui-monospace, monospace`;
+    hCtx.textAlign = 'center';
+    for (const r of [0.6, 0.8, 1.0, 1.2, 1.4]) hCtx.fillText(r.toFixed(1), gx(r), hT + hH + 13 * hm.dpr);
+    hCtx.restore();
+  }
+
+  // ---------------- TABS & EVENTS ----------------
+  let activeTab = 'paradox';
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const paneParadox = document.getElementById('paneParadox');
+  const paneJL = document.getElementById('paneJL');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    paneParadox.classList.toggle('hidden', t !== 'paradox');
+    paneJL.classList.toggle('hidden', t !== 'jl');
+    if (t === 'paradox') {
+      eqBadge.textContent = 'r_c = (√d − 1)/2 · Peel = 1 − 0.99ᵈ · cos θ ~ N(0, 1/d)';
+      subDesc.textContent = 'Raise dimension d past 9 to watch the "inner" tangent sphere explode outside the hypercube box — while all volume retreats into a 1% peel and random vectors lock to 90°!';
+      drawParadoxes();
+    } else {
+      eqBadge.textContent = 'Johnson–Lindenstrauss · ‖Px_i−Px_j‖ ≈ ‖x_i−x_j‖ · std = 1/√(2k)';
+      subDesc.textContent = 'Smash 512-D vectors down to k dimensions with a completely blind Gaussian matrix and watch all 1,128 pairwise distances survive!';
+      if (!trueDists.length) buildHighDimDataset();
+      runJLProjection();
+    }
+  }
+
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  styleBtn(btnResampleJL, true);
+
+  dimSlider.addEventListener('input', () => {
+    curD = sliderToD(Number(dimSlider.value));
+    drawParadoxes();
+  });
+  document.querySelectorAll('.d-preset').forEach(b => b.addEventListener('click', () => {
+    curD = Number(b.dataset.d);
+    dimSlider.value = String(dToSlider(curD));
+    drawParadoxes();
+  }));
+
+  kSlider.addEventListener('input', () => {
+    jlK = Number(kSlider.value);
+    runJLProjection();
+  });
+  document.querySelectorAll('.k-preset').forEach(b => b.addEventListener('click', () => {
+    jlK = Number(b.dataset.k);
+    kSlider.value = String(jlK);
+    runJLProjection();
+  }));
+  btnResampleJL.addEventListener('click', runJLProjection);
+
+  window.addEventListener('resize', () => { if (activeTab === 'paradox') drawParadoxes(); else drawJL(); });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    styleBtn(btnResampleJL, true);
+    if (activeTab === 'paradox') drawParadoxes(); else drawJL();
+  });
+
+  dimSlider.value = String(dToSlider(curD));
+  switchTab('paradox');
+})();
+</script>
+</body>
+</html>

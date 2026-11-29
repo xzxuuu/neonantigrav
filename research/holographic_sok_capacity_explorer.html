@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #24 — The Iso-Parameter Holographic Capacity Law of Cartan-SO(k)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 20% 0%, #14173a 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--violet); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 28px; font-weight: 700;
+    background: linear-gradient(90deg, #f8fafc, #a78bfa 45%, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 1020px; margin: 0 0 18px 0; font-size: 14.5px; }
+  .banner {
+    background: linear-gradient(90deg, rgba(167,139,250,0.12), rgba(52,211,153,0.10));
+    border: 1px solid rgba(167,139,250,0.36); border-radius: 12px;
+    padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px; color: #ede9fe;
+  }
+  .banner strong { color: #fff; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20.5px; font-weight: 700; color: var(--emerald);
+  }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.pill {
+    background: #142038; color: var(--dim); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { border-color: var(--violet); color: #fff; }
+  button.pill.active { background: rgba(167, 139, 250, 0.2); border-color: var(--violet); color: #f5f3ff; }
+  canvas {
+    width: 100%; height: 295px; display: block;
+    background: #080e1c; border: 1px solid #17233b; border-radius: 10px;
+  }
+  .legend {
+    display: flex; gap: 13px; flex-wrap: wrap; font-size: 11.5px; color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--violet); font-weight: 600; background: #0b1222; }
+  tr.hi td { background: rgba(52, 211, 153, 0.09); color: #ecfdf5; font-weight: 600; }
+  .footer {
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #24 · ISO-PARAMETER HOLOGRAPHIC MEMORY × 0%-KV ASSOCIATIVE RECALL</div>
+  <h1>The Iso-Parameter Holographic Capacity Law of Cartan–SO(k)</h1>
+  <p class="subtitle">
+    Shattering our own Discovery #18 limitation with <strong>ZERO extra parameters</strong> and <strong>ZERO attention layers (0% KV-cache)</strong>!
+    Holding projection width constant (<code>nh × k = 32</code>, identical <code>336,320</code> params on 2L MQAR and <code>672,512</code> params on 4L <code>enwik8</code>),
+    reshaping <code>8 × SO(4)</code> into <code>2 × SO(16)</code> quadruples holographic state slots (<code>128 → 512</code>) for free—rocketing
+    8-pair MQAR from <strong>30.9% → 99.9%</strong>, 12-pair MQAR to <strong>99.3%</strong>, mutable variable overwrite to <strong>98.5%</strong>,
+    and pushing real <code>enwik8</code> Wikipedia monotonically down to a new 0%-KV record of <strong>2.4183 bpb</strong> at 8× OOD!
+  </p>
+
+  <div class="banner">
+    <strong>Iso-Parameter Holographic Capacity Law:</strong>
+    With fixed projection budget <code>D<sub>s</sub> = nh · k</code>, parameter count is invariant to <code>k</code> while state capacity grows linearly
+    (<code>nh · k² = D<sub>s</sub> · k</code>). Two-reflection <code>H(u₁)H(u₂) ∈ SO(k)</code> rotates a surgical 2D plane while leaving <code>k−2</code>
+    orthogonal memory slots undisturbed—unlocking exact <code>k ≥ M</code> associative recall (<strong>99.9%</strong> MQAR &amp; <strong>98.5%</strong> overwrite)
+    without attention or DeltaNet (which stalls at <strong>18.4%</strong>!).
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid">
+    <!-- CANVAS 1: Holographic Capacity Phase Transition Heatmap (k vs M) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Iso-Parameter Holographic Phase Transition (k ∈ {2,4,8,16} × M ∈ {4,8,12})</div>
+          <div class="card-sub">ALL 4 Cartan-SO(k) models have EXACTLY 336,320 params &amp; 0% KV-cache (2 seeds); phase transition snaps at k ≥ M!</div>
+        </div>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#10b981"></span>≥ 95% (Solved, 0% KV!)</span>
+        <span><span class="dot" style="background:#eab308"></span>50–85% (Saturated)</span>
+        <span><span class="dot" style="background:#ef4444"></span>&lt; 35% (Rank-Blocked)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 2: Static MQAR-8 vs Mutable Variable Overwrite (0% KV) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. 0%-KV Associative &amp; Mutable Variable-Overwrite Shootout (2 Seeds)</div>
+          <div class="card-sub">Pure Cartan-SO(16) crushes DeltaNet (+81.5 pts MQAR, +79.6 pts Overwrite) &amp; Diag-SSM with zero Delta rule!</div>
+        </div>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Static 8-Pair MQAR (%)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Mutable Overwrite MQAR (%)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 3: Real enwik8 Iso-Parameter Scaling Law (k = 2 -> 4 -> 8 -> 16) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Real enwik8 Iso-Parameter Scaling: k = 2 → 4 → 8 → 16 (672,512 Identical Params)</div>
+          <div class="card-sub">Every doubling of holographic block size k monotonically lowers BOTH T=128 &amp; 8× OOD T=1,024 bpb at ZERO param cost!</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c3="byk">bpb vs. Block Size k</button>
+          <button class="pill" data-c3="extrap">8× Extrap (128→1024)</button>
+        </div>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#38bdf8"></span>T=128 (In-Dist bpb)</span>
+        <span><span class="dot" style="background:#34d399"></span>T=1,024 (8× OOD bpb)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 4: The 2/k Cartan-Dieudonne Sparsity Trade-Off -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. Geometric Insight: Why 2-Reflection SO(16) Excels at Memory (99.9%) vs. Compact SO(4) on S₄</div>
+          <div class="card-sub">H(u₁)H(u₂) rotates 2/k of state space: sparse 2/16 preserves 14 stored slots untouched, while dense S₄ favors 2/4 = 50%</div>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Holographic Slots (nh·k²)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>Preserved Subspace (k−2)/k (%)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>MQAR-12 Acc (%)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFIED TELEMETRY TABLE -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Verified Iso-Parameter Telemetry Across k ∈ {2, 4, 8, 16} (All 0% KV-Cache, Multi-Seed Apple Silicon MPS)</div>
+        <div class="card-sub">Exact parameter invariance verified: 336,320 params (2L MQAR) &amp; 672,512 params (4L enwik8 + Muon) across every k</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="isoTable">
+        <thead>
+          <tr>
+            <th>0%-KV Architecture</th>
+            <th>2L Params</th>
+            <th>State Slots</th>
+            <th>MQAR M=4</th>
+            <th>MQAR M=8</th>
+            <th>MQAR M=12</th>
+            <th>4L enwik8 T=128</th>
+            <th>4L enwik8 8× (1024)</th>
+            <th>Δ₈ₓ</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Data source: <code>research/holographic_sok_capacity_data.json</code> · Script: <code>research/holographic_sok_capacity_discovery.py</code></span>
+    <span id="metaFooter">Loading telemetry…</span>
+  </div>
+</div>
+
+<script>
+(async function() {
+  const res = await fetch('holographic_sok_capacity_data.json');
+  const D = await res.json();
+  const H = D.headline;
+  const M1 = D.module1_capacity_phase;
+  const M2 = D.module2_three_pillars;
+  const M3 = D.module3_enwik8_iso_k;
+
+  const kpis = [
+    { val: `${M1['Cartan-SO(16) (2×16)'].by_M['8'].mean_acc.toFixed(1)}%`, cls: '', lbl: 'SO(16) 0%-KV MQAR-8 (vs 18.4% DeltaNet!)' },
+    { val: `${H.so16_mqar12.toFixed(1)}%`, cls: 'violet', lbl: 'SO(16) 0%-KV MQAR-12 (336k same params!)' },
+    { val: `${H.so16_overwrite.toFixed(1)}%`, cls: '', lbl: 'SO(16) Mutable Overwrite (zero Delta rule!)' },
+    { val: `${H.enwik8_so16_1024.toFixed(4)}`, cls: 'cyan', lbl: 'SO(16) 8× OOD enwik8 bpb (new 0%-KV best!)' },
+    { val: '0 extra', cls: 'amber', lbl: 'Parameter Overhead (672,512 exact for all k)' },
+    { val: '4× slots', cls: 'violet', lbl: 'Free Holographic Memory (128 → 512 slots)' },
+  ];
+  document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
+    <div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>
+  `).join('');
+  document.getElementById('metaFooter').textContent =
+    `Device: ${D.device.toUpperCase()} · Total Verified Compute: ${D.total_wall_s}s · Discovery #24`;
+
+  const rowsDef = [
+    ['Cartan-SO(2) (16×2)', 'Pure Cartan-SO(2) (16×2)'],
+    ['Cartan-SO(4) (8×4)',  'Pure Cartan-SO(4) (8×4)'],
+    ['Cartan-SO(8) (4×8)',  'Pure Cartan-SO(8) (4×8)'],
+    ['Cartan-SO(16) (2×16)','Pure Cartan-SO(16) (2×16)'],
+    ['Diag-SSM (4×8)',      null],
+    ['DeltaNet (4×8)',      null],
+  ];
+  document.querySelector('#isoTable tbody').innerHTML = rowsDef.map(([k1, k3]) => {
+    const r1 = M1[k1];
+    const r3 = k3 ? M3[k3] : null;
+    const hi = k1.includes('SO(16)');
+    return `<tr class="${hi ? 'hi' : ''}">
+      <td>${k1}</td>
+      <td>${r1.params.toLocaleString()}</td>
+      <td>${r1.state_slots}</td>
+      <td>${r1.by_M['4'].mean_acc.toFixed(1)}%</td>
+      <td>${r1.by_M['8'].mean_acc.toFixed(1)}%</td>
+      <td>${r1.by_M['12'].mean_acc.toFixed(1)}%</td>
+      <td>${r3 ? r3.mean_extrap_bpb['128'].toFixed(4) : '—'}</td>
+      <td>${r3 ? r3.mean_extrap_bpb['1024'].toFixed(4) : '—'}</td>
+      <td>${r3 ? (r3.delta_8x >= 0 ? '+' : '') + r3.delta_8x.toFixed(4) : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  function setupCanvas(id) {
+    const c = document.getElementById(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    c.width = Math.round(rect.width * dpr);
+    c.height = Math.round(rect.height * dpr);
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: rect.width, H: rect.height };
+  }
+
+  function accColor(v) {
+    if (v >= 90) return '#10b981';
+    if (v >= 65) return '#eab308';
+    if (v >= 30) return '#f97316';
+    return '#ef4444';
+  }
+
+  // ---------- CANVAS 1: Holographic Phase Transition Heatmap ----------
+  function drawC1() {
+    const { ctx, W, H } = setupCanvas('c1');
+    ctx.clearRect(0, 0, W, H);
+    const keys = [
+      'Cartan-SO(2) (16×2)',
+      'Cartan-SO(4) (8×4)',
+      'Cartan-SO(8) (4×8)',
+      'Cartan-SO(16) (2×16)',
+      'DeltaNet (4×8)',
+    ];
+    const Ms = ['4', '8', '12'];
+    const pad = { l: 152, r: 18, t: 30, b: 22 };
+    const cw = (W - pad.l - pad.r) / Ms.length;
+    const ch = (H - pad.t - pad.b) / keys.length;
+
+    Ms.forEach((m, j) => {
+      ctx.fillStyle = '#a78bfa'; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`M = ${m} K-V pairs`, pad.l + j * cw + cw / 2, pad.t - 10);
+    });
+    keys.forEach((k, i) => {
+      ctx.fillStyle = k.includes('SO(16)') ? '#34d399' : '#cbd5e1';
+      ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(k, pad.l - 10, pad.t + i * ch + ch / 2 + 4);
+      Ms.forEach((m, j) => {
+        const val = M1[k].by_M[m].mean_acc;
+        const x = pad.l + j * cw + 4;
+        const y = pad.t + i * ch + 3;
+        ctx.fillStyle = accColor(val);
+        ctx.fillRect(x, y, cw - 8, ch - 6);
+        ctx.fillStyle = '#070b14'; ctx.font = 'bold 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`${val.toFixed(1)}%`, x + (cw - 8) / 2, y + (ch - 6) / 2 + 4);
+      });
+    });
+  }
+
+  // ---------- CANVAS 2: Static MQAR-8 vs Mutable Overwrite ----------
+  function drawC2() {
+    const { ctx, W, H } = setupCanvas('c2');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 46, r: 18, t: 22, b: 42 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 25, 50, 75, 100].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / 100);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`${yv}%`, pad.l - 6, y + 4);
+    });
+
+    const items = [
+      { key: 'Diag-SSM (4×8)',    short: 'Diag-8' },
+      { key: 'DeltaNet (4×8)',    short: 'Delta-8' },
+      { key: 'Cartan-Delta SO(8)',short: 'C-Delta-8' },
+      { key: 'Pure Cartan-SO(8)', short: 'SO(8)' },
+      { key: 'Pure Cartan-SO(16)',short: 'SO(16)' },
+    ];
+    const gw = pw / items.length;
+    const bw = Math.min(26, (gw - 22) / 2);
+    items.forEach((it, i) => {
+      const r = M2[it.key];
+      const cx = pad.l + i * gw + gw / 2;
+      const vals = [
+        { v: r.mqar_8.mean_acc, c: '#34d399' },
+        { v: r.overwrite_mqar.mean_acc, c: '#a78bfa' },
+      ];
+      vals.forEach((b, j) => {
+        const bx = cx + (j === 0 ? -bw - 2 : 2);
+        const bh = (b.v / 100) * ph;
+        const by = pad.t + ph - bh;
+        ctx.fillStyle = b.c;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`${b.v.toFixed(0)}`, bx + bw / 2, by - 4);
+      });
+      ctx.fillStyle = it.short === 'SO(16)' ? '#34d399' : '#cbd5e1';
+      ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(it.short, cx, H - 16);
+    });
+  }
+
+  // ---------- CANVAS 3: enwik8 Iso-Parameter Scaling Law ----------
+  let c3Mode = 'byk';
+  function drawC3() {
+    const { ctx, W, H } = setupCanvas('c3');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 54, r: 58, t: 24, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const ks = [
+      { key: 'Pure Cartan-SO(2) (16×2)',  lbl: 'SO(2)',  col: '#fb7185' },
+      { key: 'Pure Cartan-SO(4) (8×4)',   lbl: 'SO(4)',  col: '#fbbf24' },
+      { key: 'Pure Cartan-SO(8) (4×8)',   lbl: 'SO(8)',  col: '#38bdf8' },
+      { key: 'Pure Cartan-SO(16) (2×16)', lbl: 'SO(16)', col: '#34d399' },
+    ];
+    const minY = 2.40, maxY = 2.53;
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [2.41, 2.44, 2.47, 2.50, 2.53].forEach(yv => {
+      const y = pad.t + ph * (1 - (yv - minY) / (maxY - minY));
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(yv.toFixed(2), pad.l - 6, y + 4);
+    });
+
+    if (c3Mode === 'byk') {
+      [['128', '#38bdf8', 2.4, -7], ['1024', '#34d399', 3.0, 12]].forEach(([L, col, lw, off]) => {
+        ctx.beginPath();
+        ks.forEach((it, i) => {
+          const v = M3[it.key].mean_extrap_bpb[L];
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (v - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+        ks.forEach((it, i) => {
+          const v = M3[it.key].mean_extrap_bpb[L];
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (v - minY) / (maxY - minY));
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = col; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(v.toFixed(3), x, y + off);
+        });
+      });
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ks.forEach((it, i) => ctx.fillText(it.lbl, pad.l + (i / 3) * pw, H - 14));
+    } else {
+      const lens = ['128', '256', '512', '1024'];
+      ks.forEach(it => {
+        const ex = M3[it.key].mean_extrap_bpb;
+        ctx.beginPath();
+        lens.forEach((L, i) => {
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (ex[L] - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = it.col; ctx.lineWidth = it.lbl === 'SO(16)' ? 3.0 : 2.1; ctx.stroke();
+        const yEnd = pad.t + ph * (1 - (ex['1024'] - minY) / (maxY - minY));
+        ctx.fillStyle = it.col; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(it.lbl, W - pad.r + 6, yEnd + 3);
+      });
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      lens.forEach((L, i) => ctx.fillText(`T=${L}`, pad.l + (i / 3) * pw, H - 14));
+    }
+  }
+
+  document.querySelectorAll('[data-c3]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c3]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); c3Mode = btn.dataset.c3; drawC3();
+    });
+  });
+
+  // ---------- CANVAS 4: Cartan-Dieudonne 2/k Sparsity & Memory Scaling ----------
+  function drawC4() {
+    const { ctx, W, H } = setupCanvas('c4');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 48, r: 22, t: 22, b: 38 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 25, 50, 75, 100].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / 100);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`${yv}%`, pad.l - 6, y + 4);
+    });
+
+    const ks = [
+      { k: 2,  key: 'Cartan-SO(2) (16×2)',  slotsPct: 12.5 },
+      { k: 4,  key: 'Cartan-SO(4) (8×4)',   slotsPct: 25.0 },
+      { k: 8,  key: 'Cartan-SO(8) (4×8)',   slotsPct: 50.0 },
+      { k: 16, key: 'Cartan-SO(16) (2×16)', slotsPct: 100.0 },
+    ];
+    const gw = pw / ks.length;
+    const bw = Math.min(24, (gw - 26) / 3);
+    ks.forEach((it, i) => {
+      const cx = pad.l + i * gw + gw / 2;
+      const pres = 100.0 * (it.k - 2) / it.k;
+      const mq12 = M1[it.key].by_M['12'].mean_acc;
+      const vals = [
+        { v: it.slotsPct, c: '#34d399', t: `${M1[it.key].state_slots}` },
+        { v: pres,        c: '#fbbf24', t: `${pres.toFixed(0)}%` },
+        { v: mq12,        c: '#a78bfa', t: `${mq12.toFixed(0)}%` },
+      ];
+      vals.forEach((b, j) => {
+        const bx = cx + (j - 1.5) * (bw + 3);
+        const bh = (b.v / 100) * ph;
+        const by = pad.t + ph - bh;
+        ctx.fillStyle = b.c;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '9px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(b.t, bx + bw / 2, by - 4);
+      });
+      ctx.fillStyle = it.k === 16 ? '#34d399' : '#cbd5e1';
+      ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`SO(${it.k})`, cx, H - 14);
+    });
+  }
+
+  function redrawAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
+  redrawAll();
+  window.addEventListener('resize', redrawAll);
+})();
+</script>
+</body>
+</html>

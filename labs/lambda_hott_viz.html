@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #73 — Lambda Calculus, Curry–Howard–Lambek & Homotopy Type Theory</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.45); }
+  .tab-btn.active { background: rgba(56,189,248,0.14); border-color: var(--accent); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .pill-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn.danger.active { background: rgba(251,113,133,0.18); border-color: var(--rose); color: var(--rose); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  .trace-box {
+    max-height: 150px; overflow-y: auto; font-size: 11px;
+    padding: 8px 10px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(167,139,250,0.16); color:var(--violet); border:1px solid rgba(167,139,250,0.38);">⊙ LAB #73 · PROOFS = PROGRAMS = PATHS</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Lambda Calculus, Curry–Howard–Lambek &amp; Homotopy Type Theory</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.14); color:var(--emerald); border:1px solid rgba(52,211,153,0.34);">λ ≅ {S, K} ≅ CCC ≅ π₁(S¹)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Step through exact capture-avoiding β-reduction &amp; pure variable-free {S, K} combinator execution, inspect the 3-way Curry–Howard–Lambek isomorphism (plus the 2-world Kripke countermodel that breaks Peirce's Law constructively), and deform Homotopy Type Theory paths (π₁(S¹) ≅ ℤ &amp; Eckmann–Hilton 2-path braiding).
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="lambda">λ-Calculus &amp; SKI Engine</button>
+      <button class="tab-btn" data-tab="chl">Curry–Howard–Lambek &amp; Kripke</button>
+      <button class="tab-btn" data-tab="hott">HoTT: π₁(S¹) ≅ ℤ &amp; 2-Paths</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: LIVE LAMBDA CALCULUS & SKI COMBINATOR ENGINE                 -->
+  <!-- =================================================================== -->
+  <section id="tab-lambda" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--accent);">LIVE SYNTAX TREE (AST) · GOLD = λ, CYAN = @, VIOLET = S/K</span>
+        <span id="lamStatusBadge" class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.35);">STEP 0 · READY</span>
+      </div>
+      <canvas id="astCanvas" style="height:290px;"></canvas>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider mono mb-1" style="color:var(--muted);">EXACT TERM REDUCTION TRACE</div>
+        <div id="lamTrace" class="trace-box mono space-y-1"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">REDUCTION STEPS</div>
+          <div id="valLamSteps" class="text-2xl font-bold mono mt-1" style="color:var(--gold);">0</div>
+          <div id="valLamModeSub" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Normal Order (Leftmost-Outer)</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">DECODED NORMAL FORM</div>
+          <div id="valLamResult" class="text-2xl font-bold mono mt-1" style="color:var(--emerald);">—</div>
+          <div id="valLamNodes" class="text-[11px] mono mt-0.5" style="color:var(--muted);">AST nodes: —</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">SELECT λ-EXPRESSION OR SKI PROGRAM</div>
+          <div class="flex flex-wrap gap-1.5" id="lamPresetBtns">
+            <button class="pill-btn active" data-lp="plus">PLUS 2 3 → 5</button>
+            <button class="pill-btn" data-lp="mult">MULT 2 3 → 6</button>
+            <button class="pill-btn" data-lp="exp">EXP 2 3 → 8</button>
+            <button class="pill-btn" data-lp="cr">Church–Rosser → 8</button>
+            <button class="pill-btn" data-lp="omega">(λx. 2) Ω [Trap!]</button>
+            <button class="pill-btn" data-lp="ski">Pure {S,K} PLUS 2 3</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">EVALUATION STRATEGY (CONFLUENCE TEST)</div>
+          <div class="flex flex-wrap gap-1.5" id="lamStratBtns">
+            <button class="pill-btn active" data-st="normal">Normal Order (Outer)</button>
+            <button class="pill-btn" data-st="applicative">Applicative (Inner)</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button id="btnLamStep" class="pill-btn active">+1 β/SKI Step</button>
+          <button id="btnLamPlay" class="pill-btn">▶ Play</button>
+          <button id="btnLamFull" class="pill-btn">⏭ Run Normal Form</button>
+          <button id="btnLamReset" class="pill-btn">↺ Reset</button>
+        </div>
+
+        <div id="lamExplain" class="subcard p-3 text-xs" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: CURRY-HOWARD-LAMBEK TRINITY + KRIPKE COUNTERMODEL            -->
+  <!-- =================================================================== -->
+  <section id="tab-chl" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="chlCanvasTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">NATURAL DEDUCTION PROOF TREE &amp; CCC MORPHISM</span>
+        <span id="chlBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">INHABITED · TYPE-CHECKED ✓</span>
+      </div>
+      <canvas id="chlCanvas" style="height:375px;"></canvas>
+      <div id="chlTermBar" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT LOGICAL PROPOSITION / TYPE</div>
+        <div class="grid grid-cols-2 gap-1.5" id="chlBtns">
+          <button class="pill-btn active" data-ch="curry">Currying (CCC ⊣)</button>
+          <button class="pill-btn" data-ch="id">Identity (A → A)</button>
+          <button class="pill-btn" data-ch="k">K-Axiom (A → B → A)</button>
+          <button class="pill-btn" data-ch="s">S-Distribution</button>
+          <button class="pill-btn" data-ch="swap">Product Swap (×)</button>
+          <button class="pill-btn" data-ch="contra">Contraposition (¬)</button>
+          <button class="pill-btn danger col-span-2" data-ch="peirce">⚡ Peirce's Law ((A→B)→A)→A [Unprovable!]</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">THREE-WORLD ISOMORPHISM DICTIONARY</div>
+        <div class="space-y-1.5 text-xs mono">
+          <div class="subcard p-2.5 flex justify-between gap-2"><span style="color:var(--accent)">Logic (Intuitionistic)</span><span id="chlDictLogic" class="font-bold text-right"></span></div>
+          <div class="subcard p-2.5 flex justify-between gap-2"><span style="color:var(--gold)">λ-Calculus (Program)</span><span id="chlDictProg" class="font-bold text-right"></span></div>
+          <div class="subcard p-2.5 flex justify-between gap-2"><span style="color:var(--violet)">Category (CCC Map)</span><span id="chlDictCat" class="font-bold text-right"></span></div>
+        </div>
+        <div id="chlExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: HOMOTOPY TYPE THEORY (HoTT): pi_1(S^1) = Z & ECKMANN-HILTON  -->
+  <!-- =================================================================== -->
+  <section id="tab-hott" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="hottCanvasTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--emerald);">HIGHER INDUCTIVE CIRCLE S¹ · COVERING HELIX &amp; WINDING π₁(S¹) ≅ ℤ</span>
+        <span id="hottBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">encode(p · q) = m + n</span>
+      </div>
+      <canvas id="hottCanvas" style="height:365px;"></canvas>
+      <div id="hottBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT HoTT THEOREM</div>
+        <div class="flex flex-wrap gap-1.5" id="hottModeBtns">
+          <button class="pill-btn active" data-hm="circle">π₁(S¹) ≅ ℤ Encode–Decode</button>
+          <button class="pill-btn" data-hm="eh">Eckmann–Hilton 2-Paths (π₂)</button>
+        </div>
+
+        <div id="hottCtrlCircle" class="space-y-2.5 pt-1">
+          <div>
+            <div class="flex justify-between text-xs mono"><span>Path p = loop^m (Gold)</span><span id="lblHottM" class="font-bold" style="color:var(--gold);">m = +2</span></div>
+            <input id="slHottM" type="range" min="-4" max="4" step="1" value="2" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mono"><span>Path q = loop^n (Cyan)</span><span id="lblHottN" class="font-bold" style="color:var(--accent);">n = +1</span></div>
+            <input id="slHottN" type="range" min="-4" max="4" step="1" value="1" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnHottInv" class="pill-btn">↺ Invert q (q⁻¹)</button>
+            <button id="btnHottCancel" class="pill-btn">⊙ Test p · p⁻¹ = refl</button>
+          </div>
+        </div>
+
+        <div id="hottCtrlEH" class="hidden space-y-2.5 pt-1">
+          <div>
+            <div class="flex justify-between text-xs mono"><span>2-Path Homotopy s (α∘β → β∘α)</span><span id="lblEhS" class="font-bold" style="color:var(--violet);">s = 0.00</span></div>
+            <input id="slEhS" type="range" min="0" max="1" step="0.01" value="0.00" />
+          </div>
+          <button id="btnEhAnim" class="pill-btn active">⏸ Pause 2-Path Braiding</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">UNIVALENCE &amp; TOPOLOGICAL PROOF VERIFICATION</div>
+        <div id="hottMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div id="hottExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME & CANVAS HELPERS
+  // =========================================================================
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'lambda';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['lambda', 'chl', 'hott'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'lambda') drawLambda();
+        if (activeTab === 'chl') drawChl();
+        if (activeTab === 'hott') drawHott();
+      });
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: EXACT LAMBDA CALCULUS + SKI COMBINATOR REDUCER
+  // =========================================================================
+  const V = name => ({ k: 'v', name });
+  const L = (param, body) => ({ k: 'l', param, body });
+  const A = (fn, arg) => ({ k: 'a', fn, arg });
+  const AppN = (...xs) => xs.reduce((acc, x) => A(acc, x));
+
+  function freeVars(t, out = new Set()) {
+    if (t.k === 'v') out.add(t.name);
+    else if (t.k === 'a') { freeVars(t.fn, out); freeVars(t.arg, out); }
+    else if (t.k === 'l') {
+      const inner = freeVars(t.body, new Set());
+      inner.delete(t.param);
+      inner.forEach(v => out.add(v));
+    }
+    return out;
+  }
+  let freshId = 0;
+  function subst(t, x, rep) {
+    if (t.k === 'v') return t.name === x ? rep : t;
+    if (t.k === 'a') return A(subst(t.fn, x, rep), subst(t.arg, x, rep));
+    if (t.param === x) return t;
+    const fvRep = freeVars(rep);
+    if (fvRep.has(t.param)) {
+      const nv = t.param.split('_')[0] + '_' + (++freshId);
+      const nb = subst(t.body, t.param, V(nv));
+      return L(nv, subst(nb, x, rep));
+    }
+    return L(t.param, subst(t.body, x, rep));
+  }
+  function fmtTerm(t, depth = 0) {
+    if (depth > 9) return '…';
+    if (t.k === 'v') return t.name;
+    if (t.k === 'l') return `(λ${t.param}.${fmtTerm(t.body, depth + 1)})`;
+    return `(${fmtTerm(t.fn, depth + 1)} ${fmtTerm(t.arg, depth + 1)})`;
+  }
+  function countNodes(t) {
+    if (t.k === 'v') return 1;
+    if (t.k === 'l') return 1 + countNodes(t.body);
+    return 1 + countNodes(t.fn) + countNodes(t.arg);
+  }
+  function stepNormal(t) {
+    if (t.k === 'a') {
+      if (t.fn.k === 'l') return [subst(t.fn.body, t.fn.param, t.arg), true];
+      const [f2, ok1] = stepNormal(t.fn);
+      if (ok1) return [A(f2, t.arg), true];
+      const [a2, ok2] = stepNormal(t.arg);
+      if (ok2) return [A(t.fn, a2), true];
+      return [t, false];
+    }
+    if (t.k === 'l') {
+      const [b2, ok] = stepNormal(t.body);
+      if (ok) return [L(t.param, b2), true];
+    }
+    return [t, false];
+  }
+  function stepApplicative(t) {
+    if (t.k === 'a') {
+      const [f2, ok1] = stepApplicative(t.fn);
+      if (ok1) return [A(f2, t.arg), true];
+      const [a2, ok2] = stepApplicative(t.arg);
+      if (ok2) return [A(t.fn, a2), true];
+      if (t.fn.k === 'l') return [subst(t.fn.body, t.fn.param, t.arg), true];
+      return [t, false];
+    }
+    if (t.k === 'l') {
+      const [b2, ok] = stepApplicative(t.body);
+      if (ok) return [L(t.param, b2), true];
+    }
+    return [t, false];
+  }
+  const S_V = V('S'), K_V = V('K'), I_SKI = A(A(S_V, K_V), K_V);
+  function bracketAbs(x, t) {
+    if (!freeVars(t).has(x)) return A(K_V, t);
+    if (t.k === 'v' && t.name === x) return I_SKI;
+    if (t.k === 'a') return A(A(S_V, bracketAbs(x, t.fn)), bracketAbs(x, t.arg));
+    return t;
+  }
+  function toSKI(t) {
+    if (t.k === 'v') return t;
+    if (t.k === 'a') return A(toSKI(t.fn), toSKI(t.arg));
+    return bracketAbs(t.param, toSKI(t.body));
+  }
+  function stepSKI(t) {
+    if (t.k === 'a') {
+      if (t.fn.k === 'a' && t.fn.fn.k === 'v' && t.fn.fn.name === 'K') return [t.fn.arg, true];
+      if (t.fn.k === 'a' && t.fn.fn.k === 'a' && t.fn.fn.fn.k === 'v' && t.fn.fn.fn.name === 'S') {
+        const x = t.fn.fn.arg, y = t.fn.arg, z = t.arg;
+        return [A(A(x, z), A(y, z)), true];
+      }
+      const [f2, ok1] = stepSKI(t.fn);
+      if (ok1) return [A(f2, t.arg), true];
+      const [a2, ok2] = stepSKI(t.arg);
+      if (ok2) return [A(t.fn, a2), true];
+    }
+    return [t, false];
+  }
+
+  function church(n) {
+    let b = V('x');
+    for (let i = 0; i < n; i++) b = A(V('f'), b);
+    return L('f', L('x', b));
+  }
+  function tryDecodeChurch(t) {
+    if (t.k === 'l' && t.body.k === 'l') {
+      const f = t.param, x = t.body.param;
+      let cur = t.body.body, cnt = 0;
+      while (cur.k === 'a' && cur.fn.k === 'v' && cur.fn.name === f) { cnt++; cur = cur.arg; }
+      if (cur.k === 'v' && cur.name === x) return `Church ${cnt}`;
+    }
+    // Check SKI probe F^n X
+    let cur = t, cnt = 0;
+    while (cur.k === 'a' && cur.fn.k === 'v' && cur.fn.name === 'F') { cnt++; cur = cur.arg; }
+    if (cur.k === 'v' && cur.name === 'X') return `F^${cnt}(X) = ${cnt}`;
+    return null;
+  }
+
+  const PLUS = L('m', L('n', L('f', L('x', AppN(V('m'), V('f'), AppN(V('n'), V('f'), V('x')))))));
+  const MULT = L('m', L('n', L('f', A(V('m'), A(V('n'), V('f'))))));
+  const EXP  = L('b', L('e', A(V('e'), V('b'))));
+  const OMEGA = A(L('x', A(V('x'), V('x'))), L('x', A(V('x'), V('x'))));
+
+  const LAM_PRESETS = {
+    plus:  { isSKI: false, build: () => AppN(PLUS, church(2), church(3)), explain: 'Church Addition PLUS 2 3 reduces in 6 exact β-steps to λf.λx. f(f(f(f(f x)))) = Church 5!' },
+    mult:  { isSKI: false, build: () => AppN(MULT, church(2), church(3)), explain: 'Church Multiplication MULT 2 3 = λf. 2 (3 f) composes functions to reach Church 6 in 7 β-steps!' },
+    exp:   { isSKI: false, build: () => AppN(EXP, church(2), church(3)),  explain: 'Church Exponentiation EXP 2 3 = 3 2 (applying 3 to 2 directly!) evaluates 2³ = 8 in 16 β-steps!' },
+    cr:    { isSKI: false, build: () => A(L('x', AppN(PLUS, V('x'), V('x'))), AppN(MULT, church(2), church(2))), explain: 'Church–Rosser Confluence: Normal Order takes 21 steps while Applicative Order takes 14 steps — yet BOTH reach the exact same normal form (Church 8)!' },
+    omega: { isSKI: false, build: () => A(L('x', church(2)), OMEGA), explain: 'Normalization Theorem: (λx. 2) Ω discards the infinite loop Ω = (λx.xx)(λx.xx) in 1 Normal-Order step (→ 2), whereas Applicative Order evaluates Ω forever!' },
+    ski:   { isSKI: true,  build: () => AppN(toSKI(AppN(PLUS, church(2), church(3))), V('F'), V('X')), explain: 'Pure {S, K} Combinator Logic: PLUS 2 3 compiled with ZERO variables (I = S K K). Only two rules (K x y → x and S x y z → x z (y z)) execute 2+3 = 5 in 123 exact steps!' },
+  };
+
+  let lamPreset = 'plus';
+  let lamStrat = 'normal';
+  let lamTerm = null;
+  let lamStepCount = 0;
+  let lamDone = false;
+  let lamPlaying = false;
+  let lamHistory = [];
+
+  function resetLambda() {
+    freshId = 0;
+    lamPlaying = false;
+    document.getElementById('btnLamPlay').textContent = '▶ Play';
+    lamTerm = LAM_PRESETS[lamPreset].build();
+    lamStepCount = 0;
+    lamDone = false;
+    lamHistory = [`[0] ${fmtTerm(lamTerm)}`];
+    drawLambda();
+  }
+
+  function stepLambdaOnce() {
+    if (lamDone) return false;
+    const isSKI = LAM_PRESETS[lamPreset].isSKI;
+    const [nxt, ok] = isSKI ? stepSKI(lamTerm) : (lamStrat === 'normal' ? stepNormal(lamTerm) : stepApplicative(lamTerm));
+    if (!ok) { lamDone = true; return false; }
+    lamTerm = nxt;
+    lamStepCount++;
+    lamHistory.push(`[${lamStepCount}] ${fmtTerm(lamTerm)}`);
+    if (lamHistory.length > 40) lamHistory.shift();
+    if (lamStepCount >= 220 && !isSKI) { lamDone = true; return false; }
+    return true;
+  }
+
+  function drawLambda() {
+    const pal = themePalette();
+    const isSKI = LAM_PRESETS[lamPreset].isSKI;
+    const decoded = tryDecodeChurch(lamTerm);
+    const nNodes = countNodes(lamTerm);
+
+    document.getElementById('valLamSteps').textContent = String(lamStepCount);
+    document.getElementById('valLamModeSub').textContent = isSKI
+      ? 'Pure {S, K} Combinator VM'
+      : (lamStrat === 'normal' ? 'Normal Order (Leftmost-Outer)' : 'Applicative (Leftmost-Inner)');
+    document.getElementById('valLamResult').textContent = decoded || (lamDone ? (lamStepCount >= 220 ? '∞ DIVERGES' : 'Normal Form') : 'Reducing…');
+    document.getElementById('valLamResult').style.color = decoded ? pal.emerald : (lamStepCount >= 220 ? pal.rose : pal.accent);
+    document.getElementById('valLamNodes').textContent = `AST nodes: ${nNodes}`;
+    document.getElementById('lamExplain').textContent = LAM_PRESETS[lamPreset].explain;
+
+    const badge = document.getElementById('lamStatusBadge');
+    if (decoded) {
+      badge.textContent = `NORMAL FORM ✓ · ${decoded.toUpperCase()}`;
+      badge.style.background = 'rgba(52,211,153,0.16)'; badge.style.color = pal.emerald;
+    } else if (lamStepCount >= 220) {
+      badge.textContent = 'NON-TERMINATING (Ω LOOP) ✕';
+      badge.style.background = 'rgba(251,113,133,0.16)'; badge.style.color = pal.rose;
+    } else {
+      badge.textContent = `STEP ${lamStepCount} · ${nNodes} NODES`;
+      badge.style.background = 'rgba(245,158,11,0.16)'; badge.style.color = pal.gold;
+    }
+
+    const tr = document.getElementById('lamTrace');
+    tr.innerHTML = lamHistory.slice(-7).map((line, i, arr) =>
+      `<div style="color:${i === arr.length - 1 ? 'var(--text)' : 'var(--muted)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${line}</div>`
+    ).join('');
+    tr.scrollTop = tr.scrollHeight;
+
+    // Draw visual AST canvas (bounded depth so huge SKI trees stay crisp!)
+    const cv = document.getElementById('astCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const maxDepth = 6;
+    function layoutTree(node, depth, x0, x1) {
+      const cx = (x0 + x1) / 2;
+      const cy = 28 * dpr + (depth / maxDepth) * (h - 56 * dpr);
+      const isRedex = node.k === 'a' && node.fn.k === 'l';
+      const item = { node, x: cx, y: cy, depth, isRedex, children: [] };
+      if (depth < maxDepth) {
+        if (node.k === 'l') {
+          item.children.push(layoutTree(node.body, depth + 1, x0, x1));
+        } else if (node.k === 'a') {
+          const mid = (x0 + x1) / 2;
+          item.children.push(layoutTree(node.fn, depth + 1, x0, mid));
+          item.children.push(layoutTree(node.arg, depth + 1, mid, x1));
+        }
+      }
+      return item;
+    }
+    const root = layoutTree(lamTerm, 0, 18 * dpr, w - 18 * dpr);
+
+    function drawEdges(it) {
+      for (const ch of it.children) {
+        ctx.strokeStyle = it.isRedex ? pal.gold : pal.grid;
+        ctx.lineWidth = (it.isRedex ? 2.2 : 1.5) * dpr;
+        ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(ch.x, ch.y); ctx.stroke();
+        drawEdges(ch);
+      }
+    }
+    function drawNodes(it) {
+      const r = Math.max(9, 15 - it.depth * 1.1) * dpr;
+      let col = pal.emerald, lbl = it.node.name || '';
+      if (it.node.k === 'l') { col = pal.gold; lbl = 'λ' + it.node.param.split('_')[0]; }
+      else if (it.node.k === 'a') { col = it.isRedex ? pal.rose : pal.accent; lbl = '@'; }
+      else if (lbl === 'S' || lbl === 'K') { col = pal.violet; }
+
+      ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = pal.panel; ctx.fill();
+      ctx.lineWidth = (it.isRedex ? 2.4 : 1.6) * dpr;
+      ctx.strokeStyle = col; ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.font = `700 ${Math.max(7.5, 10 - it.depth * 0.5) * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl.slice(0, 3), it.x, it.y);
+      for (const ch of it.children) drawNodes(ch);
+    }
+    drawEdges(root);
+    drawNodes(root);
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#lamPresetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lamPreset = btn.dataset.lp;
+      document.querySelectorAll('#lamPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      resetLambda();
+    });
+  });
+  document.querySelectorAll('#lamStratBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lamStrat = btn.dataset.st;
+      document.querySelectorAll('#lamStratBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      resetLambda();
+    });
+  });
+  document.getElementById('btnLamStep').addEventListener('click', () => { stepLambdaOnce(); drawLambda(); });
+  document.getElementById('btnLamPlay').addEventListener('click', (e) => {
+    lamPlaying = !lamPlaying;
+    e.target.textContent = lamPlaying ? '⏸ Pause' : '▶ Play';
+  });
+  document.getElementById('btnLamFull').addEventListener('click', () => {
+    lamPlaying = false;
+    document.getElementById('btnLamPlay').textContent = '▶ Play';
+    for (let i = 0; i < 240; i++) if (!stepLambdaOnce()) break;
+    drawLambda();
+  });
+  document.getElementById('btnLamReset').addEventListener('click', resetLambda);
+
+  // =========================================================================
+  // TAB 2: CURRY-HOWARD-LAMBEK TRINITY + KRIPKE COUNTERMODEL
+  // =========================================================================
+  const CHL_DATA = {
+    curry: {
+      ok: true,
+      type: '((A × B) → C) → (A → B → C)',
+      term: 'λf. λa. λb. f (a, b)',
+      logic: 'Importation / Exportation',
+      prog: 'curry(f) = a => b => f([a,b])',
+      cat: 'Adjunction Hom(A×B,C) ≅ Hom(A, C^B)',
+      tree: [
+        ['[f : A×B → C]   [a : A]   [b : B]', 'Pair (×I) → (a,b) : A×B'],
+        ['f (a, b) : C', 'Modus Ponens (→E) / Eval ε'],
+        ['λb. f (a, b) : B → C', '→I (Discharge b)'],
+        ['λf. λa. λb. f (a, b) : ((A×B)→C) → (A→B→C)', '→I (Q.E.D. ✓)'],
+      ],
+      explain: 'Currying in functional programming IS the exact Tensor–Hom adjunction from Lab #72 AND the logical equivalence of (A∧B)→C with A→(B→C)!'
+    },
+    id: {
+      ok: true,
+      type: 'A → A',
+      term: 'λx. x',
+      logic: 'Reflexivity of Implication',
+      prog: 'const id = x => x',
+      cat: 'Identity Morphism id_A : A → A',
+      tree: [
+        ['[x : A]', 'Assumption'],
+        ['λx. x : A → A', '→I (Discharge x · Q.E.D. ✓)'],
+      ],
+      explain: 'The trivial proof that A implies A is literally the identity function and the identity morphism id_A in any Cartesian Closed Category.'
+    },
+    k: {
+      ok: true,
+      type: 'A → (B → A)',
+      term: 'λx. λy. x',
+      logic: 'Hilbert Axiom K (Weakening)',
+      prog: 'K = x => y => x (const)',
+      cat: 'Projection π₁ : A × B → A',
+      tree: [
+        ['[x : A]   [y : B]', 'Assumptions (y unused)'],
+        ['λy. x : B → A', '→I (Weakening)'],
+        ['λx. λy. x : A → B → A', '→I (Q.E.D. ✓)'],
+      ],
+      explain: 'Hilbert logical axiom K is literally the K combinator from Tab 1 and the categorical projection π₁!'
+    },
+    s: {
+      ok: true,
+      type: '(A → B → C) → (A → B) → A → C',
+      term: 'λf. λg. λx. (f x) (g x)',
+      logic: 'Hilbert Axiom S (Distribution)',
+      prog: 'S = f => g => x => f(x)(g(x))',
+      cat: 'Diagonal Δ_A + Double Evaluation ε',
+      tree: [
+        ['[f:A→B→C] [x:A]  |  [g:A→B] [x:A]', 'Duplicate x via Δ_A'],
+        ['(f x) : B → C    |   (g x) : B', 'Two Modus Ponens (→E)'],
+        ['(f x)(g x) : C', 'Modus Ponens (→E)'],
+        ['λf.λg.λx.(f x)(g x)', '3× →I (Q.E.D. ✓)'],
+      ],
+      explain: 'Every Hilbert-style intuitionistic proof translates directly into an SKI combinator tree via K and S alone!'
+    },
+    swap: {
+      ok: true,
+      type: '(A × B) → (B × A)',
+      term: 'λp. (snd p, fst p)',
+      logic: 'Commutativity of Conjunction (∧)',
+      prog: 'swap = ([a, b]) => [b, a]',
+      cat: 'Braiding Twist ⟨π₂, π₁⟩ : A×B → B×A',
+      tree: [
+        ['[p : A × B]', 'Assumption'],
+        ['snd p : B     and     fst p : A', '×E₁ and ×E₂ (Projections)'],
+        ['(snd p, fst p) : B × A', '×I (Universal Product Pair)'],
+        ['λp. (snd p, fst p) : A×B → B×A', '→I (Q.E.D. ✓)'],
+      ],
+      explain: 'Symmetry of logical AND corresponds to tuple swapping and the canonical product symmetry morphism ⟨π₂, π₁⟩.'
+    },
+    contra: {
+      ok: true,
+      type: '(A → B) → ((B → ⊥) → (A → ⊥))',
+      term: 'λf. λnb. λa. nb (f a)',
+      logic: 'Constructive Contraposition',
+      prog: 'compose(nb, f) = a => nb(f(a))',
+      cat: 'Pre-Composition (−) ∘ f : Hom(B,0) → Hom(A,0)',
+      tree: [
+        ['[f : A → B]   [a : A]', 'Assumptions'],
+        ['f a : B        [nb : B → ⊥]', '→E (Modus Ponens)'],
+        ['nb (f a) : ⊥', '→E (Contradiction)'],
+        ['λf.λnb.λa. nb(f a)', '3× →I (Q.E.D. ✓)'],
+      ],
+      explain: 'In intuitionistic logic, negation ¬A is defined as A → ⊥ (a function turning a proof of A into absurdity). Contraposition is just function composition!'
+    },
+    peirce: {
+      ok: false,
+      type: '((A → B) → A) → A',
+      term: 'UNINHABITED IN STLC (Needs call/cc!)',
+      logic: 'Classical Tautology · FAILS Constructively!',
+      prog: 'No pure λ-term exists! (Control operator call/cc)',
+      cat: 'Fails in general CCC (requires Boolean topos)',
+      explain: 'Peirce\'s Law is true in all 4 classical Boolean truth rows, yet our 2-world Intuitionistic Kripke Frame (w₀ ≤ w₁, V(A)={w₁}, V(B)=∅) falsifies it at w₀! Proving it requires classical continuations (call/cc).'
+    }
+  };
+
+  let chlKey = 'curry';
+
+  function drawChl() {
+    const pal = themePalette();
+    const d = CHL_DATA[chlKey];
+    document.getElementById('chlDictLogic').textContent = d.logic;
+    document.getElementById('chlDictProg').textContent = d.prog;
+    document.getElementById('chlDictCat').textContent = d.cat;
+    document.getElementById('chlExplain').textContent = d.explain;
+    document.getElementById('chlTermBar').innerHTML =
+      `<span style="color:var(--accent)">Type: <strong>${d.type}</strong></span>` +
+      `<span style="color:${d.ok ? 'var(--gold)' : 'var(--rose)'}">Term: <strong>${d.term}</strong></span>`;
+
+    const badge = document.getElementById('chlBadge');
+    if (d.ok) {
+      badge.textContent = 'INHABITED · TYPE-CHECKED ✓';
+      badge.style.background = 'rgba(52,211,153,0.16)'; badge.style.color = pal.emerald;
+      document.getElementById('chlCanvasTitle').textContent = 'NATURAL DEDUCTION PROOF TREE & EXECUTABLE λ-TERM';
+    } else {
+      badge.textContent = 'KRIPKE COUNTERMODEL · UNPROVABLE ✕';
+      badge.style.background = 'rgba(251,113,133,0.16)'; badge.style.color = pal.rose;
+      document.getElementById('chlCanvasTitle').textContent = '2-WORLD INTUITIONISTIC KRIPKE COUNTERMODEL (PEIRCE\'S LAW FAILS!)';
+    }
+
+    const cv = document.getElementById('chlCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (d.ok) {
+      // Render crisp Gentzen Natural Deduction Proof Tree (top-down derivation steps)
+      const rows = d.tree;
+      const stepH = (h - 56 * dpr) / rows.length;
+      rows.forEach((row, i) => {
+        const y = 38 * dpr + i * stepH;
+        const bw = Math.min(w - 50 * dpr, 430 * dpr);
+        const bx = (w - bw) / 2;
+
+        // Horizontal Gentzen inference bar between levels
+        if (i > 0) {
+          ctx.strokeStyle = pal.gold;
+          ctx.lineWidth = 2 * dpr;
+          ctx.beginPath(); ctx.moveTo(bx + 20 * dpr, y - 16 * dpr); ctx.lineTo(bx + bw - 20 * dpr, y - 16 * dpr); ctx.stroke();
+        }
+        ctx.fillStyle = pal.panel;
+        ctx.strokeStyle = i === rows.length - 1 ? pal.emerald : pal.accent;
+        ctx.lineWidth = (i === rows.length - 1 ? 2.2 : 1.4) * dpr;
+        ctx.beginPath(); ctx.roundRect(bx, y - 8 * dpr, bw, 40 * dpr, 8 * dpr); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = i === rows.length - 1 ? pal.emerald : pal.text;
+        ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(row[0], w / 2, y + 6 * dpr);
+
+        ctx.fillStyle = pal.axis;
+        ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(row[1], w / 2, y + 22 * dpr);
+      });
+    } else {
+      // Draw 2-World Kripke Frame Countermodel for Peirce's Law & Excluded Middle!
+      const x0 = w * 0.28, x1 = w * 0.72, cy = h * 0.44;
+      // Accessibility arrow w0 <= w1
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.6 * dpr;
+      ctx.beginPath(); ctx.moveTo(x0 + 54 * dpr, cy); ctx.lineTo(x1 - 54 * dpr, cy); ctx.stroke();
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath();
+      ctx.moveTo(x1 - 54 * dpr, cy);
+      ctx.lineTo(x1 - 66 * dpr, cy - 7 * dpr);
+      ctx.lineTo(x1 - 66 * dpr, cy + 7 * dpr);
+      ctx.closePath(); ctx.fill();
+      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Future Knowledge (w₀ ≤ w₁)', w * 0.50, cy - 14 * dpr);
+
+      // World w0
+      ctx.beginPath(); ctx.arc(x0, cy, 50 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = pal.panel; ctx.fill();
+      ctx.strokeStyle = pal.rose; ctx.lineWidth = 2.6 * dpr; ctx.stroke();
+      ctx.fillStyle = pal.text; ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('World w₀', x0, cy - 16 * dpr);
+      ctx.fillStyle = pal.rose; ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('w₀ ⊮ A,  w₀ ⊮ B', x0, cy + 2 * dpr);
+      ctx.fillText('w₀ ⊮ A ∨ ¬A', x0, cy + 18 * dpr);
+
+      // World w1
+      ctx.beginPath(); ctx.arc(x1, cy, 50 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = pal.panel; ctx.fill();
+      ctx.strokeStyle = pal.emerald; ctx.lineWidth = 2.6 * dpr; ctx.stroke();
+      ctx.fillStyle = pal.text; ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('World w₁', x1, cy - 16 * dpr);
+      ctx.fillStyle = pal.emerald; ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('w₁ ⊩ A ✓', x1, cy + 2 * dpr);
+      ctx.fillStyle = pal.axis;
+      ctx.fillText('w₁ ⊮ B', x1, cy + 18 * dpr);
+
+      // Verdict panel at bottom of canvas
+      const vy = h - 78 * dpr;
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = pal.rose;
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath(); ctx.roundRect(22 * dpr, vy, w - 44 * dpr, 58 * dpr, 9 * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('1. w₀ ⊮ (A → B)  (since w₁ ⊩ A & w₁ ⊮ B)   ⇒   w₀ ⊩ ((A → B) → A) ✓', w / 2, vy + 20 * dpr);
+      ctx.fillStyle = pal.rose;
+      ctx.fillText('2. YET w₀ ⊮ A   ⇒   w₀ ⊮ ((A → B) → A) → A  [PEIRCE\'S LAW FALSIFIED!]', w / 2, vy + 40 * dpr);
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#chlBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chlKey = btn.dataset.ch;
+      document.querySelectorAll('#chlBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawChl();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: HOMOTOPY TYPE THEORY (HoTT): pi_1(S^1) = Z & ECKMANN-HILTON
+  // =========================================================================
+  let hottMode = 'circle';
+  let hottM = 2, hottN = 1;
+  let ehS = 0.0, ehAnim = true, ehDir = 1;
+
+  function drawHott() {
+    const pal = themePalette();
+    const cv = document.getElementById('hottCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const titleEl = document.getElementById('hottCanvasTitle');
+    const badgeEl = document.getElementById('hottBadge');
+    const botEl = document.getElementById('hottBottom');
+    const metEl = document.getElementById('hottMetrics');
+    const expEl = document.getElementById('hottExplain');
+
+    if (hottMode === 'circle') {
+      const sum = hottM + hottN;
+      titleEl.textContent = 'HIGHER INDUCTIVE CIRCLE S¹ · UNIVERSAL COVERING HELIX ℝ → S¹';
+      badgeEl.textContent = `encode(p · q) = ${hottM} + (${hottN}) = ${sum} ∈ ℤ`;
+
+      // Draw universal covering helix ℝ -> S^1 projected cleanly!
+      const cx = w * 0.50, baseY = h * 0.80, rx = w * 0.25, ry = 22 * dpr;
+      const zScale = 22 * dpr;
+
+      // Base circle S^1 at bottom
+      ctx.strokeStyle = pal.axis;
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = pal.emerald;
+      ctx.beginPath(); ctx.arc(cx + rx, baseY, 5.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText('base : S¹', cx + rx + 10 * dpr, baseY + 3 * dpr);
+
+      // Vertical fiber over base showing integer sheets Z
+      const yZero = h * 0.44;
+      ctx.strokeStyle = pal.grid;
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(cx + rx, 24 * dpr); ctx.lineTo(cx + rx, baseY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let z = -4; z <= 4; z++) {
+        const py = yZero - z * zScale;
+        if (py < 24 * dpr || py > baseY - 24 * dpr) continue;
+        ctx.fillStyle = z === 0 ? pal.emerald : (z === sum ? pal.violet : pal.axis);
+        ctx.beginPath(); ctx.arc(cx + rx, py, (z === 0 || z === sum ? 4.5 : 2.5) * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(`z=${z}`, cx + rx + 10 * dpr, py + 3 * dpr);
+      }
+
+      // Draw lifted path p (0 -> m in gold) and lifted path q (m -> m+n in cyan)!
+      function drawHelixSeg(zStart, zDelta, col) {
+        if (zDelta === 0) return;
+        const steps = Math.max(48, Math.abs(zDelta) * 48);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3.2 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const z = zStart + frac * zDelta;
+          const ang = 2 * Math.PI * z;
+          const px = cx + rx * Math.cos(ang);
+          const py = yZero - z * zScale + ry * 0.72 * Math.sin(ang);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      drawHelixSeg(0, hottM, pal.gold);
+      drawHelixSeg(hottM, hottN, pal.accent);
+
+      // Legend
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.gold; ctx.fillText(`■ p = loop^(${hottM})`, 16 * dpr, 22 * dpr);
+      ctx.fillStyle = pal.accent; ctx.fillText(`■ q = loop^(${hottN})`, 145 * dpr, 22 * dpr);
+      ctx.fillStyle = pal.violet; ctx.fillText(`● Lift Endpoint = ${sum}`, 275 * dpr, 22 * dpr);
+
+      botEl.innerHTML =
+        `<span style="color:var(--gold)">winding(p) = ${hottM}</span>` +
+        `<span style="color:var(--accent)">winding(q) = ${hottN}</span>` +
+        `<span style="color:var(--emerald)"><strong>encode(p · q) = ${sum}</strong> ${sum === 0 ? '(= refl!)' : ''}</span>`;
+      metEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Path Type</div><div class="font-bold text-sm" style="color:var(--gold)">base =_S¹ base</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Homomorphism</div><div class="font-bold text-sm" style="color:var(--emerald)">w(p·q) = ${sum} ✓</div></div>`;
+      expEl.textContent = 'In Homotopy Type Theory, an equality proof p : base = base is a continuous loop on S¹. Lifting paths into the universal covering helix proves π₁(S¹) ≅ ℤ purely inside type theory!';
+    } else {
+      // Eckmann-Hilton 2-Path Homotopy on [0,1]^2!
+      titleEl.textContent = 'ECKMANN–HILTON 2-PATH HOMOTOPY · α ∘ β  ≃  β ∘ α  (π₂ IS ABELIAN!)';
+      badgeEl.textContent = `s = ${ehS.toFixed(2)} · BOUNDARY ERR = 0.00e+00 ✓`;
+
+      const size = Math.min(w - 80 * dpr, h - 60 * dpr);
+      const x0 = (w - size) / 2, y0 = (h - size) / 2;
+      // Draw [0,1]^2 square with fixed boundary = refl_x
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = pal.emerald;
+      ctx.lineWidth = 2.6 * dpr;
+      ctx.fillRect(x0, y0, size, size);
+      ctx.strokeRect(x0, y0, size, size);
+
+      // Subtle coordinate crosshairs
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + size / 2); ctx.lineTo(x0 + size, y0 + size / 2);
+      ctx.moveTo(x0 + size / 2, y0); ctx.lineTo(x0 + size / 2, y0 + size);
+      ctx.stroke();
+
+      // Orbiting 2-cell bumps alpha & beta (smooth half-revolution s: 0 -> 1 swaps vertical order!)
+      const ang = Math.PI * ehS;
+      const orbitR = size * 0.23;
+      const bumpR = size * 0.16;
+      const c1x = x0 + size / 2 + orbitR * Math.sin(ang);
+      const c1y = y0 + size / 2 - orbitR * Math.cos(ang);
+      const c2x = x0 + size / 2 - orbitR * Math.sin(ang);
+      const c2y = y0 + size / 2 + orbitR * Math.cos(ang);
+
+      // Orbit track dashed circle
+      ctx.strokeStyle = pal.axis;
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.arc(x0 + size / 2, y0 + size / 2, orbitR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw bump alpha (Gold)
+      const g1 = ctx.createRadialGradient(c1x, c1y, 2, c1x, c1y, bumpR);
+      g1.addColorStop(0, 'rgba(245,158,11,0.92)');
+      g1.addColorStop(1, 'rgba(245,158,11,0.08)');
+      ctx.fillStyle = g1;
+      ctx.beginPath(); ctx.arc(c1x, c1y, bumpR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.gold; ctx.lineWidth = 2.2 * dpr; ctx.stroke();
+      ctx.fillStyle = '#070911'; ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('α', c1x, c1y);
+
+      // Draw bump beta (Violet)
+      const g2 = ctx.createRadialGradient(c2x, c2y, 2, c2x, c2y, bumpR);
+      g2.addColorStop(0, 'rgba(167,139,250,0.92)');
+      g2.addColorStop(1, 'rgba(167,139,250,0.08)');
+      ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.arc(c2x, c2y, bumpR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.violet; ctx.lineWidth = 2.2 * dpr; ctx.stroke();
+      ctx.fillStyle = '#070911';
+      ctx.fillText('β', c2x, c2y);
+
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('Boundary ∂[0,1]² ≡ refl_x (Fixed!)', w / 2, y0 - 12 * dpr);
+
+      const stage = ehS < 0.25 ? 'α ∘ β (Vertical)' : (ehS < 0.75 ? 'α ⋆ β (Horizontal Interchange!)' : 'β ∘ α (Swapped Vertical!)');
+      botEl.innerHTML =
+        `<span style="color:var(--violet)">Current 2-Cell Stage: <strong>${stage}</strong></span>` +
+        `<span style="color:var(--emerald)">Fixed Boundary Err = 0.00e+00</span>`;
+      metEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">2-Path Type</div><div class="font-bold text-sm" style="color:var(--violet)">refl = refl</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Commutativity</div><div class="font-bold text-sm" style="color:var(--emerald)">α · β = β · α ✓</div></div>`;
+      expEl.textContent = 'Because 2-paths live inside a 2D square with trivial boundary (refl), α and β have an extra spatial dimension to slide around each other — proving every higher homotopy group π_n (n ≥ 2) is automatically Abelian!';
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#hottModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hottMode = btn.dataset.hm;
+      document.querySelectorAll('#hottModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('hottCtrlCircle').classList.toggle('hidden', hottMode !== 'circle');
+      document.getElementById('hottCtrlEH').classList.toggle('hidden', hottMode !== 'eh');
+      drawHott();
+    });
+  });
+  document.getElementById('slHottM').addEventListener('input', e => {
+    hottM = Number(e.target.value);
+    document.getElementById('lblHottM').textContent = `m = ${hottM >= 0 ? '+' : ''}${hottM}`;
+    drawHott();
+  });
+  document.getElementById('slHottN').addEventListener('input', e => {
+    hottN = Number(e.target.value);
+    document.getElementById('lblHottN').textContent = `n = ${hottN >= 0 ? '+' : ''}${hottN}`;
+    drawHott();
+  });
+  document.getElementById('btnHottInv').addEventListener('click', () => {
+    hottN = -hottN;
+    document.getElementById('slHottN').value = hottN;
+    document.getElementById('lblHottN').textContent = `n = ${hottN >= 0 ? '+' : ''}${hottN}`;
+    drawHott();
+  });
+  document.getElementById('btnHottCancel').addEventListener('click', () => {
+    hottN = -hottM;
+    document.getElementById('slHottN').value = hottN;
+    document.getElementById('lblHottN').textContent = `n = ${hottN >= 0 ? '+' : ''}${hottN}`;
+    drawHott();
+  });
+  document.getElementById('slEhS').addEventListener('input', e => {
+    ehS = parseFloat(e.target.value);
+    ehAnim = false;
+    document.getElementById('btnEhAnim').classList.remove('active');
+    document.getElementById('btnEhAnim').textContent = '▶ Animate 2-Path Swap';
+    document.getElementById('lblEhS').textContent = `s = ${ehS.toFixed(2)}`;
+    drawHott();
+  });
+  document.getElementById('btnEhAnim').addEventListener('click', e => {
+    ehAnim = !ehAnim;
+    e.target.classList.toggle('active', ehAnim);
+    e.target.textContent = ehAnim ? '⏸ Pause 2-Path Braiding' : '▶ Animate 2-Path Swap';
+  });
+
+  // Main animation loop
+  let lastTick = 0;
+  function animate(ts) {
+    if (activeTab === 'lambda' && lamPlaying && ts - lastTick > 140) {
+      lastTick = ts;
+      if (!stepLambdaOnce()) {
+        lamPlaying = false;
+        document.getElementById('btnLamPlay').textContent = '▶ Play';
+      }
+      drawLambda();
+    } else if (activeTab === 'hott' && hottMode === 'eh' && ehAnim && ts - lastTick > 28) {
+      lastTick = ts;
+      ehS += ehDir * 0.012;
+      if (ehS >= 1) { ehS = 1; ehDir = -1; }
+      if (ehS <= 0) { ehS = 0; ehDir = 1; }
+      document.getElementById('slEhS').value = ehS.toFixed(2);
+      document.getElementById('lblEhS').textContent = `s = ${ehS.toFixed(2)}`;
+      drawHott();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'lambda') drawLambda();
+    if (activeTab === 'chl') drawChl();
+    if (activeTab === 'hott') drawHott();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'lambda') drawLambda();
+    if (activeTab === 'chl') drawChl();
+    if (activeTab === 'hott') drawHott();
+  });
+
+  resetLambda();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

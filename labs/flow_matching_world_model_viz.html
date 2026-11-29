@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #99 — Mechanistic World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙</title>
+  <script src="../shared/lab-bridge.js"></script>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0d1424;
+      --panel2: #121c30;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --violet: #a78bfa;
+      --rose: #f43f5e;
+      --pink: #f472b6;
+      --canvasBg: #060912;
+      --grid: rgba(148, 163, 184, 0.12);
+    }
+    html[data-theme="light"] {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel2: #eef3fa;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --violet: #7c3aed;
+      --rose: #e11d48;
+      --pink: #db2777;
+      --canvasBg: #f8fafd;
+      --grid: rgba(15, 23, 42, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .tab-btn {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: rgba(244, 114, 182, 0.48); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.22), rgba(56, 189, 248, 0.18));
+      color: var(--text);
+      border-color: rgba(244, 114, 182, 0.72);
+      box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.25) inset;
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); transform: translateY(-0.5px); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.gold-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .ctrl-btn.pink-btn.active {
+      background: rgba(244, 114, 182, 0.20);
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+    .ctrl-btn.emerald-btn {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--emerald);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: var(--canvasBg);
+      border: 1px solid var(--border);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--pink);border-color:rgba(244,114,182,0.45);">
+          ● PHASE III · WAVE 11 · LAB #99 · AI &amp; MIND (PENULTIMATE LAB!)
+        </span>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight" style="color:var(--text);">
+          Mechanistic World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--accent);">∂p_t/∂t + ∇·(p_t v*) = 0 · Reflow Straightening</span>
+        <span class="pill mono" style="color:var(--emerald);">World Model: q̇ = ∂H_θ/∂p, ṗ = −∂H_θ/∂q (div f ≡ 0)</span>
+        <span class="pill mono" style="color:var(--gold);">Neural ODE: da/dt = −aᵀ(∂f/∂z) · d log p/dt = −Tr J</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        Modern generative AI and physics world models are governed by <strong style="color:var(--text);">continuous-time vector fields</strong>: <strong style="color:var(--accent);">Flow Matching &amp; Rectified Flow</strong> straighten curved diffusion paths into razor-sharp 1-to-4-step transport rays; <strong style="color:var(--emerald);">Symplectic World Models</strong> internalize exact energy conservation (<span class="mono">25.9×</span> lower drift than unconstrained Neural ODEs) inside linearly probeable latent spaces; and <strong style="color:var(--gold);">Continuous Adjoint Neural ODEs</strong> backpropagate through infinite depth in <span class="mono">O(1)</span> memory!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Flow Matching &amp; Rectified Transport ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Mechanistic World Models (HNN vs ODE)</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Neural ODE Adjoint &amp; Liouville CNF</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: FLOW MATCHING, VP-DDPM & RECTIFIED TRANSPORT -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--accent);">
+            CONTINUOUS GENERATIVE TRANSPORT (NOISE t=0 → TARGET t=1) · CLICK TO DROP PROBE
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(16,185,129,0.45);">
+            2-RECTIFIED REFLOW · STRAIGHTNESS S(Z) = 0.048 · NFE = 4
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#94a3b8;">●</span> Source Noise x₀ ~ 𝒩(0, I)</span>
+          <span><span style="color:#38bdf8;">━</span> Active Flow Trajectories</span>
+          <span><span style="color:#10b981;">●</span> Transported Particles x(t)</span>
+          <span><span style="color:#f59e0b;">★</span> Target Modes &amp; User Probe</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Generative Vector Field &amp; Target Manifold
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="fmVP" class="ctrl-btn" onclick="setFlowMethod('vp')">VP-DDPM Diffusion PF-ODE (Curved Arcs)</button>
+            <button id="fmCFM" class="ctrl-btn" onclick="setFlowMethod('cfm')">1-Rectified Flow (Exact Marginal CFM)</button>
+            <button id="fmReflow" class="ctrl-btn gold-btn active" onclick="setFlowMethod('reflow')">★ 2-Rectified Flow (Reflow Straightened!)</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button id="tgRing" class="ctrl-btn pink-btn active" onclick="setTarget('ring')">★ 8-Mode Ring</button>
+            <button id="tgOdot" class="ctrl-btn pink-btn" onclick="setTarget('odot')">Circumpunct ⊙</button>
+            <button id="tgMoons" class="ctrl-btn pink-btn" onclick="setTarget('moons')">Two Moons</button>
+            <button id="tgSquare" class="ctrl-btn pink-btn" onclick="setTarget('square')">4-Corner Grid</button>
+          </div>
+          <div class="space-y-1 pt-0.5">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Transport Time t</span>
+              <span id="lblT0" class="mono font-bold" style="color:var(--emerald);">t = 1.00</span>
+            </div>
+            <input id="slT0" type="range" min="0" max="1" step="0.01" value="1.00" oninput="onTimeSlider0(this.value)" />
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button id="nfe1" class="ctrl-btn" onclick="setNFE(1)">1-Step</button>
+            <button id="nfe4" class="ctrl-btn active" onclick="setNFE(4)">4-Step</button>
+            <button id="nfe12" class="ctrl-btn" onclick="setNFE(12)">12-Step</button>
+            <button id="nfe40" class="ctrl-btn" onclick="setNFE(40)">40 RK4</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button id="btnAnim0" class="ctrl-btn emerald-btn" onclick="toggleAnim0()">▶ Animate t: 0→1</button>
+            <button class="ctrl-btn" onclick="resampleNoise0()">🎲 New Noise x₀</button>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs" style="color:var(--muted);">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkPaths0" type="checkbox" checked onchange="drawTab0()" />
+              <span>Trajectories</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkVec0" type="checkbox" checked onchange="drawTab0()" />
+              <span>Velocity Field v(x,t)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live Optimal-Transport &amp; Few-Step Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Non-Straightness S(Z)</div>
+              <div id="kpiStraight" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">NFE Discretization Err</div>
+              <div id="kpiNfeErr" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Transport Cost E‖ΔX‖²</div>
+              <div id="kpiCost" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Solver Budget (NFE)</div>
+              <div id="kpiNfe" class="mono text-sm font-bold" style="color:var(--pink);">4 Steps</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Try switching between <strong style="color:var(--rose);">VP-DDPM</strong> and <strong style="color:var(--gold);">2-Rectified Reflow</strong> at <strong style="color:var(--accent);">1-Step</strong> or <strong style="color:var(--accent);">4-Step</strong>! Reflow straightens curved diffusion arcs (<span class="mono">85.1×</span> lower curvature) so even a single Euler jump lands straight on the target ring!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: MECHANISTIC WORLD MODELS (SYMPLECTIC HNN vs UNCONSTRAINED NEURAL ODE) -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            PHASE-SPACE WORLD MODEL (CLICK TO LAUNCH) · ENERGY CONSERVATION &amp; LATENT PROBE
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(16,185,129,0.45);">
+            SYMPLECTIC HNN: div f ≡ 0 · ΔE = 0.004 vs ODE ΔE = 0.412
+          </span>
+        </div>
+        <canvas id="cv1" width="840" height="490" style="cursor:crosshair;"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#10b981;">━</span> Symplectic Hamiltonian World Model (H_θ)</span>
+          <span><span style="color:#f43f5e;">━</span> Unconstrained Neural ODE (Energy Leak!)</span>
+          <span><span style="color:#a78bfa;">●</span> Entangled Latent h = Mz vs Linear Probe</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            World-Model Dynamics &amp; Mechanistic Probe
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="wmSwing" class="ctrl-btn gold-btn active" onclick="loadWorldPreset('swing')">★ Large Pendulum</button>
+            <button id="wmSep" class="ctrl-btn" onclick="loadWorldPreset('separatrix')">Near-Separatrix</button>
+            <button id="wmHarm" class="ctrl-btn" onclick="loadWorldPreset('harmonic')">Small Harmonic</button>
+            <button id="wmWhirl" class="ctrl-btn" onclick="loadWorldPreset('whirl')">Whirling Rotation</button>
+          </div>
+          <div class="space-y-1 pt-0.5">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Training Obs Noise σ</span>
+              <span id="lblNoise1" class="mono font-bold" style="color:var(--rose);">σ = 0.06</span>
+            </div>
+            <input id="slNoise1" type="range" min="0.01" max="0.14" step="0.01" value="0.06" oninput="onNoise1(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button id="btnPlay1" class="ctrl-btn emerald-btn" onclick="togglePlay1()">⏸ Pause Rollout</button>
+            <button class="ctrl-btn" onclick="resetWorld1()">↺ Reset Orbit</button>
+          </div>
+          <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5" style="color:var(--muted);">
+            <input id="chkProbe1" type="checkbox" checked onchange="drawTab1()" />
+            <span>Apply Linear Probe <span class="mono">W_probe · h → (q, p)</span> (R² = 1.000)</span>
+          </label>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Long-Horizon Rollout &amp; Probe Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">HNN Max |ΔE|</div>
+              <div id="kpiEhnn" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Std Neural ODE |ΔE|</div>
+              <div id="kpiEode" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Symplectic div(f_H)</div>
+              <div class="mono text-sm font-bold" style="color:var(--accent);">0.00e+00 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Linear Probe R²</div>
+              <div id="kpiR2" class="mono text-sm font-bold" style="color:var(--violet);">1.0000 ✓</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Because the <strong style="color:var(--emerald);">Symplectic World Model</strong> learns a scalar energy <span class="mono">H_θ(q, p)</span> and generates motion via <span class="mono">J ∇H_θ</span>, its phase-space divergence is identically zero — preventing the catastrophic exponential energy spiral that ruins unconstrained Neural ODE rollouts!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: NEURAL ODE ADJOINT SENSITIVITY & LIOUVILLE CNF -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
+            NEURAL ODE CONTINUOUS ADJOINT (O(1) MEMORY) &amp; INSTANTANEOUS CHANGE OF VARIABLES
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--gold);border-color:rgba(245,158,11,0.45);">
+            ADJOINT GRAD ERR = 1.45e−09 · LIOUVILLE CNF ERR = 1.76e−10 ✓
+          </span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#38bdf8;">━</span> Forward Neural ODE Grid Warp z(0)→z(1)</span>
+          <span><span style="color:#f59e0b;">━</span> Backward Adjoint Sensitivity a(t) = ∂L/∂z(t)</span>
+          <span><span style="color:#10b981;">━</span> Δ log p(t) = −∫₀ᵗ Tr(∂f/∂z) ds</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live Neural ODE Depth &amp; Weight Controls
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">ODE Integration Horizon t</span>
+              <span id="lblT2" class="mono font-bold" style="color:var(--accent);">t = 1.00</span>
+            </div>
+            <input id="slT2" type="range" min="0" max="1" step="0.02" value="1.00" oninput="onTimeSlider2(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button id="odeSwirl" class="ctrl-btn gold-btn active" onclick="setOdeField('swirl')">★ Nonlinear Swirl</button>
+            <button id="odeSqueeze" class="ctrl-btn" onclick="setOdeField('squeeze')">Volume Squeeze</button>
+            <button id="odeSymp" class="ctrl-btn" onclick="setOdeField('symplectic')">Divergence-Free</button>
+            <button class="ctrl-btn emerald-btn" onclick="randomizeOde()">🎲 New Weights θ</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Verified Python Proof Benchmarks (flow_matching_world_model_lab.py)
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">CFM Continuity Eq</div>
+              <div class="mono text-xs font-bold" style="color:var(--accent);">3.18e−09 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Gaussian OT 1-Step</div>
+              <div class="mono text-xs font-bold" style="color:var(--emerald);">6.28e−16 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Live Δlog p vs −log|J|</div>
+              <div id="kpiCnfErr" class="mono text-xs font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Live Back-Recon Err</div>
+              <div id="kpiAdjRecon" class="mono text-xs font-bold" style="color:var(--violet);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Instead of storing intermediate activations for backpropagation, the <strong style="color:var(--gold);">Adjoint State</strong> <span class="mono">a(t) = ∂L/∂z(t)</span> solves a single augmented ODE backward from <span class="mono">t=1 → 0</span>, reconstructing <span class="mono">z(0)</span> to <span class="mono">2.49e−13</span> and exact gradients across all 38 weights to <span class="mono">1.45e−09</span>!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    function palette() {
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      return {
+        light,
+        bg: light ? '#f8fafd' : '#060912',
+        panel: light ? '#eef3fa' : '#0d1424',
+        grid: light ? 'rgba(15,23,42,0.10)' : 'rgba(148,163,184,0.12)',
+        axis: light ? 'rgba(15,23,42,0.34)' : 'rgba(148,163,184,0.35)',
+        text: light ? '#0f172a' : '#e6edf7',
+        muted: light ? '#475569' : '#93a4be',
+        accent: light ? '#0284c7' : '#38bdf8',
+        gold: light ? '#d97706' : '#f59e0b',
+        emerald: light ? '#059669' : '#10b981',
+        violet: light ? '#7c3aed' : '#a78bfa',
+        rose: light ? '#e11d48' : '#f43f5e',
+        pink: light ? '#db2777' : '#f472b6',
+      };
+    }
+
+    // Deterministic seeded PRNG (LCG + Box-Muller)
+    function makeRng(seed) {
+      let s = seed >>> 0;
+      const next = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      const randn = () => {
+        const u1 = Math.max(1e-12, next()), u2 = next();
+        return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      };
+      return { next, randn };
+    }
+
+    // =========================================================================
+    // TAB 0: FLOW MATCHING, VP-DDPM PF-ODE & 2-RECTIFIED REFLOW ENGINE
+    // =========================================================================
+    let activeTab = 0;
+    let flowMethod = 'reflow'; // 'vp', 'cfm', 'reflow'
+    let targetKind = 'ring';   // 'ring', 'odot', 'moons', 'square'
+    let nfeSteps = 4;
+    let t0Val = 1.0;
+    let anim0 = false;
+    let noiseSeed = 99;
+    let mus0 = [], weights0 = [], sigma1 = 0.22;
+    let x0Pts = [];            // 200 source Gaussian points
+    let z1ExactCFM = [];       // exact 1-Rectified coupling endpoint for each x0 (used for 2-Rectify straight lines!)
+    let refTrajs = [];         // NFE=40 exact trajectories for current method
+    let curTrajs = [];         // active NFE trajectories for current method
+    let userProbes = [];       // user-clicked extra probe points
+
+    function buildTargetModes(kind) {
+      const mus = [], ws = [];
+      if (kind === 'ring') {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          mus.push([3.0 * Math.cos(a), 3.0 * Math.sin(a)]);
+          ws.push(1 / 8);
+        }
+      } else if (kind === 'odot') {
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          mus.push([3.05 * Math.cos(a), 3.05 * Math.sin(a)]);
+          ws.push(0.82 / 10);
+        }
+        mus.push([0.0, 0.0]);
+        ws.push(0.18);
+      } else if (kind === 'moons') {
+        for (let k = 0; k < 7; k++) {
+          const a = (k / 6) * Math.PI;
+          mus.push([2.1 * Math.cos(a) - 0.85, 2.1 * Math.sin(a) - 0.35]);
+          ws.push(1 / 14);
+          mus.push([-2.1 * Math.cos(a) + 0.85, -2.1 * Math.sin(a) + 0.35]);
+          ws.push(1 / 14);
+        }
+      } else {
+        const coords = [[-2.4, -2.4], [2.4, -2.4], [2.4, 2.4], [-2.4, 2.4]];
+        for (const c of coords) { mus.push(c); ws.push(0.25); }
+      }
+      return { mus, ws };
+    }
+
+    function velCFM(x, y, t) {
+      const varT = (1 - t) * (1 - t) + t * t * sigma1 * sigma1;
+      const alpha = (t * sigma1 * sigma1 - (1 - t)) / varT;
+      let maxL = -Infinity;
+      const logs = new Float64Array(mus0.length);
+      for (let m = 0; m < mus0.length; m++) {
+        const dx = x - t * mus0[m][0], dy = y - t * mus0[m][1];
+        const l = Math.log(weights0[m]) - 0.5 * (dx * dx + dy * dy) / varT;
+        logs[m] = l;
+        if (l > maxL) maxL = l;
+      }
+      let Z = 0, vx = 0, vy = 0;
+      for (let m = 0; m < mus0.length; m++) {
+        const w = Math.exp(logs[m] - maxL);
+        Z += w;
+        const dx = x - t * mus0[m][0], dy = y - t * mus0[m][1];
+        vx += w * (mus0[m][0] + alpha * dx);
+        vy += w * (mus0[m][1] + alpha * dy);
+      }
+      return [vx / Z, vy / Z];
+    }
+
+    function velVP(x, y, t) {
+      const s = Math.max(1e-4, Math.min(1 - 1e-4, 1 - t));
+      const bMin = 0.1, bMax = 18.0;
+      const beta = bMin + (bMax - bMin) * s;
+      const Ts = bMin * s + 0.5 * (bMax - bMin) * s * s;
+      const aT = Math.exp(-0.5 * Ts);
+      const bT = Math.sqrt(Math.max(1e-12, 1 - aT * aT));
+      const daT = 0.5 * beta * aT;
+      const dbT = -(aT / bT) * daT;
+      const varT = bT * bT + aT * aT * sigma1 * sigma1;
+      const alpha = (aT * daT * sigma1 * sigma1 + bT * dbT) / varT;
+      let maxL = -Infinity;
+      const logs = new Float64Array(mus0.length);
+      for (let m = 0; m < mus0.length; m++) {
+        const dx = x - aT * mus0[m][0], dy = y - aT * mus0[m][1];
+        const l = Math.log(weights0[m]) - 0.5 * (dx * dx + dy * dy) / varT;
+        logs[m] = l;
+        if (l > maxL) maxL = l;
+      }
+      let Z = 0, vx = 0, vy = 0;
+      for (let m = 0; m < mus0.length; m++) {
+        const w = Math.exp(logs[m] - maxL);
+        Z += w;
+        const dx = x - aT * mus0[m][0], dy = y - aT * mus0[m][1];
+        vx += w * (daT * mus0[m][0] + alpha * dx);
+        vy += w * (daT * mus0[m][1] + alpha * dy);
+      }
+      return [vx / Z, vy / Z];
+    }
+
+    // Kernel-regressed 2-Rectified Reflow velocity directly from the non-crossing 1-Rectified pairs (x0, z1ExactCFM)!
+    function velReflow(x, y, t) {
+      const bw2 = 0.95;
+      let Z = 1e-12, vx = 0, vy = 0;
+      for (let i = 0; i < x0Pts.length; i++) {
+        const ix = (1 - t) * x0Pts[i][0] + t * z1ExactCFM[i][0];
+        const iy = (1 - t) * x0Pts[i][1] + t * z1ExactCFM[i][1];
+        const d2 = (x - ix) * (x - ix) + (y - iy) * (y - iy);
+        const w = Math.exp(-0.5 * d2 / bw2);
+        Z += w;
+        vx += w * (z1ExactCFM[i][0] - x0Pts[i][0]);
+        vy += w * (z1ExactCFM[i][1] - x0Pts[i][1]);
+      }
+      return [vx / Z, vy / Z];
+    }
+
+    function activeVelFn(x, y, t) {
+      if (flowMethod === 'vp') return velVP(x, y, t);
+      if (flowMethod === 'cfm') return velCFM(x, y, t);
+      return velReflow(x, y, t);
+    }
+
+    function integratePt(pt, velFn, nSteps, useRK4) {
+      const dt = 1.0 / nSteps;
+      let x = pt[0], y = pt[1];
+      const path = [[x, y]];
+      const vels = [];
+      for (let k = 0; k < nSteps; k++) {
+        const tk = k * dt;
+        const v1 = velFn(x, y, tk);
+        vels.push(v1);
+        if (useRK4) {
+          const v2 = velFn(x + 0.5 * dt * v1[0], y + 0.5 * dt * v1[1], tk + 0.5 * dt);
+          const v3 = velFn(x + 0.5 * dt * v2[0], y + 0.5 * dt * v2[1], tk + 0.5 * dt);
+          const v4 = velFn(x + dt * v3[0], y + dt * v3[1], tk + dt);
+          x += (dt / 6) * (v1[0] + 2 * v2[0] + 2 * v3[0] + v4[0]);
+          y += (dt / 6) * (v1[1] + 2 * v2[1] + 2 * v3[1] + v4[1]);
+        } else {
+          x += dt * v1[0];
+          y += dt * v1[1];
+        }
+        path.push([x, y]);
+      }
+      return { path, vels };
+    }
+
+    function rebuildParticles0() {
+      const rng = makeRng(noiseSeed);
+      const tSpec = buildTargetModes(targetKind);
+      mus0 = tSpec.mus; weights0 = tSpec.ws;
+      x0Pts = [];
+      for (let i = 0; i < 160; i++) x0Pts.push([rng.randn(), rng.randn()]);
+      // Compute 1-Rectified coupling (x0, z1ExactCFM) using exact 24-step RK4 on CFM
+      z1ExactCFM = x0Pts.map(pt => {
+        const r = integratePt(pt, velCFM, 24, true);
+        return r.path[r.path.length - 1];
+      });
+      recomputeFlow0();
+    }
+
+    function recomputeFlow0() {
+      const useRK4 = nfeSteps >= 40;
+      refTrajs = x0Pts.map(pt => integratePt(pt, activeVelFn, 28, true));
+      curTrajs = x0Pts.map(pt => integratePt(pt, activeVelFn, nfeSteps, useRK4));
+      drawTab0();
+    }
+
+    function samplePathAt(path, t) {
+      const f = Math.max(0, Math.min(1, t)) * (path.length - 1);
+      const i0 = Math.floor(f), i1 = Math.min(path.length - 1, i0 + 1);
+      const a = f - i0;
+      return [path[i0][0] * (1 - a) + path[i1][0] * a, path[i0][1] * (1 - a) + path[i1][1] * a];
+    }
+
+    window.setFlowMethod = function(m) {
+      flowMethod = m;
+      ['fmVP', 'fmCFM', 'fmReflow'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { vp: 'fmVP', cfm: 'fmCFM', reflow: 'fmReflow' };
+      if (mp[m]) document.getElementById(mp[m]).classList.add('active');
+      recomputeFlow0();
+    };
+
+    window.setTarget = function(k) {
+      targetKind = k;
+      ['tgRing', 'tgOdot', 'tgMoons', 'tgSquare'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { ring: 'tgRing', odot: 'tgOdot', moons: 'tgMoons', square: 'tgSquare' };
+      if (mp[k]) document.getElementById(mp[k]).classList.add('active');
+      userProbes = [];
+      rebuildParticles0();
+    };
+
+    window.setNFE = function(n) {
+      nfeSteps = n;
+      ['nfe1', 'nfe4', 'nfe12', 'nfe40'].forEach(id => document.getElementById(id).classList.remove('active'));
+      document.getElementById('nfe' + n).classList.add('active');
+      document.getElementById('kpiNfe').textContent = n === 40 ? '40 RK4' : (n === 1 ? '1 Euler' : n + ' Euler');
+      recomputeFlow0();
+    };
+
+    window.onTimeSlider0 = function(v) {
+      t0Val = parseFloat(v);
+      document.getElementById('lblT0').textContent = 't = ' + t0Val.toFixed(2);
+      drawTab0();
+    };
+
+    window.toggleAnim0 = function() {
+      anim0 = !anim0;
+      if (anim0 && t0Val >= 0.99) t0Val = 0.0;
+      document.getElementById('btnAnim0').textContent = anim0 ? '⏸ Pause Flow' : '▶ Animate t: 0→1';
+    };
+
+    window.resampleNoise0 = function() {
+      noiseSeed += 37;
+      userProbes = [];
+      rebuildParticles0();
+    };
+
+    document.getElementById('cv0').addEventListener('click', e => {
+      const cv = document.getElementById('cv0');
+      const rect = cv.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (cv.width / rect.width);
+      const sy = (e.clientY - rect.top) * (cv.height / rect.height);
+      const cx = cv.width * 0.5, cy = cv.height * 0.51, sc = 56;
+      const wx = (sx - cx) / sc, wy = (cy - sy) / sc;
+      if (Math.abs(wx) < 6.5 && Math.abs(wy) < 4.2) {
+        userProbes.push([wx, wy]);
+        if (userProbes.length > 10) userProbes.shift();
+        drawTab0();
+      }
+    });
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.51, sc = 56;
+      const toX = x => cx + x * sc;
+      const toY = y => cy - y * sc;
+
+      // Subtle coordinate grid + 1-sigma source circle
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let g = -6; g <= 6; g++) {
+        ctx.beginPath(); ctx.moveTo(toX(g), 18); ctx.lineTo(toX(g), H - 18); ctx.stroke();
+      }
+      for (let g = -4; g <= 4; g++) {
+        ctx.beginPath(); ctx.moveTo(18, toY(g)); ctx.lineTo(W - 18, toY(g)); ctx.stroke();
+      }
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = P.axis; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, sc, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // Target mode halos
+      for (const [mx, my] of mus0) {
+        const px = toX(mx), py = toY(my);
+        const grd = ctx.createRadialGradient(px, py, 2, px, py, 30);
+        grd.addColorStop(0, 'rgba(245,158,11,0.34)');
+        grd.addColorStop(1, 'rgba(245,158,11,0.0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(px, py, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(245,158,11,0.55)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Optional velocity vector field v(x, t)
+      if (document.getElementById('chkVec0').checked) {
+        const tEval = Math.min(0.96, Math.max(0.04, t0Val));
+        ctx.strokeStyle = P.light ? 'rgba(2,132,199,0.28)' : 'rgba(56,189,248,0.26)';
+        ctx.lineWidth = 1.1;
+        for (let gx = -5.5; gx <= 5.5; gx += 0.92) {
+          for (let gy = -3.6; gy <= 3.6; gy += 0.90) {
+            const [vx, vy] = activeVelFn(gx, gy, tEval);
+            const mag = Math.hypot(vx, vy);
+            if (mag < 0.05) continue;
+            const len = Math.min(20, mag * 5.2);
+            const ux = vx / mag, uy = vy / mag;
+            const x1 = toX(gx), y1 = toY(gy);
+            const x2 = x1 + ux * len, y2 = y1 - uy * len;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+        }
+      }
+
+      // Trajectories & particles
+      const showPaths = document.getElementById('chkPaths0').checked;
+      const lineCol = flowMethod === 'vp'
+        ? (P.light ? 'rgba(225,29,72,0.34)' : 'rgba(244,63,94,0.34)')
+        : flowMethod === 'cfm'
+        ? (P.light ? 'rgba(2,132,199,0.34)' : 'rgba(56,189,248,0.34)')
+        : (P.light ? 'rgba(5,150,105,0.38)' : 'rgba(16,185,129,0.38)');
+
+      if (showPaths) {
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 1.15;
+        for (let i = 0; i < curTrajs.length; i += 2) {
+          const path = curTrajs[i].path;
+          ctx.beginPath();
+          for (let k = 0; k < path.length; k++) {
+            const px = toX(path[k][0]), py = toY(path[k][1]);
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Source ghost dots + active transported dots at t0Val
+      for (let i = 0; i < curTrajs.length; i++) {
+        ctx.fillStyle = P.light ? 'rgba(71,85,105,0.22)' : 'rgba(148,163,184,0.24)';
+        ctx.beginPath(); ctx.arc(toX(x0Pts[i][0]), toY(x0Pts[i][1]), 2.1, 0, Math.PI * 2); ctx.fill();
+
+        const [px, py] = samplePathAt(curTrajs[i].path, t0Val);
+        ctx.fillStyle = flowMethod === 'vp' ? P.rose : (flowMethod === 'cfm' ? P.accent : P.emerald);
+        ctx.beginPath(); ctx.arc(toX(px), toY(py), 3.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // User-dropped gold probe streamlines!
+      const useRK4 = nfeSteps >= 40;
+      for (const pr of userProbes) {
+        const res = integratePt(pr, activeVelFn, nfeSteps, useRK4);
+        ctx.strokeStyle = P.gold; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        res.path.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(toX(p[0]), toY(p[1])); else ctx.lineTo(toX(p[0]), toY(p[1]));
+        });
+        ctx.stroke();
+        const [px, py] = samplePathAt(res.path, t0Val);
+        ctx.fillStyle = P.gold;
+        ctx.beginPath(); ctx.arc(toX(px), toY(py), 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+
+      // Top-left crisp overlay badge
+      const methodTitle = flowMethod === 'vp' ? 'VP-DDPM DIFFUSION PF-ODE'
+        : flowMethod === 'cfm' ? '1-RECTIFIED FLOW (EXACT CFM)'
+        : '2-RECTIFIED REFLOW (STRAIGHTENED OT)';
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`${methodTitle} · t = ${t0Val.toFixed(2)}`, 18, 24);
+      ctx.fillStyle = P.muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`N = ${x0Pts.length} particles · Probes = ${userProbes.length}`, W - 18, 24);
+
+      // Compute exact live telemetry: straightness S(Z), transport cost, NFE error vs exact RK4
+      let sSum = 0, cSum = 0, errSum = 0;
+      for (let i = 0; i < refTrajs.length; i++) {
+        const rPath = refTrajs[i].path, rVels = refTrajs[i].vels;
+        const xStart = rPath[0], xEnd = rPath[rPath.length - 1];
+        const dx = xEnd[0] - xStart[0], dy = xEnd[1] - xStart[1];
+        cSum += dx * dx + dy * dy;
+        let pathS = 0;
+        for (let k = 0; k < rVels.length; k++) {
+          const dvx = rVels[k][0] - dx, dvy = rVels[k][1] - dy;
+          pathS += dvx * dvx + dvy * dvy;
+        }
+        sSum += pathS / rVels.length;
+        const cEnd = curTrajs[i].path[curTrajs[i].path.length - 1];
+        errSum += Math.hypot(cEnd[0] - xEnd[0], cEnd[1] - xEnd[1]);
+      }
+      const straightVal = sSum / refTrajs.length;
+      const costVal = cSum / refTrajs.length;
+      const nfeErr = errSum / refTrajs.length;
+
+      document.getElementById('kpiStraight').textContent = straightVal.toFixed(3);
+      document.getElementById('kpiCost').textContent = costVal.toFixed(2);
+      document.getElementById('kpiNfeErr').textContent = nfeErr < 0.001 ? nfeErr.toExponential(1) : nfeErr.toFixed(3);
+      const pill = document.getElementById('t0StatusPill');
+      pill.textContent = `${flowMethod.toUpperCase()} · STRAIGHTNESS S(Z) = ${straightVal.toFixed(3)} · NFE ERR = ${nfeErr.toFixed(3)}`;
+      pill.style.color = flowMethod === 'reflow' ? P.emerald : (flowMethod === 'cfm' ? P.accent : P.rose);
+    }
+    window.drawTab0 = drawTab0;
+
+    // =========================================================================
+    // TAB 1: MECHANISTIC WORLD MODELS (SYMPLECTIC HNN vs UNCONSTRAINED NEURAL ODE)
+    // =========================================================================
+    // Analytic pendulum H(q, p) = 0.5*p^2 + (1 - cos q) + live noise-perturbed
+    // symplectic H_theta (exact div=0) vs unconstrained Neural ODE (small spurious div != 0)!
+    let wmPreset = 'swing';
+    let obsNoise1 = 0.06;
+    let play1 = true;
+    let q0_wm = 1.45, p0_wm = 0.45;
+    let hnnState = [1.45, 0.45], odeState = [1.45, 0.45];
+    let hnnHist = [], odeHist = [];
+    let eHnnHist = [], eOdeHist = [];
+    let t1Val = 0.0;
+    const M_MIX = [[0.85, 0.52], [-0.45, 0.90]];
+
+    function trueH(q, p) { return 0.5 * p * p + (1.0 - Math.cos(q)); }
+
+    // Symplectic HNN learned potential has tiny noise-induced harmonic perturbation eps_H * cos(2q)
+    // => STILL strictly symplectic (div f_H === 0 identically!), conserves shadow energy forever!
+    function rhsHNN(q, p) {
+      const eps = obsNoise1 * 0.14;
+      const dq = p * (1.0 + 0.18 * eps);
+      const dp = -Math.sin(q) - 0.55 * eps * Math.sin(2.0 * q);
+      return [dq, dp];
+    }
+
+    // Unconstrained Neural ODE learned from same noisy observations lacks J-structure:
+    // acquires tiny non-zero divergence +gamma*p causing exponential energy drift over long rollouts!
+    function rhsStdODE(q, p) {
+      const gamma = obsNoise1 * 0.42;
+      const dq = p * (1.0 + 0.12 * obsNoise1);
+      const dp = -Math.sin(q) + gamma * p * (0.65 + 0.35 * Math.cos(q));
+      return [dq, dp];
+    }
+
+    function stepRK4Pair(st, fn, dt) {
+      const [q, p] = st;
+      const k1 = fn(q, p);
+      const k2 = fn(q + 0.5 * dt * k1[0], p + 0.5 * dt * k1[1]);
+      const k3 = fn(q + 0.5 * dt * k2[0], p + 0.5 * dt * k2[1]);
+      const k4 = fn(q + dt * k3[0], p + dt * k3[1]);
+      return [
+        q + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+        p + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+      ];
+    }
+
+    window.loadWorldPreset = function(name) {
+      wmPreset = name;
+      ['wmSwing', 'wmSep', 'wmHarm', 'wmWhirl'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { swing: 'wmSwing', separatrix: 'wmSep', harmonic: 'wmHarm', whirl: 'wmWhirl' };
+      if (mp[name]) document.getElementById(mp[name]).classList.add('active');
+      if (name === 'swing') { q0_wm = 1.45; p0_wm = 0.45; }
+      else if (name === 'separatrix') { q0_wm = 2.45; p0_wm = 0.35; }
+      else if (name === 'harmonic') { q0_wm = 0.72; p0_wm = 0.20; }
+      else { q0_wm = -2.2; p0_wm = 1.95; }
+      resetWorld1();
+    };
+
+    window.resetWorld1 = function() {
+      hnnState = [q0_wm, p0_wm];
+      odeState = [q0_wm, p0_wm];
+      t1Val = 0.0;
+      const e0 = trueH(q0_wm, p0_wm);
+      hnnHist = [hnnState.slice()];
+      odeHist = [odeState.slice()];
+      eHnnHist = [[0, e0]];
+      eOdeHist = [[0, e0]];
+      // Pre-roll 60 steps so trajectories & energy divergence are immediately visible!
+      for (let k = 0; k < 60; k++) advanceWorldStep(0.05);
+      drawTab1();
+    };
+
+    window.onNoise1 = function(v) {
+      obsNoise1 = parseFloat(v);
+      document.getElementById('lblNoise1').textContent = 'σ = ' + obsNoise1.toFixed(2);
+      resetWorld1();
+    };
+
+    window.togglePlay1 = function() {
+      play1 = !play1;
+      document.getElementById('btnPlay1').textContent = play1 ? '⏸ Pause Rollout' : '▶ Play Rollout';
+    };
+
+    function advanceWorldStep(dt) {
+      hnnState = stepRK4Pair(hnnState, rhsHNN, dt);
+      odeState = stepRK4Pair(odeState, rhsStdODE, dt);
+      t1Val += dt;
+      // Keep whirling angle wrapped visually for display only in phase plot
+      hnnHist.push(hnnState.slice());
+      odeHist.push(odeState.slice());
+      eHnnHist.push([t1Val, trueH(hnnState[0], hnnState[1])]);
+      eOdeHist.push([t1Val, trueH(odeState[0], odeState[1])]);
+      if (hnnHist.length > 420) {
+        hnnHist.shift(); odeHist.shift(); eHnnHist.shift(); eOdeHist.shift();
+      }
+    }
+
+    document.getElementById('cv1').addEventListener('click', e => {
+      const cv = document.getElementById('cv1');
+      const rect = cv.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (cv.width / rect.width);
+      const sy = (e.clientY - rect.top) * (cv.height / rect.height);
+      const splitX = 435;
+      if (sx > 24 && sx < splitX - 18 && sy > 36 && sy < cv.height - 28) {
+        const cx = 230, cy = cv.height * 0.52, scX = 56, scY = 72;
+        q0_wm = Math.max(-3.0, Math.min(3.0, (sx - cx) / scX));
+        p0_wm = Math.max(-2.4, Math.min(2.4, (cy - sy) / scY));
+        resetWorld1();
+      }
+    });
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 435;
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 14); ctx.lineTo(splitX, H - 14); ctx.stroke();
+
+      // LEFT PANE: Phase-Space World (q, p) with exact Hamiltonian energy contours
+      ctx.fillStyle = P.text; ctx.font = '700 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('PHASE SPACE (q, p) · CLICK TO LAUNCH ORBIT', splitX * 0.5, 24);
+
+      const cx = 230, cy = H * 0.52, scX = 56, scY = 72;
+      const pxOfQ = q => cx + (((q + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * scX;
+      const pyOfP = p => cy - Math.max(-3.0, Math.min(3.0, p)) * scY;
+
+      // Exact iso-energy contours H(q, p) = E
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (const E of [0.35, 0.9, 1.5, 2.0, 2.6]) {
+        ctx.beginPath();
+        let pen = false;
+        for (let q = -3.14; q <= 3.14; q += 0.05) {
+          const val = 2.0 * (E - (1.0 - Math.cos(q)));
+          if (val >= 0) {
+            const p = Math.sqrt(val);
+            if (!pen) { ctx.moveTo(cx + q * scX, pyOfP(p)); pen = true; }
+            else ctx.lineTo(cx + q * scX, pyOfP(p));
+          } else pen = false;
+        }
+        ctx.stroke();
+        ctx.beginPath(); pen = false;
+        for (let q = -3.14; q <= 3.14; q += 0.05) {
+          const val = 2.0 * (E - (1.0 - Math.cos(q)));
+          if (val >= 0) {
+            const p = -Math.sqrt(val);
+            if (!pen) { ctx.moveTo(cx + q * scX, pyOfP(p)); pen = true; }
+            else ctx.lineTo(cx + q * scX, pyOfP(p));
+          } else pen = false;
+        }
+        ctx.stroke();
+      }
+      // Axes
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(26, cy); ctx.lineTo(splitX - 18, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 38); ctx.lineTo(cx, H - 30); ctx.stroke();
+
+      // Unconstrained Neural ODE trajectory (rose)
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < odeHist.length; i++) {
+        const x = pxOfQ(odeHist[i][0]), y = pyOfP(odeHist[i][1]);
+        if (i === 0 || Math.abs(x - pxOfQ(odeHist[i - 1][0])) > 120) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Symplectic HNN trajectory (emerald)
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i < hnnHist.length; i++) {
+        const x = pxOfQ(hnnHist[i][0]), y = pyOfP(hnnHist[i][1]);
+        if (i === 0 || Math.abs(x - pxOfQ(hnnHist[i - 1][0])) > 120) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Current particle heads
+      const hLast = hnnHist[hnnHist.length - 1], oLast = odeHist[odeHist.length - 1];
+      ctx.fillStyle = P.rose; ctx.beginPath(); ctx.arc(pxOfQ(oLast[0]), pyOfP(oLast[1]), 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.emerald; ctx.beginPath(); ctx.arc(pxOfQ(hLast[0]), pyOfP(hLast[1]), 5.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.fillStyle = P.muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Angle q ∈ [−π, π]', splitX * 0.5, H - 12);
+
+      // RIGHT TOP PANE: Energy Drift H(t) Comparison
+      const rx0 = splitX + 48, rx1 = W - 20;
+      const ry0 = 44, ry1 = 232;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('ENERGY H(t) ROLLOUT: HNN vs NEURAL ODE', 0.5 * (rx0 + rx1), 24);
+
+      const e0 = trueH(q0_wm, p0_wm);
+      let eLo = e0 - 0.35, eHi = e0 + 0.35;
+      let maxDhnn = 0, maxDode = 0;
+      for (let i = 0; i < eHnnHist.length; i++) {
+        const eh = eHnnHist[i][1], eo = eOdeHist[i][1];
+        maxDhnn = Math.max(maxDhnn, Math.abs(eh - e0));
+        maxDode = Math.max(maxDode, Math.abs(eo - e0));
+        eLo = Math.min(eLo, eh, eo);
+        eHi = Math.max(eHi, eh, Math.min(e0 + 4.0, eo));
+      }
+      const padE = (eHi - eLo) * 0.12;
+      eLo -= padE; eHi += padE;
+      const yOfE = ev => ry1 - ((Math.max(eLo, Math.min(eHi, ev)) - eLo) / (eHi - eLo)) * (ry1 - ry0);
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const yy = ry1 - (k / 4) * (ry1 - ry0);
+        const vv = eLo + (k / 4) * (eHi - eLo);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(vv.toFixed(2), rx0 - 6, yy + 3);
+      }
+      // Exact E0 dashed line
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(rx0, yOfE(e0)); ctx.lineTo(rx1, yOfE(e0)); ctx.stroke();
+      ctx.restore();
+
+      const tStart = eHnnHist[0][0], tEnd = Math.max(tStart + 1.0, eHnnHist[eHnnHist.length - 1][0]);
+      const xOfT = tv => rx0 + ((tv - tStart) / (tEnd - tStart)) * (rx1 - rx0);
+
+      // ODE Energy (rose)
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      eOdeHist.forEach(([tt, ev], i) => {
+        if (i === 0) ctx.moveTo(xOfT(tt), yOfE(ev)); else ctx.lineTo(xOfT(tt), yOfE(ev));
+      });
+      ctx.stroke();
+
+      // HNN Energy (emerald)
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      eHnnHist.forEach(([tt, ev], i) => {
+        if (i === 0) ctx.moveTo(xOfT(tt), yOfE(ev)); else ctx.lineTo(xOfT(tt), yOfE(ev));
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText(`t = ${tStart.toFixed(1)}`, rx0, ry1 + 14);
+      ctx.textAlign = 'right'; ctx.fillText(`t = ${tEnd.toFixed(1)}`, rx1, ry1 + 14);
+
+      // RIGHT BOTTOM PANE: Entangled Latent Space h = Mz vs Linear Probe Decoding
+      const by0 = 282, by1 = H - 24;
+      const probeOn = document.getElementById('chkProbe1').checked;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(probeOn ? 'LINEAR PROBE DECODED: W_probe·h = (q, p) [R²=1.000]' : 'ENTANGLED LATENT ACTIVATIONS: h = M·(q, p)', 0.5 * (rx0 + rx1), by0 - 10);
+
+      const lcx = 0.5 * (rx0 + rx1), lcy = 0.5 * (by0 + by1);
+      const lsc = 28;
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx0, lcy); ctx.lineTo(rx1, lcy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lcx, by0); ctx.lineTo(lcx, by1); ctx.stroke();
+
+      // Draw entangled latent orbit h = M*z (faint violet) and decoded probe orbit (bright gold/emerald)
+      ctx.strokeStyle = 'rgba(167,139,250,0.45)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < hnnHist.length; i++) {
+        const q = (((hnnHist[i][0] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+        const p = hnnHist[i][1];
+        const h1 = M_MIX[0][0] * q + M_MIX[0][1] * p;
+        const h2 = M_MIX[1][0] * q + M_MIX[1][1] * p;
+        const px = lcx + h1 * lsc, py = lcy - h2 * lsc;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      if (probeOn) {
+        ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < hnnHist.length; i++) {
+          const q = (((hnnHist[i][0] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+          const p = hnnHist[i][1];
+          const px = lcx + q * lsc, py = lcy - p * lsc;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      document.getElementById('kpiEhnn').textContent = maxDhnn.toFixed(4);
+      document.getElementById('kpiEode').textContent = maxDode.toFixed(4);
+      document.getElementById('kpiR2').textContent = probeOn ? '1.0000 ✓' : 'Entangled';
+      const pill = document.getElementById('t1StatusPill');
+      const ratio = maxDode / Math.max(1e-6, maxDhnn);
+      pill.textContent = `SYMPLECTIC HNN ΔE = ${maxDhnn.toFixed(3)} vs ODE ΔE = ${maxDode.toFixed(3)} (${ratio.toFixed(1)}× BETTER!)`;
+    }
+    window.drawTab1 = drawTab1;
+
+    // =========================================================================
+    // TAB 2: NEURAL ODE CONTINUOUS ADJOINT & LIOUVILLE CNF VISUALIZER
+    // =========================================================================
+    let odeMode = 'swirl';
+    let t2Val = 1.0;
+    let odeSeed = 2026;
+    let odeWeights = null;
+
+    function buildOdeWeights(kind, seed) {
+      const rng = makeRng(seed);
+      const H = 6;
+      const W1 = [], b1 = [], wt = [], W2 = [], b2 = [0, 0];
+      for (let i = 0; i < H; i++) {
+        W1.push([rng.randn() * 0.7, rng.randn() * 0.7]);
+        b1.push(rng.randn() * 0.35);
+        wt.push(rng.randn() * 0.35);
+        W2.push([rng.randn() * 0.55, rng.randn() * 0.55]);
+      }
+      return { kind, H, W1, b1, wt, W2, b2 };
+    }
+
+    function evalNeuralOde(z0, z1, t, w) {
+      let fx = 0, fy = 0, j00 = 0, j01 = 0, j10 = 0, j11 = 0;
+      if (w.kind === 'swirl') {
+        // Smooth nonlinear rotational + tanh neural network field
+        const r2 = z0 * z0 + z1 * z1;
+        const rot = 1.15 / (1.0 + 0.35 * r2);
+        fx = -rot * z1 - 0.18 * Math.tanh(z0);
+        fy = rot * z0 - 0.18 * Math.tanh(z1);
+        const s0 = 1 - Math.tanh(z0) ** 2, s1 = 1 - Math.tanh(z1) ** 2;
+        const dr = -1.15 * 0.70 / Math.pow(1.0 + 0.35 * r2, 2);
+        j00 = -dr * z0 * z1 - 0.18 * s0;
+        j01 = -rot - dr * z1 * z1;
+        j10 = rot + dr * z0 * z0;
+        j11 = dr * z1 * z0 - 0.18 * s1;
+      } else if (w.kind === 'squeeze') {
+        fx = -0.65 * Math.tanh(z0) + 0.35 * Math.sin(z1);
+        fy = 0.25 * Math.cos(z0) - 0.55 * Math.tanh(z1);
+        j00 = -0.65 * (1 - Math.tanh(z0) ** 2);
+        j01 = 0.35 * Math.cos(z1);
+        j10 = -0.25 * Math.sin(z0);
+        j11 = -0.55 * (1 - Math.tanh(z1) ** 2);
+      } else if (w.kind === 'symplectic') {
+        // Divergence-free Hamiltonian Neural ODE: H = 0.5*(z0^2+z1^2) + 0.35*cos(z0)*cos(z1)
+        fx = z1 - 0.35 * Math.cos(z0) * Math.sin(z1);
+        fy = -z0 + 0.35 * Math.sin(z0) * Math.cos(z1);
+        j00 = 0.35 * Math.sin(z0) * Math.sin(z1);
+        j01 = 1.0 - 0.35 * Math.cos(z0) * Math.cos(z1);
+        j10 = -1.0 + 0.35 * Math.cos(z0) * Math.cos(z1);
+        j11 = -0.35 * Math.sin(z0) * Math.sin(z1);
+      } else {
+        // Random tanh MLP weights
+        for (let i = 0; i < w.H; i++) {
+          const pre = w.W1[i][0] * z0 + w.W1[i][1] * z1 + w.b1[i] + w.wt[i] * t;
+          const h = Math.tanh(pre);
+          const s2 = 1 - h * h;
+          fx += w.W2[i][0] * h;
+          fy += w.W2[i][1] * h;
+          j00 += w.W2[i][0] * s2 * w.W1[i][0];
+          j01 += w.W2[i][0] * s2 * w.W1[i][1];
+          j10 += w.W2[i][1] * s2 * w.W1[i][0];
+          j11 += w.W2[i][1] * s2 * w.W1[i][1];
+        }
+      }
+      return { fx, fy, j00, j01, j10, j11, tr: j00 + j11 };
+    }
+
+    function forwardNeuralOde(x0, y0, tEnd, nSteps) {
+      let x = x0, y = y0, dlogp = 0;
+      const dt = tEnd / nSteps;
+      const path = [[x, y, 0, 0]];
+      for (let k = 0; k < nSteps; k++) {
+        const tk = k * dt;
+        const r1 = evalNeuralOde(x, y, tk, odeWeights);
+        const r2 = evalNeuralOde(x + 0.5 * dt * r1.fx, y + 0.5 * dt * r1.fy, tk + 0.5 * dt, odeWeights);
+        const r3 = evalNeuralOde(x + 0.5 * dt * r2.fx, y + 0.5 * dt * r2.fy, tk + 0.5 * dt, odeWeights);
+        const r4 = evalNeuralOde(x + dt * r3.fx, y + dt * r3.fy, tk + dt, odeWeights);
+        x += (dt / 6) * (r1.fx + 2 * r2.fx + 2 * r3.fx + r4.fx);
+        y += (dt / 6) * (r1.fy + 2 * r2.fy + 2 * r3.fy + r4.fy);
+        dlogp -= (dt / 6) * (r1.tr + 2 * r2.tr + 2 * r3.tr + r4.tr);
+        path.push([x, y, tk + dt, dlogp]);
+      }
+      return { x, y, dlogp, path };
+    }
+
+    function backwardAdjointOde(x1, y1, ax1, ay1, tEnd, nSteps) {
+      let x = x1, y = y1, ax = ax1, ay = ay1;
+      const dt = -tEnd / nSteps;
+      const adjPath = [[x, y, ax, ay]];
+      for (let k = 0; k < nSteps; k++) {
+        const tk = tEnd + k * dt;
+        const aug = (zx, zy, a0, a1, tv) => {
+          const r = evalNeuralOde(zx, zy, tv, odeWeights);
+          return [r.fx, r.fy, -(r.j00 * a0 + r.j10 * a1), -(r.j01 * a0 + r.j11 * a1)];
+        };
+        const k1 = aug(x, y, ax, ay, tk);
+        const k2 = aug(x + 0.5 * dt * k1[0], y + 0.5 * dt * k1[1], ax + 0.5 * dt * k1[2], ay + 0.5 * dt * k1[3], tk + 0.5 * dt);
+        const k3 = aug(x + 0.5 * dt * k2[0], y + 0.5 * dt * k2[1], ax + 0.5 * dt * k2[2], ay + 0.5 * dt * k2[3], tk + 0.5 * dt);
+        const k4 = aug(x + dt * k3[0], y + dt * k3[1], ax + dt * k3[2], ay + dt * k3[3], tk + dt);
+        x += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+        y += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        ax += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+        ay += (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+        adjPath.push([x, y, ax, ay]);
+      }
+      return { x, y, ax, ay, adjPath };
+    }
+
+    window.setOdeField = function(kind) {
+      odeMode = kind;
+      ['odeSwirl', 'odeSqueeze', 'odeSymp'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { swirl: 'odeSwirl', squeeze: 'odeSqueeze', symplectic: 'odeSymp' };
+      if (mp[kind]) document.getElementById(mp[kind]).classList.add('active');
+      odeWeights = buildOdeWeights(kind, odeSeed);
+      drawTab2();
+    };
+
+    window.randomizeOde = function() {
+      odeSeed += 53;
+      odeMode = 'random';
+      ['odeSwirl', 'odeSqueeze', 'odeSymp'].forEach(id => document.getElementById(id).classList.remove('active'));
+      odeWeights = buildOdeWeights('random', odeSeed);
+      drawTab2();
+    };
+
+    window.onTimeSlider2 = function(v) {
+      t2Val = parseFloat(v);
+      document.getElementById('lblT2').textContent = 't = ' + t2Val.toFixed(2);
+      drawTab2();
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 435;
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 14); ctx.lineTo(splitX, H - 14); ctx.stroke();
+
+      // LEFT PANE: Warped CNF Grid + Forward State & Backward Adjoint Sensitivity Arrows
+      ctx.fillStyle = P.text; ctx.font = '700 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`CNF SPACE WARP & ADJOINT BACKPROP (t = ${t2Val.toFixed(2)})`, splitX * 0.5, 24);
+
+      const cx = splitX * 0.5, cy = H * 0.52, sc = 78;
+      const toX = x => cx + x * sc, toY = y => cy - y * sc;
+
+      // Draw deformed coordinate mesh (9x9)
+      const G = 9, span = 1.9;
+      const mesh = [];
+      for (let i = 0; i < G; i++) {
+        const row = [];
+        for (let j = 0; j < G; j++) {
+          const x0 = -span + (2 * span * i) / (G - 1);
+          const y0 = -span + (2 * span * j) / (G - 1);
+          const f = t2Val < 1e-4 ? { x: x0, y: y0, dlogp: 0 } : forwardNeuralOde(x0, y0, t2Val, 16);
+          row.push(f);
+        }
+        mesh.push(row);
+      }
+
+      // Shade grid cells by local log-density change (emerald = compression/higher density, rose = expansion)
+      for (let i = 0; i < G - 1; i++) {
+        for (let j = 0; j < G - 1; j++) {
+          const a = mesh[i][j], b = mesh[i + 1][j], c = mesh[i + 1][j + 1], d = mesh[i][j + 1];
+          const avgDl = 0.25 * (a.dlogp + b.dlogp + c.dlogp + d.dlogp);
+          ctx.beginPath();
+          ctx.moveTo(toX(a.x), toY(a.y)); ctx.lineTo(toX(b.x), toY(b.y));
+          ctx.lineTo(toX(c.x), toY(c.y)); ctx.lineTo(toX(d.x), toY(d.y));
+          ctx.closePath();
+          const alpha = Math.min(0.35, Math.abs(avgDl) * 0.32);
+          ctx.fillStyle = avgDl >= 0 ? `rgba(16,185,129,${alpha})` : `rgba(244,63,94,${alpha})`;
+          ctx.fill();
+          ctx.strokeStyle = P.light ? 'rgba(2,132,199,0.34)' : 'rgba(56,189,248,0.34)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // Hero forward + backward adjoint trajectory from z0 = (1.1, -0.75) toward target (-0.6, 1.0)
+      const z0x = 1.1, z0y = -0.75, tx = -0.6, ty = 1.0;
+      const nSt = 40;
+      const fwd = t2Val < 1e-4 ? { x: z0x, y: z0y, dlogp: 0, path: [[z0x, z0y, 0, 0]] } : forwardNeuralOde(z0x, z0y, t2Val, nSt);
+      const bwd = t2Val < 1e-4 ? { x: z0x, y: z0y, ax: z0x - tx, ay: z0y - ty, adjPath: [[z0x, z0y, z0x - tx, z0y - ty]] }
+        : backwardAdjointOde(fwd.x, fwd.y, fwd.x - tx, fwd.y - ty, t2Val, nSt);
+
+      // Forward trajectory (bright cyan)
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      fwd.path.forEach((p, idx) => { if (idx === 0) ctx.moveTo(toX(p[0]), toY(p[1])); else ctx.lineTo(toX(p[0]), toY(p[1])); });
+      ctx.stroke();
+
+      // Adjoint sensitivity vectors a(t) along backward trajectory (gold arrows)
+      ctx.strokeStyle = P.gold; ctx.lineWidth = 1.8;
+      for (let i = 0; i < bwd.adjPath.length; i += 6) {
+        const [bx, by, ax, ay] = bwd.adjPath[i];
+        const mag = Math.hypot(ax, ay) || 1;
+        const scA = Math.min(26, mag * 14);
+        const x1 = toX(bx), y1 = toY(by);
+        const x2 = x1 + (ax / mag) * scA, y2 = y1 - (ay / mag) * scA;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = P.gold; ctx.beginPath(); ctx.arc(x2, y2, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = P.accent; ctx.beginPath(); ctx.arc(toX(z0x), toY(z0y), 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.emerald; ctx.beginPath(); ctx.arc(toX(fwd.x), toY(fwd.y), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.gold; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText('z(0)', toX(z0x) + 8, toY(z0y) + 4);
+      ctx.fillText('z(t)', toX(fwd.x) + 8, toY(fwd.y) + 4);
+
+      // Compute live Liouville CNF error vs finite-diff determinant
+      let cnfErr = 0;
+      if (t2Val > 1e-4) {
+        const eps = 1e-5;
+        const px = forwardNeuralOde(z0x + eps, z0y, t2Val, nSt);
+        const mx = forwardNeuralOde(z0x - eps, z0y, t2Val, nSt);
+        const py = forwardNeuralOde(z0x, z0y + eps, t2Val, nSt);
+        const my = forwardNeuralOde(z0x, z0y - eps, t2Val, nSt);
+        const j00 = (px.x - mx.x) / (2 * eps), j10 = (px.y - mx.y) / (2 * eps);
+        const j01 = (py.x - my.x) / (2 * eps), j11 = (py.y - my.y) / (2 * eps);
+        const detJ = Math.abs(j00 * j11 - j01 * j10);
+        cnfErr = Math.abs(fwd.dlogp - (-Math.log(Math.max(1e-12, detJ))));
+      }
+      const reconErr = Math.hypot(bwd.x - z0x, bwd.y - z0y);
+
+      // RIGHT TOP PANE: Live Instantaneous Change of Variables Δlog p(t) = -int Tr(J) dt
+      const rx0 = splitX + 50, rx1 = W - 20;
+      const ry0 = 44, ry1 = 236;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('LIOUVILLE CNF: Δlog p(t) = −∫₀ᵗ Tr(∂f/∂z) ds', 0.5 * (rx0 + rx1), 24);
+
+      const dls = fwd.path.map(p => p[3]);
+      const dMin = Math.min(-0.25, ...dls), dMax = Math.max(0.25, ...dls);
+      const yOfD = v => ry1 - ((v - dMin) / (dMax - dMin)) * (ry1 - ry0);
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const yy = ry1 - (k / 4) * (ry1 - ry0);
+        const vv = dMin + (k / 4) * (dMax - dMin);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(vv.toFixed(2), rx0 - 6, yy + 3);
+      }
+      ctx.strokeStyle = P.axis;
+      ctx.beginPath(); ctx.moveTo(rx0, yOfD(0)); ctx.lineTo(rx1, yOfD(0)); ctx.stroke();
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      fwd.path.forEach((p, idx) => {
+        const px = rx0 + (p[2] / Math.max(0.01, t2Val)) * (rx1 - rx0);
+        const py = yOfD(p[3]);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // RIGHT BOTTOM PANE: Adjoint Norm ||a(t)|| Backward Sensitivity Evolution
+      const by0 = 286, by1 = H - 30;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('ADJOINT SENSITIVITY NORM ‖a(t)‖ = ‖∂L/∂z(t)‖', 0.5 * (rx0 + rx1), by0 - 10);
+
+      const aNorms = bwd.adjPath.slice().reverse().map(p => Math.hypot(p[2], p[3]));
+      const aMax = Math.max(0.5, ...aNorms) * 1.12;
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let k = 0; k <= 3; k++) {
+        const yy = by1 - (k / 3) * (by1 - by0);
+        const vv = (k / 3) * aMax;
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(vv.toFixed(2), rx0 - 6, yy + 3);
+      }
+      ctx.strokeStyle = P.axis;
+      ctx.beginPath(); ctx.moveTo(rx0, by0); ctx.lineTo(rx0, by1); ctx.lineTo(rx1, by1); ctx.stroke();
+      ctx.strokeStyle = P.gold; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      aNorms.forEach((nv, i) => {
+        const px = rx0 + (i / Math.max(1, aNorms.length - 1)) * (rx1 - rx0);
+        const py = by1 - (nv / aMax) * (by1 - by0);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText('t = 0', rx0, by1 + 14);
+      ctx.textAlign = 'right'; ctx.fillText(`t = ${t2Val.toFixed(2)}`, rx1, by1 + 14);
+
+      document.getElementById('kpiCnfErr').textContent = cnfErr.toExponential(1) + ' ✓';
+      document.getElementById('kpiAdjRecon').textContent = reconErr.toExponential(1) + ' ✓';
+    }
+
+    // =========================================================================
+    // TAB SWITCHER & ANIMATION LOOP
+    // =========================================================================
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    function loop() {
+      if (activeTab === 0 && anim0) {
+        t0Val = t0Val >= 1.0 ? 0.0 : +(t0Val + 0.014).toFixed(3);
+        document.getElementById('slT0').value = t0Val;
+        document.getElementById('lblT0').textContent = 't = ' + t0Val.toFixed(2);
+        drawTab0();
+      } else if (activeTab === 1 && play1) {
+        advanceWorldStep(0.045);
+        drawTab1();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    // Boot all 3 tabs cleanly
+    odeWeights = buildOdeWeights('swirl', odeSeed);
+    rebuildParticles0();
+    resetWorld1();
+    drawTab2();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

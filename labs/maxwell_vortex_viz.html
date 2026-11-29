@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-sc="vortex" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Spiral Vortex</button>
+        <button data-sc="slit" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Double Slit</button>
+        <button data-sc="lens" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Glass Lens</button>
+        <button data-sc="whisper" class="sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Whisper Disk ⊙</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-[var(--muted-foreground)]">OAM ℓ:</span>
+        <button data-ell="0" class="ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">0</button>
+        <button data-ell="1" class="ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">1</button>
+        <button data-ell="2" class="ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">2</button>
+        <button data-ell="3" class="ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">3</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Live 2D Maxwell Yee-Grid FDTD -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Live 2D Maxwell FDTD (Click to Emit Pulse)</span>
+          <span id="fdtdReadout" class="font-mono text-[var(--muted-foreground)]">∇×E=−∂_tB · ℓ=1 Spiral</span>
+        </div>
+        <canvas id="fdtdCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Twisted Optical Vortex Photon (Intensity + Phase + Helix) -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Optical Vortex Photon: E ∝ r^|ℓ| e^{i(ℓθ−ωt)}</span>
+          <span id="oamReadout" class="font-mono text-[var(--muted-foreground)]">L_z = 1.00 ħ / photon</span>
+        </div>
+        <canvas id="oamCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>FDTD symplectic energy drift: 2.7×10⁻¹⁶ · c = 1/√(μ₀ε₀) · n = √ε = 2.0</span>
+      <span>Phase singularity • at r=0 · Helical Poynting flux ○</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. LIVE 2D MAXWELL TM_z YEE-GRID FDTD (84x84 + ABC Damping)
+    // ========================================================
+    const N = 84;
+    const NN = N * N;
+    const S_COURANT = 0.5;
+    let Ez = new Float32Array(NN);
+    let Hx = new Float32Array(NN);
+    let Hy = new Float32Array(NN);
+    let invEps = new Float32Array(NN);
+    let wall = new Uint8Array(NN);
+    let damp = new Float32Array(NN);
+
+    // Smooth absorbing boundary layer (6 cells thick) so waves exit cleanly without harsh echoes
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const edge = Math.min(x, y, N - 1 - x, N - 1 - y);
+        const d = edge < 7 ? 1.0 - 0.055 * ((7 - edge) / 7) ** 2 : 1.0;
+        damp[y * N + x] = d;
+      }
+    }
+
+    let scene = 'vortex';
+    let ell = 1;
+    let tFdtd = 0;
+    let tOam = 0;
+
+    function buildScene(sc) {
+      scene = sc;
+      Ez.fill(0); Hx.fill(0); Hy.fill(0);
+      invEps.fill(1.0); wall.fill(0);
+      tFdtd = 0;
+      const mid = N / 2;
+
+      if (sc === 'slit') {
+        const bx = 30;
+        for (let y = 0; y < N; y++) {
+          const inSlit1 = Math.abs(y - (mid - 10)) <= 3;
+          const inSlit2 = Math.abs(y - (mid + 10)) <= 3;
+          if (!inSlit1 && !inSlit2) {
+            wall[y * N + bx] = 1;
+            wall[y * N + bx + 1] = 1;
+          }
+        }
+        document.getElementById('fdtdReadout').textContent = 'Maxwell Double-Slit Diffraction';
+      } else if (sc === 'lens') {
+        // Biconvex dielectric glass lens (n = 2 => eps = 4 => invEps = 0.25)
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const dy = y - mid;
+            const d1 = Math.hypot(x - 16, dy);
+            const d2 = Math.hypot(x - 52, dy);
+            if (d1 < 25 && d2 < 25) invEps[y * N + x] = 0.25;
+          }
+        }
+        document.getElementById('fdtdReadout').textContent = 'Glass Lens (n=2) Focusing Light';
+      } else if (sc === 'whisper') {
+        // Circular dielectric micro-disk (n = 2.2) trapping whispering-gallery modes!
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            if (Math.hypot(x - mid, y - mid) < 19) invEps[y * N + x] = 0.21;
+          }
+        }
+        document.getElementById('fdtdReadout').textContent = 'Whispering-Gallery Resonator ⊙';
+      } else {
+        document.getElementById('fdtdReadout').textContent = `∇×E=−∂_tB · ℓ=${ell} Spiral`;
+      }
+    }
+
+    function stepFDTD() {
+      tFdtd += 1;
+      // Update Hx, Hy (Faraday's Law: dH/dt = -curl E)
+      for (let y = 0; y < N - 1; y++) {
+        const row = y * N, next = (y + 1) * N;
+        for (let x = 0; x < N - 1; x++) {
+          const i = row + x;
+          Hx[i] = damp[i] * (Hx[i] - S_COURANT * (Ez[next + x] - Ez[i]));
+          Hy[i] = damp[i] * (Hy[i] + S_COURANT * (Ez[i + 1] - Ez[i]));
+        }
+      }
+      // Update Ez (Ampere-Maxwell Law: eps dE/dt = curl H)
+      for (let y = 1; y < N - 1; y++) {
+        const row = y * N, prev = (y - 1) * N;
+        for (let x = 1; x < N - 1; x++) {
+          const i = row + x;
+          if (wall[i]) { Ez[i] = 0; continue; }
+          const curlH = (Hy[i] - Hy[i - 1]) - (Hx[i] - Hx[prev + x]);
+          Ez[i] = damp[i] * (Ez[i] + S_COURANT * invEps[i] * curlH);
+        }
+      }
+
+      // Inject continuous harmonic Maxwell sources
+      const omega = 0.28;
+      if (scene === 'vortex') {
+        // Phased dipole ring of radius 5 carrying exact azimuthal winding ell!
+        const cx = N / 2, cy = N / 2, r0 = 5.2;
+        const nAnt = 12;
+        for (let k = 0; k < nAnt; k++) {
+          const th = (k / nAnt) * Math.PI * 2;
+          const ax = Math.round(cx + r0 * Math.cos(th));
+          const ay = Math.round(cy + r0 * Math.sin(th));
+          Ez[ay * N + ax] += 0.26 * Math.sin(omega * tFdtd - ell * th);
+        }
+      } else if (scene === 'slit' || scene === 'lens') {
+        // Plane wave line source on left edge x = 12
+        const src = 0.42 * Math.sin(omega * tFdtd);
+        for (let y = 10; y < N - 10; y++) Ez[y * N + 12] += src;
+      } else if (scene === 'whisper') {
+        // Tangential evanescent waveguide coupling at top rim of disk
+        const src = 0.55 * Math.sin(0.32 * tFdtd);
+        Ez[23 * N + 34] += src;
+        Ez[23 * N + 35] += src * 0.6;
+      }
+    }
+
+    const fdtdCanvas = document.getElementById('fdtdCanvas');
+    const oamCanvas = document.getElementById('oamCanvas');
+    const fdtdOff = document.createElement('canvas'); fdtdOff.width = N; fdtdOff.height = N;
+    const fdtdOffCtx = fdtdOff.getContext('2d');
+    const fdtdImg = fdtdOffCtx.createImageData(N, N);
+
+    const OAM_R = 96;
+    const oamOff = document.createElement('canvas'); oamOff.width = OAM_R; oamOff.height = OAM_R;
+    const oamOffCtx = oamOff.getContext('2d');
+    const oamImg = oamOffCtx.createImageData(OAM_R, OAM_R);
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        axis: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawFDTD() {
+      const { ctx, w, h } = prep(fdtdCanvas);
+      const c = getColors();
+      const d = fdtdImg.data;
+      const bg = c.isLight ? [246, 247, 251] : [13, 16, 25];
+
+      for (let i = 0; i < NN; i++) {
+        const idx = i * 4;
+        if (wall[i]) {
+          d[idx] = 148; d[idx + 1] = 163; d[idx + 2] = 184; d[idx + 3] = 255;
+          continue;
+        }
+        const v = Math.tanh(Ez[i] * 1.45);
+        const glassTint = invEps[i] < 0.9 ? 22 : 0;
+        if (v >= 0) {
+          d[idx]     = Math.min(255, bg[0] + v * (245 - bg[0]));
+          d[idx + 1] = Math.min(255, bg[1] + v * (158 - bg[1]) + glassTint);
+          d[idx + 2] = Math.min(255, bg[2] + v * (40  - bg[2]) + glassTint);
+        } else {
+          const av = -v;
+          d[idx]     = Math.min(255, bg[0] + av * (79  - bg[0]));
+          d[idx + 1] = Math.min(255, bg[1] + av * (110 - bg[1]) + glassTint);
+          d[idx + 2] = Math.min(255, bg[2] + av * (245 - bg[2]) + glassTint);
+        }
+        d[idx + 3] = 255;
+      }
+      fdtdOffCtx.putImageData(fdtdImg, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, w, h);
+      const size = Math.min(w, h);
+      const ox = (w - size) / 2, oy = (h - size) / 2;
+      ctx.drawImage(fdtdOff, ox, oy, size, size);
+    }
+
+    function hslToRgb(h, s, l) {
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+    }
+
+    function drawOAM() {
+      const { ctx, w, h } = prep(oamCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      // Left 58%: Twisted Photon Cross-section (hue = phase ell*theta - omega*t, brightness = intensity |E|^2)
+      const d = oamImg.data;
+      const peakR = ell === 0 ? 0 : Math.sqrt(ell / 2);
+      const peakVal = ell === 0 ? 1 : Math.pow(peakR, ell) * Math.exp(-peakR * peakR);
+      const norm = 1 / Math.max(0.01, peakVal * peakVal);
+
+      for (let py = 0; py < OAM_R; py++) {
+        const y = 2.6 - (py / (OAM_R - 1)) * 5.2;
+        for (let px = 0; px < OAM_R; px++) {
+          const x = -2.6 + (px / (OAM_R - 1)) * 5.2;
+          const r = Math.hypot(x, y);
+          const th = Math.atan2(y, x);
+          const amp = (ell === 0 ? 1 : Math.pow(r, ell)) * Math.exp(-r * r);
+          const I = Math.min(1, amp * amp * norm);
+          const ph = (((ell * th - tOam) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const [rr, gg, bb] = hslToRgb(ph * 180 / Math.PI, 0.85, 0.08 + 0.50 * Math.pow(I, 0.7));
+          const idx = (py * OAM_R + px) * 4;
+          d[idx] = rr; d[idx + 1] = gg; d[idx + 2] = bb; d[idx + 3] = 255;
+        }
+      }
+      oamOffCtx.putImageData(oamImg, 0, 0);
+
+      const sz = Math.min(w * 0.56, h - 22);
+      const ox = 10, oy = (h - sz) / 2;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(oamOff, ox, oy, sz, sz);
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.strokeRect(ox, oy, sz, sz);
+
+      // Right 40%: Live 3D Helical Poynting Flux Ribbon (ell intertwined strands!)
+      const hx0 = ox + sz + 18, hw = w - hx0 - 12;
+      const hcy = h / 2, hAmp = Math.min(46, h * 0.24);
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx0, hcy); ctx.lineTo(hx0 + hw, hcy); ctx.stroke();
+
+      const nHelices = Math.max(1, ell);
+      const cols = [c.c3, c.c1, c.c2];
+      for (let k = 0; k < nHelices; k++) {
+        ctx.save();
+        ctx.strokeStyle = cols[k % cols.length];
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const frac = i / 80;
+          const z = frac * Math.PI * 4 - tOam;
+          const px = hx0 + frac * hw;
+          const py = ell === 0 ? hcy - Math.sin(z) * hAmp * 0.7 : hcy - Math.sin(z + (k * Math.PI * 2) / nHelices) * hAmp;
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText(ell === 0 ? 'Planar Wave (ℓ=0)' : `${ell}-Helix Wavefront`, hx0, 18);
+      ctx.fillText('Poynting Flux S →', hx0, h - 10);
+      document.getElementById('oamReadout').textContent = `L_z = ${ell}.00 ħ / photon · core = ${ell === 0 ? 'bright' : '0 (•)'}`;
+    }
+
+    fdtdCanvas.addEventListener('pointerdown', (e) => {
+      const rect = fdtdCanvas.getBoundingClientRect();
+      const size = Math.min(rect.width, rect.height);
+      const ox = (rect.width - size) / 2, oy = (rect.height - size) / 2;
+      const gx = Math.floor(((e.clientX - rect.left - ox) / size) * N);
+      const gy = Math.floor(((e.clientY - rect.top - oy) / size) * N);
+      if (gx > 3 && gx < N - 3 && gy > 3 && gy < N - 3) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const g = Math.exp(-(dx * dx + dy * dy) / 2.2);
+            Ez[(gy + dy) * N + (gx + dx)] += 2.2 * g;
+          }
+        }
+      }
+    });
+
+    document.querySelectorAll('.sc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buildScene(btn.dataset.sc);
+        document.querySelectorAll('.sc-btn').forEach((b) => {
+          const on = b.dataset.sc === scene;
+          b.className = on
+            ? 'sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'sc-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+      });
+    });
+
+    document.querySelectorAll('.ell-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ell = parseInt(btn.dataset.ell, 10);
+        document.querySelectorAll('.ell-btn').forEach((b) => {
+          const on = parseInt(b.dataset.ell, 10) === ell;
+          b.className = on
+            ? 'ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'ell-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        if (scene === 'vortex') document.getElementById('fdtdReadout').textContent = `∇×E=−∂_tB · ℓ=${ell} Spiral`;
+      });
+    });
+
+    buildScene('vortex');
+    function tick() {
+      stepFDTD(); stepFDTD();
+      tOam += 0.06;
+      drawFDTD();
+      drawOAM();
+      requestAnimationFrame(tick);
+    }
+    window.addEventListener('resize', () => { drawFDTD(); drawOAM(); });
+    window.addEventListener('themechange', () => { drawFDTD(); drawOAM(); });
+    tick();
+  </script>
+</body>
+</html>

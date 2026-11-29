@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Busy Beaver, Algorithmic Complexity &amp; Chaitin's Ω ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--gold); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(167,139,250,0.22));
+      color: var(--text);
+      border-color: var(--gold);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(251, 191, 36, 0.20);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #d97706, #6366f1);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+    .tape-cell {
+      width: 24px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(251,191,36,0.16); color: #fbbf24;">⊙ Lab #71 · Computability &amp; Uncomputables</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Busy Beaver Champions, Chaitin's Ω &amp; Kolmogorov Complexity</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Run exact Turing Machine Busy Beaver champions BB(1)–BB(4) (107 steps) &amp; the July 2024 Coq-proven BB(5) (47.17M steps), enumerate Chaitin's halting probability Ω, and contrast Kolmogorov K(x) against Shannon entropy H.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="bb">Live Busy Beaver Machine</button>
+        <button class="tab-btn" data-tab="omega">Chaitin's Ω Enumerator</button>
+        <button class="tab-btn" data-tab="kolm">Kolmogorov K(x) vs Shannon H</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: LIVE BUSY BEAVER TURING MACHINE CHAMPIONS          -->
+    <!-- ========================================================= -->
+    <div id="tab-bb" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Space–Time Turing Tape Trajectory · Gold = 1, Rose = R/W Head</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="bbStatusBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">HALTED · S(4) = 107 · Σ(4) = 13</span>
+        </div>
+        <div class="subcard p-2 flex items-center justify-center gap-1 overflow-hidden" id="bbTapeRibbon"></div>
+        <canvas id="bbSpaceTimeCanvas" style="height: 310px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Steps Executed</div>
+            <div class="mono text-lg font-bold" id="valBbStep" style="color: var(--gold);">107</div>
+            <div class="mono text-[10px]" id="valBbGoal" style="color: var(--muted);">Exact S(4) = 107 steps</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Ones on Tape (Σ)</div>
+            <div class="mono text-lg font-bold" id="valBbOnes" style="color: var(--emerald);">13</div>
+            <div class="mono text-[10px]" id="valBbState" style="color: var(--accent);">State: HALT · Span: 14</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Select Exact Busy Beaver Champion</div>
+          <div class="flex flex-wrap gap-1.5" id="bbSelectBtns">
+            <button class="pill-btn" data-bb="1">BB(1) [1]</button>
+            <button class="pill-btn" data-bb="2">BB(2) [6]</button>
+            <button class="pill-btn" data-bb="3">BB(3) [21]</button>
+            <button class="pill-btn active" data-bb="4">BB(4) [107]</button>
+            <button class="pill-btn" data-bb="5">BB(5) [47.17M · 2024!]</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button class="pill-btn primary" id="btnBbPlay">▶ Play</button>
+            <button class="pill-btn" id="btnBbStep">+1 Step</button>
+            <button class="pill-btn" id="btnBbFast">⏭ Run Full / +400</button>
+            <button class="pill-btn" id="btnBbReset">↺ Reset Tape</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Active State Transition Table (Read 0 | Read 1)</div>
+          <div id="bbRuleTable" class="space-y-1 mono text-[11px] flex-1"></div>
+          <div class="text-[10.5px] pt-2 mt-1 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);">
+            <strong>Uncomputable Growth:</strong> BB(1)=1, BB(2)=6, BB(3)=21, BB(4)=107, BB(5)=47,176,870 (Coq-verified July 2024), BB(6) &gt; 10↑↑15, and BB(745) is independent of ZFC!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: CHAITIN'S HALTING PROBABILITY OMEGA                -->
+    <!-- ========================================================= -->
+    <div id="tab-omega" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Kraft Unit Interval [0, 1] · Halting Mass Ω_T = ∑_{p halts} 2^(−|p|)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="omValBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Ω_T = 0.780579</span>
+        </div>
+        <canvas id="kraftCanvas" style="height: 155px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Monotone Lower-Bound Convergence Ω_T vs. Step Budget T (Uncomputably Slow Limit!)</div>
+        <canvas id="omegaCurveCanvas" style="height: 185px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Halting Probability Ω_T</div>
+            <div class="mono text-lg font-bold" id="valOmNum" style="color: var(--emerald);">0.780579</div>
+            <div class="mono text-[10px]" id="valOmKraft" style="color: var(--muted);">Kraft ceiling = 0.8665</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Programs Halted</div>
+            <div class="mono text-lg font-bold" id="valOmCount" style="color: var(--gold);">765 / 1,093</div>
+            <div class="mono text-[10px]" id="valOmLoop" style="color: var(--rose);">328 non-halting loops</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Max Program Bit-Length L_max</span>
+              <span class="mono font-bold" id="lblOmL" style="color: var(--accent);">14 bits (1,093 programs)</span>
+            </div>
+            <input type="range" id="slOmL" min="4" max="14" step="2" value="14" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Execution Step Budget T</span>
+              <span class="mono font-bold" id="lblOmT" style="color: var(--gold);">T = 16 steps</span>
+            </div>
+            <input type="range" id="slOmT" min="1" max="24" step="1" value="16" />
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs">
+          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Binary Expansion of Ω_T (Martin-Löf Random Real!)</div>
+          <div id="omBinaryStrip" class="mono text-sm font-bold p-2 rounded-md break-all" style="background: var(--bg); color: var(--emerald);">0.1100011111010100...</div>
+          <div class="text-[11px] leading-relaxed" style="color: var(--muted);">
+            <strong>Prefix-Free Instruction Set:</strong> <span class="mono">00</span>=HALT (delimiter), <span class="mono">01</span>=INC, <span class="mono">10</span>=DEC (underflow halts), <span class="mono">11</span>=JNZ 0. Every program <span class="mono">01 11 00</span> loops forever (<span class="mono">r=1→JNZ 0</span>), keeping <span class="mono">Ω &lt; 1</span>! Knowing the first <span class="mono">N</span> bits of true <span class="mono">Ω</span> would decide halting for ALL <span class="mono">N</span>-bit programs!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: KOLMOGOROV COMPLEXITY K(x) vs SHANNON ENTROPY H    -->
+    <!-- ========================================================= -->
+    <div id="tab-kolm" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">2,048-Bit Visual Raster (64×32) · Can Your Eye Tell π From White Noise?</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="kolmBadge" style="background: rgba(167,139,250,0.16); color: var(--violet);">Binary Digits of π · K(π) = O(1)!</span>
+        </div>
+        <canvas id="bitGridCanvas" style="height: 195px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Shannon Bit Entropy H vs. Live LZ78 Compressibility vs. True Kolmogorov Complexity K(x)/N</div>
+        <canvas id="kolmBarCanvas" style="height: 150px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Shannon H / LZ78 Ratio</div>
+            <div class="mono text-lg font-bold" id="valKolmLz" style="color: var(--gold);">1.00 / 1.03</div>
+            <div class="mono text-[10px]" id="valKolmPhrases" style="color: var(--muted);">LZ78 phrases: 268</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">True Kolmogorov K(x)</div>
+            <div class="mono text-lg font-bold" id="valKolmTrue" style="color: var(--emerald);">~120 bits</div>
+            <div class="mono text-[10px]" id="valKolmGap" style="color: var(--rose);">UNCOMPUTABLE GAP!</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Inspect 2,048-Bit Mathematical String</div>
+          <div class="flex flex-wrap gap-1.5" id="kolmBtns">
+            <button class="pill-btn" data-ks="zeros">All Zeros</button>
+            <button class="pill-btn" data-ks="periodic">Periodic 0110</button>
+            <button class="pill-btn" data-ks="thue">Thue–Morse</button>
+            <button class="pill-btn active" data-ks="pi">Binary Digits of π</button>
+            <button class="pill-btn" data-ks="random">IID Random / Ω</button>
+          </div>
+          <button class="pill-btn primary w-full" id="btnFreshRand">🎲 Generate Fresh IID Random Bits</button>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);" id="kolmExplain">
+          <strong>The π Paradox (Why K(x) Is Uncomputable):</strong> The binary digits of <span class="mono">π</span> have maximum Shannon entropy (<span class="mono">H = 1.000</span>) and defeat every local statistical compressor (<span class="mono">LZ78 ≈ 1.03</span>) — yet a tiny ~120-bit Machin/Spigot program outputs all 2,048 bits! By the <strong>Counting Theorem</strong>, 99.90% of all <span class="mono">N</span>-bit strings cannot be compressed by even 10 bits.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'bb';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    bb: document.getElementById('tab-bb'),
+    omega: document.getElementById('tab-omega'),
+    kolm: document.getElementById('tab-kolm'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'bb') drawBB();
+    if (t === 'omega') drawOmega();
+    if (t === 'kolm') drawKolm();
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: EXACT BUSY BEAVER CHAMPIONS BB(1) .. BB(5)
+  // =========================================================================
+  const BB_TABLES = {
+    1: {
+      goal: 'Exact S(1) = 1 step · Σ(1) = 1',
+      rules: { A: [[1, 1, 'H'], [1, 1, 'H']] },
+    },
+    2: {
+      goal: 'Exact S(2) = 6 steps · Σ(2) = 4',
+      rules: {
+        A: [[1, 1, 'B'], [1, -1, 'B']],
+        B: [[1, -1, 'A'], [1, 1, 'H']],
+      },
+    },
+    3: {
+      goal: 'Exact S(3) = 21 steps · Σ(3) = 5 (Lin–Rado)',
+      rules: {
+        A: [[1, 1, 'B'], [1, 1, 'H']],
+        B: [[1, -1, 'B'], [0, 1, 'C']],
+        C: [[1, -1, 'C'], [1, -1, 'A']],
+      },
+    },
+    4: {
+      goal: 'Exact S(4) = 107 steps · Σ(4) = 13 (Brady 1983)',
+      rules: {
+        A: [[1, 1, 'B'], [1, -1, 'B']],
+        B: [[1, -1, 'A'], [0, -1, 'C']],
+        C: [[1, 1, 'H'], [1, -1, 'D']],
+        D: [[1, 1, 'D'], [0, 1, 'A']],
+      },
+    },
+    5: {
+      goal: 'Coq-Proven July 2024: S(5) = 47,176,870 · Σ(5) = 4,098',
+      rules: {
+        A: [[1, 1, 'B'], [1, -1, 'C']],
+        B: [[1, 1, 'C'], [1, 1, 'B']],
+        C: [[1, 1, 'D'], [0, -1, 'E']],
+        D: [[1, -1, 'A'], [1, -1, 'D']],
+        E: [[1, 1, 'H'], [0, -1, 'A']],
+      },
+    },
+  };
+
+  const bbState = {
+    n: 4,
+    tape: new Map(),
+    head: 0,
+    st: 'A',
+    step: 0,
+    minH: 0,
+    maxH: 0,
+    playing: false,
+    history: [], // array of { head, onesSet } snapshots
+    lastRule: null,
+  };
+
+  function resetBB(n = bbState.n, autoRunToEnd = false) {
+    bbState.n = n;
+    bbState.tape = new Map();
+    bbState.head = 0;
+    bbState.st = 'A';
+    bbState.step = 0;
+    bbState.minH = 0;
+    bbState.maxH = 0;
+    bbState.playing = false;
+    bbState.lastRule = null;
+    bbState.history = [{ head: 0, ones: [] }];
+    document.getElementById('btnBbPlay').textContent = '▶ Play';
+    document.querySelectorAll('#bbSelectBtns [data-bb]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.bb, 10) === n));
+    if (autoRunToEnd) {
+      const cap = n <= 4 ? 200 : 280;
+      for (let i = 0; i < cap && bbState.st !== 'H'; i++) stepBBOne();
+    }
+    drawBB();
+  }
+
+  function stepBBOne() {
+    if (bbState.st === 'H') return false;
+    const sym = bbState.tape.get(bbState.head) || 0;
+    const [wr, mv, nxt] = BB_TABLES[bbState.n].rules[bbState.st][sym];
+    bbState.lastRule = `${bbState.st}:${sym}`;
+    if (wr === 1) bbState.tape.set(bbState.head, 1);
+    else bbState.tape.delete(bbState.head);
+    bbState.head += mv;
+    if (bbState.head < bbState.minH) bbState.minH = bbState.head;
+    if (bbState.head > bbState.maxH) bbState.maxH = bbState.head;
+    bbState.st = nxt;
+    bbState.step++;
+    if (bbState.history.length < 400 || bbState.step % 4 === 0) {
+      bbState.history.push({ head: bbState.head, ones: [...bbState.tape.keys()] });
+      if (bbState.history.length > 360) bbState.history.shift();
+    }
+    return bbState.st !== 'H';
+  }
+
+  const bbSpaceTimeCanvas = document.getElementById('bbSpaceTimeCanvas');
+
+  function drawBB() {
+    const pal = themePalette();
+    const info = BB_TABLES[bbState.n];
+    const ones = bbState.tape.size;
+    const span = bbState.maxH - bbState.minH + 1;
+    const halted = bbState.st === 'H';
+
+    document.getElementById('valBbStep').textContent = bbState.step.toLocaleString();
+    document.getElementById('valBbGoal').textContent = info.goal;
+    document.getElementById('valBbOnes').textContent = ones.toLocaleString();
+    document.getElementById('valBbState').textContent = `State: ${halted ? 'HALT ✓' : bbState.st} · Span: ${span}`;
+
+    const badge = document.getElementById('bbStatusBadge');
+    badge.textContent = halted
+      ? `HALTED ✓ · S(${bbState.n}) = ${bbState.step} · Σ = ${ones}`
+      : `RUNNING BB(${bbState.n}) · Step ${bbState.step.toLocaleString()} (State ${bbState.st})`;
+    badge.style.color = halted ? pal.emerald : pal.gold;
+    badge.style.background = halted ? 'rgba(52,211,153,0.16)' : 'rgba(251,191,36,0.16)';
+
+    // Live Tape Ribbon (19 cells centered on head)
+    const rib = document.getElementById('bbTapeRibbon');
+    rib.innerHTML = '';
+    for (let pos = bbState.head - 9; pos <= bbState.head + 9; pos++) {
+      const v = bbState.tape.get(pos) || 0;
+      const isHead = pos === bbState.head;
+      const cell = document.createElement('span');
+      cell.className = 'tape-cell mono';
+      cell.textContent = String(v);
+      cell.style.background = isHead ? pal.rose : (v === 1 ? 'rgba(251,191,36,0.22)' : 'var(--bg)');
+      cell.style.color = isHead ? '#ffffff' : (v === 1 ? pal.gold : pal.axis);
+      cell.style.borderColor = isHead ? pal.rose : (v === 1 ? pal.gold : 'var(--border)');
+      rib.appendChild(cell);
+    }
+
+    // State Transition Table
+    const tabEl = document.getElementById('bbRuleTable');
+    tabEl.innerHTML = '';
+    Object.entries(info.rules).forEach(([stName, [r0, r1]]) => {
+      const fmt = ([w, d, nx]) => `${w}${d > 0 ? 'R' : 'L'}${nx}`;
+      const row = document.createElement('div');
+      row.className = 'flex justify-between items-center px-2 py-1 rounded';
+      const isCur = bbState.st === stName;
+      row.style.background = isCur ? 'rgba(56,189,248,0.14)' : 'var(--bg)';
+      row.innerHTML = `
+        <span class="font-bold" style="color:${isCur ? pal.accent : pal.gold}">State ${stName}</span>
+        <span style="color:${bbState.lastRule === `${stName}:0` ? pal.emerald : pal.text}">0 → <strong>${fmt(r0)}</strong></span>
+        <span style="color:${bbState.lastRule === `${stName}:1` ? pal.emerald : pal.text}">1 → <strong>${fmt(r1)}</strong></span>
+      `;
+      tabEl.appendChild(row);
+    });
+
+    // Space-Time Diagram Canvas
+    const ctx = bbSpaceTimeCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(bbSpaceTimeCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const rows = bbState.history;
+    const minX = bbState.minH - 2, maxX = bbState.maxH + 2;
+    const cols = Math.max(16, maxX - minX + 1);
+    const pad = 10 * dpr;
+    const cellW = (w - 2 * pad) / cols;
+    const cellH = Math.max(1.5 * dpr, (h - 2 * pad) / Math.max(rows.length, 24));
+
+    rows.forEach((snap, rIdx) => {
+      const y = pad + rIdx * cellH;
+      ctx.fillStyle = pal.gold;
+      for (const pos of snap.ones) {
+        const x = pad + (pos - minX) * cellW;
+        ctx.fillRect(x, y, Math.max(1.5, cellW - 0.4), Math.max(1.5, cellH - 0.3));
+      }
+      // Head pixel in rose
+      const hx = pad + (snap.head - minX) * cellW;
+      ctx.fillStyle = pal.rose;
+      ctx.fillRect(hx, y, Math.max(2, cellW), Math.max(1.8, cellH));
+    });
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#bbSelectBtns [data-bb]').forEach(btn => {
+    btn.addEventListener('click', () => resetBB(parseInt(btn.dataset.bb, 10), true));
+  });
+  document.getElementById('btnBbPlay').addEventListener('click', (e) => {
+    if (bbState.st === 'H') resetBB(bbState.n, false);
+    bbState.playing = !bbState.playing;
+    e.currentTarget.textContent = bbState.playing ? '⏸ Pause' : '▶ Play';
+  });
+  document.getElementById('btnBbStep').addEventListener('click', () => { stepBBOne(); drawBB(); });
+  document.getElementById('btnBbFast').addEventListener('click', () => {
+    const cap = bbState.n <= 4 ? 200 : 400;
+    for (let i = 0; i < cap && bbState.st !== 'H'; i++) stepBBOne();
+    drawBB();
+  });
+  document.getElementById('btnBbReset').addEventListener('click', () => resetBB(bbState.n, false));
+
+  // =========================================================================
+  // TAB 2: CHAITIN'S HALTING PROBABILITY OMEGA (EXACT PREFIX-FREE VM)
+  // =========================================================================
+  function runPrefixVM(ops, maxSteps) {
+    let r = 0, pc = 0, st = 0;
+    while (st < maxSteps) {
+      if (pc >= ops.length) return [true, st];
+      const op = ops[pc];
+      st++;
+      if (op === 0) return [true, st];
+      else if (op === 1) { r++; pc++; }
+      else if (op === 2) { r--; if (r < 0) return [true, st]; pc++; }
+      else if (op === 3) { if (r !== 0) pc = 0; else pc++; }
+    }
+    return [false, st];
+  }
+
+  const omCache = {};
+  function getPrefixPrograms(maxBits) {
+    if (omCache[maxBits]) return omCache[maxBits];
+    const maxK = Math.floor(maxBits / 2);
+    const progs = [];
+    function gen(pref, k) {
+      if (pref.length === k - 1) {
+        const ops = [...pref, 0];
+        const [halted, st] = runPrefixVM(ops, 40);
+        progs.push({ bits: 2 * k, w: Math.pow(2, -2 * k), halted, st });
+        return;
+      }
+      for (const op of [1, 2, 3]) gen([...pref, op], k);
+    }
+    for (let k = 1; k <= maxK; k++) gen([], k);
+    omCache[maxBits] = progs;
+    return progs;
+  }
+
+  const slOmL = document.getElementById('slOmL');
+  const slOmT = document.getElementById('slOmT');
+  const kraftCanvas = document.getElementById('kraftCanvas');
+  const omegaCurveCanvas = document.getElementById('omegaCurveCanvas');
+
+  function drawOmega() {
+    const pal = themePalette();
+    const maxBits = parseInt(slOmL.value, 10);
+    const T = parseInt(slOmT.value, 10);
+    const progs = getPrefixPrograms(maxBits);
+    const kraft = 1 - Math.pow(0.75, maxBits / 2);
+
+    let omega = 0, nHalted = 0;
+    for (const p of progs) {
+      if (p.halted && p.st <= T) { omega += p.w; nHalted++; }
+    }
+    const nLoop = progs.length - nHalted;
+
+    document.getElementById('lblOmL').textContent = `${maxBits} bits (${progs.length.toLocaleString()} programs)`;
+    document.getElementById('lblOmT').textContent = `T = ${T} steps`;
+    document.getElementById('valOmNum').textContent = omega.toFixed(6);
+    document.getElementById('omValBadge').textContent = `Ω_T = ${omega.toFixed(6)}`;
+    document.getElementById('valOmKraft').textContent = `Kraft ceiling = ${kraft.toFixed(4)}`;
+    document.getElementById('valOmCount').textContent = `${nHalted.toLocaleString()} / ${progs.length.toLocaleString()}`;
+    document.getElementById('valOmLoop').textContent = `${nLoop.toLocaleString()} non-halting / >T`;
+
+    // Binary expansion of Omega_T (24 bits)
+    let rem = omega, binStr = '0.';
+    for (let b = 0; b < 24; b++) {
+      rem *= 2;
+      if (rem >= 1) { binStr += '1'; rem -= 1; } else { binStr += '0'; }
+    }
+    document.getElementById('omBinaryStrip').textContent = binStr + '...';
+
+    // --- Kraft Unit Interval [0, 1] Partition Canvas ---
+    const kCtx = kraftCanvas.getContext('2d');
+    const km = resizeCanvas(kraftCanvas);
+    kCtx.save();
+    kCtx.fillStyle = pal.bg;
+    kCtx.fillRect(0, 0, km.w, km.h);
+    const padL = 16 * km.dpr, padR = 16 * km.dpr, padT = 26 * km.dpr, padB = 28 * km.dpr;
+    const bwTot = km.w - padL - padR, bh = km.h - padT - padB;
+
+    // Background unexplored mass
+    kCtx.fillStyle = pal.grid;
+    kCtx.fillRect(padL, padT, bwTot, bh);
+
+    // Draw individual program blocks sorted by length (short fat blocks first!)
+    let cursor = 0;
+    for (const p of progs) {
+      const segW = p.w * bwTot;
+      const isH = p.halted && p.st <= T;
+      kCtx.fillStyle = isH ? pal.emerald : pal.rose;
+      kCtx.globalAlpha = isH ? 0.85 : 0.72;
+      kCtx.fillRect(padL + cursor, padT, Math.max(0.6, segW - 0.4), bh);
+      cursor += segW;
+    }
+    kCtx.globalAlpha = 1;
+
+    kCtx.font = `700 ${8.5 * km.dpr}px ui-monospace, monospace`;
+    kCtx.fillStyle = pal.emerald;
+    kCtx.textAlign = 'left';
+    kCtx.fillText(`■ Halting Mass Ω = ${omega.toFixed(4)}`, padL, 16 * km.dpr);
+    kCtx.fillStyle = pal.rose;
+    kCtx.fillText(`■ Loops = ${(kraft - omega).toFixed(4)}`, padL + 170 * km.dpr, 16 * km.dpr);
+    kCtx.fillStyle = pal.axis;
+    kCtx.textAlign = 'right';
+    kCtx.fillText(`Unexplored (3/4)^k = ${(1 - kraft).toFixed(4)}`, padL + bwTot, 16 * km.dpr);
+    kCtx.textAlign = 'left';
+    kCtx.fillText('0.0', padL, km.h - 8 * km.dpr);
+    kCtx.textAlign = 'right';
+    kCtx.fillText('1.0 (Kraft Bound)', padL + bwTot, km.h - 8 * km.dpr);
+    kCtx.restore();
+
+    // --- Monotone Convergence Curve Omega_T vs T ---
+    const cCtx = omegaCurveCanvas.getContext('2d');
+    const cm = resizeCanvas(omegaCurveCanvas);
+    cCtx.save();
+    cCtx.fillStyle = pal.bg;
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+    const cL = 40 * cm.dpr, cR = 16 * cm.dpr, cT = 14 * cm.dpr, cB = 24 * cm.dpr;
+    const cw = cm.w - cL - cR, ch = cm.h - cT - cB;
+    const cx = t => cL + ((t - 1) / 23) * cw;
+    const cy = v => cT + ch - v * ch;
+
+    // Kraft ceiling line
+    cCtx.strokeStyle = pal.rose;
+    cCtx.setLineDash([4 * cm.dpr, 3 * cm.dpr]);
+    cCtx.lineWidth = 1.4 * cm.dpr;
+    cCtx.beginPath(); cCtx.moveTo(cL, cy(kraft)); cCtx.lineTo(cL + cw, cy(kraft)); cCtx.stroke();
+    cCtx.setLineDash([]);
+
+    const pts = [];
+    for (let tv = 1; tv <= 24; tv++) {
+      let s = 0;
+      for (const p of progs) if (p.halted && p.st <= tv) s += p.w;
+      pts.push(s);
+    }
+    cCtx.strokeStyle = pal.emerald;
+    cCtx.lineWidth = 2.5 * cm.dpr;
+    cCtx.beginPath();
+    pts.forEach((ov, i) => i === 0 ? cCtx.moveTo(cx(i + 1), cy(ov)) : cCtx.lineTo(cx(i + 1), cy(ov)));
+    cCtx.stroke();
+
+    // Current T dot
+    cCtx.fillStyle = pal.gold;
+    cCtx.beginPath(); cCtx.arc(cx(T), cy(omega), 5.2 * cm.dpr, 0, Math.PI * 2); cCtx.fill();
+
+    cCtx.fillStyle = pal.axis;
+    cCtx.font = `600 ${8 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'right';
+    cCtx.fillText('1.0', cL - 5 * cm.dpr, cT + 6 * cm.dpr);
+    cCtx.fillText('0.5', cL - 5 * cm.dpr, cy(0.5) + 3 * cm.dpr);
+    cCtx.fillText('0.0', cL - 5 * cm.dpr, cT + ch);
+    cCtx.textAlign = 'center';
+    cCtx.fillText('Step Budget T (1 → 24) · Monotonically Increasing Yet Uncomputably Slow', cL + cw / 2, cm.h - 6 * cm.dpr);
+    cCtx.restore();
+  }
+
+  slOmL.addEventListener('input', drawOmega);
+  slOmT.addEventListener('input', drawOmega);
+
+  // =========================================================================
+  // TAB 3: KOLMOGOROV COMPLEXITY K(x) vs SHANNON H (2,048 BITS)
+  // =========================================================================
+  const N_BITS = 2048;
+
+  // Exact BigInt Machin formula for first 2,048 fractional binary digits of pi!
+  function computePiBits(nBits) {
+    const prec = BigInt(nBits + 32);
+    const scale = 1n << prec;
+    function atanInv(m) {
+      const bm = BigInt(m), m2 = bm * bm;
+      let term = scale / bm, total = term, k = 1n, sign = -1n;
+      while (term > 0n) {
+        term = term / m2;
+        total += sign * (term / (2n * k + 1n));
+        sign = -sign;
+        k += 1n;
+      }
+      return total;
+    }
+    const piFixed = 4n * (4n * atanInv(5) - atanInv(239));
+    const frac = piFixed & ((1n << prec) - 1n);
+    const out = new Uint8Array(nBits);
+    for (let i = 0; i < nBits; i++) {
+      out[i] = Number((frac >> (prec - 1n - BigInt(i))) & 1n);
+    }
+    return out;
+  }
+
+  function lz78CompressRatio(bits) {
+    // Classic exact Lempel-Ziv 78 parser!
+    const dict = new Set(['']);
+    let w = '';
+    let phrases = 0;
+    for (let i = 0; i < bits.length; i++) {
+      const wc = w + bits[i];
+      if (dict.has(wc)) {
+        w = wc;
+      } else {
+        dict.add(wc);
+        phrases++;
+        w = '';
+      }
+    }
+    if (w) phrases++;
+    // Exact progressive LZ78 codeword length: k-th phrase costs log2(k) + 1 bits
+    let encBits = 0;
+    for (let k = 1; k <= phrases; k++) encBits += Math.log2(k) + 1;
+    return { phrases, ratio: encBits / bits.length };
+  }
+
+  function bitEntropy(bits) {
+    let ones = 0;
+    for (let i = 0; i < bits.length; i++) ones += bits[i];
+    const p1 = ones / bits.length, p0 = 1 - p1;
+    return -(p0 > 0 ? p0 * Math.log2(p0) : 0) - (p1 > 0 ? p1 * Math.log2(p1) : 0);
+  }
+
+  const PI_BITS = computePiBits(N_BITS);
+  let RAND_BITS = Uint8Array.from({ length: N_BITS }, () => (Math.random() < 0.5 ? 0 : 1));
+  const ZERO_BITS = new Uint8Array(N_BITS);
+  const PER_BITS = Uint8Array.from({ length: N_BITS }, (_, i) => [0, 1, 1, 0][i % 4]);
+  const THUE_BITS = Uint8Array.from({ length: N_BITS }, (_, i) => {
+    let x = i, c = 0;
+    while (x) { c ^= (x & 1); x >>= 1; }
+    return c;
+  });
+
+  const KOLM_META = {
+    zeros:    { lbl: 'All Zeros (0000...)',     trueK: 0.01, kTxt: '~12 bits',   gap: 'Trivially Compressible', explain: 'All-zeros has zero Shannon entropy (H = 0), collapses under LZ78, and requires only O(log N) bits to specify ("print N zeros").' },
+    periodic: { lbl: 'Periodic (0110...)',      trueK: 0.015,kTxt: '~16 bits',   gap: 'H = 1.00, Yet K ≈ 0!', explain: 'Periodic 0110... has 50% ones (1-bit Shannon H = 1.00), yet LZ78 immediately spots the period and crushes it.' },
+    thue:     { lbl: 'Thue–Morse (Aperiodic)',  trueK: 0.025,kTxt: '~40 bits',   gap: 'Aperiodic Yet Low K!', explain: 'Thue–Morse never repeats periodically, yet its recursive parity rule (popcount(i) mod 2) gives tiny Kolmogorov complexity K = O(log N)!' },
+    pi:       { lbl: 'Binary Digits of π',      trueK: 0.06, kTxt: '~120 bits',  gap: 'THE π PARADOX (UNCOMPUTABLE!)', explain: 'The binary digits of π have Shannon H = 1.000 and completely defeat LZ78 (ratio > 1.0, indistinguishable from IID noise) — yet a tiny 120-bit Machin/Spigot program generates all 2,048 bits! No algorithm can compute true K(x) in general.' },
+    random:   { lbl: 'IID Random / Chaitin Ω',  trueK: 1.00, kTxt: '~2,048 bits',gap: 'MARTIN-LÖF INCOMPRESSIBLE!', explain: 'By the Counting Theorem, >99.90% of all N-bit strings cannot be compressed by even 10 bits: their shortest program is literally printing the string verbatim (K(x) ≈ N)!' },
+  };
+
+  let kolmKey = 'pi';
+  const bitGridCanvas = document.getElementById('bitGridCanvas');
+  const kolmBarCanvas = document.getElementById('kolmBarCanvas');
+
+  function getKolmBits(k) {
+    if (k === 'zeros') return ZERO_BITS;
+    if (k === 'periodic') return PER_BITS;
+    if (k === 'thue') return THUE_BITS;
+    if (k === 'pi') return PI_BITS;
+    return RAND_BITS;
+  }
+
+  function drawKolm() {
+    const pal = themePalette();
+    const bits = getKolmBits(kolmKey);
+    const meta = KOLM_META[kolmKey];
+    const H = bitEntropy(bits);
+    const lz = lz78CompressRatio(bits);
+
+    document.getElementById('kolmBadge').textContent = `${meta.lbl} · True K ≈ ${meta.kTxt}`;
+    document.getElementById('valKolmLz').textContent = `${H.toFixed(2)} / ${lz.ratio.toFixed(2)}`;
+    document.getElementById('valKolmPhrases').textContent = `LZ78 phrases: ${lz.phrases}`;
+    document.getElementById('valKolmTrue').textContent = meta.kTxt;
+    document.getElementById('valKolmGap').textContent = meta.gap;
+    document.getElementById('kolmExplain').innerHTML = `<strong>${meta.gap}:</strong> ${meta.explain}`;
+
+    // --- 64x32 Bit Raster Canvas ---
+    const ctx = bitGridCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(bitGridCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const cols = 64, rows = 32;
+    const pad = 8 * dpr;
+    const cw = (w - 2 * pad) / cols, ch = (h - 2 * pad) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = bits[r * cols + c];
+        ctx.fillStyle = b ? pal.accent : (pal.light ? '#e2e8f0' : '#0f172a');
+        ctx.fillRect(pad + c * cw + 0.4, pad + r * ch + 0.4, cw - 0.8, ch - 0.8);
+      }
+    }
+    ctx.restore();
+
+    // --- 3-Bar Comparison Canvas (Shannon H vs LZ78 vs True K/N) ---
+    const bCtx = kolmBarCanvas.getContext('2d');
+    const bm = resizeCanvas(kolmBarCanvas);
+    bCtx.save();
+    bCtx.fillStyle = pal.bg;
+    bCtx.fillRect(0, 0, bm.w, bm.h);
+    const bL = 128 * bm.dpr, bR = 46 * bm.dpr, bT = 16 * bm.dpr, bB = 16 * bm.dpr;
+    const bw = bm.w - bL - bR, bh = bm.h - bT - bB;
+    const maxScale = Math.max(1.25, lz.ratio);
+    const items = [
+      { lbl: 'Shannon Bit H', val: H, col: pal.accent },
+      { lbl: 'LZ78 Ratio',    val: lz.ratio, col: pal.gold },
+      { lbl: 'True K(x) / N', val: meta.trueK, col: meta.trueK > 0.5 ? pal.rose : pal.emerald },
+    ];
+    const rowH = bh / 3;
+    items.forEach((it, i) => {
+      const y = bT + i * rowH;
+      bCtx.fillStyle = pal.text;
+      bCtx.font = `700 ${9.5 * bm.dpr}px ui-monospace, monospace`;
+      bCtx.textAlign = 'right';
+      bCtx.fillText(it.lbl, bL - 10 * bm.dpr, y + rowH * 0.62);
+      bCtx.fillStyle = pal.grid;
+      bCtx.fillRect(bL, y + rowH * 0.24, bw, rowH * 0.50);
+      bCtx.fillStyle = it.col;
+      const frac = Math.min(1, it.val / maxScale);
+      bCtx.fillRect(bL, y + rowH * 0.24, frac * bw, rowH * 0.50);
+      bCtx.textAlign = 'left';
+      bCtx.fillText(it.val.toFixed(2), bL + frac * bw + 6 * bm.dpr, y + rowH * 0.62);
+    });
+    bCtx.restore();
+  }
+
+  document.querySelectorAll('#kolmBtns [data-ks]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      kolmKey = btn.dataset.ks;
+      document.querySelectorAll('#kolmBtns [data-ks]').forEach(b => b.classList.toggle('active', b === btn));
+      drawKolm();
+    });
+  });
+  document.getElementById('btnFreshRand').addEventListener('click', () => {
+    RAND_BITS = Uint8Array.from({ length: N_BITS }, () => (Math.random() < 0.5 ? 0 : 1));
+    kolmKey = 'random';
+    document.querySelectorAll('#kolmBtns [data-ks]').forEach(b => b.classList.toggle('active', b.dataset.ks === 'random'));
+    drawKolm();
+  });
+
+  // Animation loop for Busy Beaver playback
+  let lastTick = 0;
+  function animate(ts) {
+    if (activeTab === 'bb' && bbState.playing && ts - lastTick > 45) {
+      lastTick = ts;
+      const stepsPerTick = bbState.n === 5 ? 8 : 1;
+      for (let i = 0; i < stepsPerTick; i++) {
+        if (!stepBBOne()) {
+          bbState.playing = false;
+          document.getElementById('btnBbPlay').textContent = '▶ Play';
+          break;
+        }
+      }
+      drawBB();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'bb') drawBB();
+    if (activeTab === 'omega') drawOmega();
+    if (activeTab === 'kolm') drawKolm();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'bb') drawBB();
+    if (activeTab === 'omega') drawOmega();
+    if (activeTab === 'kolm') drawKolm();
+  });
+
+  // Boot with BB(4) exact 107-step champion already rendered cleanly!
+  resetBB(4, true);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

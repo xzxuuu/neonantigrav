@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Belousov–Zhabotinsky Spirals &amp; Chiral Knots</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: LIVE 2D BELOUSOV-ZHABOTINSKY SPIRAL WAVES -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">BZ Excitable Spiral Waves · 2D Winding Q</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click to spark waves · Collisions annihilate, cores ±1 persist</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnSpiral1" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">1 Core</button>
+          <button id="btnPair" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">± Pair</button>
+          <button id="btnCollide" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Collide</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="bzCanvas" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10.5px] text-[var(--muted-foreground)] truncate">
+          <span style="color:#38bdf8">⊕ Q=+1</span> · <span style="color:#fb7185">⊖ Q=−1</span>
+        </div>
+        <div id="bzStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right truncate"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: 3D CHIRAL KNOTS & EXACT JONES POLYNOMIAL -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate" id="knotTitle">3D Knot &amp; Jones Polynomial V(t)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="knotSub">Drag to spin · Kauffman state sum over ⊙ circle smoothings</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-k="unknot" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">0₁</button>
+          <button data-k="trefR" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">3₁R</button>
+          <button data-k="trefL" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">3₁L</button>
+          <button data-k="fig8" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">4₁</button>
+          <button data-k="cinq" class="knot-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">5₁</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="knotCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div id="knotPoly" class="font-mono text-[10.5px] truncate font-medium"></div>
+        <div id="knotStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#060a14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: 2D BARKLEY BELOUSOV-ZHABOTINSKY EXCITABLE SPIRAL PDE
+  // =========================================================================
+  const G = 96;
+  const aBZ = 0.75, bBZ = 0.06, epsBZ = 0.02;
+  const dtBZ = 0.02, hBZ = 0.45;
+  const lapC = dtBZ / (hBZ * hBZ); // ~0.0988
+
+  let u = new Float32Array(G * G);
+  let v = new Float32Array(G * G);
+  let uNext = new Float32Array(G * G);
+  let vNext = new Float32Array(G * G);
+  let bzPreset = 'pair';
+
+  const bzOff = document.createElement('canvas');
+  bzOff.width = G;
+  bzOff.height = G;
+  const bzOffCtx = bzOff.getContext('2d');
+  const bzImg = bzOffCtx.createImageData(G, G);
+
+  function seedBZ(mode) {
+    bzPreset = mode;
+    u.fill(0);
+    v.fill(0);
+    const mid = G >> 1;
+    if (mode === 'single') {
+      for (let y = mid; y < G; y++) {
+        for (let x = mid - 3; x <= mid + 3; x++) u[y * G + x] = 1.0;
+        for (let x = mid - 9; x < mid; x++) v[y * G + x] = 0.58;
+      }
+    } else if (mode === 'pair') {
+      // Finite bar wave with refractory shadow on one side -> symmetric +/-1 spiral pair!
+      for (let y = mid - 14; y <= mid + 14; y++) {
+        for (let x = mid - 2; x <= mid + 2; x++) u[y * G + x] = 1.0;
+        for (let x = mid - 8; x < mid - 1; x++) v[y * G + x] = 0.62;
+      }
+    } else if (mode === 'collide') {
+      // Two opposing circular wavefronts that collide and annihilate!
+      for (let y = 0; y < G; y++) {
+        for (let x = 0; x < G; x++) {
+          const d1 = Math.hypot(x - 24, y - mid);
+          const d2 = Math.hypot(x - (G - 24), y - mid);
+          if (d1 < 6 || d2 < 6) u[y * G + x] = 1.0;
+        }
+      }
+    }
+    updateBZButtons();
+  }
+
+  function stepBZ(iters) {
+    for (let it = 0; it < iters; it++) {
+      for (let y = 0; y < G; y++) {
+        const ym = y > 0 ? y - 1 : 0;
+        const yp = y < G - 1 ? y + 1 : G - 1;
+        const row = y * G;
+        const rowM = ym * G;
+        const rowP = yp * G;
+        for (let x = 0; x < G; x++) {
+          const xm = x > 0 ? x - 1 : 0;
+          const xp = x < G - 1 ? x + 1 : G - 1;
+          const idx = row + x;
+          const ui = u[idx];
+          const vi = v[idx];
+          const lap = u[rowM + x] + u[rowP + x] + u[row + xm] + u[row + xp] - 4 * ui;
+          const uth = (vi + bBZ) / aBZ;
+          let nu = ui + dtBZ * ((ui * (1 - ui) * (ui - uth)) / epsBZ) + lapC * lap;
+          let nv = vi + dtBZ * (ui - vi);
+          if (nu < 0) nu = 0; else if (nu > 1) nu = 1;
+          if (nv < 0) nv = 0; else if (nv > 1) nv = 1;
+          uNext[idx] = nu;
+          vNext[idx] = nv;
+        }
+      }
+      let tmp = u; u = uNext; uNext = tmp;
+      tmp = v; v = vNext; vNext = tmp;
+    }
+  }
+
+  function detectBZDefects() {
+    const uStar = 0.5;
+    const vStar = 0.5 * aBZ - bBZ; // 0.315
+    const th = new Float32Array(G * G);
+    for (let i = 0; i < G * G; i++) {
+      th[i] = Math.atan2(v[i] - vStar, u[i] - uStar);
+    }
+    const wrap = (d) => {
+      if (d > Math.PI) return d - 2 * Math.PI;
+      if (d < -Math.PI) return d + 2 * Math.PI;
+      return d;
+    };
+    const defects = [];
+    for (let y = 2; y < G - 3; y++) {
+      for (let x = 2; x < G - 3; x++) {
+        const i00 = y * G + x;
+        const i10 = i00 + 1;
+        const i11 = i00 + G + 1;
+        const i01 = i00 + G;
+        const sum = wrap(th[i10] - th[i00])
+          + wrap(th[i11] - th[i10])
+          + wrap(th[i01] - th[i11])
+          + wrap(th[i00] - th[i01]);
+        const q = Math.round(sum / (2 * Math.PI));
+        if (q !== 0) {
+          defects.push({ x: x + 0.5, y: y + 0.5, q });
+        }
+      }
+    }
+    return defects;
+  }
+
+  const bzCanvas = document.getElementById('bzCanvas');
+  const bctx = bzCanvas.getContext('2d');
+  const bzStat = document.getElementById('bzStat');
+  const btnSpiral1 = document.getElementById('btnSpiral1');
+  const btnPair = document.getElementById('btnPair');
+  const btnCollide = document.getElementById('btnCollide');
+
+  function updateBZButtons() {
+    styleBtn(btnSpiral1, bzPreset === 'single');
+    styleBtn(btnPair, bzPreset === 'pair');
+    styleBtn(btnCollide, bzPreset === 'collide');
+  }
+
+  function drawBZ() {
+    const { w, h, dpr } = resizeCanvas(bzCanvas);
+    const data = bzImg.data;
+    for (let i = 0; i < G * G; i++) {
+      const ui = u[i];
+      const vi = v[i];
+      // Deep chemical indigo base -> violet refractory tail (v) -> radiant cyan/amber wavefront (u)
+      const r = Math.min(255, Math.round(9 + 72 * vi + 240 * ui * ui));
+      const g = Math.min(255, Math.round(13 + 32 * vi + 195 * Math.pow(ui, 0.85)));
+      const b = Math.min(255, Math.round(28 + 145 * vi + 150 * ui - 110 * ui * ui));
+      const k = i * 4;
+      data[k] = r;
+      data[k + 1] = g;
+      data[k + 2] = b;
+      data[k + 3] = 255;
+    }
+    bzOffCtx.putImageData(bzImg, 0, 0);
+
+    bctx.save();
+    bctx.fillStyle = '#070b16';
+    bctx.fillRect(0, 0, w, h);
+    bctx.imageSmoothingEnabled = true;
+    bctx.drawImage(bzOff, 0, 0, w, h);
+
+    // Overlay live topological phase defects Q = +/-1
+    const defects = detectBZDefects();
+    let nPos = 0, nNeg = 0;
+    for (let i = 0; i < defects.length; i++) {
+      const d = defects[i];
+      const px = (d.x / G) * w;
+      const py = (d.y / G) * h;
+      if (d.q > 0) nPos++; else nNeg++;
+      bctx.strokeStyle = d.q > 0 ? '#38bdf8' : '#fb7185';
+      bctx.lineWidth = 1.6 * dpr;
+      bctx.beginPath();
+      bctx.arc(px, py, 6.2 * dpr, 0, Math.PI * 2);
+      bctx.stroke();
+      bctx.fillStyle = bctx.strokeStyle;
+      bctx.beginPath();
+      bctx.arc(px, py, 1.7 * dpr, 0, Math.PI * 2);
+      bctx.fill();
+    }
+    const netQ = nPos - nNeg;
+    bzStat.textContent = `Cores: ${nPos}+, ${nNeg}− · ΣQ=${netQ > 0 ? '+' + netQ : netQ}`;
+    bctx.restore();
+  }
+
+  bzCanvas.addEventListener('pointerdown', (e) => {
+    const rect = bzCanvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * G);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * G);
+    const rad = 5;
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (dx * dx + dy * dy <= rad * rad) {
+          const x = gx + dx, y = gy + dy;
+          if (x >= 0 && x < G && y >= 0 && y < G) {
+            u[y * G + x] = 1.0;
+          }
+        }
+      }
+    }
+  });
+
+  btnSpiral1.addEventListener('click', () => seedBZ('single'));
+  btnPair.addEventListener('click', () => seedBZ('pair'));
+  btnCollide.addEventListener('click', () => seedBZ('collide'));
+
+  // =========================================================================
+  // RIGHT PANEL: 3D INTERACTIVE KNOTS & EXACT JONES POLYNOMIAL V_K(t)
+  // =========================================================================
+  const KNOTS = {
+    unknot: {
+      name: 'Unknot 0₁ (⊙)',
+      sub: '0 crossings · trivial circle (1 Kauffman state)',
+      polyStr: 'V(t) = 1',
+      terms: [[0, 1]],
+      states: 1,
+      fibStr: '|V(ζ₅)| = 1.00',
+      curve: (s) => [2.2 * Math.cos(s), 2.2 * Math.sin(s), 0],
+    },
+    trefR: {
+      name: 'Right Trefoil 3₁',
+      sub: 'Chiral (w=+3, 8 states) · ≠ mirror image',
+      polyStr: 'V(t) = t + t³ − t⁴',
+      terms: [[1, 1], [3, 1], [4, -1]],
+      states: 8,
+      fibStr: '|V(ζ₅)| = 1.54',
+      curve: (s) => [
+        0.88 * (Math.sin(s) + 2 * Math.sin(2 * s)),
+        0.88 * (Math.cos(s) - 2 * Math.cos(2 * s)),
+        -0.95 * Math.sin(3 * s),
+      ],
+    },
+    trefL: {
+      name: 'Left Trefoil 3̄₁',
+      sub: 'Mirror chiral (w=−3, 8 states) · t → t⁻¹',
+      polyStr: 'V(t) = t⁻¹ + t⁻³ − t⁻⁴',
+      terms: [[-1, 1], [-3, 1], [-4, -1]],
+      states: 8,
+      fibStr: '|V(ζ₅)| = 1.54',
+      curve: (s) => [
+        0.88 * (Math.sin(s) + 2 * Math.sin(2 * s)),
+        0.88 * (Math.cos(s) - 2 * Math.cos(2 * s)),
+        +0.95 * Math.sin(3 * s),
+      ],
+    },
+    fig8: {
+      name: 'Figure-Eight 4₁',
+      sub: 'Amphichiral palindrome (w=0, 16 states)',
+      polyStr: 'V(t) = t⁻² − t⁻¹ + 1 − t + t²',
+      terms: [[-2, 1], [-1, -1], [0, 1], [1, -1], [2, 1]],
+      states: 16,
+      fibStr: '|V(ζ₅)| = 2/φ',
+      curve: (s) => [
+        0.92 * (2 + Math.cos(2 * s)) * Math.cos(3 * s),
+        0.92 * (2 + Math.cos(2 * s)) * Math.sin(3 * s),
+        1.15 * Math.sin(4 * s),
+      ],
+    },
+    cinq: {
+      name: 'Cinquefoil 5₁ (2,5)',
+      sub: 'Torus knot (w=+5, 32 Kauffman states)',
+      polyStr: 'V(t) = t² + t⁴ − t⁵ + t⁶ − t⁷',
+      terms: [[2, 1], [4, 1], [5, -1], [6, 1], [7, -1]],
+      states: 32,
+      fibStr: '|V(ζ₅)| = φ⁻²',
+      curve: (s) => [
+        (1.85 + 0.78 * Math.cos(5 * s)) * Math.cos(2 * s),
+        (1.85 + 0.78 * Math.cos(5 * s)) * Math.sin(2 * s),
+        0.95 * Math.sin(5 * s),
+      ],
+    },
+  };
+
+  let curKnotKey = 'trefR';
+  let rotY = 0.45, rotX = 0.52;
+  let dragging = false, lastX = 0, lastY = 0;
+
+  const knotCanvas = document.getElementById('knotCanvas');
+  const kctx = knotCanvas.getContext('2d');
+  const knotTitle = document.getElementById('knotTitle');
+  const knotSub = document.getElementById('knotSub');
+  const knotPoly = document.getElementById('knotPoly');
+  const knotStat = document.getElementById('knotStat');
+  const knotBtns = [...document.querySelectorAll('.knot-btn')];
+
+  function updateKnotUI() {
+    const K = KNOTS[curKnotKey];
+    knotTitle.textContent = K.name;
+    knotSub.textContent = K.sub;
+    knotPoly.textContent = K.polyStr;
+    knotStat.textContent = K.fibStr;
+    knotBtns.forEach(b => styleBtn(b, b.dataset.k === curKnotKey));
+  }
+
+  function evalJonesAbs(terms, theta) {
+    let re = 0, im = 0;
+    for (let i = 0; i < terms.length; i++) {
+      const p = terms[i][0], c = terms[i][1];
+      re += c * Math.cos(p * theta);
+      im += c * Math.sin(p * theta);
+    }
+    return Math.hypot(re, im);
+  }
+
+  function drawKnot() {
+    const { w, h, dpr } = resizeCanvas(knotCanvas);
+    const t = theme();
+    const K = KNOTS[curKnotKey];
+
+    kctx.save();
+    kctx.fillStyle = t.canvasBg;
+    kctx.fillRect(0, 0, w, h);
+
+    // Project 3D knot curve with depth-sorted segments (painter's algorithm)
+    const SEG = 220;
+    const pts = [];
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+
+    const centerX = w * 0.43;
+    const centerY = h * 0.51;
+    const scale = Math.min(w * 0.52, h * 0.62) / 4.2;
+
+    for (let i = 0; i < SEG; i++) {
+      const s = (2 * Math.PI * i) / SEG;
+      const [x0, y0, z0] = K.curve(s);
+      // Rotate Y then X
+      const x1 = x0 * cy + z0 * sy;
+      const z1 = -x0 * sy + z0 * cy;
+      const y2 = y0 * cx - z1 * sx;
+      const z2 = y0 * sx + z1 * cx;
+      const persp = 9.0 / (9.0 - z2);
+      pts.push({
+        sx: centerX + x1 * scale * persp,
+        sy: centerY - y2 * scale * persp,
+        z: z2,
+        frac: i / SEG,
+      });
+    }
+
+    const segs = [];
+    for (let i = 0; i < SEG; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % SEG];
+      segs.push({ a, b, z: 0.5 * (a.z + b.z), frac: a.frac });
+    }
+    segs.sort((p, q) => p.z - q.z);
+
+    kctx.lineCap = 'round';
+    const tubeW = Math.max(4.6, Math.min(7.5, scale * 0.22));
+    const casingW = tubeW + 3.2 * dpr;
+
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      // Dark/bg casing creates crisp over/under crossing gaps!
+      kctx.strokeStyle = t.canvasBg;
+      kctx.lineWidth = casingW;
+      kctx.beginPath();
+      kctx.moveTo(s.a.sx, s.a.sy);
+      kctx.lineTo(s.b.sx, s.b.sy);
+      kctx.stroke();
+
+      // Depth-shaded iridescent ribbon color
+      const depthBright = Math.max(0.45, Math.min(1.0, 0.72 + s.z * 0.14));
+      const hue = curKnotKey === 'trefL'
+        ? (330 + 60 * Math.sin(s.frac * Math.PI * 2)) % 360
+        : (195 + 110 * Math.sin(s.frac * Math.PI * 2) + 360) % 360;
+      const light = t.isDark ? Math.round(44 + 24 * depthBright) : Math.round(34 + 20 * depthBright);
+      kctx.strokeStyle = `hsl(${hue.toFixed(0)}, 86%, ${light}%)`;
+      kctx.lineWidth = tubeW;
+      kctx.beginPath();
+      kctx.moveTo(s.a.sx, s.a.sy);
+      kctx.lineTo(s.b.sx, s.b.sy);
+      kctx.stroke();
+    }
+
+    // Top-right polar inset: Chern-Simons unit-circle spectrum |V_K(e^{i theta})|
+    const insetR = Math.min(w, h) * 0.175;
+    const ix = w - insetR - 14 * dpr;
+    const iy = insetR + 20 * dpr;
+
+    // Reference unit circle |V| = 1
+    kctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.25)';
+    kctx.lineWidth = 1 * dpr;
+    kctx.beginPath();
+    kctx.arc(ix, iy, insetR * 0.42, 0, Math.PI * 2);
+    kctx.stroke();
+
+    // Find max amplitude for clean normalization
+    let maxAmp = 1.2;
+    const NANG = 120;
+    const amps = new Float32Array(NANG);
+    for (let i = 0; i < NANG; i++) {
+      const th = (2 * Math.PI * i) / NANG;
+      amps[i] = evalJonesAbs(K.terms, th);
+      if (amps[i] > maxAmp) maxAmp = amps[i];
+    }
+
+    kctx.strokeStyle = t.isDark ? '#fbbf24' : '#d97706';
+    kctx.fillStyle = t.isDark ? 'rgba(251,191,36,0.16)' : 'rgba(217,119,6,0.14)';
+    kctx.lineWidth = 1.4 * dpr;
+    kctx.beginPath();
+    for (let i = 0; i <= NANG; i++) {
+      const idx = i % NANG;
+      const th = (2 * Math.PI * idx) / NANG;
+      const r = (amps[idx] / maxAmp) * insetR;
+      const px = ix + r * Math.cos(th);
+      const py = iy - r * Math.sin(th);
+      if (i === 0) kctx.moveTo(px, py);
+      else kctx.lineTo(px, py);
+    }
+    kctx.closePath();
+    kctx.fill();
+    kctx.stroke();
+
+    // Mark Fibonacci root t = exp(2*pi*i/5) on polar plot
+    const thFib = (2 * Math.PI) / 5;
+    const rFib = (evalJonesAbs(K.terms, thFib) / maxAmp) * insetR;
+    kctx.fillStyle = '#38bdf8';
+    kctx.beginPath();
+    kctx.arc(ix + rFib * Math.cos(thFib), iy - rFib * Math.sin(thFib), 2.8 * dpr, 0, Math.PI * 2);
+    kctx.fill();
+
+    // Polar inset caption
+    kctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    kctx.fillStyle = t.muted;
+    kctx.textAlign = 'center';
+    kctx.fillText('|V(eⁱᶿ)|', ix, iy - insetR - 5 * dpr);
+    kctx.fillStyle = '#38bdf8';
+    kctx.fillText('● ζ₅ root', ix, iy + insetR + 11 * dpr);
+    kctx.textAlign = 'left';
+
+    kctx.restore();
+  }
+
+  knotBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      curKnotKey = btn.dataset.k;
+      updateKnotUI();
+      drawKnot();
+    });
+  });
+
+  knotCanvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    knotCanvas.setPointerCapture(e.pointerId);
+  });
+  knotCanvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.011;
+    rotX += (e.clientY - lastY) * 0.011;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  knotCanvas.addEventListener('pointerup', () => { dragging = false; });
+  knotCanvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  // ---------- Boot & main loop ----------
+  seedBZ('pair');
+  // Pre-warm 60 steps so the spiral pair is already curling on frame 1!
+  stepBZ(60);
+  updateKnotUI();
+
+  function tick() {
+    stepBZ(5);
+    drawBZ();
+    if (!dragging) rotY += 0.008;
+    drawKnot();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawBZ();
+    drawKnot();
+  });
+  window.addEventListener('themechange', () => {
+    updateBZButtons();
+    updateKnotUI();
+    drawKnot();
+  });
+})();
+</script>
+</body>
+</html>

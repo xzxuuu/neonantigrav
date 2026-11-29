@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discovery #50 (Golden Jubilee ⊙) · Why 1.58 Bits?: The Ternary Completeness &amp; Landauer–Yoneda Theorem</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #121c30;
+      --border: #1e2d4a;
+      --text: #e6eefc;
+      --muted: #93a7c8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --panel-2: #eef3fb;
+      --border: #d2dceb;
+      --text: #101a2e;
+      --muted: #526482;
+      --cyan: #0284c7;
+      --emerald: #059669;
+      --gold: #d97706;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 20px 52px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, rgba(251,191,36,0.16), rgba(56,189,248,0.10), rgba(167,139,250,0.10));
+      border: 1px solid rgba(251,191,36,0.45);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 18px;
+    }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 8px; font-size: 27px; line-height: 1.25; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; max-width: 980px; }
+    .theorem-box {
+      background: var(--panel);
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0 14px;
+      font-size: 13.5px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .badge.new { border-color: rgba(251,191,36,0.55); color: var(--gold); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi-val { font-size: 21px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi-note { font-size: 12px; color: var(--muted); }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+    .toggles { display: flex; gap: 6px; }
+    .btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn.active {
+      color: var(--text);
+      border-color: var(--gold);
+      background: rgba(251,191,36,0.16);
+    }
+    canvas {
+      width: 100%;
+      height: 315px;
+      display: block;
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    .tables {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .good { color: var(--emerald); font-weight: 700; }
+    .warn { color: var(--rose); font-weight: 700; }
+    .gold { color: var(--gold); font-weight: 700; }
+    .cyan { color: var(--cyan); font-weight: 700; }
+    .violet { color: var(--violet); font-weight: 700; }
+    .foot {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="kicker">DISCOVERY #50 · THE GOLDEN JUBILEE ⊙ · 50 VERIFIED STUDIES · 77/100 LABS · 318 LINKS · 21 C++17 ENGINES</div>
+      <h1>⊙ Why 1.58 Bits?: The Ternary Completeness &amp; Landauer–Yoneda Theorem</h1>
+      <p class="sub">
+        Answers the single deepest question underlying Discoveries #01&ndash;#49: why does balanced ternary <strong>{&minus;1, 0, +1}</strong> (log<sub>2</sub> 3 = 1.58496 bits)
+        match FP32 across NC<sup>1</sup> computing, Clifford QEC, ZK-STARKs, Hopfield memory, and physics &mdash; while 1-bit binary {&minus;1, +1} collapses?
+      </p>
+      <div class="theorem-box">
+        <strong>Golden Jubilee Theorem (Ternary Completeness &amp; Landauer&ndash;Yoneda):</strong>
+        For every dimension <em>k &ge; 2</em>, <code>O(k) &cap; {&minus;1, +1}<sup>k&times;k</sup> = &empty;</code> (zero orthogonal matrices!),
+        while <code>O(k) &cap; {&minus;1, 0, +1}<sup>k&times;k</sup> = B<sub>k</sub></code> (<code>2<sup>k</sup>k!</code>, capturing <strong>100% of all integer isometries</strong>)
+        at the unique global integer minimum of Landauer&ndash;Radix energy <code>E(b) = (b / ln b) k<sub>B</sub>T</code> (<code>b = 3 &rarr; 2.7307 k<sub>B</sub>T</code>, +0.46% from Euler <em>e</em>).
+        Above <em>b = 3</em>, zero new integer isometries exist &mdash; and intermediate integer levels (<em>b = 5, 9, INT8</em>) actually <em>preserve</em> continuous training noise, collapsing to 0.0% at Depth-7 Barrington circuits while <strong>1.58-Bit Ternary</strong> error-corrects to <strong>100.0%</strong>!
+      </div>
+      <div class="badges">
+        <span class="badge new">Lab #47 Active Inference &amp; Landauer ★ FIRST</span>
+        <span class="badge new">Lab #72 Category Theory &amp; Yoneda ⊙ ★ FIRST</span>
+        <span class="badge new">Lab #73 λ-Calculus &amp; Curry–Howard ★ FIRST</span>
+        <span class="badge">Lab #12 Platonic A₅</span>
+        <span class="badge">Lab #34 Rule 90 (log₂3)</span>
+        <span class="badge">Lab #48 Hopfield</span>
+        <span class="badge">Lab #62 Scaling</span>
+        <span class="badge">Lab #100 Centennial</span>
+      </div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-lbl">Depth-7 NC¹ (16,384 ops)</div>
+        <div class="kpi-val good">1.58b: 100.0%</div>
+        <div class="kpi-note">1-Bit, Quinary, Base-9 &amp; INT8 ALL collapse to 0.0%!</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Integer Isometry Jump</div>
+        <div class="kpi-val gold">0 &rarr; 46,080 &rarr; +0</div>
+        <div class="kpi-note">O(6)&cap;A<sup>6&times;6</sup>: b=2 has 0, b=3 has 100%, b&gt;3 adds 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Landauer–Radix Minimum</div>
+        <div class="kpi-val cyan">b=3: 2.7307 k<sub>B</sub>T</div>
+        <div class="kpi-note">+0.46% from Euler e (beats b=2 &amp; 16.9&times; vs INT8)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Apple M4 5-Prec NEON</div>
+        <div class="kpi-val good">363.7 ns (16.3&times;)</div>
+        <div class="kpi-note">6.75 KB · 14.3&times; smaller than FP32 · 3.67&times; vs INT8</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Hopfield N=1,024 Jump</div>
+        <div class="kpi-val violet">93.2% &rarr; 99.0%</div>
+        <div class="kpi-note">Cosine fidelity 0.801 &rarr; 0.903 (+51% distortion erased!)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Yoneda &amp; Pure {S, K}</div>
+        <div class="kpi-val gold">4/4 &amp; 2+3=5 ✓</div>
+        <div class="kpi-note">0 (K erasure) + &plusmn;1 (S polarity) = minimal basis</div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="t1">1. The Ternary Error-Correction Paradox: Depth-7 NC¹ Circuits (16,384 ops)</h2>
+          <div class="toggles">
+            <button class="btn active" id="b1Barr">Barrington NC¹</button>
+            <button class="btn" id="b1Hop">Hopfield N=1,024</button>
+          </div>
+        </div>
+        <p class="card-sub" id="s1">Neurally-discovered SO(5) Barrington computer quantized to each radix: 1.58b Ternary is the ONLY finite integer radix holding 100.0% at Depth 7!</p>
+        <canvas id="c1"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="t2">2. Landauer–Radix Energy Law E(b) = (b / ln b) k<sub>B</sub>T (Lab #47)</h2>
+          <div class="toggles">
+            <button class="btn active" id="b2Land">Landauer Curve</button>
+            <button class="btn" id="b2Orth">O(k)&cap;Z<sup>k&times;k</sup> Wall</button>
+          </div>
+        </div>
+        <p class="card-sub" id="s2">Exact thermodynamic cost per nat of represented state: balanced ternary (b=3) sits 0.46% from the absolute Euler minimum e = 2.7183.</p>
+        <canvas id="c2"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">3. Bare-Metal 1-Core Apple M4 5-Precision Silicon Benchmark (256&rarr;64&rarr;64&rarr;64)</h2>
+        </div>
+        <p class="card-sub">Exact same 3-layer workload compiled with clang++ -O3 -mcpu=native (2,000/2,000 bit-exact): 1.58b TL1 matches INT8 speed at 3.67&times; smaller footprint!</p>
+        <canvas id="c3"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">4. Hopfield Cosine Fidelity &amp; Recall Cliff Across Radix Alphabet Size b</h2>
+        </div>
+        <p class="card-sub">Adding the single zero state (b=2 &rarr; b=3, +0.585 bits) eliminates 51.2% of all binary quantization distortion &amp; lifts N=1,024 recall to 99.0%.</p>
+        <canvas id="c4"></canvas>
+      </div>
+    </section>
+
+    <section class="tables">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Table A · Multi-Radix Phase Transition on Universal NC¹ Barrington Circuits</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Radix Alphabet</th><th>Bits/w</th><th>Orth Err</th><th>Comm Err</th><th>D=4 (256)</th><th>D=7 (16K)</th></tr>
+          </thead>
+          <tbody id="tbBarr"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Table B · 5-Precision Silicon Frontier (Apple M4) &amp; Landauer–Yoneda Laws</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Precision / Law</th><th>Latency / Value</th><th>Footprint / Exact</th><th>Algebraic / Status</th></tr>
+          </thead>
+          <tbody id="tbSil"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot">
+      Discovery #50 (Golden Jubilee ⊙) · <code>research/ternary_completeness_discovery.py</code> &amp; <code>research/ternary_completeness_cpu.cpp</code> · 100% Local Apple M4 ($0 Cloud Spend) · 77/100 Labs · 318 Links
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('message', e => {
+      if (e.data && e.data.theme) {
+        document.documentElement.setAttribute('data-theme', e.data.theme);
+        drawAll();
+      }
+    });
+
+    const DATA = {
+      barr: [
+        { short: '1-Bit',   lbl: '1-Bit Binary {−1,+1}',       bits: 1.000, orth: 1.7731, comm: 1.0785, d1: 25.5,  d4: 0.0,   d7: 0.0 },
+        { short: '1.58b ⊙', lbl: '1.58-Bit Ternary {−1,0,+1}', bits: 1.585, orth: 0.0000, comm: 0.0000, d1: 100.0, d4: 100.0, d7: 100.0 },
+        { short: 'Quinary', lbl: '2.32-Bit Quinary {−2..+2}',  bits: 2.322, orth: 0.0002, comm: 0.0012, d1: 100.0, d4: 100.0, d7: 0.0 },
+        { short: 'Base-9',  lbl: '3.17-Bit Base-9 {−4..+4}',   bits: 3.170, orth: 0.0002, comm: 0.0012, d1: 100.0, d4: 100.0, d7: 0.0 },
+        { short: 'INT8',    lbl: '8-Bit INT8 {−127..+127}',    bits: 8.000, orth: 0.0100, comm: 0.0379, d1: 100.0, d4: 22.0,  d7: 0.0 },
+        { short: 'FP32',    lbl: '32-Bit FP32 (unquantized)',  bits: 32.00, orth: 0.0000, comm: 0.0096, d1: 100.0, d4: 100.0, d7: 100.0 },
+      ],
+      hop: [
+        { short: '1-Bit',   bits: 1.000, fid: 0.8005, rec: 93.2 },
+        { short: '1.58b ⊙', bits: 1.585, fid: 0.9027, rec: 99.0 },
+        { short: 'Quinary', bits: 2.322, fid: 0.9375, rec: 98.9 },
+        { short: 'INT4',    bits: 3.907, fid: 0.9943, rec: 99.9 },
+        { short: 'INT8',    bits: 8.000, fid: 1.0000, rec: 100.0 },
+        { short: 'FP32',    bits: 32.00, fid: 1.0000, rec: 100.0 },
+      ],
+      landauer: [
+        { b: 2,  e: 2.8854 },
+        { b: 3,  e: 2.7307 },
+        { b: 4,  e: 2.8854 },
+        { b: 5,  e: 3.1067 },
+        { b: 7,  e: 3.5973 },
+        { b: 8,  e: 3.8472 },
+        { b: 16, e: 5.7708 },
+      ],
+      ortho: [
+        { k: 1, b2: 2, b3: 2, b5: 2 },
+        { k: 2, b2: 0, b3: 8, b5: 8 },
+        { k: 3, b2: 0, b3: 48, b5: 48 },
+        { k: 4, b2: 0, b3: 384, b5: 384 },
+        { k: 5, b2: 0, b3: 3840, b5: 3840 },
+        { k: 6, b2: 0, b3: 46080, b5: 46080 },
+      ],
+      sil: [
+        { name: '1-Bit Binary (XNOR)', val: '143.3 ns', mem: '3.00 KB', st: '0% NC¹ (Incomplete)', cls: 'warn' },
+        { name: '1.58-Bit Ternary TL1 ⊙', val: '363.7 ns (16.3×)', mem: '6.75 KB (14.3×)', st: '100% NC¹ · 2K/2K ✓', cls: 'good' },
+        { name: '4-Bit Packed INT4', val: '1,629.5 ns (3.6×)', mem: '12.75 KB (7.6×)', st: '0% @ D=7 (Drift)', cls: 'warn' },
+        { name: '8-Bit Native INT8', val: '358.9 ns (16.5×)', mem: '24.75 KB (3.9×)', st: '0% @ D=7 (3.67× RAM)', cls: 'cyan' },
+        { name: '32-Bit FP32 Baseline', val: '5,927.1 ns (1.0×)', mem: '96.75 KB (1.0×)', st: '100% @ 20.2× bits', cls: 'gold' },
+        { name: 'Yoneda Nat(Hom, F)≅F', val: '4/4 C₄ actions', mem: '3/81 exact each', st: 'EXACT ✓ (Lab #72)', cls: 'violet' },
+        { name: 'Pure {S,K} Combinators', val: '2+3=5 · 3×4=12', mem: '579 / 486 SKI steps', st: 'EXACT ✓ (Lab #73)', cls: 'violet' },
+      ],
+    };
+
+    let mode1 = 'barr';
+    let mode2 = 'land';
+    function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+    function setupCanvas(id) {
+      const c = document.getElementById(id);
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || 520;
+      const h = c.clientHeight || 315;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawHopOn(ctx, w, h) {
+      const pad = { l: 56, r: 24, t: 30, b: 46 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const cyan = css('--cyan'), gold = css('--gold');
+      const rows = DATA.hop;
+      const xOf = i => pad.l + (i / (rows.length - 1)) * pw;
+      const yOf = v => pad.t + ph * (1 - (v - 75) / 28);
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = 80 + i * 5;
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(val + '%', pad.l - 8, y + 4);
+      }
+
+      // Fidelity * 100 line
+      ctx.strokeStyle = cyan; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      rows.forEach((r, i) => i ? ctx.lineTo(xOf(i), yOf(r.fid * 100)) : ctx.moveTo(xOf(i), yOf(r.fid * 100)));
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Recall line
+      ctx.strokeStyle = gold; ctx.lineWidth = 3;
+      ctx.beginPath();
+      rows.forEach((r, i) => i ? ctx.lineTo(xOf(i), yOf(r.rec)) : ctx.moveTo(xOf(i), yOf(r.rec)));
+      ctx.stroke();
+
+      rows.forEach((r, i) => {
+        const x = xOf(i);
+        ctx.fillStyle = i === 1 ? css('--emerald') : gold;
+        ctx.beginPath(); ctx.arc(x, yOf(r.rec), i === 1 ? 5.5 : 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cyan; ctx.beginPath(); ctx.arc(x, yOf(r.fid * 100), 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = i === 1 ? css('--emerald') : muted;
+        ctx.font = (i === 1 ? 'bold ' : '') + '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(r.short, x, h - pad.b + 16);
+      });
+      ctx.fillStyle = css('--emerald'); ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText('b=2→3: +51% distortion erased!', xOf(1) + 8, yOf(88.5));
+      ctx.textAlign = 'left';
+      ctx.fillStyle = gold; ctx.fillRect(w - 230, 10, 12, 3);
+      ctx.fillStyle = text; ctx.font = '11px sans-serif';
+      ctx.fillText('Recall (N=1024)', w - 213, 15);
+      ctx.fillStyle = cyan; ctx.fillRect(w - 110, 10, 12, 3);
+      ctx.fillStyle = text;
+      ctx.fillText('Cos Fidelity', w - 93, 15);
+      ctx.fillStyle = muted; ctx.textAlign = 'center';
+      ctx.fillText('Radix Alphabet b → Hopfield Associative Recall & Vector Fidelity', pad.l + pw / 2, h - 10);
+    }
+
+    function drawC1() {
+      const { ctx, w, h } = setupCanvas('c1');
+      if (mode1 === 'hop') { drawHopOn(ctx, w, h); return; }
+      const pad = { l: 54, r: 24, t: 30, b: 48 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const em = css('--emerald'), cyan = css('--cyan'), gold = css('--gold'), rose = css('--rose');
+      const rows = DATA.barr;
+      const yOf = v => pad.t + ph * (1 - v / 110);
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const val = i * 20;
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(val + '%', pad.l - 8, y + 4);
+      }
+
+      const gw = pw / rows.length;
+      rows.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * gw;
+        const bw = Math.min(20, gw * 0.28);
+        // D=4 bar
+        const y4 = yOf(r.d4);
+        ctx.fillStyle = cyan; ctx.fillRect(cx - bw - 2, y4, bw, h - pad.b - y4);
+        // D=7 bar
+        const y7 = yOf(r.d7);
+        ctx.fillStyle = i === 1 ? em : gold;
+        ctx.fillRect(cx + 2, y7, bw, Math.max(2, h - pad.b - y7));
+        ctx.fillStyle = r.d7 === 100 ? (i === 1 ? em : gold) : rose;
+        ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(r.d7 === 100 ? '100%' : '0%', cx + bw / 2 + 2, Math.min(y7 - 5, h - pad.b - 6));
+
+        ctx.fillStyle = i === 1 ? em : muted;
+        ctx.font = (i === 1 ? 'bold ' : '') + '10.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(r.short, cx, h - pad.b + 16);
+      });
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = cyan; ctx.fillRect(w - 246, 10, 10, 10);
+      ctx.fillStyle = text; ctx.font = '11px sans-serif';
+      ctx.fillText('D=4 (256 ops)', w - 231, 19);
+      ctx.fillStyle = em; ctx.fillRect(w - 134, 10, 10, 10);
+      ctx.fillStyle = text;
+      ctx.fillText('D=7 (16,384 ops)', w - 119, 19);
+      ctx.fillStyle = muted; ctx.textAlign = 'center';
+      ctx.fillText('Only 1.58b Ternary (Exact B₅⁺) & 32b FP32 Survive 16,384 Nested Gates', pad.l + pw / 2, h - 8);
+    }
+
+    function drawC2() {
+      const { ctx, w, h } = setupCanvas('c2');
+      const pad = { l: 58, r: 24, t: 30, b: 46 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const gold = css('--gold'), em = css('--emerald'), rose = css('--rose'), cyan = css('--cyan');
+
+      if (mode2 === 'land') {
+        const pts = DATA.landauer;
+        const xOf = i => pad.l + (i / (pts.length - 1)) * pw;
+        const yOf = v => pad.t + ph * (1 - (v - 2.4) / 3.8);
+        ctx.strokeStyle = grid; ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const v = 2.5 + i * 0.9;
+          const y = yOf(v);
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+          ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+          ctx.fillText(v.toFixed(1), pad.l - 8, y + 4);
+        }
+        // Euler e = 2.7183 floor
+        const ye = yOf(Math.E);
+        ctx.strokeStyle = gold; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.l, ye); ctx.lineTo(w - pad.r, ye); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = cyan; ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.e)) : ctx.moveTo(xOf(i), yOf(p.e)));
+        ctx.stroke();
+
+        pts.forEach((p, i) => {
+          const x = xOf(i), y = yOf(p.e);
+          const is3 = p.b === 3;
+          ctx.fillStyle = is3 ? em : cyan;
+          ctx.beginPath(); ctx.arc(x, y, is3 ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = is3 ? em : muted;
+          ctx.font = (is3 ? 'bold ' : '') + '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('b=' + p.b, x, h - pad.b + 16);
+        });
+        ctx.fillStyle = em; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText('Global Integer Min: b=3 (2.7307 kBT)', xOf(1) + 12, yOf(3.55));
+        ctx.fillStyle = gold; ctx.textAlign = 'right';
+        ctx.fillText('Euler Bound e = 2.7183 (+0.46%)', w - pad.r - 6, ye - 8);
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Radix b → Landauer–Radix Energy E(b) = (b / ln b) kBT', pad.l + pw / 2, h - 10);
+      } else {
+        const rows = DATA.ortho;
+        const xOf = i => pad.l + (i / (rows.length - 1)) * pw;
+        const yOf = v => pad.t + ph * (1 - Math.log10(v + 1) / 5.0);
+        ctx.strokeStyle = grid; ctx.lineWidth = 1;
+        for (let i = 0; i <= 5; i++) {
+          const y = pad.t + ph * (1 - i / 5);
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+          ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+          ctx.fillText(i === 0 ? '0' : '10^' + i, pad.l - 8, y + 4);
+        }
+        // b=2 line (flat 0 for k>=2)
+        ctx.strokeStyle = rose; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        rows.forEach((r, i) => i ? ctx.lineTo(xOf(i), yOf(r.b2)) : ctx.moveTo(xOf(i), yOf(r.b2)));
+        ctx.stroke(); ctx.setLineDash([]);
+        // b=3 === b>=5 === B_k line
+        ctx.strokeStyle = em; ctx.lineWidth = 3;
+        ctx.beginPath();
+        rows.forEach((r, i) => i ? ctx.lineTo(xOf(i), yOf(r.b3)) : ctx.moveTo(xOf(i), yOf(r.b3)));
+        ctx.stroke();
+        rows.forEach((r, i) => {
+          ctx.fillStyle = em; ctx.beginPath(); ctx.arc(xOf(i), yOf(r.b3), 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rose; ctx.beginPath(); ctx.arc(xOf(i), yOf(r.b2), 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('k=' + r.k, xOf(i), h - pad.b + 16);
+        });
+        ctx.fillStyle = em; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText('b=3 ≡ b≥5: |B_k| = 2^k k! (46,080 @ k=6)', pad.l + 10, pad.t + 16);
+        ctx.fillStyle = rose; ctx.textAlign = 'right';
+        ctx.fillText('b=2 Binary: EXACTLY 0 for all k≥2', w - pad.r - 6, h - pad.b - 12);
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Dimension k → Exact Integer Orthogonal Matrices |O(k) ∩ A^{k×k}|', pad.l + pw / 2, h - 10);
+      }
+    }
+
+    function drawC3() {
+      const { ctx, w, h } = setupCanvas('c3');
+      const pad = { l: 148, r: 140, t: 28, b: 34 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const text = css('--text'), muted = css('--muted'), grid = css('--border');
+      const items = [
+        { label: '1-Bit Binary',      sub: '3.0 KB · 0% NC¹',    val: 143.26,  max: 6100, txt: '143.3 ns (Dead)',    col: css('--rose') },
+        { label: '1.58-Bit TL1 ⊙',    sub: '6.75 KB · 100% NC¹', val: 363.66,  max: 6100, txt: '363.7 ns (16.3×)',   col: css('--emerald') },
+        { label: '8-Bit Native INT8', sub: '24.8 KB · 0% @ D=7', val: 358.93,  max: 6100, txt: '358.9 ns (3.7× RAM)',col: css('--cyan') },
+        { label: '4-Bit Packed INT4', sub: '12.8 KB · 0% @ D=7', val: 1629.49, max: 6100, txt: '1,629 ns (3.6×)',    col: css('--violet') },
+        { label: '32-Bit FP32',       sub: '96.8 KB · 100% NC¹', val: 5927.14, max: 6100, txt: '5,927 ns (1.0×)',    col: css('--gold') },
+      ];
+      const rowH = ph / items.length;
+      items.forEach((it, idx) => {
+        const y = pad.t + idx * rowH + 4;
+        const bh = Math.max(18, rowH - 14);
+        ctx.fillStyle = text; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(it.label, pad.l - 10, y + 11);
+        ctx.fillStyle = muted; ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(it.sub, pad.l - 10, y + 23);
+
+        ctx.fillStyle = grid; ctx.fillRect(pad.l, y + 4, pw, bh - 4);
+        const bw = Math.max(8, (it.val / it.max) * pw);
+        ctx.fillStyle = it.col; ctx.fillRect(pad.l, y + 4, bw, bh - 4);
+        ctx.fillStyle = text; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(it.txt, pad.l + bw + 8, y + bh / 2 + 4);
+      });
+      ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · 2,000/2,000 Bit-Exact', w / 2, h - 8);
+    }
+
+    function drawC4() {
+      const { ctx, w, h } = setupCanvas('c4');
+      drawHopOn(ctx, w, h);
+    }
+
+    function fillTables() {
+      document.getElementById('tbBarr').innerHTML = DATA.barr.map((r, idx) => `
+        <tr>
+          <td class="${idx === 1 ? 'good' : ''}">${r.lbl}</td>
+          <td>${r.bits.toFixed(3)}</td>
+          <td class="${r.orth === 0 ? 'good' : (r.orth > 0.5 ? 'warn' : '')}">${r.orth.toFixed(4)}</td>
+          <td class="${r.comm === 0 ? 'good' : (r.comm > 0.5 ? 'warn' : '')}">${r.comm.toFixed(4)}</td>
+          <td class="${r.d4 === 100 ? 'good' : 'warn'}">${r.d4.toFixed(1)}%</td>
+          <td class="${r.d7 === 100 ? (idx === 1 ? 'good' : 'gold') : 'warn'}">${r.d7.toFixed(1)}%</td>
+        </tr>`).join('');
+
+      document.getElementById('tbSil').innerHTML = DATA.sil.map(r => `
+        <tr>
+          <td>${r.name}</td>
+          <td class="${r.cls}">${r.val}</td>
+          <td>${r.mem}</td>
+          <td class="${r.cls}">${r.st}</td>
+        </tr>`).join('');
+    }
+
+    function drawAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
+
+    document.getElementById('b1Barr').onclick = () => {
+      mode1 = 'barr';
+      document.getElementById('b1Barr').classList.add('active');
+      document.getElementById('b1Hop').classList.remove('active');
+      document.getElementById('t1').textContent = '1. The Ternary Error-Correction Paradox: Depth-7 NC¹ Circuits (16,384 ops)';
+      document.getElementById('s1').textContent = 'Neurally-discovered SO(5) Barrington computer quantized to each radix: 1.58b Ternary is the ONLY finite integer radix holding 100.0% at Depth 7!';
+      drawC1();
+    };
+    document.getElementById('b1Hop').onclick = () => {
+      mode1 = 'hop';
+      document.getElementById('b1Hop').classList.add('active');
+      document.getElementById('b1Barr').classList.remove('active');
+      document.getElementById('t1').textContent = '1. Exponential Hopfield Recall Cliff (N=1,024 in d=64, Lab #48)';
+      document.getElementById('s1').textContent = 'Adding 0 (b=2 → b=3) erases 51.2% of binary distortion (0.801 → 0.903) and jumps associative recall 93.2% → 99.0%.';
+      drawC1();
+    };
+    document.getElementById('b2Land').onclick = () => {
+      mode2 = 'land';
+      document.getElementById('b2Land').classList.add('active');
+      document.getElementById('b2Orth').classList.remove('active');
+      document.getElementById('t2').textContent = '2. Landauer–Radix Energy Law E(b) = (b / ln b) k_B T (Lab #47)';
+      document.getElementById('s2').textContent = 'Exact thermodynamic cost per nat of represented state: balanced ternary (b=3) sits 0.46% from the absolute Euler minimum e = 2.7183.';
+      drawC2();
+    };
+    document.getElementById('b2Orth').onclick = () => {
+      mode2 = 'orth';
+      document.getElementById('b2Orth').classList.add('active');
+      document.getElementById('b2Land').classList.remove('active');
+      document.getElementById('t2').textContent = '2. Exact Integer Orthogonality Wall: |O(k) ∩ A^{k×k}| (Lab #72)';
+      document.getElementById('s2').textContent = 'b=2 binary has ZERO orthogonal matrices for all k≥2; b=3 unlocks all 2^k k! signed permutations (B_k); b>3 adds ZERO more.';
+      drawC2();
+    };
+
+    fillTables();
+    drawAll();
+    window.addEventListener('resize', drawAll);
+  </script>
+</body>
+</html>

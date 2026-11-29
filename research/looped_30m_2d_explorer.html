@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #29 — 30M-Param 2D Space–Depth Test-Time Thinking on Real WikiText-103 (NVIDIA A40)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 20% 0%, #1d153b 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--violet); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 27px; font-weight: 700;
+    background: linear-gradient(90deg, #c4b5fd, #38bdf8 48%, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 1080px; margin: 0 0 18px 0; font-size: 14.5px; }
+  .banner {
+    background: linear-gradient(90deg, rgba(167,139,250,0.13), rgba(52,211,153,0.12));
+    border: 1px solid rgba(167,139,250,0.40); border-radius: 12px;
+    padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px; color: #ede9fe;
+  }
+  .banner strong { color: #fff; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px; font-weight: 700; color: var(--emerald);
+  }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-val.rose { color: var(--rose); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.pill {
+    background: #142038; color: var(--dim); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { border-color: var(--violet); color: #fff; }
+  button.pill.active { background: rgba(167, 139, 250, 0.22); border-color: var(--violet); color: #ede9fe; }
+  canvas {
+    width: 100%; height: 295px; display: block;
+    background: #080e1c; border: 1px solid #17233b; border-radius: 10px;
+  }
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--violet); font-weight: 600; background: #0b1222; }
+  tr.hi td { background: rgba(52, 211, 153, 0.10); color: #ecfdf5; font-weight: 600; }
+  .footer {
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #29 · TRILOGY GPU FINALE ⊙ · NVIDIA A40 (48 GB) · 2D SPACE × DEPTH (32×)</div>
+  <h1>Frontier 31M-Parameter 2D Space–Depth Test-Time Thinking on Real WikiText-103</h1>
+  <p class="subtitle">
+    Live-verified on an <strong>NVIDIA A40 (48 GB, Triton 3.4)</strong> scaling Discovery #22's 2D Space–Depth Extrapolation Law
+    from <code>258k</code> bytes to <strong>~31.4M–32.6M parameters</strong> on real <code>WikiText-103</code> (<code>GPT-2 50,257 BPE</code>,
+    <code>14.75M</code> tokens, weight-tied 2-block recurrent cores trained strictly at <code>T=512, D≤4</code>, evaluated zero-shot across
+    <code>T ∈ {512..4K} × D ∈ {2..16}</code> — up to <strong>32 effective layers &amp; 32× joint Space×Depth!</strong>):
+    <strong>Looped Pure SO(16)</strong> (<code>0% KV</code>, <code>31.37M</code>) dominates up to <code>16×</code> joint Space×Depth
+    (<code>386.65 PPL</code> @ <code>(4K, D4)</code> &amp; <strong>390.08 PPL @ (4K, D8)</strong> — <strong>1.70× lower PPL</strong> than
+    <code>Looped Llama-3 Naive</code> <code>662.43</code>!), while <strong>Looped 1:1 SO(16)+NoPE</strong> (<code>31.96M</code>, zero positional encodings)
+    wins the extreme <strong>32× corner (4K, D=16 = 32 layers)</strong> at <strong>529.52 PPL</strong> (<strong>1.47×</strong> better than
+    <code>Looped Llama-3 Naive</code> <code>777.28</code>) with <code>19.8×</code> tighter Banach contraction (<code>δ₁₆ = 0.00230</code> vs. <code>0.04553</code>)!
+  </p>
+
+  <div class="banner">
+    <strong>The 30M-Scale 2D Space × Depth Synthesis (Preprint #3 Pillar):</strong>
+    Naive looped Transformers fail <em>both</em> axes (<code>488.7 → 777.3 PPL</code>, <code>δ₁₆=0.0455</code>). Spherical Geodesic <code>⊙</code>-Gating
+    locks the Banach fixed point (<code>δ₁₆ = 0.0023</code>, <code>20×</code> tighter) across <em>every</em> architecture:
+    <strong>Looped Pure SO(16) (0% KV)</strong> owns <code>16×</code> Space×Depth (<code>390.08 PPL</code> @ <code>4K × 16L</code>, improving across <code>8×</code> Space!),
+    and <strong>Looped 1:1 SO(16)+NoPE</strong> owns the extreme <code>32×</code> corner (<code>529.52 PPL</code> @ <code>4K × 32L</code>)!
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid">
+    <!-- CANVAS 1: 8x Space Extrapolation at D=4 & D=8 (T = 512 -> 4,096) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. 8× Zero-Shot Space Extrapolation on WikiText-103 (T = 512 → 4K)</div>
+          <div class="card-sub">Pure SO(16) (0% KV) improves 388.2 → 386.7 @ D4 &amp; 392.2 → 390.1 @ D8 (1.70× vs Looped Llama-3 Naive)!</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c1="8">D = 8 (16L · 16×)</button>
+          <button class="pill" data-c1="4">D = 4 (8L · 8×)</button>
+          <button class="pill" data-c1="16">D = 16 (32L · 32×)</button>
+        </div>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Looped Pure SO(16) (0% KV)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Looped 1:1 SO(16)+NoPE (Geo ⊙)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Looped Llama-3 (Geo ⊙)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Looped Llama-3 (Naive)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 2: 4x Depth Extrapolation at T=4,096 (D = 2 -> 4 -> 8 -> 16) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. 4× Zero-Shot Test-Time Depth Scaling at T = 4,096 (D = 2 → 16)</div>
+          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE wins (4K, D=16) at 529.5 vs Naive Llama-3 777.3 PPL!</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c2="4096">T = 4,096 (8× Space)</button>
+          <button class="pill" data-c2="512">T = 512 (In-Dist)</button>
+        </div>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Looped Pure SO(16) (390 @ D8)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Looped 1:1 SO(16)+NoPE (530 @ D16!)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Looped Llama-3 Geo (564 @ D16)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Looped Llama-3 Naive (777 @ D16)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 3: Banach Fixed-Point Contraction Deltas (k = 1 -> 16, log scale) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Banach Fixed-Point Contraction at 31M Scale: δ_k = ‖h_k − h_{k−1}‖ / ‖h_k‖</div>
+          <div class="card-sub">Spherical Geodesic ⊙-Gating contracts δ_k 20× tighter (0.0023 vs 0.0455 Naive) across 16 thinking loops!</div>
+        </div>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#38bdf8"></span>1:1 SO(16)+NoPE Geo (δ₁₆=0.00230)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Llama-3 Geo (δ₁₆=0.00229)</span>
+        <span><span class="dot" style="background:#34d399"></span>Pure SO(16) Geo (δ₁₆=0.00285)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3 Naive (δ₁₆=0.04553 · 20×!)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 4: 4-Corner 2D Extrapolation Summary Bars -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. The 4-Corner 2D Space × Depth Comparison (Lower PPL = Better)</div>
+          <div class="card-sub">Comparing In-Dist (512,D4), 8× Space (4K,D4), 16× Joint (4K,D8), and 32× Joint (4K,D16)!</div>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Pure SO(16) Geo</span>
+        <span><span class="dot" style="background:#38bdf8"></span>1:1 SO(16)+NoPE Geo</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Llama-3 Geo</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3 Naive</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Complete Verified Discovery #29 Telemetry (NVIDIA A40 48 GB, 31.4M–32.6M Params)</div>
+        <div class="card-sub">Loaded live from <code>research/looped_30m_2d_data.json</code> (zero synthetic numbers)</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="summaryTable"></table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>NeonAntigrav Research Observatory ⊙ · Discovery #29 · GPU: NVIDIA A40 (48 GB) · Preprint #3 Pillar</span>
+    <span>Source: <code>research/looped_30m_2d_gpu.py</code> · <code>research/looped_30m_2d_data.json</code></span>
+  </div>
+</div>
+
+<script>
+let DATA = null;
+let c1Depth = '8';
+let c2Len = '4096';
+
+const ARMS = [
+  { key: 'Looped Pure SO(16) (0% KV + Geodesic ⊙)', col: '#34d399', dash: [], short: 'Pure SO(16)' },
+  { key: 'Looped 1:1 SO(16)+NoPE (50% + Geo ⊙)',    col: '#38bdf8', dash: [], short: '1:1 SO(16)+NoPE' },
+  { key: 'Looped Llama-3 (RoPE + Geodesic ⊙)',      col: '#a78bfa', dash: [4, 3], short: 'Llama-3 Geo' },
+  { key: 'Looped Llama-3 (RoPE + Naive Depth)',     col: '#fb7185', dash: [6, 4], short: 'Llama-3 Naive' },
+];
+
+function setupCanvas(id) {
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const r = c.getBoundingClientRect();
+  c.width = Math.max(320, Math.round(r.width * dpr));
+  c.height = Math.max(220, Math.round(r.height * dpr));
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, W: r.width, H: r.height };
+}
+
+function drawAxes(ctx, W, H, pad, yMin, yMax, yTicks, xLabels, yFmt) {
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#182540'; ctx.lineWidth = 1;
+  ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = '#8ea0bf'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const yt of yTicks) {
+    const y = pad.t + ph * (1 - (yt - yMin) / (yMax - yMin));
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(yFmt(yt), pad.l - 7, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  xLabels.forEach((lbl, i) => {
+    const x = xLabels.length === 1 ? pad.l + pw / 2 : pad.l + pw * (i / (xLabels.length - 1));
+    ctx.fillText(lbl, x, H - pad.b + 8);
+  });
+  return { pw, ph };
+}
+
+function renderKPIs() {
+  const a = DATA.arms;
+  const p16 = a['Looped Pure SO(16) (0% KV + Geodesic ⊙)'];
+  const h16 = a['Looped 1:1 SO(16)+NoPE (50% + Geo ⊙)'];
+  const l3n = a['Looped Llama-3 (RoPE + Naive Depth)'];
+  const items = [
+    { v: p16.grid_ppl['4096']['8'].toFixed(1), cls: '', l: 'Pure SO(16) @ (4K, D8 · 16×)' },
+    { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 16×' },
+    { v: h16.corners.joint_32x_4096_D16.toFixed(1), cls: 'cyan', l: '1:1 SO(16)+NoPE #1 @ 32× (4K,D16)' },
+    { v: l3n.corners.joint_32x_4096_D16.toFixed(1), cls: 'rose', l: 'Looped Llama-3 Naive @ 32×' },
+    { v: '19.8×', cls: 'violet', l: 'Tighter Banach δ₁₆ (0.0023 vs 0.0455)' },
+    { v: '31.4M', cls: 'amber', l: 'Weight-Tied Params (4× fewer block wts)' },
+  ];
+  document.getElementById('kpiStrip').innerHTML = items.map(x =>
+    `<div class="kpi"><div class="kpi-val ${x.cls}">${x.v}</div><div class="kpi-lbl">${x.l}</div></div>`
+  ).join('');
+}
+
+function renderC1() {
+  const { ctx, W, H } = setupCanvas('c1');
+  const pad = { l: 50, r: 44, t: 22, b: 32 };
+  const lens = ['512', '1024', '2048', '4096'];
+  const xLabels = ['512 (1×)', '1K (2×)', '2K (4×)', '4K (8×)'];
+  const yMin = 350, yMax = c1Depth === '16' ? 810 : 700;
+  const yTicks = c1Depth === '16' ? [400, 500, 600, 700, 800] : [350, 450, 550, 650];
+  const { pw, ph } = drawAxes(ctx, W, H, pad, yMin, yMax, yTicks, xLabels, v => v.toFixed(0));
+
+  ARMS.forEach((arm, idx) => {
+    const g = DATA.arms[arm.key].grid_ppl;
+    ctx.save();
+    ctx.strokeStyle = arm.col; ctx.lineWidth = idx < 2 ? 2.7 : 2.2; ctx.setLineDash(arm.dash);
+    ctx.beginPath();
+    lens.forEach((L, i) => {
+      const x = pad.l + pw * (i / (lens.length - 1));
+      const y = pad.t + ph * (1 - (g[L][c1Depth] - yMin) / (yMax - yMin));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+    lens.forEach((L, i) => {
+      const x = pad.l + pw * (i / (lens.length - 1));
+      const y = pad.t + ph * (1 - (g[L][c1Depth] - yMin) / (yMax - yMin));
+      ctx.fillStyle = arm.col;
+      ctx.beginPath(); ctx.arc(x, y, 4.0, 0, Math.PI * 2); ctx.fill();
+      if (i === lens.length - 1) {
+        ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        let dy = -11;
+        if (c1Depth === '16' && idx === 2) dy = 13;
+        if (c1Depth === '16' && idx === 0) dy = -13;
+        ctx.fillText(g[L][c1Depth].toFixed(1), x - 4, y + dy);
+      }
+    });
+  });
+}
+
+function renderC2() {
+  const { ctx, W, H } = setupCanvas('c2');
+  const pad = { l: 50, r: 44, t: 22, b: 32 };
+  const ds = ['2', '4', '8', '16'];
+  const xLabels = ['D=2 (4L)', 'D=4 (8L·tr)', 'D=8 (16L·2×)', 'D=16 (32L·4×)'];
+  const yMin = 350, yMax = 820;
+  const { pw, ph } = drawAxes(ctx, W, H, pad, yMin, yMax, [400, 500, 600, 700, 800], xLabels, v => v.toFixed(0));
+
+  ARMS.forEach((arm, idx) => {
+    const g = DATA.arms[arm.key].grid_ppl[c2Len];
+    ctx.save();
+    ctx.strokeStyle = arm.col; ctx.lineWidth = idx < 2 ? 2.7 : 2.2; ctx.setLineDash(arm.dash);
+    ctx.beginPath();
+    ds.forEach((D, i) => {
+      const x = pad.l + pw * (i / (ds.length - 1));
+      const y = pad.t + ph * (1 - (g[D] - yMin) / (yMax - yMin));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+    ds.forEach((D, i) => {
+      const x = pad.l + pw * (i / (ds.length - 1));
+      const y = pad.t + ph * (1 - (g[D] - yMin) / (yMax - yMin));
+      ctx.fillStyle = arm.col;
+      ctx.beginPath(); ctx.arc(x, y, 4.0, 0, Math.PI * 2); ctx.fill();
+      if (i === ds.length - 1) {
+        ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        let dy = -11;
+        if (idx === 1) dy = 14;
+        if (idx === 2) dy = 13;
+        if (idx === 0) dy = -12;
+        ctx.fillText(g[D].toFixed(1), x - 4, y + dy);
+      }
+    });
+  });
+}
+
+function renderC3() {
+  const { ctx, W, H } = setupCanvas('c3');
+  const pad = { l: 54, r: 34, t: 22, b: 32 };
+  const xLabels = ['1', '4', '8', '12', '16'];
+  const yMin = -3.0, yMax = 0.2; // log10(delta) from 0.001 to 1.6
+  const { pw, ph } = drawAxes(ctx, W, H, pad, yMin, yMax, [-3, -2, -1, 0], xLabels, v => (10 ** v).toString());
+
+  ARMS.forEach((arm, idx) => {
+    const ds = DATA.arms[arm.key].step_deltas_d1_to_16;
+    ctx.save();
+    ctx.strokeStyle = arm.col; ctx.lineWidth = 2.4; ctx.setLineDash(arm.dash);
+    ctx.beginPath();
+    ds.forEach((v, i) => {
+      const x = pad.l + pw * (i / (ds.length - 1));
+      const y = pad.t + ph * (1 - (Math.log10(Math.max(1e-4, v)) - yMin) / (yMax - yMin));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+    const last = ds[ds.length - 1];
+    const ly = pad.t + ph * (1 - (Math.log10(Math.max(1e-4, last)) - yMin) / (yMax - yMin));
+    ctx.fillStyle = arm.col; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+    const dy = idx === 0 ? -12 : (idx === 1 ? 13 : (idx === 2 ? 25 : -11));
+    ctx.fillText(last.toFixed(4), W - pad.r - 4, ly + dy);
+  });
+}
+
+function renderC4() {
+  const { ctx, W, H } = setupCanvas('c4');
+  const pad = { l: 48, r: 18, t: 22, b: 36 };
+  const groups = [
+    { lbl: 'In-Dist\n(512, D4)', get: a => a.grid_ppl['512']['4'] },
+    { lbl: '8× Space\n(4K, D4)',  get: a => a.grid_ppl['4096']['4'] },
+    { lbl: '16× Joint\n(4K, D8)', get: a => a.grid_ppl['4096']['8'] },
+    { lbl: '32× Joint\n(4K, D16)',get: a => a.grid_ppl['4096']['16'] },
+  ];
+  const yMin = 300, yMax = 830;
+  const { pw, ph } = drawAxes(ctx, W, H, pad, yMin, yMax, [350, 500, 650, 800], [], v => v.toFixed(0));
+  const slotW = pw / groups.length;
+  groups.forEach((g, gi) => {
+    const cx = pad.l + (gi + 0.5) * slotW;
+    const bw = Math.min(20, slotW * 0.19);
+    ARMS.forEach((arm, ai) => {
+      const v = g.get(DATA.arms[arm.key]);
+      const bx = cx + (ai - 1.5) * (bw + 2) - bw / 2;
+      const bh = ph * ((v - yMin) / (yMax - yMin));
+      ctx.fillStyle = arm.col;
+      ctx.fillRect(bx, pad.t + ph - bh, bw, bh);
+      ctx.fillStyle = '#e6edf8'; ctx.font = 'bold 8.8px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(Math.round(v), bx + bw / 2, pad.t + ph - bh - 5);
+    });
+    ctx.fillStyle = '#8ea0bf'; ctx.font = '10px ui-monospace, monospace'; ctx.textBaseline = 'top';
+    g.lbl.split('\n').forEach((ln, li) => ctx.fillText(ln, cx, H - pad.b + 5 + li * 12));
+    ctx.textBaseline = 'middle';
+  });
+}
+
+function renderTable() {
+  document.getElementById('summaryTable').innerHTML = `
+    <thead>
+      <tr>
+        <th>Weight-Tied 2-Block Core (~31M Params, A40)</th>
+        <th>Params</th><th>KV</th><th>(512, D4)</th><th>(4K, D4) 8×</th><th>(4K, D8) 16×</th><th>(4K, D16) 32×</th><th>δ₁₆ Contraction</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${ARMS.map((arm, idx) => {
+        const r = DATA.arms[arm.key];
+        return `<tr class="${idx < 2 ? 'hi' : ''}">
+          <td>${arm.key}</td>
+          <td>${r.params_m.toFixed(2)}M</td>
+          <td>${r.kv_pct}%</td>
+          <td>${r.grid_ppl['512']['4'].toFixed(2)}</td>
+          <td>${r.grid_ppl['4096']['4'].toFixed(2)}</td>
+          <td>${r.grid_ppl['4096']['8'].toFixed(2)}</td>
+          <td>${r.grid_ppl['4096']['16'].toFixed(2)}</td>
+          <td>${r.step_deltas_d1_to_16[15].toFixed(5)}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  `;
+}
+
+function renderAll() { renderKPIs(); renderC1(); renderC2(); renderC3(); renderC4(); renderTable(); }
+document.querySelectorAll('[data-c1]').forEach(b => b.onclick = () => {
+  c1Depth = b.dataset.c1;
+  document.querySelectorAll('[data-c1]').forEach(x => x.classList.toggle('active', x === b));
+  renderC1();
+});
+document.querySelectorAll('[data-c2]').forEach(b => b.onclick = () => {
+  c2Len = b.dataset.c2;
+  document.querySelectorAll('[data-c2]').forEach(x => x.classList.toggle('active', x === b));
+  renderC2();
+});
+window.addEventListener('resize', () => { if (DATA) renderAll(); });
+fetch('looped_30m_2d_data.json').then(r => r.json()).then(d => { DATA = d; renderAll(); });
+</script>
+</body>
+</html>

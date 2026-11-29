@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #98 — Ricci Flow, Perelman's Entropy &amp; Surface Uniformization ⊙</title>
+  <script src="../shared/lab-bridge.js"></script>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0d1424;
+      --panel2: #121c30;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --violet: #a78bfa;
+      --rose: #f43f5e;
+      --canvasBg: #060912;
+      --grid: rgba(148, 163, 184, 0.12);
+    }
+    html[data-theme="light"] {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel2: #eef3fa;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --violet: #7c3aed;
+      --rose: #e11d48;
+      --canvasBg: #f8fafd;
+      --grid: rgba(15, 23, 42, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .tab-btn {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: rgba(167, 139, 250, 0.45); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.22), rgba(56, 189, 248, 0.18));
+      color: var(--text);
+      border-color: rgba(167, 139, 250, 0.72);
+      box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.25) inset;
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); transform: translateY(-0.5px); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.gold-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .ctrl-btn.emerald-btn {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--emerald);
+    }
+    .ctrl-btn.rose-btn {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: var(--rose);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: var(--canvasBg);
+      border: 1px solid var(--border);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--violet);border-color:rgba(167,139,250,0.45);">
+          ● PHASE III · WAVE 11 · LAB #98 · GEOMETRIC ANALYSIS &amp; TOPOLOGY
+        </span>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight" style="color:var(--text);">
+          Ricci Flow, Perelman's Entropy &amp; Surface Uniformization ⊙
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--accent);">∂g/∂t = −2 Ric(g) · 2D: ∂u/∂t = K̄ − K</span>
+        <span class="pill mono" style="color:var(--gold);">3D S³: R(t) = √(R₀² − 4t) · Perelman Surgery</span>
+        <span class="pill mono" style="color:var(--emerald);">d𝒲/dt = 2τ ∫ |Ric + ∇²f − g/(2τ)|² dm ≥ 0</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        How did Grigori Perelman prove the <strong style="color:var(--text);">Poincaré &amp; Geometrization Conjectures</strong>? Evolve a curved manifold's metric like heat diffusion (<strong style="color:var(--accent);">Hamilton's Ricci Flow</strong>): on 2-surfaces, wild negative-curvature waists melt exponentially into a <strong style="color:var(--emerald);">perfect constant-curvature sphere</strong>; in 3D, thin dumbbell necks pinch off (<strong style="color:var(--rose);">R → ∞</strong>) until <strong style="color:var(--gold);">Perelman Surgery</strong> snips &amp; caps them — all governed by Perelman's strictly increasing <strong style="color:var(--violet);">𝒲-entropy</strong>!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">2D Ricci Flow &amp; S² Uniformization ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">3D Neckpinch &amp; Perelman Surgery</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Perelman's 𝒲-Entropy &amp; 3 Geometries</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: 2D NORMALIZED RICCI FLOW ON BUMPY S^2 -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
+            LIVE SPECTRAL LEGENDRE 2D RICCI FLOW · CURVATURE-SHADED SURFACE &amp; K(θ, t)
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--gold);border-color:rgba(245,158,11,0.45);">
+            t = 0.000 · σ_K = 1.757 (NEGATIVE WAIST K &lt; 0)
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#38bdf8;">■</span> Saddle Waist (K &lt; 0)</span>
+          <span><span style="color:#10b981;">■</span> Round Sphere (K = +1.00)</span>
+          <span><span style="color:#f59e0b;">■</span> High Curvature (K &gt; +1.8)</span>
+          <span><span style="color:#a78bfa;">━</span> Gauss–Bonnet: (1/4π)∫K dA ≡ 1</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Initial 2-Sphere Geometry &amp; Flow Control
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="shPeanut" class="ctrl-btn gold-btn active" onclick="loadShape('peanut')">★ Peanut (K &lt; 0)</button>
+            <button id="shTrilobe" class="ctrl-btn" onclick="loadShape('trilobe')">Tri-Lobe Spindle</button>
+            <button id="shOctupole" class="ctrl-btn" onclick="loadShape('octupole')">Bumpy Octupole</button>
+            <button id="shOblate" class="ctrl-btn" onclick="loadShape('oblate')">Oblate Pancake</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button id="btnPlay0" class="ctrl-btn emerald-btn" onclick="togglePlay0()">⏸ Pause Flow</button>
+            <button class="ctrl-btn" onclick="stepOnce0()">⏭ Step +0.06</button>
+            <button class="ctrl-btn" onclick="resetShape0()">↺ Reset</button>
+          </div>
+          <div class="space-y-1 pt-0.5">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Flow Speed (dt/frame)</span>
+              <span id="lblSpeed0" class="mono font-bold" style="color:var(--accent);">1.0×</span>
+            </div>
+            <input id="slSpeed0" type="range" min="0.2" max="3.0" step="0.2" value="1.0" oninput="onSpeed0(this.value)" />
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live Exact Gauss–Bonnet &amp; Uniformization Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Curvature [K_min, K_max]</div>
+              <div id="kpiKRange" class="mono text-xs font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Curvature Std σ_K(t)</div>
+              <div id="kpiSigK" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Gauss–Bonnet ∫K dA/4π</div>
+              <div id="kpiGB" class="mono text-sm font-bold" style="color:var(--emerald);">1.000000</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Area A(t) / 4π</div>
+              <div id="kpiArea" class="mono text-sm font-bold" style="color:var(--violet);">1.000000</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Where <strong style="color:var(--accent);">K &lt; 1</strong> (concave waist), <span class="mono">∂u/∂t = 1 − K &gt; 0</span> inflates the metric; where <strong style="color:var(--gold);">K &gt; 1</strong> (tips), the metric contracts! Total curvature is locked topologically at <span class="mono">4π</span> while <span class="mono">σ_K</span> collapses by <strong style="color:var(--emerald);">234,000×</strong>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: 3D S^3 NECKPINCH SINGULARITY & PERELMAN SURGERY -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--rose);">
+            3D AXISYMMETRIC S³ RICCI FLOW (DETURCK GAUGE) · NECKPINCH &amp; PERELMAN SURGERY
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--rose);border-color:rgba(244,63,94,0.45);">
+            PRE-SURGERY · NECK ψ = 0.266 · R_max = 18.2
+          </span>
+        </div>
+        <canvas id="cv1" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#38bdf8;">■</span> Smooth Lobe Curvature</span>
+          <span><span style="color:#f43f5e;">■</span> Neckpinch Blowup (R ~ 1/(T_s−t))</span>
+          <span><span style="color:#f59e0b;">◎</span> Perelman Surgery Cut &amp; Standard S³ Caps</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            3D S³ Initial Geometry &amp; Surgery Controls
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="d3Thin" class="ctrl-btn gold-btn active" onclick="load3D('thin')">★ Thin Dumbbell (Angenent–Knopf Neckpinch)</button>
+            <button id="d3Fat" class="ctrl-btn" onclick="load3D('fat')">Fat Peanut (Survives → Smooth Round S³)</button>
+            <button id="d3Round" class="ctrl-btn" onclick="load3D('round')">Round S³ Benchmark (Exact R(t) = √(1−4t))</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button id="btnPlay1" class="ctrl-btn emerald-btn" onclick="togglePlay1()">▶ Run 3D Flow</button>
+            <button id="btnSurg1" class="ctrl-btn rose-btn" onclick="triggerSurgeryNow()">✂ Do Surgery</button>
+            <button class="ctrl-btn" onclick="reset3D()">↺ Reset</button>
+          </div>
+          <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5" style="color:var(--muted);">
+            <input id="chkAutoSurg" type="checkbox" checked onchange="onAutoSurgChange()" />
+            <span>Auto Perelman Surgery when neck <span class="mono">ψ_neck ≤ 0.095</span></span>
+          </label>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live 3D Singularity &amp; Post-Surgery Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Flow Time t</div>
+              <div id="kpiT3" class="mono text-sm font-bold" style="color:var(--accent);">0.0000</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Neck / Lobe Radius</div>
+              <div id="kpiPsi3" class="mono text-xs font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Peak Scalar Curv R_max</div>
+              <div id="kpiR3" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Topology / Roundness</div>
+              <div id="kpiTopo3" class="mono text-xs font-bold" style="color:var(--emerald);">1 × S³</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            In 3D, a thin <span class="mono">S² × ℝ</span> neck shrinks faster (<span class="mono">ψ² ~ 2(T_s − t)</span>) than its fat lobes! Perelman's canonical neighborhood theorem guarantees every high-curvature neck is an <span class="mono">ε</span>-cylinder that can be excised &amp; capped into <strong style="color:var(--emerald);">two smooth round S³ spheres</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PERELMAN'S MONOTONIC W-ENTROPY & DISCRETE 3-GEOMETRY UNIFORMIZATION -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            PERELMAN'S MONOTONIC ℱ &amp; 𝒲 ENTROPY · DISCRETE 3-GEOMETRY UNIFORMIZATION (χ = +2, 0, −2)
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(16,185,129,0.45);">
+            STRICTLY MONOTONIC: dℱ/dt &gt; 0, d𝒲/dt &gt; 0 ✓
+          </span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:#a78bfa;">━</span> Perelman ℱ(g, f) Functional</span>
+          <span><span style="color:#10b981;">━</span> Scale-Invariant 𝒲(g, f, τ) Entropy</span>
+          <span><span style="color:#f59e0b;">▮</span> Vertex Angle-Defect Curvatures K_i → K̄ = 2πχ/V</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Discrete Thurston–Chow–Luo Surface Uniformization
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="gSph" class="ctrl-btn gold-btn active" onclick="loadDiscreteGeom('sphere')">★ Spherical S² (χ = +2 · V=12, F=20 · K̄ = +1.047)</button>
+            <button id="gTor" class="ctrl-btn" onclick="loadDiscreteGeom('torus')">Euclidean Torus T² (χ = 0 · V=16, F=32 · K̄ = 0.000)</button>
+            <button id="gHyp" class="ctrl-btn" onclick="loadDiscreteGeom('genus2')">Hyperbolic Genus-2 Σ₂ (χ = −2 · V=15, F=34 · K̄ = −0.838)</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button id="btnDiscRun" class="ctrl-btn emerald-btn" onclick="toggleDiscreteFlow()">▶ Flow u_i</button>
+            <button class="ctrl-btn" onclick="stepDiscrete(20)">⏭ +20 Steps</button>
+            <button class="ctrl-btn" onclick="scrambleDiscrete()">🎲 Scramble</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Verified Python Proof Benchmarks (ricci_flow_perelman_lab.py)
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Gaussian Soliton |𝒲|</div>
+              <div class="mono text-xs font-bold" style="color:var(--emerald);">7.52e−16 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Round S³ √(1−4t) Err</div>
+              <div class="mono text-xs font-bold" style="color:var(--accent);">1.05e−15 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Discrete max|K_i − K̄|</div>
+              <div id="kpiDiscErr" class="mono text-xs font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Discrete ∑K_i / 2π</div>
+              <div id="kpiDiscChi" class="mono text-xs font-bold" style="color:var(--violet);">χ = +2.0000</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Perelman's monotonicity <span class="mono">d𝒲/dt ≥ 0</span> acts as a geometric Second Law of Thermodynamics, proving Hamilton's <em>No Local Collapsing</em> theorem! Meanwhile, discrete conformal scaling <span class="mono">du_i/dt = K̄ − K_i</span> uniformizes every surface topology (<span class="mono">χ &gt; 0, = 0, &lt; 0</span>) to <span class="mono">~10⁻¹⁵</span>!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    // =========================================================================
+    // THEME PALETTE
+    // =========================================================================
+    function palette() {
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      return {
+        light,
+        bg: light ? '#f8fafd' : '#060912',
+        panel: light ? '#eef3fa' : '#0d1424',
+        grid: light ? 'rgba(15,23,42,0.10)' : 'rgba(148,163,184,0.12)',
+        axis: light ? 'rgba(15,23,42,0.34)' : 'rgba(148,163,184,0.35)',
+        text: light ? '#0f172a' : '#e6edf7',
+        muted: light ? '#475569' : '#93a4be',
+        accent: light ? '#0284c7' : '#38bdf8',
+        gold: light ? '#d97706' : '#f59e0b',
+        emerald: light ? '#059669' : '#10b981',
+        violet: light ? '#7c3aed' : '#a78bfa',
+        rose: light ? '#e11d48' : '#f43f5e',
+      };
+    }
+
+    function curvColor(K) {
+      // Smooth diverging curvature palette: K < 0 deep cyan/blue -> K = 1 emerald -> K > 2.2 gold/rose
+      if (K < 1.0) {
+        const s = Math.max(0, Math.min(1, (1.0 - K) / 3.0));
+        const r = Math.round(16 + (30 - 16) * s);
+        const g = Math.round(185 + (110 - 185) * s);
+        const b = Math.round(129 + (245 - 129) * s);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const s = Math.max(0, Math.min(1, (K - 1.0) / 1.8));
+        const r = Math.round(16 + (245 - 16) * Math.min(1, s * 1.25));
+        const g = Math.round(185 + (115 - 185) * s);
+        const b = Math.round(129 + (32 - 129) * s);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+
+    function r3Color(R) {
+      // 3D scalar curvature heatmap: low R (~6) cyan -> medium (~35) violet -> blowup (>120) crimson/gold
+      const s = Math.max(0, Math.min(1, Math.log1p(Math.max(0, R) / 6.0) / Math.log1p(35.0)));
+      if (s < 0.5) {
+        const t = s * 2;
+        const r = Math.round(56 + (167 - 56) * t);
+        const g = Math.round(189 + (139 - 189) * t);
+        const b = Math.round(248 + (250 - 248) * t);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const t = (s - 0.5) * 2;
+        const r = Math.round(167 + (248 - 167) * t);
+        const g = Math.round(139 + (75 - 139) * t);
+        const b = Math.round(250 + (98 - 250) * t);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+
+    // =========================================================================
+    // MODULE 1 ENGINE: EXACT GAUSS-LEGENDRE SPECTRAL 2D RICCI FLOW ON S^2
+    // =========================================================================
+    function gaussLegendre(N) {
+      // Golub-Welsch / Newton-Raphson exact Gauss-Legendre nodes & weights on (-1, 1)
+      const x = new Float64Array(N);
+      const w = new Float64Array(N);
+      const m = Math.floor((N + 1) / 2);
+      for (let i = 0; i < m; i++) {
+        let z = Math.cos(Math.PI * (i + 0.75) / (N + 0.5));
+        let pp = 0;
+        for (let it = 0; it < 12; it++) {
+          let p1 = 1.0, p2 = 0.0;
+          for (let j = 1; j <= N; j++) {
+            const p3 = p2; p2 = p1;
+            p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j;
+          }
+          pp = N * (z * p1 - p2) / (z * z - 1.0);
+          const z1 = z;
+          z = z1 - p1 / pp;
+          if (Math.abs(z - z1) < 1e-15) break;
+        }
+        x[i] = -z;
+        x[N - 1 - i] = z;
+        const wi = 2.0 / ((1.0 - z * z) * pp * pp);
+        w[i] = wi;
+        w[N - 1 - i] = wi;
+      }
+      return { x, w };
+    }
+
+    const N2D = 48, L2D = 18;
+    const gl2 = gaussLegendre(N2D);
+    const P2 = Array.from({ length: L2D + 1 }, () => new Float64Array(N2D));
+    const dP2 = Array.from({ length: L2D + 1 }, () => new Float64Array(N2D));
+    const eig2 = new Float64Array(L2D + 1);
+    for (let j = 0; j < N2D; j++) { P2[0][j] = 1.0; P2[1][j] = gl2.x[j]; }
+    for (let ell = 1; ell < L2D; ell++) {
+      for (let j = 0; j < N2D; j++) {
+        P2[ell + 1][j] = ((2 * ell + 1) * gl2.x[j] * P2[ell][j] - ell * P2[ell - 1][j]) / (ell + 1);
+      }
+    }
+    for (let ell = 0; ell <= L2D; ell++) {
+      eig2[ell] = -ell * (ell + 1);
+      if (ell >= 1) {
+        for (let j = 0; j < N2D; j++) {
+          dP2[ell][j] = ell * (P2[ell - 1][j] - gl2.x[j] * P2[ell][j]) / (1.0 - gl2.x[j] * gl2.x[j]);
+        }
+      }
+    }
+
+    function projectLegendre(f) {
+      const c = new Float64Array(L2D + 1);
+      for (let ell = 0; ell <= L2D; ell++) {
+        let s = 0;
+        const Pell = P2[ell];
+        for (let j = 0; j < N2D; j++) s += gl2.w[j] * Pell[j] * f[j];
+        c[ell] = (ell + 0.5) * s;
+      }
+      return c;
+    }
+
+    function evalLegendre(c) {
+      const f = new Float64Array(N2D);
+      for (let ell = 0; ell <= L2D; ell++) {
+        const ce = c[ell];
+        if (ce === 0) continue;
+        const Pell = P2[ell];
+        for (let j = 0; j < N2D; j++) f[j] += ce * Pell[j];
+      }
+      return f;
+    }
+
+    function laplacianS2(f) {
+      const c = projectLegendre(f);
+      const out = new Float64Array(N2D);
+      for (let ell = 1; ell <= L2D; ell++) {
+        const ce = c[ell] * eig2[ell];
+        const Pell = P2[ell];
+        for (let j = 0; j < N2D; j++) out[j] += ce * Pell[j];
+      }
+      return out;
+    }
+
+    function gradSqS2(f) {
+      const c = projectLegendre(f);
+      const df = new Float64Array(N2D);
+      for (let ell = 1; ell <= L2D; ell++) {
+        const ce = c[ell];
+        const dPell = dP2[ell];
+        for (let j = 0; j < N2D; j++) df[j] += ce * dPell[j];
+      }
+      const out = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) out[j] = (1.0 - gl2.x[j] * gl2.x[j]) * df[j] * df[j];
+      return out;
+    }
+
+    function stats2D(uVec) {
+      const lapU = laplacianS2(uVec);
+      const K = new Float64Array(N2D);
+      let area = 0, gb = 0;
+      for (let j = 0; j < N2D; j++) {
+        const e2u = Math.exp(2.0 * uVec[j]);
+        const kj = (1.0 - lapU[j]) / e2u;
+        K[j] = kj;
+        area += gl2.w[j] * e2u;
+        gb += gl2.w[j] * e2u * kj;
+      }
+      area *= 2.0 * Math.PI;
+      gb *= 0.5;
+      const kBar = 4.0 * Math.PI / area;
+      let varK = 0, kMin = Infinity, kMax = -Infinity;
+      for (let j = 0; j < N2D; j++) {
+        const e2u = Math.exp(2.0 * uVec[j]);
+        const d = K[j] - kBar;
+        varK += gl2.w[j] * e2u * d * d;
+        if (K[j] < kMin) kMin = K[j];
+        if (K[j] > kMax) kMax = K[j];
+      }
+      const sigK = Math.sqrt(Math.max(0, 2.0 * Math.PI * varK / area));
+      return { K, area, gb, kBar, sigK, kMin, kMax };
+    }
+
+    function rhs2D(uVec) {
+      const st = stats2D(uVec);
+      const du = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) du[j] = st.kBar - st.K[j];
+      return evalLegendre(projectLegendre(du));
+    }
+
+    function stepRK4_2D(uVec, dt) {
+      const k1 = rhs2D(uVec);
+      const u2 = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) u2[j] = uVec[j] + 0.5 * dt * k1[j];
+      const k2 = rhs2D(u2);
+      const u3 = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) u3[j] = uVec[j] + 0.5 * dt * k2[j];
+      const k3 = rhs2D(u3);
+      const u4 = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) u4[j] = uVec[j] + dt * k3[j];
+      const k4 = rhs2D(u4);
+      const out = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) out[j] = uVec[j] + (dt / 6.0) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+      return out;
+    }
+
+    // Tab 0 state
+    let activeTab = 0;
+    let curShape = 'peanut';
+    let u2D = new Float64Array(N2D);
+    let t2D = 0.0;
+    let play0 = true;
+    let speed0 = 1.0;
+    let rotAngle = 0.35;
+    let sigHist0 = [];
+
+    function buildShapeU(name) {
+      const u = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) {
+        if (name === 'peanut') {
+          u[j] = 0.52 * P2[2][j] - 0.14 * P2[4][j] + 0.04 * P2[3][j];
+        } else if (name === 'trilobe') {
+          u[j] = 0.34 * P2[4][j] - 0.16 * P2[2][j] + 0.08 * P2[6][j];
+        } else if (name === 'octupole') {
+          u[j] = 0.30 * P2[3][j] + 0.22 * P2[5][j] - 0.12 * P2[2][j];
+        } else {
+          u[j] = -0.50 * P2[2][j] + 0.10 * P2[4][j];
+        }
+      }
+      // Normalize initial area to exact 4*pi so K_bar = 1.0
+      let a = 0;
+      for (let j = 0; j < N2D; j++) a += gl2.w[j] * Math.exp(2.0 * u[j]);
+      const shift = -0.5 * Math.log(0.5 * a);
+      for (let j = 0; j < N2D; j++) u[j] += shift;
+      return u;
+    }
+
+    window.loadShape = function(name) {
+      curShape = name;
+      ['shPeanut', 'shTrilobe', 'shOctupole', 'shOblate'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { peanut: 'shPeanut', trilobe: 'shTrilobe', octupole: 'shOctupole', oblate: 'shOblate' };
+      if (mp[name]) document.getElementById(mp[name]).classList.add('active');
+      u2D = buildShapeU(name);
+      t2D = 0.0;
+      const st = stats2D(u2D);
+      sigHist0 = [[0.0, st.sigK]];
+      drawTab0();
+    };
+
+    window.resetShape0 = function() {
+      loadShape(curShape);
+    };
+
+    window.togglePlay0 = function() {
+      play0 = !play0;
+      document.getElementById('btnPlay0').textContent = play0 ? '⏸ Pause Flow' : '▶ Play Flow';
+    };
+
+    window.onSpeed0 = function(v) {
+      speed0 = parseFloat(v);
+      document.getElementById('lblSpeed0').textContent = speed0.toFixed(1) + '×';
+    };
+
+    window.stepOnce0 = function() {
+      const sub = 20, dt = 0.003;
+      for (let s = 0; s < sub; s++) {
+        u2D = stepRK4_2D(u2D, dt);
+        t2D += dt;
+      }
+      const st = stats2D(u2D);
+      sigHist0.push([t2D, st.sigK]);
+      if (sigHist0.length > 260) sigHist0.shift();
+      drawTab0();
+    };
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const st = stats2D(u2D);
+      const splitX = 430;
+
+      // Divider
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 14); ctx.lineTo(splitX, H - 14); ctx.stroke();
+
+      // LEFT PANE: 3D curvature-shaded surface of revolution
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`CONFORMAL S² SURFACE (t = ${t2D.toFixed(2)})`, splitX * 0.5, 24);
+
+      // Build smooth 3D profile from conformal factor: r(theta) = e^{u} * sin(theta),
+      // z(theta) integrated smoothly along meridian with ds = e^u dtheta
+      const nLat = N2D;
+      const rArr = new Float64Array(nLat);
+      const zArr = new Float64Array(nLat);
+      for (let j = 0; j < nLat; j++) {
+        const sinTh = Math.sqrt(Math.max(0, 1.0 - gl2.x[j] * gl2.x[j]));
+        const eu = Math.exp(u2D[j]);
+        rArr[j] = eu * sinTh;
+      }
+      // Integrate z from north pole (x=-1) to south pole (x=+1)
+      let zCur = 0;
+      zArr[0] = 0;
+      for (let j = 1; j < nLat; j++) {
+        const th0 = Math.acos(gl2.x[j - 1]), th1 = Math.acos(gl2.x[j]);
+        const dth = Math.abs(th1 - th0);
+        const euMid = 0.5 * (Math.exp(u2D[j - 1]) + Math.exp(u2D[j]));
+        const ds = euMid * dth;
+        const dr = rArr[j] - rArr[j - 1];
+        const dz = Math.sqrt(Math.max(0.08 * ds * ds, ds * ds - dr * dr));
+        zCur += dz;
+        zArr[j] = zCur;
+      }
+      const zMid = 0.5 * zArr[nLat - 1];
+      for (let j = 0; j < nLat; j++) zArr[j] -= zMid;
+
+      // Project & depth-sort 3D quads (tilt + slow spin)
+      const nLon = 30;
+      const tilt = 0.34;
+      const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      const cx = splitX * 0.5, cy = H * 0.52, sc = 112;
+      const quads = [];
+
+      function proj(r, z, phi) {
+        const X = r * Math.cos(phi + rotAngle);
+        const Y = r * Math.sin(phi + rotAngle);
+        // Rotate around X axis by tilt so poles tilt gracefully toward viewer
+        const Yr = Y * cosT - z * sinT;
+        const Zr = Y * sinT + z * cosT;
+        const persp = 4.6 / (4.6 - Yr * 0.55);
+        return { px: cx + X * sc * persp, py: cy - Zr * sc * persp, depth: Yr };
+      }
+
+      for (let j = 0; j < nLat - 1; j += 2) {
+        const j2 = Math.min(nLat - 1, j + 2);
+        const kMid = 0.5 * (st.K[j] + st.K[j2]);
+        for (let m = 0; m < nLon; m++) {
+          const p0 = (m / nLon) * Math.PI * 2;
+          const p1 = ((m + 1) / nLon) * Math.PI * 2;
+          const a = proj(rArr[j], zArr[j], p0);
+          const b = proj(rArr[j], zArr[j], p1);
+          const c = proj(rArr[j2], zArr[j2], p1);
+          const d = proj(rArr[j2], zArr[j2], p0);
+          const depth = 0.25 * (a.depth + b.depth + c.depth + d.depth);
+          // Simple directional lighting from upper-left front
+          const phiMid = 0.5 * (p0 + p1) + rotAngle;
+          const nx = Math.cos(phiMid), ny = Math.sin(phiMid);
+          const shade = 0.58 + 0.42 * Math.max(0, 0.55 * ny - 0.35 * nx + 0.45);
+          quads.push({ a, b, c, d, depth, kMid, shade });
+        }
+      }
+      quads.sort((q1, q2) => q1.depth - q2.depth);
+
+      for (const q of quads) {
+        ctx.beginPath();
+        ctx.moveTo(q.a.px, q.a.py);
+        ctx.lineTo(q.b.px, q.b.py);
+        ctx.lineTo(q.c.px, q.c.py);
+        ctx.lineTo(q.d.px, q.d.py);
+        ctx.closePath();
+        const base = curvColor(q.kMid);
+        ctx.fillStyle = base;
+        ctx.globalAlpha = 0.28 + 0.62 * q.shade;
+        ctx.fill();
+        ctx.globalAlpha = P.light ? 0.28 : 0.22;
+        ctx.strokeStyle = P.light ? '#0f172a' : '#ffffff';
+        ctx.lineWidth = 0.65;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1.0;
+
+      // Legend badge at bottom of 3D pane
+      ctx.fillStyle = P.muted;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      const uniformTxt = st.sigK < 0.01 ? 'UNIFORM ROUND SPHERE S² REACHED ✓' : `Active Smoothing · σ_K = ${st.sigK.toFixed(4)}`;
+      ctx.fillText(uniformTxt, splitX * 0.5, H - 16);
+
+      // RIGHT TOP PANE: Gaussian Curvature Profile K(theta, t)
+      const rx0 = splitX + 46, rx1 = W - 22;
+      const ry0 = 42, ry1 = 248;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAUSSIAN CURVATURE K(θ, t) → K̄ = 1', 0.5 * (rx0 + rx1), 24);
+
+      const kLo = -4.5, kHi = 3.5;
+      const yOfK = kv => ry1 - ((Math.max(kLo, Math.min(kHi, kv)) - kLo) / (kHi - kLo)) * (ry1 - ry0);
+      const xOfJ = j => rx0 + (j / (N2D - 1)) * (rx1 - rx0);
+
+      // Grid & axes
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (const kv of [-4, -2, 0, 1, 2, 3]) {
+        const yy = yOfK(kv);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = kv === 1 ? P.emerald : P.muted;
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(kv === 1 ? '+1' : String(kv), rx0 - 6, yy + 3);
+      }
+      // Target K = 1 dashed line
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = P.emerald;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(rx0, yOfK(1.0)); ctx.lineTo(rx1, yOfK(1.0)); ctx.stroke();
+      ctx.restore();
+
+      // Zero line
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx0, yOfK(0)); ctx.lineTo(rx1, yOfK(0)); ctx.stroke();
+
+      // Fill negative curvature region (K < 0) in cool cyan
+      ctx.beginPath();
+      let startedNeg = false;
+      for (let j = 0; j < N2D; j++) {
+        const px = xOfJ(j), py = yOfK(Math.min(0, st.K[j]));
+        if (!startedNeg) { ctx.moveTo(px, yOfK(0)); ctx.lineTo(px, py); startedNeg = true; }
+        else ctx.lineTo(px, py);
+      }
+      ctx.lineTo(xOfJ(N2D - 1), yOfK(0));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,0.18)';
+      ctx.fill();
+
+      // Curvature curve K(theta)
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = P.gold;
+      ctx.beginPath();
+      for (let j = 0; j < N2D; j++) {
+        const px = xOfJ(j), py = yOfK(st.K[j]);
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // X-axis ticks (North -> Equator -> South)
+      ctx.fillStyle = P.muted; ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText('θ = 0 (North)', rx0, ry1 + 14);
+      ctx.textAlign = 'center'; ctx.fillText('π/2 (Waist)', 0.5 * (rx0 + rx1), ry1 + 14);
+      ctx.textAlign = 'right'; ctx.fillText('π (South)', rx1, ry1 + 14);
+
+      // RIGHT BOTTOM PANE: Exponential Decay of Curvature Std log10(sigma_K)
+      const by0 = 294, by1 = H - 34;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('EXPONENTIAL DECAY: log₁₀ σ_K(t)', 0.5 * (rx0 + rx1), by0 - 10);
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (const lg of [1, 0, -1, -2, -3, -4, -5]) {
+        const yy = by1 - ((lg - (-5)) / 6.0) * (by1 - by0);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText('10^' + lg, rx0 - 5, yy + 3);
+      }
+      ctx.strokeStyle = P.axis;
+      ctx.beginPath(); ctx.moveTo(rx0, by0); ctx.lineTo(rx0, by1); ctx.lineTo(rx1, by1); ctx.stroke();
+
+      if (sigHist0.length >= 2) {
+        const tMax = Math.max(2.0, sigHist0[sigHist0.length - 1][0]);
+        ctx.strokeStyle = P.violet;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < sigHist0.length; i++) {
+          const [tt, sv] = sigHist0[i];
+          const px = rx0 + (tt / tMax) * (rx1 - rx0);
+          const lg = Math.max(-5, Math.min(1, Math.log10(Math.max(1e-6, sv))));
+          const py = by1 - ((lg - (-5)) / 6.0) * (by1 - by0);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('t = 0', rx0, by1 + 14);
+        ctx.textAlign = 'right'; ctx.fillText('t = ' + tMax.toFixed(1), rx1, by1 + 14);
+      }
+
+      // Telemetry DOM updates
+      document.getElementById('kpiKRange').textContent = `[${st.kMin.toFixed(2)}, ${st.kMax.toFixed(2)}]`;
+      document.getElementById('kpiSigK').textContent = st.sigK < 0.001 ? st.sigK.toExponential(2) : st.sigK.toFixed(4);
+      document.getElementById('kpiGB').textContent = st.gb.toFixed(6);
+      document.getElementById('kpiArea').textContent = (st.area / (4 * Math.PI)).toFixed(6);
+      const pill = document.getElementById('t0StatusPill');
+      if (st.sigK < 0.01) {
+        pill.textContent = `t = ${t2D.toFixed(2)} · UNIFORM ROUND S² (K ≡ 1.000) ✓`;
+        pill.style.color = P.emerald;
+      } else if (st.kMin < 0) {
+        pill.textContent = `t = ${t2D.toFixed(2)} · σ_K = ${st.sigK.toFixed(3)} (SADDLE WAIST K_min = ${st.kMin.toFixed(2)})`;
+        pill.style.color = P.gold;
+      } else {
+        pill.textContent = `t = ${t2D.toFixed(2)} · POSITIVE CURVATURE · σ_K = ${st.sigK.toFixed(4)}`;
+        pill.style.color = P.accent;
+      }
+    }
+
+    // =========================================================================
+    // MODULE 2 ENGINE: 3D AXISYMMETRIC S^3 DETURCK RICCI FLOW + PERELMAN SURGERY
+    // =========================================================================
+    const M3 = 64, K3 = 16;
+    const u3 = new Float64Array(M3);
+    const du3 = 1.0 / M3;
+    const kpi3 = new Float64Array(K3);
+    const S3 = Array.from({ length: K3 }, () => new Float64Array(M3));
+    const C3 = Array.from({ length: K3 }, () => new Float64Array(M3));
+    const wOdd3 = new Float64Array(K3), wEven3 = new Float64Array(K3);
+    let sumOddW3 = 0, sumEvenW3 = 0;
+
+    for (let j = 0; j < M3; j++) u3[j] = (j + 0.5) / M3;
+    for (let k = 0; k < K3; k++) {
+      const kn = k + 1;
+      kpi3[k] = kn * Math.PI;
+      for (let j = 0; j < M3; j++) {
+        S3[k][j] = Math.sin(kpi3[k] * u3[j]);
+        C3[k][j] = Math.cos(kpi3[k] * u3[j]);
+      }
+      if (kn % 2 === 1) { wOdd3[k] = 1.0 / Math.pow(kn, 4); sumOddW3 += wOdd3[k] * kpi3[k] * kpi3[k]; }
+      else { wEven3[k] = 1.0 / Math.pow(kn, 4); sumEvenW3 += wEven3[k] * kpi3[k] * kpi3[k]; }
+    }
+
+    function fwdSine3(f) {
+      const a = new Float64Array(K3);
+      for (let k = 0; k < K3; k++) {
+        let s = 0;
+        const Sk = S3[k];
+        for (let j = 0; j < M3; j++) s += Sk[j] * f[j];
+        a[k] = (2.0 / M3) * s;
+      }
+      return a;
+    }
+
+    function projectPoles3(a, L) {
+      let eOdd = -L, eEven = 0;
+      for (let k = 0; k < K3; k++) {
+        if ((k + 1) % 2 === 1) eOdd += kpi3[k] * a[k];
+        else eEven += kpi3[k] * a[k];
+      }
+      const out = new Float64Array(K3);
+      for (let k = 0; k < K3; k++) {
+        out[k] = a[k] - eOdd * (wOdd3[k] * kpi3[k]) / sumOddW3 - eEven * (wEven3[k] * kpi3[k]) / sumEvenW3;
+      }
+      return out;
+    }
+
+    function eval3DFields(a, L) {
+      const psi = new Float64Array(M3);
+      const psiS = new Float64Array(M3);
+      const psiSS = new Float64Array(M3);
+      const Rsc = new Float64Array(M3);
+      const invL = 1.0 / L, invL2 = invL * invL;
+      for (let j = 0; j < M3; j++) {
+        let p = 0, pu = 0, puu = 0;
+        for (let k = 0; k < K3; k++) {
+          const ak = a[k];
+          if (ak === 0) continue;
+          const kp = kpi3[k];
+          p += ak * S3[k][j];
+          pu += ak * kp * C3[k][j];
+          puu -= ak * kp * kp * S3[k][j];
+        }
+        psi[j] = Math.max(1e-5, p);
+        psiS[j] = pu * invL;
+        psiSS[j] = puu * invL2;
+        Rsc[j] = 2.0 * (1.0 - psiS[j] * psiS[j]) / (psi[j] * psi[j]) - 4.0 * psiSS[j] / psi[j];
+      }
+      return { psi, psiS, psiSS, Rsc };
+    }
+
+    function rhs3D(a, L) {
+      const { psi, psiS, psiSS } = eval3DFields(a, L);
+      const ratio = new Float64Array(M3);
+      let sumR = 0;
+      for (let j = 0; j < M3; j++) {
+        ratio[j] = psiSS[j] / psi[j];
+        sumR += ratio[j];
+      }
+      const dL = sumR * du3 * 2.0 * L;
+      const dpsi = new Float64Array(M3);
+      let cum = 0.5 * du3 * ratio[0];
+      for (let j = 0; j < M3; j++) {
+        if (j > 0) cum += 0.5 * (ratio[j - 1] + ratio[j]) * du3;
+        const vDet = cum * 2.0 * L - u3[j] * dL;
+        dpsi[j] = psiSS[j] - (1.0 - psiS[j] * psiS[j]) / psi[j] - vDet * psiS[j];
+      }
+      return { da: fwdSine3(dpsi), dL };
+    }
+
+    function stepRK4_3D(a, L, dt) {
+      const r1 = rhs3D(a, L);
+      const L2 = L + 0.5 * dt * r1.dL;
+      const a2 = projectPoles3(a.map((v, i) => v + 0.5 * dt * r1.da[i]), L2);
+      const r2 = rhs3D(a2, L2);
+      const L3 = L + 0.5 * dt * r2.dL;
+      const a3 = projectPoles3(a.map((v, i) => v + 0.5 * dt * r2.da[i]), L3);
+      const r3 = rhs3D(a3, L3);
+      const L4 = L + dt * r3.dL;
+      const a4 = projectPoles3(a.map((v, i) => v + dt * r3.da[i]), L4);
+      const r4 = rhs3D(a4, L4);
+      const Lnew = L + (dt / 6.0) * (r1.dL + 2 * r2.dL + 2 * r3.dL + r4.dL);
+      const anew = projectPoles3(
+        a.map((v, i) => v + (dt / 6.0) * (r1.da[i] + 2 * r2.da[i] + 2 * r3.da[i] + r4.da[i])),
+        Lnew
+      );
+      return { a: anew, L: Lnew };
+    }
+
+    // Tab 1 state
+    let mode3D = 'thin';
+    let a3D = new Float64Array(K3), L3D = Math.PI;
+    let t3D = 0.0;
+    let play1 = false;
+    let autoSurg = true;
+    let didSurgery = false;
+    let surgeryFlash = 0;
+    let trace3D = []; // [t, neck_or_mid_sq, R_max]
+
+    function evalMidPsi(a) {
+      let s = 0;
+      for (let k = 0; k < K3; k++) s += a[k] * Math.sin(kpi3[k] * 0.5);
+      return s;
+    }
+
+    window.load3D = function(mode) {
+      mode3D = mode;
+      ['d3Thin', 'd3Fat', 'd3Round'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { thin: 'd3Thin', fat: 'd3Fat', round: 'd3Round' };
+      if (mp[mode]) document.getElementById(mp[mode]).classList.add('active');
+      const f = new Float64Array(M3);
+      if (mode === 'thin') {
+        for (let j = 0; j < M3; j++) {
+          const g = Math.exp(-Math.pow((u3[j] - 0.5) / 0.13, 2));
+          f[j] = 1.40 * Math.sin(Math.PI * u3[j]) * (1.0 - 0.81 * g);
+        }
+      } else if (mode === 'fat') {
+        for (let j = 0; j < M3; j++) {
+          const g = Math.exp(-Math.pow((u3[j] - 0.5) / 0.18, 2));
+          f[j] = 1.15 * Math.sin(Math.PI * u3[j]) * (1.0 - 0.34 * g);
+        }
+      } else {
+        for (let j = 0; j < M3; j++) f[j] = Math.sin(Math.PI * u3[j]);
+      }
+      a3D = fwdSine3(f);
+      let L0 = 0;
+      for (let k = 0; k < K3; k += 2) L0 += a3D[k] * kpi3[k];
+      L3D = L0;
+      a3D = projectPoles3(a3D, L3D);
+      t3D = 0.0;
+      didSurgery = false;
+      surgeryFlash = 0;
+      const fld = eval3DFields(a3D, L3D);
+      const rMax = Math.max(...fld.Rsc);
+      const pMid = evalMidPsi(a3D);
+      trace3D = [[0.0, pMid * pMid, rMax]];
+      drawTab1();
+    };
+
+    window.reset3D = function() {
+      play1 = false;
+      document.getElementById('btnPlay1').textContent = '▶ Run 3D Flow';
+      load3D(mode3D);
+    };
+
+    window.togglePlay1 = function() {
+      play1 = !play1;
+      document.getElementById('btnPlay1').textContent = play1 ? '⏸ Pause 3D' : '▶ Run 3D Flow';
+    };
+
+    window.onAutoSurgChange = function() {
+      autoSurg = document.getElementById('chkAutoSurg').checked;
+    };
+
+    window.triggerSurgeryNow = function() {
+      if (didSurgery || mode3D === 'round') return;
+      const fld = eval3DFields(a3D, L3D);
+      const cut = Math.floor(M3 / 2) - 4;
+      const L_lobe = u3[cut] * L3D;
+      const r_cut = Math.max(0.05, fld.psi[cut]);
+      const L_cap = 0.5 * Math.PI * r_cut;
+      const L_post = L_lobe + L_cap;
+      const fPost = new Float64Array(M3);
+      for (let j = 0; j < M3; j++) {
+        const sv = u3[j] * L_post;
+        if (sv <= L_lobe) {
+          const uOrig = sv / L3D;
+          const idxF = uOrig * M3 - 0.5;
+          const i0 = Math.max(0, Math.min(cut, Math.floor(idxF)));
+          const i1 = Math.min(cut, i0 + 1);
+          const frac = Math.max(0, Math.min(1, idxF - i0));
+          fPost[j] = (1 - frac) * fld.psi[i0] + frac * fld.psi[i1];
+        } else {
+          const th = Math.min(0.5 * Math.PI, (sv - L_lobe) / r_cut);
+          fPost[j] = r_cut * Math.cos(th);
+        }
+      }
+      a3D = fwdSine3(fPost);
+      let L0 = 0;
+      for (let k = 0; k < K3; k += 2) L0 += a3D[k] * kpi3[k];
+      L3D = L0;
+      a3D = projectPoles3(a3D, L3D);
+      didSurgery = true;
+      surgeryFlash = 24;
+      const fld2 = eval3DFields(a3D, L3D);
+      trace3D.push([t3D, evalMidPsi(a3D) ** 2, Math.max(...fld2.Rsc)]);
+      drawTab1();
+    };
+
+    function advance3DFrame() {
+      if (!play1) return;
+      if (L3D < 0.35) { play1 = false; document.getElementById('btnPlay1').textContent = '▶ Run 3D Flow'; return; }
+      for (let sub = 0; sub < 8; sub++) {
+        const dt = Math.min(0.07 * Math.pow(L3D / kpi3[K3 - 1], 2), 1.6e-4);
+        const res = stepRK4_3D(a3D, L3D, dt);
+        a3D = res.a; L3D = res.L; t3D += dt;
+        const pMid = evalMidPsi(a3D);
+        if (!didSurgery && mode3D === 'thin' && pMid <= 0.095) {
+          if (autoSurg) {
+            triggerSurgeryNow();
+          } else {
+            play1 = false;
+            document.getElementById('btnPlay1').textContent = '▶ Run 3D Flow';
+          }
+          break;
+        }
+        if (L3D < 0.35) break;
+      }
+      const fld = eval3DFields(a3D, L3D);
+      const rMax = Math.max(...fld.Rsc);
+      trace3D.push([t3D, evalMidPsi(a3D) ** 2, rMax]);
+      if (trace3D.length > 260) trace3D.shift();
+      if (surgeryFlash > 0) surgeryFlash--;
+      drawTab1();
+    }
+
+    function drawLobeProfile(ctx, cx, cy, scaleX, scaleY, psiArr, RscArr, Lcur, mirrorFlip) {
+      // Render smooth shaded axisymmetric 3D tube slice
+      const n = psiArr.length;
+      const halfL = 0.5 * Lcur;
+      for (let j = 0; j < n - 1; j++) {
+        const u0 = (j + 0.5) / n, u1 = (j + 1.5) / n;
+        const x0 = cx + ((mirrorFlip ? (1 - u0) : u0) * Lcur - halfL) * scaleX;
+        const x1 = cx + ((mirrorFlip ? (1 - u1) : u1) * Lcur - halfL) * scaleX;
+        const r0 = psiArr[j] * scaleY;
+        const r1 = psiArr[j + 1] * scaleY;
+        const col = r3Color(0.5 * (RscArr[j] + RscArr[j + 1]));
+        const grad = ctx.createLinearGradient(x0, cy - Math.max(r0, r1), x0, cy + Math.max(r0, r1));
+        grad.addColorStop(0.0, col);
+        grad.addColorStop(0.32, 'rgba(255,255,255,0.28)');
+        grad.addColorStop(0.55, col);
+        grad.addColorStop(1.0, 'rgba(5,10,22,0.72)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x0, cy - r0);
+        ctx.lineTo(x1, cy - r1);
+        ctx.lineTo(x1, cy + r1);
+        ctx.lineTo(x0, cy + r0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Crisp silhouette + latitude rings
+      ctx.strokeStyle = 'rgba(255,255,255,0.62)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let j = 0; j < n; j++) {
+        const u0 = (j + 0.5) / n;
+        const px = cx + ((mirrorFlip ? (1 - u0) : u0) * Lcur - halfL) * scaleX;
+        const py = cy - psiArr[j] * scaleY;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let j = 0; j < n; j++) {
+        const u0 = (j + 0.5) / n;
+        const px = cx + ((mirrorFlip ? (1 - u0) : u0) * Lcur - halfL) * scaleX;
+        const py = cy + psiArr[j] * scaleY;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Subtle S^2 fiber ellipses
+      ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+      ctx.lineWidth = 1;
+      for (let j = 4; j < n - 3; j += 6) {
+        const u0 = (j + 0.5) / n;
+        const px = cx + ((mirrorFlip ? (1 - u0) : u0) * Lcur - halfL) * scaleX;
+        const ry = psiArr[j] * scaleY;
+        ctx.beginPath();
+        ctx.ellipse(px, cy, Math.max(2, ry * 0.19), Math.max(2, ry), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const fld = eval3DFields(a3D, L3D);
+      const pMid = evalMidPsi(a3D);
+      const pMax = Math.max(...fld.psi);
+      const rMax = Math.max(...fld.Rsc);
+      const roundness = pMax / (L3D / Math.PI);
+
+      // TOP HALF: 3D Axisymmetric S^3 Manifold Visualization
+      const topH = 265;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      const topTitle = didSurgery
+        ? 'POST-SURGERY: TWO DISCONNECTED ROUND S³ SPHERES (S³ ⊔ S³)'
+        : (mode3D === 'thin' ? '3D S³ DUMBBELL · WARPED METRIC ds² + ψ(s, t)² g_{S²}'
+          : mode3D === 'fat' ? 'FAT PEANUT S³ · POSITIVE DIFFUSION HEALS WAIST'
+          : 'EXACT SHRINKING ROUND S³ · R(t) = √(1 − 4t)');
+      ctx.fillText(topTitle, W * 0.5, 22);
+
+      const cy = 148;
+      const scaleX = 115, scaleY = 92;
+      if (didSurgery) {
+        // Draw BOTH daughter S^3 spheres separated cleanly after neck excision!
+        const sep = 175 + Math.min(35, (24 - surgeryFlash) * 1.4);
+        drawLobeProfile(ctx, W * 0.5 - sep, cy, scaleX, scaleY, fld.psi, fld.Rsc, L3D, false);
+        drawLobeProfile(ctx, W * 0.5 + sep, cy, scaleX, scaleY, fld.psi, fld.Rsc, L3D, true);
+        // Gold surgery rings / excision badge in the center
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = P.gold;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(W * 0.5, 58); ctx.lineTo(W * 0.5, 232); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = P.gold;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('✂ ε-NECK EXCISED', W * 0.5, 48);
+        ctx.fillText('2 SMOOTH S³ CAPS', W * 0.5, 246);
+      } else {
+        drawLobeProfile(ctx, W * 0.5, cy, scaleX, scaleY, fld.psi, fld.Rsc, L3D, false);
+        // Highlight neck plane on thin dumbbell
+        if (mode3D === 'thin') {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = pMid < 0.14 ? P.rose : P.gold;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(W * 0.5, cy - 95); ctx.lineTo(W * 0.5, cy + 95); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = pMid < 0.14 ? P.rose : P.gold;
+          ctx.font = '700 10.5px ui-monospace, monospace';
+          ctx.fillText(`NECK ψ = ${pMid.toFixed(3)}`, W * 0.5, cy - 102);
+        }
+      }
+
+      // Horizontal separator
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(16, topH); ctx.lineTo(W - 16, topH); ctx.stroke();
+
+      // BOTTOM LEFT: Neck Radius Squared psi_mid(t)^2 vs Shrinking Soliton Law
+      const blX0 = 56, blX1 = W * 0.5 - 24, by0 = topH + 30, by1 = H - 30;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(mode3D === 'round' ? 'EXACT LAW: R(t)² = 1 − 4t' : 'NECK SCALING: ψ_mid(t)²', 0.5 * (blX0 + blX1), topH + 18);
+
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(blX0, by0); ctx.lineTo(blX0, by1); ctx.lineTo(blX1, by1); ctx.stroke();
+
+      const tMax3 = Math.max(0.12, t3D * 1.12);
+      const yMaxPsi2 = mode3D === 'round' ? 1.05 : Math.max(0.15, trace3D[0][1] * 1.25);
+
+      // Exact round S^3 reference dashed line 1 - 4t
+      if (mode3D === 'round') {
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = P.emerald; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(blX0, by1 - (1.0 / yMaxPsi2) * (by1 - by0));
+        const tEndEx = Math.min(tMax3, 0.25);
+        ctx.lineTo(blX0 + (tEndEx / tMax3) * (blX1 - blX0), by1 - (Math.max(0, 1 - 4 * tEndEx) / yMaxPsi2) * (by1 - by0));
+        ctx.stroke(); ctx.restore();
+      }
+      if (trace3D.length >= 2) {
+        ctx.strokeStyle = P.gold; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < trace3D.length; i++) {
+          const [tt, p2] = trace3D[i];
+          const px = blX0 + (tt / tMax3) * (blX1 - blX0);
+          const py = by1 - (Math.min(yMaxPsi2, p2) / yMaxPsi2) * (by1 - by0);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = P.muted; ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(yMaxPsi2.toFixed(2), blX0 - 6, by0 + 4);
+      ctx.fillText('0.00', blX0 - 6, by1 + 3);
+      ctx.textAlign = 'left'; ctx.fillText('t = 0', blX0, by1 + 14);
+      ctx.textAlign = 'right'; ctx.fillText('t = ' + tMax3.toFixed(3), blX1, by1 + 14);
+
+      // BOTTOM RIGHT: Peak Scalar Curvature R_max(t) Blowup -> Surgery Collapse
+      const brX0 = W * 0.5 + 48, brX1 = W - 24;
+      ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('PEAK SCALAR CURVATURE R_max(t)', 0.5 * (brX0 + brX1), topH + 18);
+
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(brX0, by0); ctx.lineTo(brX0, by1); ctx.lineTo(brX1, by1); ctx.stroke();
+
+      const rAxisMax = Math.max(60, Math.max(...trace3D.map(e => e[2])) * 1.1);
+      if (trace3D.length >= 2) {
+        ctx.strokeStyle = P.rose; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < trace3D.length; i++) {
+          const [tt, , rv] = trace3D[i];
+          const px = brX0 + (tt / tMax3) * (brX1 - brX0);
+          const py = by1 - (Math.min(rAxisMax, Math.max(0, rv)) / rAxisMax) * (by1 - by0);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = P.muted; ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(rAxisMax.toFixed(0), brX0 - 6, by0 + 4);
+      ctx.fillText('0', brX0 - 6, by1 + 3);
+      ctx.textAlign = 'left'; ctx.fillText('t = 0', brX0, by1 + 14);
+      ctx.textAlign = 'right'; ctx.fillText('t = ' + tMax3.toFixed(3), brX1, by1 + 14);
+
+      // Telemetry DOM updates
+      document.getElementById('kpiT3').textContent = t3D.toFixed(4);
+      document.getElementById('kpiPsi3').textContent = didSurgery
+        ? `lobe ${pMax.toFixed(3)}`
+        : `${pMid.toFixed(3)} / ${pMax.toFixed(3)}`;
+      document.getElementById('kpiR3').textContent = rMax.toFixed(1);
+      document.getElementById('kpiTopo3').textContent = didSurgery
+        ? `2 × S³ (rnd ${roundness.toFixed(3)})`
+        : (mode3D === 'round' ? `S³ err ${Math.abs(pMid - Math.sqrt(Math.max(0, 1 - 4 * t3D))).toExponential(1)}` : `1 × S³ (rnd ${roundness.toFixed(3)})`);
+
+      const pill = document.getElementById('t1StatusPill');
+      if (didSurgery) {
+        pill.textContent = `SURGERY DONE · 2 × S³ · R_max = ${rMax.toFixed(1)} · ROUNDNESS ${roundness.toFixed(3)} ✓`;
+        pill.style.color = P.emerald;
+      } else if (mode3D === 'round') {
+        const rex = Math.sqrt(Math.max(0, 1 - 4 * t3D));
+        pill.textContent = `EXACT ROUND S³ · R = ${pMid.toFixed(5)} vs √(1−4t) = ${rex.toFixed(5)} ✓`;
+        pill.style.color = P.accent;
+      } else {
+        pill.textContent = `PRE-SURGERY · NECK ψ = ${pMid.toFixed(3)} · R_max = ${rMax.toFixed(1)}`;
+        pill.style.color = pMid < 0.14 ? P.rose : P.gold;
+      }
+    }
+
+    // =========================================================================
+    // MODULE 3 & 4 ENGINES: PERELMAN'S F & W ENTROPY + DISCRETE 3-GEOMETRIES
+    // =========================================================================
+    // Precompute coupled forward unnormalized 2D Ricci flow + backward conjugate heat eq!
+    const perelmanData = (function computePerelmanCurves() {
+      const T = 0.24, dt = 0.001, steps = 240;
+      let u = buildShapeU('peanut');
+      const uTraj = [u.slice()];
+      function rhsUnnorm(uv) {
+        const lap = laplacianS2(uv);
+        const du = new Float64Array(N2D);
+        for (let j = 0; j < N2D; j++) du[j] = -(1.0 - lap[j]) * Math.exp(-2.0 * uv[j]);
+        return evalLegendre(projectLegendre(du));
+      }
+      for (let s = 0; s < steps; s++) {
+        const k1 = rhsUnnorm(u);
+        const k2 = rhsUnnorm(u.map((v, j) => v + 0.5 * dt * k1[j]));
+        const k3 = rhsUnnorm(u.map((v, j) => v + 0.5 * dt * k2[j]));
+        const k4 = rhsUnnorm(u.map((v, j) => v + dt * k3[j]));
+        u = u.map((v, j) => v + (dt / 6.0) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+        uTraj.push(u.slice());
+      }
+      // Backward conjugate heat eq: d rho / ds = Delta_{S^2}(rho * e^{-2u})
+      const uEnd = uTraj[steps];
+      let aEnd = 0;
+      for (let j = 0; j < N2D; j++) aEnd += gl2.w[j] * Math.exp(2.0 * uEnd[j]);
+      aEnd *= 2.0 * Math.PI;
+      let rho = new Float64Array(N2D);
+      for (let j = 0; j < N2D; j++) rho[j] = Math.exp(2.0 * uEnd[j]) / aEnd;
+      const rhoTraj = new Array(steps + 1);
+      rhoTraj[steps] = rho.slice();
+      function rhsRho(rv, uv) {
+        const v = new Float64Array(N2D);
+        for (let j = 0; j < N2D; j++) v[j] = rv[j] * Math.exp(-2.0 * uv[j]);
+        return laplacianS2(v);
+      }
+      for (let k = steps - 1; k >= 0; k--) {
+        const uHi = uTraj[k + 1], uLo = uTraj[k];
+        const uMid = uHi.map((v, j) => 0.5 * (v + uLo[j]));
+        const r1 = rhsRho(rho, uHi);
+        const r2 = rhsRho(rho.map((v, j) => v + 0.5 * dt * r1[j]), uMid);
+        const r3 = rhsRho(rho.map((v, j) => v + 0.5 * dt * r2[j]), uMid);
+        const r4 = rhsRho(rho.map((v, j) => v + dt * r3[j]), uLo);
+        rho = rho.map((v, j) => v + (dt / 6.0) * (r1[j] + 2 * r2[j] + 2 * r3[j] + r4[j]));
+        rhoTraj[k] = rho.slice();
+      }
+      const tauEnd = 0.45;
+      const ts = [], Fs = [], Ws = [];
+      for (let k = 0; k <= steps; k += 8) {
+        const tk = k * dt, tau = tauEnd + (T - tk);
+        const uk = uTraj[k], rk = rhoTraj[k];
+        const fk = new Float64Array(N2D);
+        for (let j = 0; j < N2D; j++) fk[j] = -Math.log(Math.max(1e-12, rk[j] * Math.exp(-2.0 * uk[j])));
+        const lapU = laplacianS2(uk);
+        const gfsq = gradSqS2(fk);
+        let Fk = 0, Wk = 0;
+        for (let j = 0; j < N2D; j++) {
+          const e2u = Math.exp(2.0 * uk[j]);
+          const R = 2.0 * (1.0 - lapU[j]) / e2u;
+          const g2 = gfsq[j] / e2u;
+          const ft = fk[j] - Math.log(4.0 * Math.PI * tau);
+          Fk += gl2.w[j] * (R + g2) * rk[j];
+          Wk += gl2.w[j] * (tau * (R + g2) + ft - 2.0) * rk[j];
+        }
+        ts.push(tk);
+        Fs.push(2.0 * Math.PI * Fk);
+        Ws.push(2.0 * Math.PI * Wk);
+      }
+      return { ts, Fs, Ws };
+    })();
+
+    // Discrete 3-Geometry Combinatorial Ricci Flow Engine (S^2 chi=+2, T^2 chi=0, Genus-2 chi=-2)
+    function makeDiscreteMesh(kind) {
+      let V = 12, faces = [], chi = 2, label = 'Spherical S² (χ = +2)';
+      if (kind === 'sphere') {
+        V = 12; chi = 2; label = 'Spherical S² (χ = +2)';
+        faces = [
+          [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+          [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+          [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+          [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1],
+        ];
+      } else if (kind === 'torus') {
+        const nx = 4, ny = 4; V = 16; chi = 0; label = 'Euclidean Torus T² (χ = 0)';
+        const vid = (ix, iy) => ((iy % ny) * nx + (ix % nx));
+        for (let iy = 0; iy < ny; iy++) {
+          for (let ix = 0; ix < nx; ix++) {
+            const v00 = vid(ix, iy), v10 = vid(ix + 1, iy), v01 = vid(ix, iy + 1), v11 = vid(ix + 1, iy + 1);
+            faces.push([v00, v10, v11], [v00, v11, v01]);
+          }
+        }
+      } else {
+        // Connected sum T^2 # T^2 (V=15, E=51, F=34, chi=-2)
+        V = 15; chi = -2; label = 'Hyperbolic Genus-2 Σ₂ (χ = −2)';
+        const makeT3 = () => {
+          const fs = [], nx = 3, ny = 3;
+          const vid = (ix, iy) => ((iy % ny) * nx + (ix % nx));
+          for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+            const v00 = vid(ix, iy), v10 = vid(ix + 1, iy), v01 = vid(ix, iy + 1), v11 = vid(ix + 1, iy + 1);
+            fs.push([v00, v10, v11], [v00, v11, v01]);
+          }
+          return fs;
+        };
+        const f1 = makeT3(), f2 = makeT3();
+        const h1 = f1[0], h2 = f2[0];
+        const remap = {};
+        remap[h2[0]] = h1[0]; remap[h2[1]] = h1[2]; remap[h2[2]] = h1[1];
+        let nxt = 9;
+        for (let v = 0; v < 9; v++) if (remap[v] === undefined) remap[v] = nxt++;
+        faces = f1.slice(1);
+        for (let i = 1; i < f2.length; i++) faces.push([remap[f2[i][0]], remap[f2[i][1]], remap[f2[i][2]]]);
+      }
+      return { V, faces, chi, label, kBar: (2.0 * Math.PI * chi) / V };
+    }
+
+    function computeDiscreteK(mesh, uArr) {
+      const ang = new Float64Array(mesh.V);
+      for (const [i, j, k] of mesh.faces) {
+        const a = Math.exp(0.5 * (uArr[j] + uArr[k]));
+        const b = Math.exp(0.5 * (uArr[i] + uArr[k]));
+        const c = Math.exp(0.5 * (uArr[i] + uArr[j]));
+        const ci = Math.max(-1, Math.min(1, (b * b + c * c - a * a) / (2 * b * c)));
+        const cj = Math.max(-1, Math.min(1, (a * a + c * c - b * b) / (2 * a * c)));
+        const ck = Math.max(-1, Math.min(1, (a * a + b * b - c * c) / (2 * a * b)));
+        ang[i] += Math.acos(ci);
+        ang[j] += Math.acos(cj);
+        ang[k] += Math.acos(ck);
+      }
+      const K = new Float64Array(mesh.V);
+      for (let i = 0; i < mesh.V; i++) K[i] = 2.0 * Math.PI - ang[i];
+      return K;
+    }
+
+    let discKind = 'sphere';
+    let discMesh = makeDiscreteMesh('sphere');
+    let discU = new Float64Array(12);
+    let discSteps = 0;
+    let discRunning = false;
+    let discSeed = 98;
+
+    function seededRand() {
+      discSeed = (discSeed * 1664525 + 1013904223) >>> 0;
+      return discSeed / 4294967296;
+    }
+
+    window.loadDiscreteGeom = function(kind) {
+      discKind = kind;
+      ['gSph', 'gTor', 'gHyp'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { sphere: 'gSph', torus: 'gTor', genus2: 'gHyp' };
+      if (mp[kind]) document.getElementById(mp[kind]).classList.add('active');
+      discMesh = makeDiscreteMesh(kind);
+      scrambleDiscrete();
+    };
+
+    window.scrambleDiscrete = function() {
+      discU = new Float64Array(discMesh.V);
+      let mean = 0;
+      for (let i = 0; i < discMesh.V; i++) { discU[i] = (seededRand() - 0.5) * 0.68; mean += discU[i]; }
+      mean /= discMesh.V;
+      for (let i = 0; i < discMesh.V; i++) discU[i] -= mean;
+      discSteps = 0;
+      drawTab2();
+    };
+
+    window.stepDiscrete = function(nSteps) {
+      const dt = 0.08;
+      for (let s = 0; s < nSteps; s++) {
+        const K = computeDiscreteK(discMesh, discU);
+        let mean = 0;
+        for (let i = 0; i < discMesh.V; i++) {
+          discU[i] += dt * (discMesh.kBar - K[i]);
+          mean += discU[i];
+        }
+        mean /= discMesh.V;
+        for (let i = 0; i < discMesh.V; i++) discU[i] -= mean;
+        discSteps++;
+      }
+      drawTab2();
+    };
+
+    window.toggleDiscreteFlow = function() {
+      discRunning = !discRunning;
+      document.getElementById('btnDiscRun').textContent = discRunning ? '⏸ Pause u_i' : '▶ Flow u_i';
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 415;
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 14); ctx.lineTo(splitX, H - 14); ctx.stroke();
+
+      // LEFT PANE: Perelman's Monotonic F(t) (top) & Scale-Invariant W(t) (bottom)
+      const lx0 = 56, lx1 = splitX - 20;
+      const fY0 = 44, fY1 = 224;
+      const wY0 = 280, wY1 = H - 38;
+
+      function drawCurvePane(title, ys, y0, y1, col, sym) {
+        ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(title, 0.5 * (lx0 + lx1), y0 - 12);
+        const yMin = Math.min(...ys), yMax = Math.max(...ys);
+        const pad = (yMax - yMin) * 0.14 || 0.2;
+        const lo = yMin - pad, hi = yMax + pad;
+        ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+        for (let k = 0; k <= 4; k++) {
+          const yy = y1 - (k / 4) * (y1 - y0);
+          const vv = lo + (k / 4) * (hi - lo);
+          ctx.beginPath(); ctx.moveTo(lx0, yy); ctx.lineTo(lx1, yy); ctx.stroke();
+          ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+          ctx.fillText(vv.toFixed(2), lx0 - 6, yy + 3);
+        }
+        ctx.strokeStyle = P.axis;
+        ctx.beginPath(); ctx.moveTo(lx0, y0); ctx.lineTo(lx0, y1); ctx.lineTo(lx1, y1); ctx.stroke();
+
+        // Gradient area fill
+        ctx.beginPath();
+        const ts = perelmanData.ts, tEnd = ts[ts.length - 1];
+        for (let i = 0; i < ts.length; i++) {
+          const px = lx0 + (ts[i] / tEnd) * (lx1 - lx0);
+          const py = y1 - ((ys[i] - lo) / (hi - lo)) * (y1 - y0);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.lineTo(lx1, y1); ctx.lineTo(lx0, y1); ctx.closePath();
+        ctx.fillStyle = col === P.violet ? 'rgba(167,139,250,0.14)' : 'rgba(16,185,129,0.14)';
+        ctx.fill();
+
+        ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i < ts.length; i++) {
+          const px = lx0 + (ts[i] / tEnd) * (lx1 - lx0);
+          const py = y1 - ((ys[i] - lo) / (hi - lo)) * (y1 - y0);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Delta badge
+        const delta = ys[ys.length - 1] - ys[0];
+        ctx.fillStyle = col; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`Δ${sym} = +${delta.toFixed(3)} (strictly ↑)`, lx0 + 8, y0 + 16);
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('t = 0', lx0, y1 + 14);
+        ctx.textAlign = 'right'; ctx.fillText('t = ' + tEnd.toFixed(2), lx1, y1 + 14);
+      }
+
+      drawCurvePane('PERELMAN ℱ-FUNCTIONAL: dℱ/dt = 2∫|Ric+∇²f|² dm ≥ 0', perelmanData.Fs, fY0, fY1, P.violet, 'ℱ');
+      drawCurvePane('SCALE-INVARIANT 𝒲-ENTROPY (NO LOCAL COLLAPSING)', perelmanData.Ws, wY0, wY1, P.emerald, '𝒲');
+
+      // RIGHT PANE: Discrete Combinatorial Ricci Flow Vertex Curvature Bars K_i -> K_bar
+      const rx0 = splitX + 52, rx1 = W - 24;
+      const ry0 = 54, ry1 = H - 64;
+      ctx.fillStyle = P.text; ctx.font = '700 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`DISCRETE RICCI FLOW: ${discMesh.label.toUpperCase()}`, 0.5 * (rx0 + rx1), 24);
+      ctx.fillStyle = P.muted; ctx.font = '10.5px ui-monospace, monospace';
+      ctx.fillText(`Step ${discSteps} · Target K̄ = 2πχ/V = ${discMesh.kBar >= 0 ? '+' : ''}${discMesh.kBar.toFixed(4)}`, 0.5 * (rx0 + rx1), 40);
+
+      const K = computeDiscreteK(discMesh, discU);
+      let maxErr = 0, sumK = 0;
+      for (let i = 0; i < K.length; i++) {
+        maxErr = Math.max(maxErr, Math.abs(K[i] - discMesh.kBar));
+        sumK += K[i];
+      }
+
+      const kLo = -3.8, kHi = 3.2;
+      const yOfK = kv => ry1 - ((Math.max(kLo, Math.min(kHi, kv)) - kLo) / (kHi - kLo)) * (ry1 - ry0);
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (const kv of [-3, -2, -1, 0, 1, 2, 3]) {
+        const yy = yOfK(kv);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx1, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText((kv > 0 ? '+' : '') + kv, rx0 - 6, yy + 3);
+      }
+      ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx0, yOfK(0)); ctx.lineTo(rx1, yOfK(0)); ctx.stroke();
+
+      // Target K_bar dashed line
+      const yTgt = yOfK(discMesh.kBar);
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = P.emerald; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx0, yTgt); ctx.lineTo(rx1, yTgt); ctx.stroke();
+      ctx.restore();
+
+      // Vertex curvature bars K_i
+      const barStep = (rx1 - rx0) / discMesh.V;
+      const barW = Math.max(8, barStep * 0.64);
+      const yZero = yOfK(0);
+      for (let i = 0; i < discMesh.V; i++) {
+        const bx = rx0 + i * barStep + (barStep - barW) * 0.5;
+        const yv = yOfK(K[i]);
+        const dev = Math.abs(K[i] - discMesh.kBar);
+        ctx.fillStyle = dev < 0.02 ? P.emerald : (K[i] >= 0 ? P.gold : P.accent);
+        const top = Math.min(yZero, yv), hBar = Math.max(2, Math.abs(yv - yZero));
+        ctx.fillRect(bx, top, barW, hBar);
+        ctx.fillStyle = P.muted; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('v' + i, bx + barW * 0.5, ry1 + 14);
+      }
+
+      // Gauss-Bonnet summary box at bottom right
+      ctx.fillStyle = P.panel;
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(rx0, H - 40, rx1 - rx0, 28, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = maxErr < 0.01 ? P.emerald : P.gold;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `∑K_i / 2π = ${(sumK / (2 * Math.PI)).toFixed(4)} (exact χ = ${discMesh.chi}) · max|K_i − K̄| = ${maxErr < 0.001 ? maxErr.toExponential(2) : maxErr.toFixed(4)}`,
+        0.5 * (rx0 + rx1), H - 22
+      );
+
+      document.getElementById('kpiDiscErr').textContent = maxErr < 0.001 ? maxErr.toExponential(2) : maxErr.toFixed(4);
+      document.getElementById('kpiDiscChi').textContent = `χ = ${(sumK / (2 * Math.PI)).toFixed(4)}`;
+    }
+
+    // =========================================================================
+    // TAB SWITCHER & MAIN ANIMATION LOOP
+    // =========================================================================
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    function loop() {
+      if (activeTab === 0) {
+        rotAngle += 0.011;
+        if (play0 && t2D < 3.6) {
+          const stepsPerFrame = Math.max(1, Math.round(4 * speed0));
+          const dt = 0.0022;
+          for (let s = 0; s < stepsPerFrame; s++) {
+            u2D = stepRK4_2D(u2D, dt);
+            t2D += dt;
+          }
+          const st = stats2D(u2D);
+          if (sigHist0.length === 0 || t2D - sigHist0[sigHist0.length - 1][0] >= 0.018) {
+            sigHist0.push([t2D, st.sigK]);
+            if (sigHist0.length > 260) sigHist0.shift();
+          }
+        }
+        drawTab0();
+      } else if (activeTab === 1) {
+        if (play1) advance3DFrame();
+        else if (surgeryFlash > 0) { surgeryFlash--; drawTab1(); }
+      } else if (activeTab === 2) {
+        if (discRunning) {
+          stepDiscrete(2);
+          const K = computeDiscreteK(discMesh, discU);
+          let maxErr = 0;
+          for (let i = 0; i < K.length; i++) maxErr = Math.max(maxErr, Math.abs(K[i] - discMesh.kBar));
+          if (maxErr < 1e-6) {
+            discRunning = false;
+            document.getElementById('btnDiscRun').textContent = '▶ Flow u_i';
+          }
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    // Boot all 3 modules cleanly
+    loadShape('peanut');
+    load3D('thin');
+    loadDiscreteGeom('sphere');
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

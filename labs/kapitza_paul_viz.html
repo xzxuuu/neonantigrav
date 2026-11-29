@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kapitza’s Inverted Pendulum &amp; The Paul Quadrupole Ion Trap</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: KAPITZA'S INVERTED PENDULUM -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Kapitza’s Inverted Pendulum (1951)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Vibration ω &gt; ω_c carves a stable valley upside down at θ = π</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnKick" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Kick 25°</button>
+          <button id="btnUpReset" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Up ↻</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="kapCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">ω/ω_c=<span id="wRatVal">1.45</span></span>
+        <input id="wRatSlider" type="range" min="0.00" max="2.10" step="0.05" value="1.45" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="kapStat" class="font-mono text-[10.5px] shrink-0 font-medium"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: WOLFGANG PAUL QUADRUPOLE ION TRAP -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Paul Quadrupole Ion Trap (1989 Nobel)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Oscillating RF saddle traps ion in ⊙ for 0 &lt; q &lt; 0.908</div>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button data-q="0.45" class="q-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">.45</button>
+          <button data-q="0.85" class="q-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">.85</button>
+          <button data-q="0.98" class="q-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">.98</button>
+          <button id="btnIonReset" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">↻</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="paulCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">q=<span id="qVal">0.45</span></span>
+        <input id="qSlider" type="range" min="0.12" max="1.06" step="0.01" value="0.45" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="paulStat" class="font-mono text-[10.5px] shrink-0 font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: KAPITZA'S INVERTED PENDULUM (EXACT RK4 + V_eff)
+  // =========================================================================
+  const gAcc = 9.81, L_pend = 1.0, aAmp = 0.08;
+  const wCrit = Math.sqrt(2 * gAcc * L_pend) / aAmp; // 55.368 rad/s
+  let wRatio = 1.45;
+  // theta = 0 is straight DOWN, theta = pi is straight UP!
+  let theta = Math.PI + 0.28; // starts slightly tilted upside down so you immediately see it recover!
+  let omegaDot = 0.0;
+  let kapT = 0.0;
+
+  function stepKapitza(dtTot) {
+    const w = wRatio * wCrit;
+    const sub = 16;
+    const dt = dtTot / sub;
+    const damp = 0.22; // light air damping so it settles cleanly into the upright valley!
+    const deriv = (t, th, dth) => [
+      dth,
+      -((gAcc - aAmp * w * w * Math.cos(w * t)) / L_pend) * Math.sin(th) - damp * dth,
+    ];
+    for (let s = 0; s < sub; s++) {
+      const k1 = deriv(kapT, theta, omegaDot);
+      const k2 = deriv(kapT + 0.5 * dt, theta + 0.5 * dt * k1[0], omegaDot + 0.5 * dt * k1[1]);
+      const k3 = deriv(kapT + 0.5 * dt, theta + 0.5 * dt * k2[0], omegaDot + 0.5 * dt * k2[1]);
+      const k4 = deriv(kapT + dt, theta + dt * k3[0], omegaDot + dt * k3[1]);
+      theta += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      omegaDot += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      kapT += dt;
+    }
+    // Wrap theta into [0, 2*pi)
+    theta = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
+
+  const kapCanvas = document.getElementById('kapCanvas');
+  const kctx = kapCanvas.getContext('2d');
+  const wRatSlider = document.getElementById('wRatSlider');
+  const wRatVal = document.getElementById('wRatVal');
+  const kapStat = document.getElementById('kapStat');
+  const btnKick = document.getElementById('btnKick');
+  const btnUpReset = document.getElementById('btnUpReset');
+
+  function updateKapUI() {
+    wRatVal.textContent = wRatio.toFixed(2);
+    styleBtn(btnKick, false);
+    styleBtn(btnUpReset, false);
+    if (wRatio > 1.01) {
+      kapStat.style.color = '#34d399';
+      kapStat.textContent = 'Upright STABLE';
+    } else {
+      kapStat.style.color = '#fb7185';
+      kapStat.textContent = 'Unstable hilltop';
+    }
+  }
+
+  function drawKapitza() {
+    const { w, h, dpr } = resizeCanvas(kapCanvas);
+    const t = theme();
+    kctx.save();
+    kctx.fillStyle = t.canvasBg;
+    kctx.fillRect(0, 0, w, h);
+
+    const splitY = h * 0.65;
+
+    // --- Top 65%: Live vibrating inverted pendulum ---
+    const pivX = w * 0.50;
+    const pivBaseY = splitY * 0.55;
+    const rodLen = Math.min(w * 0.30, splitY * 0.42);
+    const wDrive = wRatio * wCrit;
+    // Exaggerate visual pivot vibration slightly so the drive is clearly felt
+    const pivY = pivBaseY - (wRatio > 0.02 ? Math.cos(wDrive * kapT) * rodLen * 0.11 : 0);
+
+    // Subtle vertical vibration track & upright guide
+    kctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.25)';
+    kctx.lineWidth = 1 * dpr;
+    kctx.setLineDash([3 * dpr, 3 * dpr]);
+    kctx.beginPath();
+    kctx.moveTo(pivX, pivBaseY - rodLen * 1.15);
+    kctx.lineTo(pivX, pivBaseY + rodLen * 0.9);
+    kctx.stroke();
+    kctx.setLineDash([]);
+
+    // Bob position (theta = 0 is DOWN -> +y; theta = pi is UP -> -y)
+    const bobX = pivX + rodLen * Math.sin(theta);
+    const bobY = pivY + rodLen * Math.cos(theta);
+
+    // Rod
+    kctx.strokeStyle = t.isDark ? '#e2e8f0' : '#334155';
+    kctx.lineWidth = 2.4 * dpr;
+    kctx.beginPath();
+    kctx.moveTo(pivX, pivY);
+    kctx.lineTo(bobX, bobY);
+    kctx.stroke();
+
+    // Vibrating pivot
+    kctx.fillStyle = '#38bdf8';
+    kctx.beginPath();
+    kctx.arc(pivX, pivY, 3.8 * dpr, 0, Math.PI * 2);
+    kctx.fill();
+
+    // Pendulum bob
+    const isUp = Math.abs(theta - Math.PI) < 0.75;
+    kctx.fillStyle = isUp && wRatio > 1.01 ? '#34d399' : '#fbbf24';
+    kctx.strokeStyle = '#ffffff';
+    kctx.lineWidth = 1.3 * dpr;
+    kctx.beginPath();
+    kctx.arc(bobX, bobY, 6.2 * dpr, 0, Math.PI * 2);
+    kctx.fill();
+    kctx.stroke();
+
+    // --- Bottom 35%: Effective Potential V_eff(theta) = -cos(theta) + (wRatio^2 / 2) * sin^2(theta) ---
+    const padX = 16 * dpr;
+    const potTop = splitY + 8 * dpr;
+    const potBot = h - 15 * dpr;
+    const potW = w - padX * 2;
+    const potH = potBot - potTop;
+
+    const vEff = (th) => -Math.cos(th) + 0.5 * wRatio * wRatio * Math.sin(th) * Math.sin(th);
+    const vMin = -1.1, vMax = Math.max(1.4, 0.5 * wRatio * wRatio + 0.55);
+    const toPX = (th) => padX + (th / (2 * Math.PI)) * potW;
+    const toPY = (v) => potBot - ((v - vMin) / (vMax - vMin)) * potH;
+
+    // Divider & center UP line (theta = pi)
+    kctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.20)';
+    kctx.lineWidth = 1 * dpr;
+    kctx.beginPath();
+    kctx.moveTo(padX, splitY); kctx.lineTo(w - padX, splitY);
+    kctx.moveTo(toPX(Math.PI), potTop); kctx.lineTo(toPX(Math.PI), potBot);
+    kctx.stroke();
+
+    // Potential curve
+    kctx.strokeStyle = wRatio > 1.01 ? '#34d399' : '#fb7185';
+    kctx.lineWidth = 1.8 * dpr;
+    kctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const th = (2 * Math.PI * i) / 100;
+      const px = toPX(th), py = toPY(vEff(th));
+      if (i === 0) kctx.moveTo(px, py); else kctx.lineTo(px, py);
+    }
+    kctx.stroke();
+
+    // Live marble rolling in V_eff(theta)
+    kctx.fillStyle = '#fbbf24';
+    kctx.beginPath();
+    kctx.arc(toPX(theta), toPY(vEff(theta)), 3.6 * dpr, 0, Math.PI * 2);
+    kctx.fill();
+
+    // Labels
+    kctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    kctx.fillStyle = t.muted;
+    kctx.fillText('V_eff(θ)', padX, potTop + 6 * dpr);
+    kctx.textAlign = 'center';
+    kctx.fillStyle = wRatio > 1.01 ? '#34d399' : '#fb7185';
+    kctx.fillText('θ=π (UP)', toPX(Math.PI), h - 4 * dpr);
+    kctx.textAlign = 'left';
+
+    kctx.restore();
+  }
+
+  btnKick.addEventListener('click', () => {
+    theta = Math.PI + 0.44; // 25 deg off vertical!
+    omegaDot = 0.0;
+  });
+  btnUpReset.addEventListener('click', () => {
+    theta = Math.PI + 0.08;
+    omegaDot = 0.0;
+  });
+  wRatSlider.addEventListener('input', () => {
+    wRatio = parseFloat(wRatSlider.value);
+    updateKapUI();
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: WOLFGANG PAUL QUADRUPOLE ION TRAP (MATHIEU EQUATION)
+  // =========================================================================
+  let qParam = 0.45;
+  let ion = { x: 0.42, vx: 0.0, y: 0.28, vy: 0.14 };
+  let paulTau = 0.0;
+  let ionTrail = [];
+  let escaped = false;
+
+  function resetIon() {
+    ion = { x: 0.44, vx: 0.02, y: 0.24, vy: 0.15 };
+    paulTau = 0.0;
+    ionTrail = [[ion.x, ion.y]];
+    escaped = false;
+  }
+
+  function stepPaul(dTauTot) {
+    if (escaped) return;
+    const sub = 10;
+    const dt = dTauTot / sub;
+    // Exact 2D Quadrupole Mathieu equations:
+    // x'' + 2*q*cos(2*tau)*x = 0,  y'' - 2*q*cos(2*tau)*y = 0
+    const deriv = (tau, s) => {
+      const f = 2 * qParam * Math.cos(2 * tau);
+      return [s[1], -f * s[0], s[3], +f * s[2]];
+    };
+    let s = [ion.x, ion.vx, ion.y, ion.vy];
+    for (let k = 0; k < sub; k++) {
+      const k1 = deriv(paulTau, s);
+      const s2 = [s[0] + 0.5 * dt * k1[0], s[1] + 0.5 * dt * k1[1], s[2] + 0.5 * dt * k1[2], s[3] + 0.5 * dt * k1[3]];
+      const k2 = deriv(paulTau + 0.5 * dt, s2);
+      const s3 = [s[0] + 0.5 * dt * k2[0], s[1] + 0.5 * dt * k2[1], s[2] + 0.5 * dt * k2[2], s[3] + 0.5 * dt * k2[3]];
+      const k3 = deriv(paulTau + 0.5 * dt, s3);
+      const s4 = [s[0] + dt * k3[0], s[1] + dt * k3[1], s[2] + dt * k3[2], s[3] + dt * k3[3]];
+      const k4 = deriv(paulTau + dt, s4);
+      for (let i = 0; i < 4; i++) s[i] += (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+      paulTau += dt;
+      if (Math.hypot(s[0], s[2]) > 1.35) {
+        escaped = true;
+        break;
+      }
+    }
+    ion.x = s[0]; ion.vx = s[1]; ion.y = s[2]; ion.vy = s[3];
+    ionTrail.push([ion.x, ion.y]);
+    if (ionTrail.length > 420) ionTrail.shift();
+  }
+
+  const paulCanvas = document.getElementById('paulCanvas');
+  const pctx = paulCanvas.getContext('2d');
+  const qSlider = document.getElementById('qSlider');
+  const qVal = document.getElementById('qVal');
+  const paulStat = document.getElementById('paulStat');
+  const qBtns = [...document.querySelectorAll('.q-btn')];
+  const btnIonReset = document.getElementById('btnIonReset');
+
+  function updatePaulUI() {
+    qVal.textContent = qParam.toFixed(2);
+    qBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.q) - qParam) < 0.015));
+    styleBtn(btnIonReset, false);
+    if (qParam < 0.908) {
+      paulStat.style.color = '#34d399';
+      paulStat.textContent = 'Trapped (q < .908)';
+    } else {
+      paulStat.style.color = '#fb7185';
+      paulStat.textContent = escaped ? 'EJECTED!' : 'Resonant eject!';
+    }
+  }
+
+  function drawPaul() {
+    const { w, h, dpr } = resizeCanvas(paulCanvas);
+    const t = theme();
+    pctx.save();
+    pctx.fillStyle = t.canvasBg;
+    pctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.42;
+    const toX = (x) => cx + x * R;
+    const toY = (y) => cy - y * R;
+
+    // Oscillating RF polarity cos(2*tau)
+    const rf = Math.cos(2 * paulTau);
+    const xPos = rf >= 0;
+    const colX = xPos ? `rgba(251,113,133,${(0.35 + 0.55 * Math.abs(rf)).toFixed(2)})` : `rgba(56,189,248,${(0.35 + 0.55 * Math.abs(rf)).toFixed(2)})`;
+    const colY = !xPos ? `rgba(251,113,133,${(0.35 + 0.55 * Math.abs(rf)).toFixed(2)})` : `rgba(56,189,248,${(0.35 + 0.55 * Math.abs(rf)).toFixed(2)})`;
+
+    // Draw the 4 hyperbolic RF electrodes (x^2 - y^2 = +/- 1)
+    const drawHyperbola = (axisX, sgn, col) => {
+      pctx.strokeStyle = col;
+      pctx.lineWidth = 3.2 * dpr;
+      pctx.beginPath();
+      for (let i = -24; i <= 24; i++) {
+        const u = (0.72 * i) / 24;
+        const v = sgn * Math.sqrt(0.95 + u * u);
+        const px = axisX ? toX(v) : toX(u);
+        const py = axisX ? toY(u) : toY(v);
+        if (i === -24) pctx.moveTo(px, py); else pctx.lineTo(px, py);
+      }
+      pctx.stroke();
+    };
+    drawHyperbola(true, +1, colX);
+    drawHyperbola(true, -1, colX);
+    drawHyperbola(false, +1, colY);
+    drawHyperbola(false, -1, colY);
+
+    // Subtle trap center ⊙
+    pctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.25)' : 'rgba(100,116,139,0.28)';
+    pctx.lineWidth = 1 * dpr;
+    pctx.beginPath();
+    pctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2);
+    pctx.stroke();
+
+    // Scalloped secular + micromotion ion trajectory
+    if (ionTrail.length > 1) {
+      pctx.strokeStyle = qParam < 0.908 ? 'rgba(251,191,36,0.78)' : 'rgba(251,113,133,0.82)';
+      pctx.lineWidth = 1.45 * dpr;
+      pctx.beginPath();
+      for (let i = 0; i < ionTrail.length; i++) {
+        const px = toX(ionTrail[i][0]), py = toY(ionTrail[i][1]);
+        if (i === 0) pctx.moveTo(px, py); else pctx.lineTo(px, py);
+      }
+      pctx.stroke();
+    }
+
+    // Glowing single trapped ion
+    if (!escaped) {
+      pctx.fillStyle = '#38bdf8';
+      pctx.strokeStyle = '#ffffff';
+      pctx.lineWidth = 1.2 * dpr;
+      pctx.beginPath();
+      pctx.arc(toX(ion.x), toY(ion.y), 4.0 * dpr, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.stroke();
+    }
+
+    // Polarity labels (+ / -) on electrodes
+    pctx.font = `700 ${11 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    pctx.textAlign = 'center';
+    pctx.textBaseline = 'middle';
+    pctx.fillStyle = colX;
+    pctx.fillText(xPos ? '+' : '−', toX(1.12), cy);
+    pctx.fillText(xPos ? '+' : '−', toX(-1.12), cy);
+    pctx.fillStyle = colY;
+    pctx.fillText(!xPos ? '+' : '−', cx, toY(1.10));
+    pctx.fillText(!xPos ? '+' : '−', cx, toY(-1.10));
+
+    // HUD
+    pctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    pctx.textAlign = 'left';
+    pctx.textBaseline = 'alphabetic';
+    pctx.fillStyle = t.muted;
+    pctx.fillText('Mathieu wall: q_c = 0.908', 8 * dpr, 13 * dpr);
+
+    updatePaulUI();
+    pctx.restore();
+  }
+
+  qSlider.addEventListener('input', () => {
+    qParam = parseFloat(qSlider.value);
+    if (escaped) resetIon();
+    updatePaulUI();
+  });
+  qBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      qParam = parseFloat(btn.dataset.q);
+      qSlider.value = qParam.toFixed(2);
+      resetIon();
+      updatePaulUI();
+    });
+  });
+  btnIonReset.addEventListener('click', () => {
+    resetIon();
+    updatePaulUI();
+  });
+
+  // ---------- Boot & animation ----------
+  updateKapUI();
+  resetIon();
+  updatePaulUI();
+
+  function tick() {
+    stepKapitza(0.016);
+    drawKapitza();
+
+    stepPaul(0.11);
+    drawPaul();
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawKapitza();
+    drawPaul();
+  });
+  window.addEventListener('themechange', () => {
+    updateKapUI();
+    updatePaulUI();
+  });
+})();
+</script>
+</body>
+</html>

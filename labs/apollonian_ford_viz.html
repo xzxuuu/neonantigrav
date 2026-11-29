@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apollonian Integer Gaskets &amp; Ford–Farey Circles</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: APOLLONIAN INTEGER GASKET -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Apollonian Gasket · Complex Descartes ℤ[i]</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Every nested circle has exact integer curvature b ∈ ℤ</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-g="sym" class="g-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">-1,2,2,3</button>
+          <button data-g="mid" class="g-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">-2,3,6,7</button>
+          <button data-g="asym" class="g-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">-6,11,14,15</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="apolCanvas" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">b≤<span id="maxBVal">220</span></span>
+        <input id="maxBSlider" type="range" min="25" max="450" step="5" value="220" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="apolStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: FORD CIRCLES & FAREY MEDIANTS -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Ford Circles · Farey SL(2,ℤ) Kissing</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Tangent iff |ps−qr|=1 · Mediants (p+r)/(q+s) fill every gap</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnZoomFull" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">[0, 1]</button>
+          <button id="btnZoomPhi" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">→ 1/φ</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="fordCanvas" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">Q=<span id="qVal">12</span></span>
+        <input id="qSlider" type="range" min="3" max="24" step="1" value="12" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="fordStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: APOLLONIAN INTEGER GASKET (EXACT COMPLEX DESCARTES)
+  // =========================================================================
+  function cMul(a, b) { return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; }
+  function cAdd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+  function cSqrt(a) {
+    const r = Math.hypot(a[0], a[1]);
+    const re = Math.sqrt(0.5 * (r + a[0]));
+    const im = Math.sqrt(0.5 * Math.max(0, r - a[0])) * (a[1] >= 0 ? 1 : -1);
+    return [re, im];
+  }
+
+  function buildSeed(b1, b2, b3, b4) {
+    // Exact Complex Descartes seed with outer circle b1 < 0 centered at 0
+    const r1 = -1 / b1, r2 = 1 / b2, r3 = 1 / b3;
+    const z1 = [0, 0];
+    const z2 = [-(r1 - r2), 0];
+    const d13 = r1 - r3, d12 = r1 - r2, d23 = r2 + r3;
+    const x3 = -(d13 * d13 + d12 * d12 - d23 * d23) / (2 * d12);
+    const y3 = Math.sqrt(Math.max(0, d13 * d13 - x3 * x3));
+    const z3 = [x3, y3];
+
+    const w1 = [0, 0];
+    const w2 = [b2 * z2[0], b2 * z2[1]];
+    const w3 = [b3 * z3[0], b3 * z3[1]];
+    const sumW = cAdd(cAdd(w1, w2), w3);
+    const prod = cAdd(cAdd(cMul(w1, w2), cMul(w2, w3)), cMul(w3, w1));
+    const disc = cSqrt(prod);
+    const c1 = [sumW[0] + 2 * disc[0], sumW[1] + 2 * disc[1]];
+    const c2 = [sumW[0] - 2 * disc[0], sumW[1] - 2 * disc[1]];
+    const e1 = Math.abs(Math.hypot(c1[0] / b4, c1[1] / b4) - (r1 - 1 / b4));
+    const e2 = Math.abs(Math.hypot(c2[0] / b4, c2[1] / b4) - (r1 - 1 / b4));
+    const w4 = e1 < e2 ? c1 : c2;
+    return [
+      { b: b1, wx: w1[0], wy: w1[1] },
+      { b: b2, wx: w2[0], wy: w2[1] },
+      { b: b3, wx: w3[0], wy: w3[1] },
+      { b: b4, wx: w4[0], wy: w4[1] },
+    ];
+  }
+
+  const GASKETS = {
+    sym: { name: '(-1,2,2,3)', b1: -1, seed: [
+      { b: -1, wx: 0, wy: 0 }, { b: 2, wx: -1, wy: 0 }, { b: 2, wx: 1, wy: 0 }, { b: 3, wx: 0, wy: 2 }
+    ] },
+    mid: { name: '(-2,3,6,7)', b1: -2, seed: buildSeed(-2, 3, 6, 7) },
+    asym: { name: '(-6,11,14,15)', b1: -6, seed: buildSeed(-6, 11, 14, 15) },
+  };
+
+  let curGasket = 'sym';
+  let maxB = 220;
+  let apolCircles = [];
+  let hoveredApol = null;
+
+  function generateApol() {
+    const G = GASKETS[curGasket];
+    const limitB = curGasket === 'asym' ? maxB * 2.2 : (curGasket === 'mid' ? maxB * 1.4 : maxB);
+    const seen = new Map();
+    const keyOf = (c) => `${Math.round(c.b)}_${Math.round(c.wx * 500)}_${Math.round(c.wy * 500)}`;
+
+    for (const c of G.seed) seen.set(keyOf(c), c);
+    const queue = [G.seed.slice()];
+
+    while (queue.length > 0 && seen.size < 950) {
+      const q = queue.pop();
+      for (let i = 0; i < 4; i++) {
+        const o0 = q[(i + 1) & 3], o1 = q[(i + 2) & 3], o2 = q[(i + 3) & 3];
+        const ci = q[i];
+        const bNew = 2 * (o0.b + o1.b + o2.b) - ci.b;
+        if (bNew > ci.b && bNew <= limitB) {
+          const nc = {
+            b: bNew,
+            wx: 2 * (o0.wx + o1.wx + o2.wx) - ci.wx,
+            wy: 2 * (o0.wy + o1.wy + o2.wy) - ci.wy,
+          };
+          const k = keyOf(nc);
+          if (!seen.has(k)) {
+            seen.set(k, nc);
+            queue.push([o0, o1, o2, nc]);
+          }
+        }
+      }
+    }
+    const R_outer = -1 / G.b1;
+    apolCircles = [...seen.values()].map(c => ({
+      b: Math.round(c.b),
+      wx: c.wx,
+      wy: c.wy,
+      x: c.b < 0 ? 0 : (c.wx / c.b) / R_outer,
+      y: c.b < 0 ? 0 : (c.wy / c.b) / R_outer,
+      r: c.b < 0 ? 1 : (1 / c.b) / R_outer,
+    }));
+    apolCircles.sort((a, b) => a.b - b.b);
+    hoveredApol = null;
+  }
+
+  const apolCanvas = document.getElementById('apolCanvas');
+  const actx = apolCanvas.getContext('2d');
+  const maxBSlider = document.getElementById('maxBSlider');
+  const maxBVal = document.getElementById('maxBVal');
+  const apolStat = document.getElementById('apolStat');
+  const gBtns = [...document.querySelectorAll('.g-btn')];
+
+  function updateApolUI() {
+    gBtns.forEach(b => styleBtn(b, b.dataset.g === curGasket));
+    const scaleMult = curGasket === 'asym' ? 2.2 : (curGasket === 'mid' ? 1.4 : 1.0);
+    maxBVal.textContent = Math.round(maxB * scaleMult);
+    if (hoveredApol && hoveredApol.b > 0) {
+      const bzStr = curGasket === 'sym'
+        ? ` · bz=${Math.round(hoveredApol.wx)}${hoveredApol.wy >= 0 ? '+' : ''}${Math.round(hoveredApol.wy)}i`
+        : '';
+      apolStat.textContent = `b=${hoveredApol.b}${bzStr}`;
+    } else {
+      apolStat.textContent = `${apolCircles.length} circles · D≈1.306`;
+    }
+  }
+
+  function drawApol() {
+    const { w, h, dpr } = resizeCanvas(apolCanvas);
+    const t = theme();
+    actx.save();
+    actx.fillStyle = t.canvasBg;
+    actx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.455;
+
+    for (let i = 0; i < apolCircles.length; i++) {
+      const c = apolCircles[i];
+      const px = cx + c.x * R;
+      const py = cy - c.y * R;
+      const pr = c.r * R;
+      if (pr < 0.7 * dpr) continue;
+
+      if (c.b < 0) {
+        // Outer enclosing circle ⊙
+        actx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.65)' : 'rgba(15,23,42,0.65)';
+        actx.lineWidth = 1.6 * dpr;
+        actx.beginPath();
+        actx.arc(px, py, pr, 0, Math.PI * 2);
+        actx.stroke();
+        continue;
+      }
+
+      const isHov = hoveredApol === c;
+      const logNorm = Math.min(1, Math.log(c.b) / Math.log(350));
+      const hue = (44 + 215 * logNorm) % 360;
+      actx.fillStyle = isHov
+        ? 'rgba(251,191,36,0.34)'
+        : `hsla(${hue.toFixed(0)}, 82%, ${t.isDark ? 56 : 44}%, ${t.isDark ? 0.14 : 0.12})`;
+      actx.strokeStyle = isHov
+        ? '#fbbf24'
+        : `hsla(${hue.toFixed(0)}, 84%, ${t.isDark ? 64 : 42}%, ${Math.max(0.35, 0.9 - 0.4 * logNorm)})`;
+      actx.lineWidth = (isHov ? 2.0 : Math.max(0.75, 1.35 - 0.55 * logNorm)) * dpr;
+
+      actx.beginPath();
+      actx.arc(px, py, pr, 0, Math.PI * 2);
+      actx.fill();
+      actx.stroke();
+
+      // Print exact integer curvature b inside circle if it fits cleanly!
+      if (pr > 9.5 * dpr) {
+        const fontSize = Math.min(15 * dpr, Math.max(7.5 * dpr, pr * 0.54));
+        actx.font = `600 ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, monospace`;
+        actx.fillStyle = isHov ? '#fbbf24' : (t.isDark ? 'rgba(241,245,249,0.88)' : 'rgba(15,23,42,0.86)');
+        actx.textAlign = 'center';
+        actx.textBaseline = 'middle';
+        actx.fillText(String(c.b), px, py);
+      }
+    }
+
+    actx.restore();
+  }
+
+  apolCanvas.addEventListener('pointermove', (e) => {
+    const rect = apolCanvas.getBoundingClientRect();
+    const R = Math.min(rect.width, rect.height) * 0.455;
+    const mx = (e.clientX - rect.left - rect.width / 2) / R;
+    const my = -(e.clientY - rect.top - rect.height / 2) / R;
+    let found = null;
+    for (let i = apolCircles.length - 1; i >= 0; i--) {
+      const c = apolCircles[i];
+      if (c.b < 0) continue;
+      if (Math.hypot(mx - c.x, my - c.y) <= c.r) { found = c; break; }
+    }
+    if (found !== hoveredApol) {
+      hoveredApol = found;
+      updateApolUI();
+      drawApol();
+    }
+  });
+  apolCanvas.addEventListener('pointerleave', () => {
+    hoveredApol = null;
+    updateApolUI();
+    drawApol();
+  });
+
+  gBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      curGasket = btn.dataset.g;
+      generateApol();
+      updateApolUI();
+      drawApol();
+    });
+  });
+  maxBSlider.addEventListener('input', () => {
+    maxB = parseInt(maxBSlider.value, 10);
+    generateApol();
+    updateApolUI();
+    drawApol();
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: FORD CIRCLES & FAREY MEDIANT ZOOM INTO 1/PHI
+  // =========================================================================
+  const INV_PHI = (Math.sqrt(5) - 1) / 2; // 0.6180339887...
+  const FIB_SET = new Set(['1/2', '2/3', '3/5', '5/8', '8/13', '13/21', '21/34', '34/55']);
+
+  let qMax = 12;
+  let zoomPhi = false;
+  let camMinX = -0.02, camMaxX = 1.02;
+  let targetMinX = -0.02, targetMaxX = 1.02;
+  let fordList = [];
+  let hoveredFord = null;
+
+  function gcd(a, b) {
+    while (b !== 0) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+
+  function buildFordCircles() {
+    const qLim = zoomPhi ? Math.max(qMax, 34) : qMax;
+    fordList = [];
+    for (let q = 1; q <= qLim; q++) {
+      const pStart = Math.max(0, Math.floor(targetMinX * q) - 1);
+      const pEnd = Math.min(q, Math.ceil(targetMaxX * q) + 1);
+      for (let p = pStart; p <= pEnd; p++) {
+        if (gcd(p, q) === 1) {
+          const x = p / q;
+          const r = 1 / (2 * q * q);
+          fordList.push({
+            p, q, x, r,
+            label: `${p}/${q}`,
+            isFib: FIB_SET.has(`${p}/${q}`),
+          });
+        }
+      }
+    }
+    fordList.sort((a, b) => a.q - b.q);
+    hoveredFord = null;
+  }
+
+  const fordCanvas = document.getElementById('fordCanvas');
+  const fctx = fordCanvas.getContext('2d');
+  const qSlider = document.getElementById('qSlider');
+  const qVal = document.getElementById('qVal');
+  const fordStat = document.getElementById('fordStat');
+  const btnZoomFull = document.getElementById('btnZoomFull');
+  const btnZoomPhi = document.getElementById('btnZoomPhi');
+
+  function updateFordUI() {
+    styleBtn(btnZoomFull, !zoomPhi);
+    styleBtn(btnZoomPhi, zoomPhi);
+    qVal.textContent = zoomPhi ? Math.max(qMax, 34) : qMax;
+    if (hoveredFord) {
+      fordStat.textContent = `${hoveredFord.label} · b=2q²=${2 * hoveredFord.q * hoveredFord.q}`;
+    } else {
+      fordStat.textContent = zoomPhi
+        ? `1/φ=0.618 · Fib staircase`
+        : `${fordList.length} circles · 0 overlaps`;
+    }
+  }
+
+  function drawFord() {
+    const { w, h, dpr } = resizeCanvas(fordCanvas);
+    const t = theme();
+    fctx.save();
+    fctx.fillStyle = t.canvasBg;
+    fctx.fillRect(0, 0, w, h);
+
+    const padX = 10 * dpr;
+    const baseY = h - 18 * dpr;
+    const spanX = camMaxX - camMinX;
+    // Uniform isotropic scale so circles remain exact circles!
+    const pxPerUnit = (w - padX * 2) / spanX;
+    const toX = (x) => padX + (x - camMinX) * pxPerUnit;
+    const toY = (y) => baseY - y * pxPerUnit;
+
+    // Real line y = 0
+    fctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.45)' : 'rgba(15,23,42,0.45)';
+    fctx.lineWidth = 1.4 * dpr;
+    fctx.beginPath();
+    fctx.moveTo(0, baseY);
+    fctx.lineTo(w, baseY);
+    fctx.stroke();
+
+    // Vertical golden-ratio laser line at x = 1/phi
+    const phiX = toX(INV_PHI);
+    if (phiX > 0 && phiX < w) {
+      fctx.save();
+      fctx.setLineDash([3 * dpr, 3 * dpr]);
+      fctx.strokeStyle = zoomPhi ? 'rgba(251,191,36,0.75)' : 'rgba(251,191,36,0.32)';
+      fctx.lineWidth = 1.2 * dpr;
+      fctx.beginPath();
+      fctx.moveTo(phiX, 14 * dpr);
+      fctx.lineTo(phiX, baseY);
+      fctx.stroke();
+      fctx.restore();
+    }
+
+    // Draw Ford circles
+    for (let i = 0; i < fordList.length; i++) {
+      const c = fordList[i];
+      const cx = toX(c.x);
+      const pr = c.r * pxPerUnit;
+      const cy = toY(c.r);
+      if (cx + pr < -4 || cx - pr > w + 4 || pr < 0.6 * dpr) continue;
+
+      const isHov = hoveredFord === c;
+      const highlightFib = zoomPhi && c.isFib;
+      const logQ = Math.min(1, Math.log(c.q) / Math.log(34));
+      const hue = highlightFib ? 44 : (195 + 125 * logQ) % 360;
+
+      fctx.fillStyle = isHov
+        ? 'rgba(251,191,36,0.35)'
+        : (highlightFib
+          ? 'rgba(251,191,36,0.22)'
+          : `hsla(${hue.toFixed(0)}, 82%, ${t.isDark ? 56 : 44}%, ${t.isDark ? 0.15 : 0.13})`);
+      fctx.strokeStyle = isHov || highlightFib
+        ? '#fbbf24'
+        : `hsla(${hue.toFixed(0)}, 85%, ${t.isDark ? 64 : 42}%, 0.85)`;
+      fctx.lineWidth = (isHov || highlightFib ? 1.8 : 1.15) * dpr;
+
+      fctx.beginPath();
+      fctx.arc(cx, cy, pr, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.stroke();
+
+      // Label fraction p/q cleanly inside circle (or just below baseY for big ones)
+      if (pr > 12 * dpr && cy > 10 * dpr && cy < baseY - 6 * dpr) {
+        const fs = Math.min(13 * dpr, Math.max(7.5 * dpr, pr * 0.42));
+        fctx.font = `600 ${fs.toFixed(1)}px ui-monospace, SFMono-Regular, monospace`;
+        fctx.fillStyle = highlightFib
+          ? (t.isDark ? '#fde68a' : '#92400e')
+          : (t.isDark ? 'rgba(241,245,249,0.88)' : 'rgba(15,23,42,0.85)');
+        fctx.textAlign = 'center';
+        fctx.textBaseline = 'middle';
+        fctx.fillText(c.label, cx, cy);
+      } else if (c.q <= 2 && cx >= 4 * dpr && cx <= w - 4 * dpr) {
+        fctx.font = `600 ${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+        fctx.fillStyle = t.muted;
+        fctx.textAlign = 'center';
+        fctx.textBaseline = 'top';
+        fctx.fillText(c.label, cx, baseY + 4 * dpr);
+      }
+    }
+
+    // Mark exact SL(2,Z) tangency dots between large visible kissing pairs
+    fctx.fillStyle = '#fbbf24';
+    const vis = fordList.filter(c => {
+      const cx = toX(c.x), pr = c.r * pxPerUnit;
+      return cx + pr > 0 && cx - pr < w && pr > 4 * dpr;
+    });
+    for (let i = 0; i < vis.length; i++) {
+      for (let j = i + 1; j < vis.length; j++) {
+        const a = vis[i], b = vis[j];
+        if (Math.abs(a.p * b.q - a.q * b.p) === 1) {
+          const frac = a.r / (a.r + b.r);
+          const tx = a.x + frac * (b.x - a.x);
+          const ty = a.r + frac * (b.r - a.r);
+          const sx = toX(tx), sy = toY(ty);
+          if (sy > 8 * dpr && sy < baseY) {
+            fctx.beginPath();
+            fctx.arc(sx, sy, 2.0 * dpr, 0, Math.PI * 2);
+            fctx.fill();
+          }
+        }
+      }
+    }
+
+    // Top HUD
+    fctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    fctx.textAlign = 'left';
+    fctx.textBaseline = 'alphabetic';
+    fctx.fillStyle = zoomPhi ? '#fbbf24' : t.muted;
+    fctx.fillText(zoomPhi ? 'Zoom: Fibonacci convergents → 1/φ' : 'Ford horocycles on [0, 1] · r = 1/(2q²)', 8 * dpr, 13 * dpr);
+
+    fctx.restore();
+  }
+
+  fordCanvas.addEventListener('pointermove', (e) => {
+    const rect = fordCanvas.getBoundingClientRect();
+    const padX = 10;
+    const baseY = rect.height - 18;
+    const pxPerUnit = (rect.width - padX * 2) / (camMaxX - camMinX);
+    const mx = camMinX + (e.clientX - rect.left - padX) / pxPerUnit;
+    const my = (baseY - (e.clientY - rect.top)) / pxPerUnit;
+    let found = null;
+    for (let i = fordList.length - 1; i >= 0; i--) {
+      const c = fordList[i];
+      if (Math.hypot(mx - c.x, my - c.r) <= c.r) { found = c; break; }
+    }
+    if (found !== hoveredFord) {
+      hoveredFord = found;
+      updateFordUI();
+      drawFord();
+    }
+  });
+  fordCanvas.addEventListener('pointerleave', () => {
+    hoveredFord = null;
+    updateFordUI();
+    drawFord();
+  });
+
+  qSlider.addEventListener('input', () => {
+    qMax = parseInt(qSlider.value, 10);
+    buildFordCircles();
+    updateFordUI();
+    drawFord();
+  });
+  btnZoomFull.addEventListener('click', () => {
+    zoomPhi = false;
+    targetMinX = -0.02;
+    targetMaxX = 1.02;
+    buildFordCircles();
+    updateFordUI();
+  });
+  btnZoomPhi.addEventListener('click', () => {
+    zoomPhi = true;
+    targetMinX = INV_PHI - 0.145;
+    targetMaxX = INV_PHI + 0.145;
+    buildFordCircles();
+    updateFordUI();
+  });
+
+  // ---------- Boot & smooth zoom loop ----------
+  generateApol();
+  updateApolUI();
+  drawApol();
+
+  buildFordCircles();
+  updateFordUI();
+
+  function tick() {
+    const d1 = targetMinX - camMinX;
+    const d2 = targetMaxX - camMaxX;
+    if (Math.abs(d1) > 1e-5 || Math.abs(d2) > 1e-5) {
+      camMinX += d1 * 0.12;
+      camMaxX += d2 * 0.12;
+      drawFord();
+    }
+    requestAnimationFrame(tick);
+  }
+  drawFord();
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawApol();
+    drawFord();
+  });
+  window.addEventListener('themechange', () => {
+    updateApolUI();
+    updateFordUI();
+    drawApol();
+    drawFord();
+  });
+})();
+</script>
+</body>
+</html>

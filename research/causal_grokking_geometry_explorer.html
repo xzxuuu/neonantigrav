@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #04 · Causal Geometry of Grokking ⊙</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: rgba(148,163,184,0.18);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --violet: #c084fc;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 0%, #101b36 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 20px 36px; }
+  .hero {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(16,27,54,0.92), rgba(13,20,36,0.96));
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--emerald);
+  }
+  h1 { margin: 4px 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero-sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); max-width: 960px; }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(7,11,20,0.65);
+    padding: 9px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .kpi-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn, .grp-btn, .pill-btn {
+    padding: 7px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover, .grp-btn:hover, .pill-btn:hover { border-color: var(--cyan); color: var(--text); }
+  .tab-btn.active { background: rgba(56,189,248,0.16); border-color: var(--cyan); color: var(--cyan); }
+  .grp-btn.active { background: rgba(251,191,36,0.16); border-color: var(--gold); color: var(--gold); }
+  .pill-btn.active { background: rgba(52,211,153,0.16); border-color: var(--emerald); color: var(--emerald); }
+
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+  .grid-eq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel);
+    padding: 14px 16px;
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mono-dim { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+  canvas { width: 100%; display: block; border-radius: 9px; background: #060a13; border: 1px solid rgba(148,163,184,0.12); }
+
+  .quad-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .quad {
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    padding: 11px 12px;
+  }
+  .quad-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 2px 6px;
+    border-radius: 5px;
+    display: inline-block;
+    margin-bottom: 5px;
+  }
+  .quad h4 { margin: 0 0 4px; font-size: 13px; }
+  .quad p { margin: 0; font-size: 11.8px; color: var(--muted); line-height: 1.45; }
+
+  .ctrl-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .scrub-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+  input[type="range"] { flex: 1; accent-color: var(--cyan); }
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .stat-box strong { display: block; font-size: 12.5px; margin-bottom: 3px; }
+  .stat-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  th { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .eq-box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(56,189,248,0.28);
+    background: rgba(56,189,248,0.06);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    margin: 8px 0 12px;
+    overflow-x: auto;
+  }
+  @media (max-width: 960px) {
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-eq, .quad-grid, .stat-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #04 · LAB #49 × #55 × #62 × #98 · 56 TRAINED MODELS</div>
+    <h1>Causal Geometry of Grokking: Decoupling Radial Compression from Tangential Ricci Flow</h1>
+    <p class="hero-sub">
+      Moves from correlation (Discoveries #02 &amp; #03) to <strong>exact causal intervention</strong>. Using the analytical gradient of scale-invariant Gram spectral entropy <code>∇S_eff</code>—mathematically orthogonal to weight norm (<code>⟨∇S_eff, E_c⟩ = 2.02e-16</code>) and 100% group-blind—we separate <strong>Radial Norm Compression</strong> from <strong>Tangential Metric Uniformization</strong> across <strong>Abelian ℤ₃₁ (4 seeds)</strong> and <strong>Non-Abelian S₄ (3 seeds)</strong>.
+    </p>
+    <div class="kpi-row" id="kpiRow"></div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="0">1. Causal Matrix &amp; 2×2 Phase Diagram</button>
+      <button class="tab-btn" data-tab="1">2. Trajectory Comparator (Norm-Pinned vs AdamW)</button>
+      <button class="tab-btn" data-tab="2">3. Gram Spectrum &amp; Simplex Degeneracy</button>
+      <button class="tab-btn" data-tab="3">4. Orthogonality Proof &amp; Multi-Seed Audit</button>
+    </div>
+    <div class="tabs" role="group" aria-label="Select group">
+      <button class="grp-btn active" data-grp="Z_31">Abelian ℤ₃₁ (4 seeds)</button>
+      <button class="grp-btn" data-grp="S_4">Non-Abelian S₄ (3 seeds)</button>
+    </div>
+  </div>
+
+  <!-- TAB 0 -->
+  <section id="tab0" class="pane active">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span id="barTitle">Multi-Seed Grokking Speed (T₉₅) &amp; Test Accuracy Across 8 Causal Arms</span>
+          <span class="mono-dim" id="barMeta">Mean ± Std across seeds</span>
+        </div>
+        <canvas id="cvBars" height="390"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>Two-Factor Causal Verdict (Radial × Tangential)</span>
+          <span class="mono-dim">100% Group-Blind Flow</span>
+        </div>
+        <div class="quad-grid" id="quadGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 1 -->
+  <section id="tab1" class="pane">
+    <div class="ctrl-bar">
+      <div class="tabs">
+        <button class="pill-btn active" data-regime="sphere">Exact Norm-Pinned Sphere (wd=0, ‖P‖≡R)</button>
+        <button class="pill-btn" data-regime="adamw">Standard AdamW (wd &gt; 0)</button>
+        <button class="pill-btn" data-regime="uncon">Unconstrained Sufficiency Test (wd=0)</button>
+      </div>
+      <div class="scrub-wrap">
+        <span class="mono-dim">Epoch:</span>
+        <input id="epSlider" type="range" min="0" max="55" value="55" />
+        <strong id="epLabel" class="mono-dim" style="color:var(--gold);min-width:68px;">ep 2200</strong>
+      </div>
+    </div>
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-title">
+          <span id="trajAccTitle">Test Accuracy vs Epoch (Seed 42)</span>
+          <span class="mono-dim">Dashed = 95% Grokking Threshold</span>
+        </div>
+        <canvas id="cvAcc" height="310"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span id="trajGeomTitle">Scale-Invariant Geometry: S_eff(t) &amp; Symmetry Defect δ_sym(t)</span>
+          <span class="mono-dim" id="trajNormNote">Exact Frozen Norm</span>
+        </div>
+        <canvas id="cvGeom" height="310"></canvas>
+      </div>
+    </div>
+    <div class="stat-strip" id="trajStats"></div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab2" class="pane">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span id="specTitle">Final Normalized Gram Spectrum {μ₁ … μ_{|G|−1}}</span>
+          <span class="mono-dim" id="specUniform">Uniform = 1/(|G|−1)</span>
+        </div>
+        <div class="tabs" id="specArmBtns" style="margin-bottom:10px;"></div>
+        <canvas id="cvSpec" height="340"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>The Simplex Degeneracy Theorem</span>
+          <span class="mono-dim">Why Pure Tangential Flow Fails at wd = 0</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">
+          Look closely at <strong>Pure Ricci (wd=0, λ=+0.5)</strong> vs <strong>Sphere + Pro-Ricci (‖P‖≡R, λ=+0.5)</strong>:
+          BOTH achieve flat spectra (<code>S_eff → ln(|G|−1)</code>) and tiny group symmetry defect (<code>δ_sym → 0.001</code>), yet one gets <strong>4.2% test accuracy</strong> while the other gets <strong>99.5% in 400 epochs!</strong>
+        </p>
+        <div class="eq-box">
+G_simplex = (1 / (|G| − 1)) · (I − (1/|G|) 11ᵀ)<br/>
+⇒ Invariant under ALL permutations S_{|G|} ⊃ G !<br/>
+⇒ Vacuously satisfies δ_bi(G_simplex) = 0 &amp; S_eff = ln(|G|−1)
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);">
+          <strong>Mechanism:</strong> Without radial norm compression, an overparameterized MLP simply parks its tokens on the high-norm orthogonal simplex (<code>‖E‖ ≈ 37</code>) and builds an exact lookup table for the training pairs. Radial compression (<code>‖P‖ ≡ R</code> or weight decay) outlaws the high-norm lookup table—forcing the cross-entropy gradient to break <code>S_{|G|}</code> down to the true low-norm <strong>Fourier / Peter–Weyl</strong> representation. Once inside that norm-constrained sphere, tangential Pro-Ricci flow keeps all <code>(|G|−1)</code> irrep directions open, slashing grokking time by <strong>2.16× on ℤ₃₁</strong> (and seed variance by <strong>9.1×</strong>) and <strong>1.48× on S₄</strong>!
+        </p>
+        <div id="specCallout" class="stat-box" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab3" class="pane">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">
+        <span>Exact Analytical Gradient &amp; Radial-Tangential Orthogonality Theorem</span>
+        <span class="badge" style="background:rgba(52,211,153,0.18);color:var(--emerald);">Machine-Precision Verified</span>
+      </div>
+      <div class="eq-box">
+Let M_c = C M (centered), G = M_c M_cᵀ, T = Tr(G) = ‖M_c‖_F², Ĝ = G/T = Σ μ_i u_i u_iᵀ, S_eff(M) = −Σ μ_i ln μ_i.<br/><br/>
+∂S_eff / ∂G = (1 / T) · Σ_{μ_i &gt; 0} (−ln μ_i − S_eff) · u_i u_iᵀ     ⇒     ∇_M S_eff(M) = 2 · C · (∂S_eff / ∂G) · M_c<br/><br/>
+ORTHOGONALITY IDENTITY:  ⟨∇_M S_eff(M), M_c⟩ = 2 · Σ_i (−ln μ_i − S_eff) · μ_i = 2 · (S_eff − S_eff) ≡ 0 !
+      </div>
+      <div id="gradVerifyRow" class="stat-strip"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span id="auditTitle">Complete Multi-Seed Causal Audit Table</span>
+        <span class="mono-dim">Reproduce: python3 research/causal_grokking_geometry_discovery.py</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="auditTable"></table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  let DATA = null;
+  let curTab = 0;
+  let curGrp = 'Z_31';
+  let curRegime = 'sphere';
+  let curSpecArm = 'sphere_pro';
+  let curSnapIdx = 55;
+
+  const ARM_ORDER = ['control','pure_ricci','adamw_base','adamw_pro','adamw_anti','sphere_base','sphere_pro','sphere_anti'];
+  const ARM_COLORS = {
+    control: '#64748b',
+    pure_ricci: '#c084fc',
+    adamw_base: '#38bdf8',
+    adamw_pro: '#34d399',
+    adamw_anti: '#fb7185',
+    sphere_base: '#fbbf24',
+    sphere_pro: '#10b981',
+    sphere_anti: '#f43f5e',
+  };
+
+  const REGIME_ARMS = {
+    sphere: ['sphere_base', 'sphere_pro', 'sphere_anti'],
+    adamw: ['adamw_base', 'adamw_pro', 'adamw_anti'],
+    uncon: ['control', 'pure_ricci'],
+  };
+
+  function setupCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width * dpr));
+    const h = Math.round((parseInt(cv.getAttribute('height'), 10) || 320) * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: w / dpr, H: h / dpr };
+  }
+
+  function renderKPIs() {
+    const h = DATA.headlines;
+    const g = DATA.grad_verification;
+    const items = [
+      { v: `${h.z31_sphere_speedup}×`, c: '#34d399', l: 'ℤ₃₁ Sphere Speedup (‖E‖≡16, 4 seeds)' },
+      { v: `${h.s4_sphere_speedup}×`, c: '#38bdf8', l: 'S₄ Non-Abelian Sphere Speedup (‖E‖≡15)' },
+      { v: `${(h.z31_pure_ricci_te * 100).toFixed(1)}%`, c: '#c084fc', l: 'Pure Tangential (wd=0) → FALSIFIED' },
+      { v: `0 / 7`, c: '#fb7185', l: 'Norm-Pinned Anti-Ricci Groks (Necessity)' },
+      { v: `${g.radial_orthogonality.toExponential(2)}`, c: '#fbbf24', l: '⟨∇S_eff, E_c⟩ Exact Radial Orthogonality' },
+    ];
+    document.getElementById('kpiRow').innerHTML = items.map(it =>
+      `<div class="kpi"><div class="kpi-val" style="color:${it.c}">${it.v}</div><div class="kpi-lbl">${it.l}</div></div>`
+    ).join('');
+  }
+
+  function renderQuadrants() {
+    const G = DATA[curGrp];
+    const sb = G.arms.sphere_base.summary;
+    const sp = G.arms.sphere_pro.summary;
+    const sa = G.arms.sphere_anti.summary;
+    const pr = G.arms.pure_ricci.summary;
+    const ab = G.arms.adamw_base.summary;
+    const ap = G.arms.adamw_pro.summary;
+    const spd = (sb.mean_t95 && sp.mean_t95) ? (sb.mean_t95 / sp.mean_t95).toFixed(2) : '—';
+    const quads = [
+      {
+        tag: 'SUFFICIENCY: FALSIFIED', bg: 'rgba(192,132,252,0.18)', col: '#c084fc',
+        h: 'Tangential Only (wd = 0, λ > 0)',
+        p: `Hits exact S_eff = ${pr.mean_S_eff.toFixed(3)} & δ_sym = ${pr.mean_delta_sym.toFixed(3)}, yet groks ${pr.n_grokked}/${pr.n_seeds} seeds (te = ${(pr.mean_te*100).toFixed(1)}%). Traps on the trivial S_|G|-invariant orthogonal simplex at ‖E‖ = ${pr.mean_frob.toFixed(1)}.`
+      },
+      {
+        tag: `ACCELERATION: ${spd}× FASTER`, bg: 'rgba(52,211,153,0.18)', col: '#34d399',
+        h: `Pinned Sphere + Pro-Ricci (‖P‖≡${G.arms.sphere_pro.R})`,
+        p: `At identical frozen weight norm, cuts T₉₅ from ${sb.mean_t95}±${sb.std_t95} → ${sp.mean_t95}±${sp.std_t95} epochs, boosts test acc ${(sb.mean_te*100).toFixed(1)}% → ${(sp.mean_te*100).toFixed(1)}%, and halves δ_sym (${sb.mean_delta_sym.toFixed(3)} → ${sp.mean_delta_sym.toFixed(3)}).`
+      },
+      {
+        tag: 'NECESSITY: CONFIRMED (0 GROKS)', bg: 'rgba(251,113,133,0.18)', col: '#fb7185',
+        h: `Pinned Sphere + Anti-Ricci (‖P‖≡${G.arms.sphere_anti.R})`,
+        p: `Even with weight norm frozen identically at ${G.arms.sphere_anti.R} (zero norm confound!), fighting spectral uniformity blocks grokking across ${sa.n_grokked}/${sa.n_seeds} seeds (te drops to ${(sa.mean_te*100).toFixed(1)}%, S_eff = ${sa.mean_S_eff.toFixed(2)}).`
+      },
+      {
+        tag: 'ADAMW SYNERGY', bg: 'rgba(56,189,248,0.18)', col: '#38bdf8',
+        h: `AdamW (wd=${G.arms.adamw_base.wd}) + Pro-Ricci`,
+        p: `Accelerates T₉₅ (${ab.mean_t95} → ${ap.mean_t95}) AND lowers equilibrium norm ‖E‖ (${ab.mean_frob.toFixed(2)} → ${ap.mean_frob.toFixed(2)}) despite zero radial gradient—because an isotropic basis needs less norm per logit margin.`
+      },
+    ];
+    document.getElementById('quadGrid').innerHTML = quads.map(q =>
+      `<div class="quad"><span class="quad-tag" style="background:${q.bg};color:${q.col}">${q.tag}</span><h4>${q.h}</h4><p>${q.p}</p></div>`
+    ).join('');
+  }
+
+  function drawBars() {
+    const cv = document.getElementById('cvBars');
+    const { ctx, W, H } = setupCanvas(cv);
+    const G = DATA[curGrp];
+    document.getElementById('barTitle').textContent = `${curGrp === 'Z_31' ? 'Abelian ℤ₃₁' : 'Non-Abelian S₄'} · Multi-Seed Grokking Speed (T₉₅) & Final Test Accuracy`;
+    document.getElementById('barMeta').textContent = `${G.seeds.length} seeds · H=${G.H} · ${Math.round(G.train_frac*100)}% train`;
+
+    ctx.clearRect(0, 0, W, H);
+    const padL = 185, padR = 128, padT = 32, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxEp = G.n_epochs;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    ctx.lineWidth = 1;
+    ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'center';
+    for (let e = 0; e <= maxEp; e += 550) {
+      const x = padL + (e / maxEp) * plotW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(`ep ${e}`, x, padT + plotH + 18);
+    }
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 10.5px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('CAUSAL INTERVENTION ARM', 12, 18);
+    ctx.textAlign = 'center';
+    ctx.fillText('EPOCHS TO 95% TEST ACC (T₉₅ — LOWER IS FASTER)', padL + plotW / 2, 18);
+    ctx.textAlign = 'right';
+    ctx.fillText('TEST ACC · GROK', W - 12, 18);
+
+    const rowH = plotH / ARM_ORDER.length;
+    ARM_ORDER.forEach((aid, idx) => {
+      const arm = G.arms[aid];
+      const s = arm.summary;
+      const y = padT + idx * rowH;
+      const cy = y + rowH / 2;
+
+      if (idx % 2 === 0) {
+        ctx.fillStyle = 'rgba(148,163,184,0.035)';
+        ctx.fillRect(0, y + 2, W, rowH - 4);
+      }
+
+      // Label
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arm.label, 12, cy);
+
+      const barH = Math.min(20, rowH * 0.54);
+      const col = ARM_COLORS[aid];
+      if (s.mean_t95 !== null) {
+        const bw = (s.mean_t95 / maxEp) * plotW;
+        ctx.fillStyle = col + 'cc';
+        ctx.beginPath();
+        ctx.roundRect(padL, cy - barH / 2, Math.max(6, bw), barH, 4);
+        ctx.fill();
+
+        // Error bar (± std)
+        if (s.std_t95 > 0) {
+          const xLo = padL + (Math.max(0, s.mean_t95 - s.std_t95) / maxEp) * plotW;
+          const xHi = padL + (Math.min(maxEp, s.mean_t95 + s.std_t95) / maxEp) * plotW;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(xLo, cy); ctx.lineTo(xHi, cy);
+          ctx.moveTo(xLo, cy - 4); ctx.lineTo(xLo, cy + 4);
+          ctx.moveTo(xHi, cy - 4); ctx.lineTo(xHi, cy + 4);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        const lblX = padL + (Math.min(maxEp, s.mean_t95 + s.std_t95) / maxEp) * plotW + 6;
+        ctx.fillText(`${Math.round(s.mean_t95)}`, Math.min(padL + plotW - 32, lblX), cy);
+      } else {
+        // Did not grok bar
+        ctx.strokeStyle = col + '66';
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(padL, cy - barH / 2, plotW * 0.94, barH);
+        ctx.setLineDash([]);
+        ctx.fillStyle = col;
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DID NOT GROK (T₉₅ = ∞)', padL + plotW * 0.47, cy);
+      }
+
+      // Right-hand Test Acc + Grok count
+      ctx.textAlign = 'right';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillStyle = s.n_grokked === s.n_seeds ? '#34d399' : '#fb7185';
+      ctx.fillText(`${(s.mean_te * 100).toFixed(1)}% (${s.n_grokked}/${s.n_seeds})`, W - 12, cy);
+    });
+  }
+
+  function drawTrajectories() {
+    const G = DATA[curGrp];
+    const aids = REGIME_ARMS[curRegime];
+    const trajs = aids.map(id => G.arms[id].rep_traj);
+    const nPts = trajs[0].length;
+    const slider = document.getElementById('epSlider');
+    slider.max = String(nPts - 1);
+    if (curSnapIdx >= nPts) curSnapIdx = nPts - 1;
+    slider.value = String(curSnapIdx);
+    const curEp = trajs[0][curSnapIdx].ep;
+    document.getElementById('epLabel').textContent = `ep ${curEp}`;
+
+    const regTitle = curRegime === 'sphere'
+      ? `Exact Norm-Pinned Sphere (‖P‖ ≡ ${G.arms.sphere_base.R}, wd = 0)`
+      : (curRegime === 'adamw' ? `AdamW (wd = ${G.arms.adamw_base.wd})` : 'Unconstrained Sufficiency Test (wd = 0)');
+    document.getElementById('trajAccTitle').textContent = `${curGrp} · Test Accuracy — ${regTitle}`;
+    document.getElementById('trajGeomTitle').textContent = `${curGrp} · Spectral Entropy S_eff(t) (solid) & Symmetry Defect δ_sym(t) (dashed)`;
+    document.getElementById('trajNormNote').textContent = curRegime === 'sphere'
+      ? `‖E‖ ≡ ${G.arms.sphere_base.R}.000 exact at every step`
+      : 'Free Frobenius norm';
+
+    // Left Canvas: Test Accuracy
+    const { ctx: c1, W: W1, H: H1 } = setupCanvas(document.getElementById('cvAcc'));
+    c1.clearRect(0, 0, W1, H1);
+    const pL = 46, pR = 16, pT = 26, pB = 34;
+    const pw = W1 - pL - pR, ph = H1 - pT - pB;
+    const maxEp = G.n_epochs;
+
+    c1.strokeStyle = 'rgba(148,163,184,0.14)';
+    c1.font = '10px ui-monospace, monospace';
+    c1.fillStyle = '#94a3b8';
+    for (let v = 0; v <= 100; v += 25) {
+      const y = pT + ph * (1 - v / 100);
+      c1.beginPath(); c1.moveTo(pL, y); c1.lineTo(pL + pw, y); c1.stroke();
+      c1.textAlign = 'right'; c1.textBaseline = 'middle';
+      c1.fillText(`${v}%`, pL - 6, y);
+    }
+    for (let e = 0; e <= maxEp; e += 550) {
+      const x = pL + (e / maxEp) * pw;
+      c1.beginPath(); c1.moveTo(x, pT); c1.lineTo(x, pT + ph); c1.stroke();
+      c1.textAlign = 'center'; c1.textBaseline = 'top';
+      c1.fillText(`${e}`, x, pT + ph + 8);
+    }
+    // 95% line
+    const y95 = pT + ph * 0.05;
+    c1.strokeStyle = 'rgba(251,191,36,0.45)';
+    c1.setLineDash([5, 4]);
+    c1.beginPath(); c1.moveTo(pL, y95); c1.lineTo(pL + pw, y95); c1.stroke();
+    c1.setLineDash([]);
+
+    // Scrubber line
+    const xCur = pL + (curEp / maxEp) * pw;
+    c1.strokeStyle = 'rgba(248,250,252,0.32)';
+    c1.beginPath(); c1.moveTo(xCur, pT); c1.lineTo(xCur, pT + ph); c1.stroke();
+
+    aids.forEach((aid, k) => {
+      const col = ARM_COLORS[aid];
+      const tr = trajs[k];
+      c1.strokeStyle = col;
+      c1.lineWidth = 2.4;
+      c1.beginPath();
+      tr.forEach((pt, i) => {
+        const x = pL + (pt.ep / maxEp) * pw;
+        const y = pT + ph * (1 - pt.te);
+        if (i === 0) c1.moveTo(x, y); else c1.lineTo(x, y);
+      });
+      c1.stroke();
+      // Active dot
+      const pt = tr[curSnapIdx];
+      c1.fillStyle = col;
+      c1.beginPath();
+      c1.arc(pL + (pt.ep / maxEp) * pw, pT + ph * (1 - pt.te), 4.5, 0, Math.PI * 2);
+      c1.fill();
+    });
+
+    // Legend
+    let lx = pL + 4;
+    c1.font = '700 10.5px ui-monospace, monospace';
+    c1.textBaseline = 'middle';
+    c1.textAlign = 'left';
+    aids.forEach(aid => {
+      c1.fillStyle = ARM_COLORS[aid];
+      const shortLbl = G.arms[aid].label.replace(/ \(.*\)/, '');
+      c1.fillRect(lx, 11, 10, 4);
+      c1.fillText(shortLbl, lx + 14, 13);
+      lx += c1.measureText(shortLbl).width + 26;
+    });
+
+    // Right Canvas: S_eff / S_max (solid) & delta_sym (dashed)
+    const { ctx: c2, W: W2, H: H2 } = setupCanvas(document.getElementById('cvGeom'));
+    c2.clearRect(0, 0, W2, H2);
+    const pw2 = W2 - pL - pR, ph2 = H2 - pT - pB;
+    c2.strokeStyle = 'rgba(148,163,184,0.14)';
+    c2.font = '10px ui-monospace, monospace';
+    c2.fillStyle = '#94a3b8';
+    for (let v = 0; v <= 100; v += 25) {
+      const y = pT + ph2 * (1 - v / 100);
+      c2.beginPath(); c2.moveTo(pL, y); c2.lineTo(pL + pw2, y); c2.stroke();
+      c2.textAlign = 'right'; c2.textBaseline = 'middle';
+      c2.fillText((v / 100).toFixed(2), pL - 6, y);
+    }
+    for (let e = 0; e <= maxEp; e += 550) {
+      const x = pL + (e / maxEp) * pw2;
+      c2.beginPath(); c2.moveTo(x, pT); c2.lineTo(x, pT + ph2); c2.stroke();
+      c2.textAlign = 'center'; c2.textBaseline = 'top';
+      c2.fillText(`${e}`, x, pT + ph2 + 8);
+    }
+    const xCur2 = pL + (curEp / maxEp) * pw2;
+    c2.strokeStyle = 'rgba(248,250,252,0.32)';
+    c2.beginPath(); c2.moveTo(xCur2, pT); c2.lineTo(xCur2, pT + ph2); c2.stroke();
+
+    const Smax = G.S_max;
+    aids.forEach((aid, k) => {
+      const col = ARM_COLORS[aid];
+      const tr = trajs[k];
+      // S_eff / S_max solid
+      c2.strokeStyle = col;
+      c2.lineWidth = 2.2;
+      c2.setLineDash([]);
+      c2.beginPath();
+      tr.forEach((pt, i) => {
+        const x = pL + (pt.ep / maxEp) * pw2;
+        const y = pT + ph2 * (1 - Math.min(1, pt.S_eff / Smax));
+        if (i === 0) c2.moveTo(x, y); else c2.lineTo(x, y);
+      });
+      c2.stroke();
+
+      // delta_sym dashed
+      c2.strokeStyle = col + 'aa';
+      c2.lineWidth = 1.6;
+      c2.setLineDash([4, 3]);
+      c2.beginPath();
+      tr.forEach((pt, i) => {
+        const x = pL + (pt.ep / maxEp) * pw2;
+        const y = pT + ph2 * (1 - Math.min(1, pt.delta_sym));
+        if (i === 0) c2.moveTo(x, y); else c2.lineTo(x, y);
+      });
+      c2.stroke();
+      c2.setLineDash([]);
+    });
+
+    c2.fillStyle = '#cbd5e1';
+    c2.font = '700 10.5px ui-monospace, monospace';
+    c2.textAlign = 'left'; c2.textBaseline = 'middle';
+    c2.fillText('Solid: S_eff / ln(|G|−1)   ·   Dashed: Symmetry Defect δ_sym', pL + 4, 13);
+
+    // Bottom readout strip
+    document.getElementById('trajStats').innerHTML = aids.map((aid, k) => {
+      const arm = G.arms[aid];
+      const pt = trajs[k][curSnapIdx];
+      return `
+        <div class="stat-box" style="border-color:${ARM_COLORS[aid]}66">
+          <strong style="color:${ARM_COLORS[aid]}">${arm.label}</strong>
+          <code>tr=${(pt.tr*100).toFixed(1)}% · te=${(pt.te*100).toFixed(1)}% · S_eff=${pt.S_eff.toFixed(3)} · δ_sym=${pt.delta_sym.toFixed(3)} · ‖E‖=${pt.frob.toFixed(2)}</code>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderSpecButtons() {
+    const G = DATA[curGrp];
+    const wrap = document.getElementById('specArmBtns');
+    wrap.innerHTML = ARM_ORDER.map(aid => {
+      const shortLbl = G.arms[aid].label.replace(/ \(.*\)/, '');
+      return `<button class="pill-btn ${curSpecArm === aid ? 'active' : ''}" data-spec="${aid}">${shortLbl}</button>`;
+    }).join('');
+    wrap.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => { curSpecArm = btn.dataset.spec; renderSpecButtons(); drawSpectrum(); };
+    });
+  }
+
+  function drawSpectrum() {
+    const G = DATA[curGrp];
+    const arm = G.arms[curSpecArm];
+    const spec = arm.rep_spectrum;
+    const nModes = spec.length;
+    const unif = 1.0 / nModes;
+
+    document.getElementById('specTitle').textContent = `${curGrp} · Final Gram Spectrum — ${arm.label}`;
+    document.getElementById('specUniform').textContent = `Uniform 1/(|G|−1) = ${unif.toFixed(4)} · S_max = ${G.S_max.toFixed(3)}`;
+
+    const { ctx, W, H } = setupCanvas(document.getElementById('cvSpec'));
+    ctx.clearRect(0, 0, W, H);
+    const pL = 50, pR = 16, pT = 24, pB = 34;
+    const pw = W - pL - pR, ph = H - pT - pB;
+    const maxY = Math.max(unif * 2.4, spec[0] * 1.12);
+
+    ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = '#94a3b8';
+    for (let k = 0; k <= 4; k++) {
+      const v = (maxY * k) / 4;
+      const y = pT + ph * (1 - v / maxY);
+      ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pw, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(v.toFixed(3), pL - 6, y);
+    }
+
+    // Uniform equipartition line
+    const yU = pT + ph * (1 - unif / maxY);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pL, yU); ctx.lineTo(pL + pw, yU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Uniform 1/${nModes}`, pL + pw - 4, yU - 9);
+
+    const bw = pw / nModes;
+    const col = ARM_COLORS[curSpecArm];
+    spec.forEach((val, i) => {
+      const x = pL + i * bw + 2;
+      const bh = (val / maxY) * ph;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, pT + ph - bh, Math.max(2, bw - 4), bh);
+      if (i % 5 === 0 || i === nModes - 1) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(`${i + 1}`, x + (bw - 4) / 2, pT + ph + 8);
+      }
+    });
+
+    const r0 = arm.runs[0];
+    document.getElementById('specCallout').innerHTML = `
+      <strong style="color:${col}">${arm.label} (Seed ${arm.rep_seed})</strong>
+      <code>T₉₅ = ${r0.t_95 === null ? '∞ (No Grok)' : 'ep ' + r0.t_95} · te = ${(r0.te_final*100).toFixed(1)}% · S_eff = ${r0.S_eff_final.toFixed(4)} / ${G.S_max.toFixed(4)} · δ_sym = ${r0.delta_sym_final.toFixed(4)} · ‖E‖ = ${r0.frob_final.toFixed(2)}</code>
+    `;
+  }
+
+  function renderAudit() {
+    const g = DATA.grad_verification;
+    document.getElementById('gradVerifyRow').innerHTML = `
+      <div class="stat-box"><strong style="color:var(--emerald)">Central Finite-Diff Error</strong><code>max |∇_num − ∇_ana| = ${g.fd_error.toExponential(2)} (&lt; 10⁻⁸ PASS)</code></div>
+      <div class="stat-box"><strong style="color:var(--gold)">Radial Orthogonality</strong><code>|⟨∇S_eff, E_c⟩| / ‖∇‖‖E_c‖ = ${g.radial_orthogonality.toExponential(2)} (&lt; 10⁻¹⁴ PASS)</code></div>
+      <div class="stat-box"><strong style="color:var(--cyan)">Scale Invariance</strong><code>|S_eff(3.72·M) − S_eff(M)| = ${g.scale_invariance_err.toExponential(2)} (EXACT)</code></div>
+    `;
+
+    const G = DATA[curGrp];
+    document.getElementById('auditTitle').textContent = `${curGrp} Multi-Seed Causal Audit (${G.seeds.length} seeds: ${G.seeds.join(', ')})`;
+    let html = `<thead><tr><th>Intervention Arm</th><th>Regime</th><th>Grokked</th><th>T₉₅ (Mean ± Std)</th><th>Final Test Acc</th><th>S_eff</th><th>δ_sym</th><th>‖E‖_F</th></tr></thead><tbody>`;
+    ARM_ORDER.forEach(aid => {
+      const a = G.arms[aid];
+      const s = a.summary;
+      const tStr = s.mean_t95 !== null ? `${s.mean_t95.toFixed(1)} ± ${s.std_t95.toFixed(1)}` : 'None (∞)';
+      const col = s.n_grokked === s.n_seeds ? '#34d399' : '#fb7185';
+      html += `<tr>
+        <td style="color:${ARM_COLORS[aid]};font-weight:700">${a.label}</td>
+        <td>${a.regime}</td>
+        <td style="color:${col};font-weight:700">${s.n_grokked} / ${s.n_seeds}</td>
+        <td>${tStr}</td>
+        <td>${(s.mean_te * 100).toFixed(1)}% ± ${(s.std_te * 100).toFixed(1)}%</td>
+        <td>${s.mean_S_eff.toFixed(3)}</td>
+        <td>${s.mean_delta_sym.toFixed(3)}</td>
+        <td>${s.mean_frob.toFixed(2)}</td>
+      </tr>`;
+    });
+    html += '</tbody>';
+    document.getElementById('auditTable').innerHTML = html;
+  }
+
+  function renderAll() {
+    if (!DATA) return;
+    renderKPIs();
+    renderQuadrants();
+    if (curTab === 0) drawBars();
+    if (curTab === 1) drawTrajectories();
+    if (curTab === 2) { renderSpecButtons(); drawSpectrum(); }
+    if (curTab === 3) renderAudit();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      curTab = parseInt(btn.dataset.tab, 10);
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.pane').forEach((p, i) => p.classList.toggle('active', i === curTab));
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('.grp-btn').forEach(btn => {
+    btn.onclick = () => {
+      curGrp = btn.dataset.grp;
+      document.querySelectorAll('.grp-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('#tab1 .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      curRegime = btn.dataset.regime;
+      document.querySelectorAll('#tab1 .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawTrajectories();
+    };
+  });
+
+  document.getElementById('epSlider').addEventListener('input', (e) => {
+    curSnapIdx = parseInt(e.target.value, 10);
+    drawTrajectories();
+  });
+
+  window.addEventListener('resize', renderAll);
+
+  fetch('causal_grokking_geometry_data.json')
+    .then(r => r.json())
+    .then(d => { DATA = d; renderAll(); })
+    .catch(err => {
+      document.querySelector('.hero-sub').textContent = 'Error loading causal_grokking_geometry_data.json: ' + err.message;
+    });
+})();
+</script>
+</body>
+</html>

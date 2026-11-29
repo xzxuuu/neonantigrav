@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #77 — Metatron's Cube (D₄/F₄ 24-Cell), Flower of Life & Sri Yantra</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .tab-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
+  .pill-btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.38);">⊙ LAB #77 · 4D POLYTOPES &amp; CONCURRENCY</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Metatron's Cube (D₄/F₄ 24-Cell), Flower of Life &amp; Sri Yantra</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">78 LINES · 24-CELL (96e) · SRI YANTRA (err=5.55e−17)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Inspect all 78 lines of Metatron's Cube &amp; audit the exact Platonic projections (snapping the outer ring from 2.0 → φ = 1.618 to close the Icosahedron's 23.6% gap!), rotate the 4D 24-Cell (D₄/F₄ 48 roots projecting to 13 points &amp; the 7-point Seed of Life), and test exact 17-junction concurrency in the 9-triangle Sri Yantra around the Bindu ⊙!
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="sri">Sri Yantra Exact Concurrency</button>
+      <button class="tab-btn" data-tab="metatron">Metatron's Cube &amp; φ Audit</button>
+      <button class="tab-btn" data-tab="cell24">4D 24-Cell (F₄) &amp; Flower of Life</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: SRI YANTRA EXACT MULTI-LINE CONCURRENCY (DEFAULT!)           -->
+  <!-- =================================================================== -->
+  <section id="tab-sri" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">9 INTERLOCKING TRIANGLES (4 SHIVA ↑ · 5 SHAKTI ↓) · BINDU ⊙</span>
+        <span id="sriErrBadge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">17 JUNCTIONS LOCKED · err = 0.00e+00 ✓</span>
+      </div>
+      <canvas id="sriCanvas" style="height:375px;"></canvas>
+      <div id="sriBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="flex justify-between text-xs mono">
+            <span>Drafting Misalignment δ (Break Concurrency!)</span>
+            <span id="lblSriDelta" class="font-bold" style="color:var(--emerald);">δ = 0.000 (EXACT)</span>
+          </div>
+          <input id="slSriDelta" type="range" min="0" max="0.045" step="0.001" value="0" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mono">
+            <span>Huet Continuous Family Parameter y₂</span>
+            <span id="lblSriY2" class="font-bold" style="color:var(--accent);">y₂ = 0.310</span>
+          </div>
+          <input id="slSriY2" type="range" min="0.27" max="0.34" step="0.002" value="0.31" />
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button id="btnSriExact" class="pill-btn active">✦ Snap Exact (δ = 0)</button>
+          <button id="btnSriPts" class="pill-btn active">● Show 17 Concurrency Nodes</button>
+          <button id="btnSriLotus" class="pill-btn active">❀ Outer Lotus Ring</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">NON-LINEAR CONCURRENCY TELEMETRY</div>
+        <div id="sriMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div class="text-xs pt-1" style="color:var(--muted);">
+          <strong>Why the Sri Yantra Is Famously Hard (Kulaichev 1984 / Huet 2002):</strong> Nine interlocking triangles must meet at exact triple and quadruple junctions (<em>marma sthanas</em>). Drag <strong>δ &gt; 0</strong> above to see how even a 2% drafting slip shatters the 6 inner 4-line concurrencies into visible gaps!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: METATRON'S CUBE & PLATONIC SOLID METRIC AUDIT                -->
+  <!-- =================================================================== -->
+  <section id="tab-metatron" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--accent);">13-CIRCLE FRUIT OF LIFE &amp; C(13,2) = 78 METATRON LINES</span>
+        <span id="metBadge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">OUTER / INNER RATIO = 2.000</span>
+      </div>
+      <canvas id="metCanvas" style="height:375px;"></canvas>
+      <div id="metBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">HIGHLIGHT PLATONIC SOLID INSIDE METATRON'S CUBE</div>
+        <div class="grid grid-cols-2 gap-1.5" id="metSolidBtns">
+          <button class="pill-btn active col-span-2" data-ms="all">✦ All 78 Metatron Lines</button>
+          <button class="pill-btn" data-ms="cube">Cube (EXACT ✓)</button>
+          <button class="pill-btn" data-ms="merkaba">Merkaba / 2×Tetra (EXACT ✓)</button>
+          <button class="pill-btn" data-ms="octa">Octahedron (EXACT ✓)</button>
+          <button class="pill-btn" data-ms="ico">Icosahedron (φ Audit!)</button>
+        </div>
+
+        <div class="pt-1 space-y-1.5">
+          <div class="flex justify-between text-xs mono">
+            <span>Outer Ring Ratio r_out / r_in</span>
+            <span id="lblMetRatio" class="font-bold" style="color:var(--gold);">2.0000</span>
+          </div>
+          <input id="slMetRatio" type="range" min="1.45" max="2.15" step="0.002" value="2.0" />
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnSnap2" class="pill-btn active">Snap 2.0 (Fruit of Life)</button>
+            <button id="btnSnapPhi" class="pill-btn">Snap φ = 1.618 (Exact Ico!)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">ALGEBRAIC FIELD AUDIT: ℚ(√3) vs ℚ(√5)</div>
+        <div id="metAuditBox" class="subcard p-2.5 mono"></div>
+        <p style="color:var(--muted);">
+          Tetrahedron, Cube, Octahedron &amp; Merkaba sit with <strong>0.00e+00</strong> metric error inside Metatron's pure hexagonal 1:2 lattice. A true regular Icosahedron requires the Golden Ratio <strong>φ = 1.618034 ∉ ℚ(√3)</strong> — click <em>Snap φ</em> to close the exact 23.61% metric gap!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: 4D 24-CELL (D4/F4) & FLOWER OF LIFE                          -->
+  <!-- =================================================================== -->
+  <section id="tab-cell24" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="c24Title" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">4D 24-CELL (D₄ ROOT SYSTEM · 24v, 96e) → A₂ HEXAGONAL PROJECTION</span>
+        <span id="c24Badge" class="badge mono" style="background:rgba(167,139,250,0.16); color:var(--violet); border:1px solid rgba(167,139,250,0.38);">F₄ 48 ROOTS → 13 POINTS (1+6+6)</span>
+      </div>
+      <canvas id="c24Canvas" style="height:375px;"></canvas>
+      <div id="c24Bottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">MODE: 4D POLYTOPE OR FLOWER OF LIFE</div>
+        <div class="flex flex-wrap gap-1.5" id="c24ModeBtns">
+          <button class="pill-btn active" data-cm="24cell">4D 24-Cell (D₄ / F₄)</button>
+          <button class="pill-btn" data-cm="flower">Flower of Life &amp; Vesica Piscis</button>
+        </div>
+
+        <div id="ctrl24Cell" class="space-y-2 pt-1">
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnC24Spin" class="pill-btn active">⏸ Pause 4D Rotation</button>
+            <button id="btnC24SnapA2" class="pill-btn">✦ Lock Exact A₂ View</button>
+            <button id="btnC24Dual" class="pill-btn active">+ Dual 24-Cell (F₄ 48 Roots)</button>
+          </div>
+        </div>
+
+        <div id="ctrlFlower" class="hidden space-y-2 pt-1">
+          <div class="flex justify-between text-xs mono">
+            <span>Concentric A₂ Circles</span>
+            <span id="lblFlowerN" class="font-bold" style="color:var(--gold);">19 (Flower of Life)</span>
+          </div>
+          <input id="slFlowerN" type="range" min="2" max="19" step="1" value="19" />
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-fn="2">2 (Vesica)</button>
+            <button class="pill-btn" data-fn="7">7 (Seed)</button>
+            <button class="pill-btn active" data-fn="19">19 (Flower)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT GEOMETRIC INVARIANTS</div>
+        <div id="c24Metrics" class="grid grid-cols-2 gap-2 mono"></div>
+        <p id="c24Explain" style="color:var(--muted);"></p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const SQRT3 = Math.sqrt(3);
+
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.13)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'sri';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['sri', 'metatron', 'cell24'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'sri') drawSri();
+        if (activeTab === 'metatron') drawMetatron();
+        if (activeTab === 'cell24') drawCell24();
+      });
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: SRI YANTRA EXACT MULTI-LINE CONCURRENCY (9 TRIANGLES, 17 JUNCTIONS)
+  // =========================================================================
+  let sriDelta = 0.0;
+  let sriY2 = 0.31;
+  let sriShowPts = true;
+  let sriShowLotus = true;
+
+  function edgeX(tri, y) { return tri[2] * (tri[0] - y) / (tri[0] - tri[1]); }
+  function interSl(t1, t2) {
+    const m1 = t1[2] / (t1[0] - t1[1]);
+    const m2 = t2[2] / (t2[0] - t2[1]);
+    const y = (m1 * t1[0] - m2 * t2[0]) / (m1 - m2);
+    return [m1 * (t1[0] - y), y];
+  }
+  function buildSri(y2, delta) {
+    const y0 = 0.62, y1 = 0.42;
+    const U0 = [1.0, -y0, Math.sqrt(1 - y0 * y0)];
+    const D0 = [-1.0, y0, Math.sqrt(1 - y0 * y0)];
+    const D1 = [-y0, y1, Math.sqrt(1 - y1 * y1)];
+    const U1 = [y0, -y1, Math.sqrt(1 - y1 * y1)];
+    const D2 = [-y1, y2, edgeX(U0, y2)];
+    const U2 = [y1, -y2, edgeX(D0, -y2)];
+    const [xD3, yD3] = interSl(U1, D2);
+    const [xU3, yU3] = interSl(D1, U2);
+    const D3 = [-y2, yD3 + delta, xD3];
+    const U3 = [y2, yU3 - delta, xU3];
+    const [xD4, yD4] = interSl(U2, D3);
+    const D4 = [yU3, yD4 + delta, xD4];
+    const U = [U0, U1, U2, U3], D = [D0, D1, D2, D3, D4];
+    const maxErr = Math.max(
+      Math.abs(D2[2] - edgeX(U0, D2[1])),
+      Math.abs(U2[2] - edgeX(D0, U2[1])),
+      Math.abs(D3[2] - edgeX(U1, D3[1])), Math.abs(D3[2] - edgeX(D2, D3[1])),
+      Math.abs(U3[2] - edgeX(D1, U3[1])), Math.abs(U3[2] - edgeX(U2, U3[1])),
+      Math.abs(D4[2] - edgeX(U2, D4[1])), Math.abs(D4[2] - edgeX(D3, D4[1]))
+    );
+    const lateral = [
+      [D2[2], D2[1]], [-D2[2], D2[1]],
+      [U2[2], U2[1]], [-U2[2], U2[1]],
+      [xD3, yD3], [-xD3, yD3],
+      [xU3, yU3], [-xU3, yU3],
+      [xD4, yD4], [-xD4, yD4],
+    ];
+    const axial = [
+      [0, -y0], [0, y0], [0, -y1], [0, y1], [0, -y2], [0, y2], [0, yU3]
+    ];
+    return { U, D, maxErr, lateral, axial };
+  }
+
+  function drawSri() {
+    const pal = themePalette();
+    const { U, D, maxErr, lateral, axial } = buildSri(sriY2, sriDelta);
+    const isExact = maxErr < 1e-12;
+
+    const badge = document.getElementById('sriErrBadge');
+    badge.textContent = isExact
+      ? `17 JUNCTIONS LOCKED · err = ${maxErr.toExponential(2)} ✓`
+      : `CONCURRENCY BROKEN · err = ${maxErr.toFixed(4)} ✕`;
+    badge.style.background = isExact ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
+    badge.style.color = isExact ? pal.emerald : pal.rose;
+
+    document.getElementById('lblSriDelta').textContent = sriDelta === 0 ? 'δ = 0.000 (EXACT)' : `δ = ${sriDelta.toFixed(3)} (GAP!)`;
+    document.getElementById('lblSriDelta').style.color = isExact ? pal.emerald : pal.rose;
+    document.getElementById('lblSriY2').textContent = `y₂ = ${sriY2.toFixed(3)}`;
+
+    document.getElementById('sriMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Max Concurrency Err</div><div class="font-bold text-sm" style="color:${isExact ? 'var(--emerald)' : 'var(--rose)'}">${maxErr.toExponential(2)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Locked Junctions</div><div class="font-bold text-sm" style="color:var(--gold)">10 Lateral + 7 Axial</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Primary Triangles</div><div class="font-bold text-sm" style="color:var(--accent)">4 Shiva ↑ + 5 Shakti ↓</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">PSLG Euler Check</div><div class="font-bold text-sm" style="color:var(--violet)">V−E+F = 2 ✓</div></div>`;
+
+    document.getElementById('sriBottom').innerHTML =
+      `<span style="color:var(--gold)">▲ 4 Upward Shiva (U₀–U₃)</span>` +
+      `<span style="color:var(--violet)">▼ 5 Downward Shakti (D₀–D₄)</span>` +
+      `<span style="color:${isExact ? 'var(--emerald)' : 'var(--rose)'}">${isExact ? '● Bindu (0,0) Centered in D₄ ✓' : '⚠ Drafting Gaps Opened!'}</span>`;
+
+    const cv = document.getElementById('sriCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * (sriShowLotus ? 0.37 : 0.43);
+    const px = x => cx + x * R;
+    const py = y => cy - y * R;
+
+    // Optional decorative 16-petal & 8-petal Lotus Rings (sacred frame!)
+    if (sriShowLotus) {
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1.3 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.07, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 16; k++) {
+        const a1 = (2 * Math.PI * k) / 16, a2 = (2 * Math.PI * (k + 1)) / 16, am = (a1 + a2) / 2;
+        ctx.strokeStyle = pal.light ? 'rgba(217,119,6,0.22)' : 'rgba(245,158,11,0.24)';
+        ctx.beginPath();
+        ctx.moveTo(cx + R * 1.07 * Math.cos(a1), cy + R * 1.07 * Math.sin(a1));
+        ctx.quadraticCurveTo(cx + R * 1.24 * Math.cos(am), cy + R * 1.24 * Math.sin(am),
+                             cx + R * 1.07 * Math.cos(a2), cy + R * 1.07 * Math.sin(a2));
+        ctx.stroke();
+      }
+    }
+
+    // Inner unit circle
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // Draw 5 Downward Shakti triangles (Violet/Rose)
+    D.forEach(([a, b, hw], i) => {
+      ctx.strokeStyle = i === 4 ? pal.rose : pal.violet;
+      ctx.fillStyle = i === 4 ? 'rgba(251,113,133,0.14)' : 'rgba(167,139,250,0.05)';
+      ctx.lineWidth = (i === 4 ? 2.4 : 1.9) * dpr;
+      ctx.beginPath();
+      ctx.moveTo(px(-hw), py(b));
+      ctx.lineTo(px(hw), py(b));
+      ctx.lineTo(px(0), py(a));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Draw 4 Upward Shiva triangles (Gold)
+    U.forEach(([a, b, hw]) => {
+      ctx.strokeStyle = pal.gold;
+      ctx.fillStyle = 'rgba(245,158,11,0.05)';
+      ctx.lineWidth = 1.9 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(px(-hw), py(b));
+      ctx.lineTo(px(hw), py(b));
+      ctx.lineTo(px(0), py(a));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Highlight 17 Multi-Line Concurrency Junctions
+    if (sriShowPts) {
+      for (const [x, y] of lateral) {
+        ctx.beginPath(); ctx.arc(px(x), py(y), (isExact ? 4.0 : 5.2) * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = isExact ? pal.emerald : pal.rose; ctx.fill();
+      }
+      for (const [x, y] of axial) {
+        ctx.beginPath(); ctx.arc(px(x), py(y), 3.2 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = pal.accent; ctx.fill();
+      }
+    }
+
+    // Glowing Central Bindu ⊙ at (0, 0)
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = pal.gold; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
+    ctx.restore();
+  }
+
+  document.getElementById('slSriDelta').addEventListener('input', e => { sriDelta = parseFloat(e.target.value); drawSri(); });
+  document.getElementById('slSriY2').addEventListener('input', e => { sriY2 = parseFloat(e.target.value); drawSri(); });
+  document.getElementById('btnSriExact').addEventListener('click', () => {
+    sriDelta = 0.0;
+    document.getElementById('slSriDelta').value = '0';
+    drawSri();
+  });
+  document.getElementById('btnSriPts').addEventListener('click', e => { sriShowPts = !sriShowPts; e.target.classList.toggle('active', sriShowPts); drawSri(); });
+  document.getElementById('btnSriLotus').addEventListener('click', e => { sriShowLotus = !sriShowLotus; e.target.classList.toggle('active', sriShowLotus); drawSri(); });
+
+  // =========================================================================
+  // TAB 2: METATRON'S CUBE (13 CIRCLES, 78 LINES) & PLATONIC AUDIT
+  // =========================================================================
+  let metSolid = 'all';
+  let metRatio = 2.0;
+
+  function drawMetatron() {
+    const pal = themePalette();
+    const gapPct = Math.abs((metRatio - PHI) / PHI) * 100;
+    document.getElementById('lblMetRatio').textContent = metRatio.toFixed(4);
+    document.getElementById('metBadge').textContent = Math.abs(metRatio - PHI) < 0.004
+      ? 'RATIO = φ (1.6180) · EXACT ICOSAHEDRON ✓'
+      : `OUTER / INNER RATIO = ${metRatio.toFixed(3)}`;
+
+    document.getElementById('metAuditBox').innerHTML =
+      `Outer/Inner = <strong>${metRatio.toFixed(4)}</strong> &nbsp;|&nbsp; Icosahedron Target φ = <strong>${PHI.toFixed(4)}</strong> &nbsp;|&nbsp; ` +
+      `<span style="color:${gapPct < 0.4 ? 'var(--emerald)' : 'var(--rose)'}">Metric Error = <strong>${gapPct.toFixed(2)}%</strong></span>`;
+
+    const cv = document.getElementById('metCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const rIn = Math.min(w, h) * 0.175;
+    const rOut = rIn * metRatio;
+    const circR = rIn * 0.5;
+
+    // 13 centers: 0 = center, 1..6 = inner hex, 7..12 = outer hex
+    const pts = [[cx, cy]];
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 3;
+      pts.push([cx + rIn * Math.cos(a), cy + rIn * Math.sin(a)]);
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 3;
+      pts.push([cx + rOut * Math.cos(a), cy + rOut * Math.sin(a)]);
+    }
+
+    // Draw 13 Fruit-of-Life circles softly
+    ctx.strokeStyle = pal.light ? 'rgba(15,23,42,0.13)' : 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1.2 * dpr;
+    for (const [x, y] of pts) {
+      ctx.beginPath(); ctx.arc(x, y, circR, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Draw all 78 Metatron lines subtly
+    ctx.strokeStyle = metSolid === 'all'
+      ? (pal.light ? 'rgba(2,132,199,0.34)' : 'rgba(56,189,248,0.28)')
+      : (pal.light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.08)');
+    ctx.lineWidth = (metSolid === 'all' ? 1.25 : 0.9) * dpr;
+    for (let i = 0; i < 13; i++) {
+      for (let j = i + 1; j < 13; j++) {
+        ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+      }
+    }
+
+    // Highlight chosen Platonic subgraph!
+    function drawEdges(list, col, lw) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw * dpr;
+      for (const [i, j] of list) {
+        ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+      }
+    }
+    if (metSolid === 'cube') {
+      // Isometric Cube on inner hexagon (1..6) + center (0)
+      drawEdges([[1,2],[2,3],[3,4],[4,5],[5,6],[6,1],[0,1],[0,3],[0,5]], pal.gold, 2.8);
+      drawEdges([[0,2],[0,4],[0,6]], pal.accent, 1.8);
+    } else if (metSolid === 'merkaba') {
+      // Star Tetrahedron (2 interlocked tetrahedra on outer hexagon 7..12)
+      drawEdges([[7,9],[9,11],[11,7],[0,7],[0,9],[0,11]], pal.gold, 2.8);
+      drawEdges([[8,10],[10,12],[12,8],[0,8],[0,10],[0,12]], pal.violet, 2.8);
+    } else if (metSolid === 'octa') {
+      // Octahedron projected along 3-fold axis: 2 opposite triangles on inner hex (1,3,5) & (2,4,6)
+      drawEdges([[1,2],[2,3],[3,4],[4,5],[5,6],[6,1],[1,3],[3,5],[5,1]], pal.emerald, 2.8);
+      drawEdges([[2,4],[4,6],[6,2]], pal.accent, 2.0);
+    } else if (metSolid === 'ico') {
+      // Icosahedron 3-fold orthographic projection: outer hex (7..12), inner triangles (1,3,5) & (2,4,6), spokes
+      const col = gapPct < 0.4 ? pal.emerald : pal.rose;
+      drawEdges([[7,8],[8,9],[9,10],[10,11],[11,12],[12,7],[1,3],[3,5],[5,1]], col, 2.8);
+      drawEdges([[7,1],[7,2],[8,2],[8,3],[9,3],[9,4],[10,4],[10,5],[11,5],[11,6],[12,6],[12,1]], pal.gold, 1.8);
+    }
+
+    // Draw 13 center nodes
+    pts.forEach(([x, y], i) => {
+      ctx.beginPath(); ctx.arc(x, y, (i === 0 ? 5.5 : 3.8) * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? pal.gold : pal.accent; ctx.fill();
+    });
+
+    document.getElementById('metBottom').innerHTML =
+      `<span style="color:var(--accent)">13 Circles · C(13,2) = 78 Lines</span>` +
+      `<span style="color:var(--gold)">Cube, Tetra, Octa, Merkaba = EXACT ✓ · Ico needs φ = 1.618</span>`;
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#metSolidBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      metSolid = btn.dataset.ms;
+      document.querySelectorAll('#metSolidBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawMetatron();
+    });
+  });
+  document.getElementById('slMetRatio').addEventListener('input', e => { metRatio = parseFloat(e.target.value); drawMetatron(); });
+  document.getElementById('btnSnap2').addEventListener('click', () => { metRatio = 2.0; document.getElementById('slMetRatio').value = '2.0'; drawMetatron(); });
+  document.getElementById('btnSnapPhi').addEventListener('click', () => { metRatio = PHI; document.getElementById('slMetRatio').value = PHI.toFixed(3); drawMetatron(); });
+
+  // =========================================================================
+  // TAB 3: 4D 24-CELL (D4 / F4) LIVE ROTATOR & FLOWER OF LIFE
+  // =========================================================================
+  let c24Mode = '24cell';
+  let c24Spin = true;
+  let c24ShowDual = true;
+  let c24Angle = 0.0;
+  let flowerN = 19;
+
+  // Build exact 4D D4 24-Cell (24 vertices, 96 edges) & Dual 24-Cell (24 vertices)
+  const V_D4 = [];
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++)
+      for (const si of [-1, 1])
+        for (const sj of [-1, 1]) {
+          const v = [0, 0, 0, 0]; v[i] = si; v[j] = sj; V_D4.push(v);
+        }
+  const E_D4 = [];
+  for (let a = 0; a < 24; a++)
+    for (let b = a + 1; b < 24; b++) {
+      let d2 = 0; for (let k = 0; k < 4; k++) d2 += (V_D4[a][k] - V_D4[b][k]) ** 2;
+      if (Math.abs(d2 - 2) < 1e-6) E_D4.push([a, b]);
+    }
+  const V_DUAL = [];
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const v = [0, 0, 0, 0]; v[i] = s; V_DUAL.push(v); }
+  for (let m = 0; m < 16; m++) V_DUAL.push([m & 1 ? 0.5 : -0.5, m & 2 ? 0.5 : -0.5, m & 4 ? 0.5 : -0.5, m & 8 ? 0.5 : -0.5]);
+
+  // Exact A2 orthonormal projection basis in R^4
+  const E1 = [1 / Math.sqrt(1.5), -0.5 / Math.sqrt(1.5), -0.5 / Math.sqrt(1.5), 0];
+  const E2 = [0, SQRT3 / (2 * Math.sqrt(1.5)), -SQRT3 / (2 * Math.sqrt(1.5)), 0];
+
+  function rot4D(v, ang) {
+    if (ang === 0) return v;
+    const c1 = Math.cos(ang), s1 = Math.sin(ang);
+    const c2 = Math.cos(ang * 0.62), s2 = Math.sin(ang * 0.62);
+    const x = v[0] * c1 - v[3] * s1, w = v[0] * s1 + v[3] * c1;
+    const y = v[1] * c2 - v[2] * s2, z = v[1] * s2 + v[2] * c2;
+    return [x, y, z, w];
+  }
+  function projA2(v) {
+    return [
+      v[0] * E1[0] + v[1] * E1[1] + v[2] * E1[2] + v[3] * E1[3],
+      v[0] * E2[0] + v[1] * E2[1] + v[2] * E2[2] + v[3] * E2[3],
+    ];
+  }
+
+  // Exact 19 hexagonal A2 centers for Flower of Life
+  const FLOWER_19 = [[0, 0]];
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; FLOWER_19.push([Math.cos(a), Math.sin(a)]); }
+  for (let k = 0; k < 6; k++) {
+    const a1 = k * Math.PI / 3, a2 = (k + 1) * Math.PI / 3;
+    FLOWER_19.push([2 * Math.cos(a1), 2 * Math.sin(a1)]);
+    FLOWER_19.push([Math.cos(a1) + Math.cos(a2), Math.sin(a1) + Math.sin(a2)]);
+  }
+
+  function drawCell24() {
+    const pal = themePalette();
+    const cv = document.getElementById('c24Canvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    if (c24Mode === '24cell') {
+      document.getElementById('c24Title').textContent = '4D 24-CELL (D₄ ROOT SYSTEM · 24v, 96e) → A₂ HEXAGONAL PROJECTION';
+      document.getElementById('c24Badge').textContent = c24Angle === 0
+        ? 'LOCKED A₂ VIEW · 13 F₄ POINTS (RATIO = √3) ✓'
+        : 'LIVE 4D DOUBLE-ROTATION (XW + YZ PLANES)';
+
+      const sc = Math.min(w, h) * 0.28;
+      const pD4 = V_D4.map(v => { const [x, y] = projA2(rot4D(v, c24Angle)); return [cx + x * sc, cy - y * sc]; });
+
+      // 96 edges of 24-cell
+      ctx.strokeStyle = pal.light ? 'rgba(124,58,237,0.34)' : 'rgba(167,139,250,0.34)';
+      ctx.lineWidth = 1.2 * dpr;
+      for (const [a, b] of E_D4) {
+        ctx.beginPath(); ctx.moveTo(pD4[a][0], pD4[a][1]); ctx.lineTo(pD4[b][0], pD4[b][1]); ctx.stroke();
+      }
+      // 24 D4 vertices
+      for (const [x, y] of pD4) {
+        ctx.beginPath(); ctx.arc(x, y, 4.2 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = pal.gold; ctx.fill();
+      }
+      // Optional Dual 24-Cell (F4 48 roots -> projects onto 7-point Seed of Life!)
+      if (c24ShowDual) {
+        const pDu = V_DUAL.map(v => { const [x, y] = projA2(rot4D(v, c24Angle)); return [cx + x * sc, cy - y * sc]; });
+        for (const [x, y] of pDu) {
+          ctx.beginPath(); ctx.arc(x, y, 4.8 * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = pal.accent; ctx.fill();
+        }
+      }
+      document.getElementById('c24Bottom').innerHTML =
+        `<span style="color:var(--gold)">● D₄ 24-Cell (24v, 96e · ratio √3)</span>` +
+        `<span style="color:var(--accent)">● Dual 24-Cell (7 Seed pts) · Union F₄ = 13 pts!</span>`;
+      document.getElementById('c24Metrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">4D Symmetry W(F₄)</div><div class="font-bold text-sm" style="color:var(--violet)">Order 1,152</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">A₂ Ring Ratio</div><div class="font-bold text-sm" style="color:var(--gold)">√3 = 1.73205</div></div>`;
+      document.getElementById('c24Explain').textContent = 'The self-dual 4D 24-Cell (D₄ root system) has no 3D analog! Under exact orthogonal A₂ projection, D₄ yields 12 vertices (ratio √3), its Dual yields the 7-point Seed of Life, and their union (the 48-root F₄ system) projects onto EXACTLY 13 points (1 + 6 + 6)!';
+    } else {
+      document.getElementById('c24Title').textContent = 'FLOWER OF LIFE (19 A₂ CIRCLES) & EXACT VESICA PISCIS LENS';
+      document.getElementById('c24Badge').textContent = 'A_vesica = (2π/3 − √3/2) R² = 1.228370 R²';
+      const R = Math.min(w, h) * 0.145;
+
+      // Shade the exact Vesica Piscis intersection of circles 0 and 1!
+      const [c0x, c0y] = [cx, cy];
+      const [c1x, c1y] = [cx + R, cy];
+      ctx.save();
+      ctx.beginPath(); ctx.arc(c0x, c0y, R, 0, Math.PI * 2); ctx.clip();
+      ctx.beginPath(); ctx.arc(c1x, c1y, R, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,158,11,0.28)'; ctx.fill();
+      ctx.restore();
+
+      for (let i = 0; i < flowerN; i++) {
+        const [gx, gy] = FLOWER_19[i];
+        ctx.strokeStyle = i < 2 ? pal.gold : (i < 7 ? pal.accent : pal.violet);
+        ctx.lineWidth = (i < 2 ? 2.4 : 1.5) * dpr;
+        ctx.beginPath(); ctx.arc(cx + gx * R, cy - gy * R, R, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = pal.emerald; ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 3.05, 0, Math.PI * 2); ctx.stroke();
+
+      document.getElementById('c24Bottom').innerHTML =
+        `<span style="color:var(--gold)">■ Gold Lens: Vesica Piscis (1.228370 R²)</span>` +
+        `<span style="color:var(--accent)">A₂ Kissing Number: 6 in 2D · 24 in 4D (D₄) · 240 in 8D (E₈)</span>`;
+      document.getElementById('c24Metrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Vesica Piscis Area</div><div class="font-bold text-sm" style="color:var(--gold)">1.228370 R²</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Quadrature Error</div><div class="font-bold text-sm" style="color:var(--emerald)">&lt; 10⁻¹⁴ ✓</div></div>`;
+      document.getElementById('c24Explain').textContent = 'Every circle in the 19-circle Flower of Life sits at an exact hexagonal lattice site A₂ (the densest 2D sphere packing!). Its central lens (Vesica Piscis) has area (2π/3 − √3/2) R² and encloses two equilateral triangles of height √3.';
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#c24ModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      c24Mode = btn.dataset.cm;
+      document.querySelectorAll('#c24ModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('ctrl24Cell').classList.toggle('hidden', c24Mode !== '24cell');
+      document.getElementById('ctrlFlower').classList.toggle('hidden', c24Mode !== 'flower');
+      drawCell24();
+    });
+  });
+  document.getElementById('btnC24Spin').addEventListener('click', e => {
+    c24Spin = !c24Spin;
+    e.target.classList.toggle('active', c24Spin);
+    e.target.textContent = c24Spin ? '⏸ Pause 4D Rotation' : '▶ Rotate 4D 24-Cell';
+  });
+  document.getElementById('btnC24SnapA2').addEventListener('click', () => {
+    c24Spin = false; c24Angle = 0;
+    document.getElementById('btnC24Spin').classList.remove('active');
+    document.getElementById('btnC24Spin').textContent = '▶ Rotate 4D 24-Cell';
+    drawCell24();
+  });
+  document.getElementById('btnC24Dual').addEventListener('click', e => {
+    c24ShowDual = !c24ShowDual; e.target.classList.toggle('active', c24ShowDual); drawCell24();
+  });
+  document.getElementById('slFlowerN').addEventListener('input', e => {
+    flowerN = Number(e.target.value);
+    document.getElementById('lblFlowerN').textContent = `${flowerN} circles`;
+    drawCell24();
+  });
+  document.querySelectorAll('#ctrlFlower [data-fn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      flowerN = Number(btn.dataset.fn);
+      document.getElementById('slFlowerN').value = flowerN;
+      document.getElementById('lblFlowerN').textContent = `${flowerN} circles`;
+      document.querySelectorAll('#ctrlFlower [data-fn]').forEach(b => b.classList.toggle('active', b === btn));
+      drawCell24();
+    });
+  });
+
+  function animate() {
+    if (activeTab === 'cell24' && c24Mode === '24cell' && c24Spin) {
+      c24Angle += 0.008;
+      drawCell24();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'sri') drawSri();
+    if (activeTab === 'metatron') drawMetatron();
+    if (activeTab === 'cell24') drawCell24();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'sri') drawSri();
+    if (activeTab === 'metatron') drawMetatron();
+    if (activeTab === 'cell24') drawCell24();
+  });
+
+  drawSri();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

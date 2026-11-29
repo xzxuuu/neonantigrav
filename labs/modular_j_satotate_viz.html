@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Modular j-Invariant, Dedekind η(τ), & Sato–Tate</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Modular j(τ), Dedekind η(τ), &amp; Sato–Tate</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">j(τ) = E₄(τ)³ / η(τ)²⁴ = q⁻¹ + 744 + 196884q + …</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Exact PSL(2,ℤ) hyperbolic mandala on the Poincaré disk ⊙. Click anywhere in the disk to trace its modular orbit into the Fundamental Domain.
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="disk" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Poincaré j(τ) Disk</button>
+        <button data-tab="st" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Sato–Tate Semicircle</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: POINCARE DISK MODULAR MANDALA -->
+    <div id="paneDisk" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 relative rounded-lg border border-[var(--border)] overflow-hidden flex items-center justify-center bg-[#060a14] min-h-[385px]">
+        <canvas id="diskCanvas" class="w-full h-[385px] cursor-crosshair"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span id="diskOverlay" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Cayley disk w = (τ − i)/(τ + i) · center • = i
+          </span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Click disk for PSL(2,ℤ) orbit
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2.5 justify-between">
+        <!-- FUNCTION SELECTOR -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Modular Function Coloring</div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-fn="j" class="fn-btn px-2.5 py-1 text-[11px] font-mono font-semibold rounded border cursor-pointer">Klein j(τ)</button>
+            <button data-fn="delta" class="fn-btn px-2.5 py-1 text-[11px] font-mono font-semibold rounded border cursor-pointer">Δ(τ) = η²⁴</button>
+            <button data-fn="e4" class="fn-btn px-2.5 py-1 text-[11px] font-mono font-semibold rounded border cursor-pointer">E₄(τ) = Θ_E₈</button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--border)]">
+            <button id="btnGrid" class="px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">PSL(2,ℤ) Mesh: On</button>
+            <button id="btnCM" class="px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Heegner CM Stars: On</button>
+          </div>
+        </div>
+
+        <!-- LIVE ORBIT INSPECTOR -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Selected Point &amp; PSL(2,ℤ) Reduction</span>
+            <span id="orbitSteps" class="text-[10px] font-mono text-[var(--primary)]">0 moves</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+            <div class="rounded border border-[var(--border)] p-1.5">
+              <div class="text-[9px] text-[var(--muted-foreground)]">Clicked τ ∈ ℍ</div>
+              <div id="valTau" class="font-semibold truncate">0.000 + 1.000i</div>
+            </div>
+            <div class="rounded border border-[var(--border)] p-1.5">
+              <div class="text-[9px] text-[var(--muted-foreground)]">Reduced τ₀ ∈ ℱ</div>
+              <div id="valTau0" class="font-semibold truncate" style="color:#34d399">0.000 + 1.000i</div>
+            </div>
+          </div>
+          <div class="rounded border border-[var(--border)] p-1.5 font-mono text-[11px]">
+            <div class="text-[9px] text-[var(--muted-foreground)]">Klein j(τ) = j(τ₀)</div>
+            <div id="valJ" class="font-bold truncate" style="color:#fbbf24">1728.00 + 0.00i</div>
+          </div>
+          <div id="orbitWord" class="text-[10px] font-mono text-[var(--muted-foreground)] truncate">
+            Word: identity (already inside Fundamental Domain ℱ)
+          </div>
+        </div>
+
+        <!-- HEEGNER CM JUMP PRESETS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Jump to Exact Heegner CM Points</div>
+          <div class="flex flex-wrap gap-1">
+            <button data-cm="i" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">i → 1728</button>
+            <button data-cm="w" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">ω → 0</button>
+            <button data-cm="7" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=−7 → −15³</button>
+            <button data-cm="19" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=−19 → −96³</button>
+            <button data-cm="163" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=−163 → −640320³</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: RAMANUJAN TAU(P) & SATO-TATE SEMICIRCLE -->
+    <div id="paneST" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="stHistCanvas" class="w-full h-[250px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span id="stHistBadge" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              x_p = τ(p) / (2 p¹¹ᐟ²) · 1,229 exact primes (p ≤ 10,000)
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
+              ━ Sato–Tate (2/π)√(1−x²)
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="pMaxSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Prime Cutoff P_max (watch arithmetic crystallize into semicircle)</label>
+            <span id="pMaxVal" class="font-mono font-bold text-xs text-[var(--primary)]">10,000 (1,229 primes)</span>
+          </div>
+          <input id="pMaxSlider" type="range" min="150" max="10000" step="50" value="10000" class="w-full cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Sato–Tate KS Dist</div>
+            <div id="valKS" class="text-base font-mono font-bold" style="color:#34d399">0.0156</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Deligne Max |x_p|</div>
+            <div id="valDeligne" class="text-base font-mono font-bold" style="color:#fbbf24">0.9803 &lt; 1</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Prime Scatter x_p = τ(p)/(2 p¹¹ᐟ²) inside Deligne Band [−1, +1]</span>
+          </div>
+          <canvas id="stScatterCanvas" class="w-full h-[180px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Arithmetic meets Random Matrices:</strong> Pure integer Fourier coefficients of Δ(τ) = q∏(1−qⁿ)²⁴ at prime indices obey the <strong>exact same semicircle law</strong> (Catalan moments 4m₂→1, 16m₄→2, 64m₆→5) as SU(2) Haar traces &amp; Wigner random matrices!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- COMPLEX ARITHMETIC & EXACT MODULAR EVALUATION ----------------
+  function cAdd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+  function cSub(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+  function cMul(a, b) { return [a[0]*b[0] - a[1]*b[1], a[0]*b[1] + a[1]*b[0]]; }
+  function cDiv(a, b) {
+    const d = b[0]*b[0] + b[1]*b[1] + 1e-300;
+    return [(a[0]*b[0] + a[1]*b[1]) / d, (a[1]*b[0] - a[0]*b[1]) / d];
+  }
+  function cExp(z) {
+    const r = Math.exp(Math.max(-700, Math.min(700, z[0])));
+    return [r * Math.cos(z[1]), r * Math.sin(z[1])];
+  }
+  function cPowInt(z, p) {
+    let r = [1, 0], b = z, e = p;
+    while (e > 0) {
+      if (e & 1) r = cMul(r, b);
+      b = cMul(b, b);
+      e >>= 1;
+    }
+    return r;
+  }
+
+  // Cayley maps between Poincare disk w (|w| < 1) and upper half-plane tau (Im tau > 0)
+  // w = (tau - i) / (tau + i)  <=>  tau = i * (1 + w) / (1 - w)
+  function diskToH(wx, wy) {
+    const num = cMul([0, 1], [1 + wx, wy]);
+    const den = [1 - wx, -wy];
+    return cDiv(num, den);
+  }
+  function hToDisk(tx, ty) {
+    return cDiv([tx, ty - 1], [tx, ty + 1]);
+  }
+
+  function reduceFundamentalWithOrbit(tx, ty) {
+    let x = tx, y = ty;
+    const path = [[x, y]];
+    const moves = [];
+    for (let it = 0; it < 48; it++) {
+      const sh = Math.round(x);
+      if (sh !== 0) {
+        x -= sh;
+        path.push([x, y]);
+        moves.push(sh > 0 ? `T⁻${sh}` : `T⁺${-sh}`);
+      }
+      const r2 = x * x + y * y;
+      if (r2 < 0.999999999) {
+        // -1 / (x + iy) = (-x + iy) / r2
+        x = -x / r2;
+        y = y / r2;
+        path.push([x, y]);
+        moves.push('S');
+      } else {
+        break;
+      }
+    }
+    return { x, y, path, moves };
+  }
+
+  // Fast modular evaluation in Fundamental Domain (Im z >= sqrt(3)/2 => |q| <= 0.00433!)
+  function evalModularInF(x, y, mode) {
+    // q = exp(2*pi*i*(x + iy)) = exp(-2*pi*y) * (cos(2*pi*x) + i sin(2*pi*x))
+    const twoPi = 2 * Math.PI;
+    const r = Math.exp(-twoPi * y);
+    const th = twoPi * x;
+    const q = [r * Math.cos(th), r * Math.sin(th)];
+
+    let s3 = [0, 0];
+    let prod = [1, 0];
+    let qn = [q[0], q[1]];
+    for (let n = 1; n <= 10; n++) {
+      const omq = [1 - qn[0], -qn[1]];
+      prod = cMul(prod, omq);
+      if (mode !== 'delta') {
+        const term = cDiv(qn, omq);
+        const n3 = n * n * n;
+        s3[0] += n3 * term[0];
+        s3[1] += n3 * term[1];
+      }
+      qn = cMul(qn, q);
+      if (qn[0]*qn[0] + qn[1]*qn[1] < 1e-26) break;
+    }
+    const E4 = [1 + 240 * s3[0], 240 * s3[1]];
+    if (mode === 'e4') return E4;
+    const p24 = cPowInt(prod, 24);
+    const Delta = cMul(q, p24);
+    if (mode === 'delta') return Delta;
+    const E4_3 = cMul(cMul(E4, E4), E4);
+    return cDiv(E4_3, Delta);
+  }
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 1) + 1) % 1;
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2 = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    return [Math.round(hue2(h + 1/3) * 255), Math.round(hue2(h) * 255), Math.round(hue2(h - 1/3) * 255)];
+  }
+
+  // ---------------- STATE & DOM ----------------
+  let activeTab = 'disk';
+  let fnMode = 'j';
+  let showMesh = true;
+  let showCM = true;
+  let selectedTau = [0.32, 0.42]; // nice non-trivial orbit on load!
+  let cachedDiskImg = null;
+  let cachedFnMode = null;
+  let cachedSize = 0;
+
+  let stData = null;
+  let pMax = 10000;
+
+  const CM_POINTS = {
+    i:   { label: 'i (1728)',    tau: [0, 1],                    exact: '1728' },
+    w:   { label: 'ω (0)',       tau: [-0.5, Math.sqrt(3)/2],    exact: '0' },
+    '7': { label: 'd=−7',        tau: [0.5, Math.sqrt(7)/2],     exact: '−3,375' },
+    '19':{ label: 'd=−19',       tau: [0.5, Math.sqrt(19)/2],    exact: '−884,736' },
+    '163':{label: 'd=−163',      tau: [0.5, Math.sqrt(163)/2],   exact: '−640,320³' },
+  };
+
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const fnBtns = [...document.querySelectorAll('.fn-btn')];
+  const paneDisk = document.getElementById('paneDisk');
+  const paneST = document.getElementById('paneST');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  const diskCanvas = document.getElementById('diskCanvas');
+  const btnGrid = document.getElementById('btnGrid');
+  const btnCM = document.getElementById('btnCM');
+  const orbitSteps = document.getElementById('orbitSteps');
+  const valTau = document.getElementById('valTau');
+  const valTau0 = document.getElementById('valTau0');
+  const valJ = document.getElementById('valJ');
+  const orbitWord = document.getElementById('orbitWord');
+
+  const stHistCanvas = document.getElementById('stHistCanvas');
+  const stScatterCanvas = document.getElementById('stScatterCanvas');
+  const pMaxSlider = document.getElementById('pMaxSlider');
+  const pMaxVal = document.getElementById('pMaxVal');
+  const valKS = document.getElementById('valKS');
+  const valDeligne = document.getElementById('valDeligne');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  // Render pixel-accurate domain coloring of the Poincare disk (cached per fnMode & size)
+  function buildDiskBitmap(Rpix) {
+    const dim = Math.max(160, Math.min(480, Math.round(Rpix * 2)));
+    if (cachedDiskImg && cachedFnMode === fnMode && cachedSize === dim) return cachedDiskImg;
+    const off = document.createElement('canvas');
+    off.width = dim;
+    off.height = dim;
+    const octx = off.getContext('2d');
+    const img = octx.createImageData(dim, dim);
+    const d = img.data;
+    const half = dim / 2;
+
+    for (let py = 0; py < dim; py++) {
+      const wy = -(py - half + 0.5) / half;
+      for (let px = 0; px < dim; px++) {
+        const wx = (px - half + 0.5) / half;
+        const r2 = wx * wx + wy * wy;
+        const idx = (py * dim + px) * 4;
+        if (r2 >= 0.996) {
+          d[idx + 3] = 0;
+          continue;
+        }
+        const [tx, ty] = diskToH(wx, wy);
+        if (ty <= 1e-4) { d[idx + 3] = 0; continue; }
+
+        // Fast inline PSL(2,Z) reduction
+        let x = tx, y = ty;
+        let parity = 0;
+        for (let it = 0; it < 36; it++) {
+          const sh = Math.round(x);
+          if (sh !== 0) { x -= sh; parity ^= (Math.abs(sh) & 1); }
+          const n2 = x * x + y * y;
+          if (n2 < 1.0) {
+            x = -x / n2;
+            y = y / n2;
+            parity ^= 1;
+          } else {
+            break;
+          }
+        }
+        const val = evalModularInF(x, y, fnMode);
+        const mag = Math.hypot(val[0], val[1]);
+        const arg = Math.atan2(val[1], val[0]);
+        const hue = (arg / (2 * Math.PI) + 1) % 1;
+        const logMag = Math.log10(mag + 1e-18);
+        // Smooth contour bands + subtle hyperbolic checkerboard accent
+        const band = 0.5 + 0.5 * Math.sin(logMag * Math.PI * 1.35);
+        let light = 0.24 + 0.44 * (1 / (1 + Math.exp(-0.35 * (logMag - (fnMode === 'j' ? 2.8 : fnMode === 'delta' ? -3.0 : 0.2)))));
+        light = Math.max(0.14, Math.min(0.84, light + (band - 0.5) * 0.14 + (showMesh && parity ? 0.045 : -0.025)));
+        const [R, G, B] = hslToRgb(hue, 0.82, light);
+        d[idx] = R; d[idx + 1] = G; d[idx + 2] = B; d[idx + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    cachedDiskImg = off;
+    cachedFnMode = fnMode;
+    cachedSize = dim;
+    return off;
+  }
+
+  function drawDisk() {
+    const ctx = diskCanvas.getContext('2d');
+    const { w, h, dpr } = resize(diskCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#e2e8f0' : '#060a14';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.44;
+    const bmp = buildDiskBitmap(R);
+    ctx.drawImage(bmp, cx - R, cy - R, R * 2, R * 2);
+
+    // Outer Poincare circle rim ○
+    ctx.strokeStyle = isLight ? '#0f172a' : 'rgba(251,191,36,0.75)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const toPx = (tx, ty) => {
+      const [wx, wy] = hToDisk(tx, ty);
+      return [cx + wx * R, cy - wy * R];
+    };
+
+    // Draw Fundamental Domain F boundary (|Re| <= 1/2, |tau| >= 1) highlighted cleanly
+    if (showMesh) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath();
+      // Left vertical ray Re = -1/2 from y = sqrt(3)/2 to infinity
+      for (let i = 0; i <= 40; i++) {
+        const y = Math.sqrt(3)/2 + Math.pow(i / 40, 2.5) * 40;
+        const [px, py] = toPx(-0.5, y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      // Right vertical ray Re = +1/2
+      for (let i = 0; i <= 40; i++) {
+        const y = Math.sqrt(3)/2 + Math.pow(i / 40, 2.5) * 40;
+        const [px, py] = toPx(0.5, y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      // Unit circle arc from 120 deg to 60 deg
+      for (let i = 0; i <= 40; i++) {
+        const a = (2 * Math.PI / 3) - (Math.PI / 3) * (i / 40);
+        const [px, py] = toPx(Math.cos(a), Math.sin(a));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Heegner CM star markers
+    if (showCM) {
+      for (const key of Object.keys(CM_POINTS)) {
+        const cm = CM_POINTS[key];
+        const [px, py] = toPx(cm.tau[0], cm.tau[1]);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath();
+        ctx.arc(px, py, 4 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Trace PSL(2,Z) orbit of selectedTau into Fundamental Domain F
+    const orb = reduceFundamentalWithOrbit(selectedTau[0], selectedTau[1]);
+    if (orb.path.length > 1) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < orb.path.length; i++) {
+        const [px, py] = toPx(orb.path[i][0], orb.path[i][1]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    // Start point (cyan ring) & reduced endpoint in F (emerald circumpunct)
+    const [sx, sy] = toPx(selectedTau[0], selectedTau[1]);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath(); ctx.arc(sx, sy, 6.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+
+    const [ex, ey] = toPx(orb.x, orb.y);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath(); ctx.arc(ex, ey, 7.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(ex, ey, 2.5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Update Inspector text
+    const jVal = evalModularInF(orb.x, orb.y, 'j');
+    const fmtC = (re, im) => `${re.toFixed(3)} ${im >= 0 ? '+' : '−'} ${Math.abs(im).toFixed(3)}i`;
+    valTau.textContent = fmtC(selectedTau[0], selectedTau[1]);
+    valTau0.textContent = fmtC(orb.x, orb.y);
+    const fmtJ = (v) => Math.abs(v) > 1e7 ? v.toExponential(4) : v.toFixed(2);
+    valJ.textContent = `${fmtJ(jVal[0])} ${jVal[1] >= 0 ? '+' : '−'} ${fmtJ(Math.abs(jVal[1]))}i`;
+    orbitSteps.textContent = `${orb.moves.length} PSL(2,ℤ) move${orb.moves.length === 1 ? '' : 's'}`;
+    orbitWord.textContent = orb.moves.length ? `Word: ${orb.moves.slice(0, 12).join(' → ')}${orb.moves.length > 12 ? ' …' : ''}` : 'Already inside Fundamental Domain ℱ';
+
+    ctx.restore();
+  }
+
+  // ---------------- TAB 2: SATO-TATE SEMICIRCLE ----------------
+  function drawSatoTate() {
+    if (!stData) return;
+    const primes = [];
+    const vals = [];
+    for (let i = 0; i < stData.primes.length; i++) {
+      if (stData.primes[i] <= pMax) {
+        primes.push(stData.primes[i]);
+        vals.push(stData.xp[i]);
+      } else break;
+    }
+    pMaxVal.textContent = `${pMax.toLocaleString()} (${vals.length.toLocaleString()} primes)`;
+
+    // Live KS distance & Deligne bound
+    const sorted = vals.slice().sort((a, b) => a - b);
+    let ks = 0, maxAbs = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      const x = sorted[i];
+      if (Math.abs(x) > maxAbs) maxAbs = Math.abs(x);
+      const ecdf = (i + 0.5) / sorted.length;
+      const stCdf = 0.5 + (x * Math.sqrt(Math.max(0, 1 - x * x)) + Math.asin(Math.max(-1, Math.min(1, x)))) / Math.PI;
+      const diff = Math.abs(ecdf - stCdf);
+      if (diff > ks) ks = diff;
+    }
+    valKS.textContent = ks.toFixed(4);
+    valDeligne.textContent = `${maxAbs.toFixed(4)} < 1`;
+
+    const isLight = document.documentElement.dataset.theme === 'light';
+
+    // Histogram vs exact Sato-Tate Semicircle
+    const ctx = stHistCanvas.getContext('2d');
+    const { w, h, dpr } = resize(stHistCanvas);
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 32 * dpr, padR = 16 * dpr, padT = 32 * dpr, padB = 26 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const toX = x => padL + ((x + 1.05) / 2.1) * pw;
+    const toY = y => padT + ph - (y / 0.78) * ph;
+
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath(); ctx.moveTo(padL, padT + ph); ctx.lineTo(w - padR, padT + ph); ctx.stroke();
+
+    const nBins = 28;
+    const bw = 2 / nBins;
+    const counts = new Float64Array(nBins);
+    for (const v of vals) {
+      const idx = Math.min(nBins - 1, Math.max(0, Math.floor((v + 1) / bw)));
+      counts[idx]++;
+    }
+    ctx.fillStyle = isLight ? 'rgba(2,132,199,0.28)' : 'rgba(56,189,248,0.34)';
+    for (let b = 0; b < nBins; b++) {
+      const dens = counts[b] / (vals.length * bw);
+      const x0 = toX(-1 + b * bw), x1 = toX(-1 + (b + 1) * bw);
+      const y0 = toY(dens);
+      ctx.fillRect(x0 + 1, y0, Math.max(1, x1 - x0 - 2), padT + ph - y0);
+    }
+
+    // Exact Sato-Tate semicircle (2/pi) sqrt(1 - x^2)
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.3 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const x = -1 + (2 * i) / 160;
+      const rho = (2 / Math.PI) * Math.sqrt(Math.max(0, 1 - x * x));
+      if (i === 0) ctx.moveTo(toX(x), toY(rho)); else ctx.lineTo(toX(x), toY(rho));
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    for (const t of [-1, -0.5, 0, 0.5, 1]) ctx.fillText(t.toFixed(1), toX(t), padT + ph + 15 * dpr);
+    ctx.restore();
+
+    // Prime scatter inside Deligne [-1, +1] band
+    const sCtx = stScatterCanvas.getContext('2d');
+    const sm = resize(stScatterCanvas);
+    sCtx.save();
+    sCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    sCtx.fillRect(0, 0, sm.w, sm.h);
+
+    const sL = 28 * sm.dpr, sR = 12 * sm.dpr, sT = 12 * sm.dpr, sB = 20 * sm.dpr;
+    const sW = sm.w - sL - sR, sH = sm.h - sT - sB;
+    const sx = p => sL + (p / Math.max(150, pMax)) * sW;
+    const sy = v => sT + sH * (0.5 - 0.46 * v);
+
+    // Deligne ceiling +-1 dashed lines
+    sCtx.setLineDash([4 * sm.dpr, 4 * sm.dpr]);
+    sCtx.strokeStyle = 'rgba(251,191,36,0.55)';
+    sCtx.lineWidth = 1.2 * sm.dpr;
+    sCtx.beginPath();
+    sCtx.moveTo(sL, sy(1)); sCtx.lineTo(sL + sW, sy(1));
+    sCtx.moveTo(sL, sy(-1)); sCtx.lineTo(sL + sW, sy(-1));
+    sCtx.stroke();
+    sCtx.setLineDash([]);
+
+    sCtx.fillStyle = isLight ? 'rgba(2,132,199,0.62)' : 'rgba(56,189,248,0.68)';
+    for (let i = 0; i < primes.length; i++) {
+      sCtx.fillRect(sx(primes[i]) - 1 * sm.dpr, sy(vals[i]) - 1 * sm.dpr, 2.2 * sm.dpr, 2.2 * sm.dpr);
+    }
+    sCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    sCtx.font = `600 ${9 * sm.dpr}px ui-monospace, monospace`;
+    sCtx.textAlign = 'right';
+    sCtx.fillText('+1', sL - 4 * sm.dpr, sy(1) + 3 * sm.dpr);
+    sCtx.fillText('0', sL - 4 * sm.dpr, sy(0) + 3 * sm.dpr);
+    sCtx.fillText('−1', sL - 4 * sm.dpr, sy(-1) + 3 * sm.dpr);
+    sCtx.restore();
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    paneDisk.classList.toggle('hidden', t !== 'disk');
+    paneST.classList.toggle('hidden', t !== 'st');
+    if (t === 'disk') {
+      eqBadge.textContent = 'j(τ) = E₄(τ)³ / η(τ)²⁴ = q⁻¹ + 744 + 196884q + …';
+      subDesc.textContent = 'Exact PSL(2,ℤ) hyperbolic mandala on the Poincaré disk ⊙. Click anywhere in the disk to trace its modular orbit into the Fundamental Domain.';
+      drawDisk();
+    } else {
+      eqBadge.textContent = 'Δ(τ) = q∏(1−qⁿ)²⁴ = ∑ τ(n)qⁿ · |τ(p)| ≤ 2p¹¹ᐟ²';
+      subDesc.textContent = 'Ramanujan’s exact prime coefficients x_p = τ(p)/(2p¹¹ᐟ²) obey the Sato–Tate Semicircle Law (2/π)√(1−x²).';
+      drawSatoTate();
+    }
+  }
+
+  // Events
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  fnBtns.forEach(b => b.addEventListener('click', () => {
+    fnMode = b.dataset.fn;
+    fnBtns.forEach(x => styleBtn(x, x.dataset.fn === fnMode));
+    cachedDiskImg = null;
+    drawDisk();
+  }));
+  btnGrid.addEventListener('click', () => {
+    showMesh = !showMesh;
+    btnGrid.textContent = `PSL(2,ℤ) Mesh: ${showMesh ? 'On' : 'Off'}`;
+    cachedDiskImg = null;
+    drawDisk();
+  });
+  btnCM.addEventListener('click', () => {
+    showCM = !showCM;
+    btnCM.textContent = `Heegner CM Stars: ${showCM ? 'On' : 'Off'}`;
+    drawDisk();
+  });
+
+  document.querySelectorAll('.cm-btn').forEach(b => b.addEventListener('click', () => {
+    const cm = CM_POINTS[b.dataset.cm];
+    selectedTau = cm.tau.slice();
+    drawDisk();
+  }));
+
+  diskCanvas.addEventListener('pointerdown', (e) => {
+    const rect = diskCanvas.getBoundingClientRect();
+    const R = Math.min(rect.width, rect.height) * 0.44;
+    const wx = (e.clientX - rect.left - rect.width / 2) / R;
+    const wy = -(e.clientY - rect.top - rect.height / 2) / R;
+    if (wx * wx + wy * wy < 0.96) {
+      const [tx, ty] = diskToH(wx, wy);
+      if (ty > 0.01) {
+        selectedTau = [tx, ty];
+        drawDisk();
+      }
+    }
+  });
+
+  pMaxSlider.addEventListener('input', () => {
+    pMax = Number(pMaxSlider.value);
+    drawSatoTate();
+  });
+
+  window.addEventListener('resize', () => { if (activeTab === 'disk') drawDisk(); else drawSatoTate(); });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    fnBtns.forEach(x => styleBtn(x, x.dataset.fn === fnMode));
+    if (activeTab === 'disk') drawDisk(); else drawSatoTate();
+  });
+
+  // Boot
+  fnBtns.forEach(x => styleBtn(x, x.dataset.fn === fnMode));
+  fetch('../proofs/sato_tate_primes.json')
+    .then(r => r.json())
+    .then(d => { stData = d; if (activeTab === 'st') drawSatoTate(); })
+    .catch(err => console.error('Failed loading sato_tate_primes.json', err));
+  switchTab('disk');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #25 (Silver Jubilee) — Vectorized Triton SO(16) &amp; Sub-100 PPL at 46M Scale (0% KV)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 20% 0%, #171a3c 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 28px; font-weight: 700;
+    background: linear-gradient(90deg, #fef08a, #34d399 48%, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 1030px; margin: 0 0 18px 0; font-size: 14.5px; }
+  .banner {
+    background: linear-gradient(90deg, rgba(251,191,36,0.12), rgba(52,211,153,0.12));
+    border: 1px solid rgba(251,191,36,0.38); border-radius: 12px;
+    padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px; color: #fef3c7;
+  }
+  .banner strong { color: #fff; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20.5px; font-weight: 700; color: var(--emerald);
+  }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.pill {
+    background: #142038; color: var(--dim); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { border-color: var(--amber); color: #fff; }
+  button.pill.active { background: rgba(251, 191, 36, 0.2); border-color: var(--amber); color: #fef3c7; }
+  canvas {
+    width: 100%; height: 295px; display: block;
+    background: #080e1c; border: 1px solid #17233b; border-radius: 10px;
+  }
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--amber); font-weight: 600; background: #0b1222; }
+  tr.hi td { background: rgba(52, 211, 153, 0.10); color: #ecfdf5; font-weight: 600; }
+  .footer {
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #25 · SILVER JUBILEE ⊙ · NVIDIA A40 (48 GB) · VECTORIZED TRITON SO(k)</div>
+  <h1>Silver Jubilee: Vectorized Fused Triton SO(16) &amp; Breaking 100 PPL at 46M Scale (0% KV)</h1>
+  <p class="subtitle">
+    Live-verified on an <strong>NVIDIA A40 (48 GB, CUDA 12.8, Triton 3.4)</strong> for <strong>$0.145</strong> total cloud compute:
+    our 25-line generalized 2D-tile Triton kernel scales <code>Cartan-SO(k)</code> cleanly across <code>k ∈ {4, 8, 16}</code>
+    (strict FP32 backward error <code>≤ 4.03×10⁻⁷</code>), beating FlashAttention-2 by <strong>2.36×</strong> (<code>SO(4)</code>) and
+    <strong>1.28×</strong> (<code>SO(8)</code>) at <code>16K</code>. At <strong>45.93M identical parameters</strong> on real <code>WikiText-103</code>
+    (<code>GPT-2 50k BPE</code>), <strong>Pure Cartan-SO(16)-46M</strong> (<code>0% KV</code>, zero attention!) shatters the 100-PPL barrier
+    at <strong>95.15 PPL</strong> (<strong>2.44× lower PPL</strong> than <code>Llama-3-50M</code>), <strong>3:1 SO(16)-47M</strong> hits
+    <strong>93.65 PPL</strong> (<strong>2.48×</strong>!), and adding a single <code>&lt;BOS&gt;</code> token unlocks <strong>97.5%</strong>
+    (<code>100.0%</code> best) non-abelian <code>S₄</code> tracking in <strong>Pure Cartan-SO(8)</strong>!
+  </p>
+
+  <div class="banner">
+    <strong>The Silver-Jubilee Synthesis:</strong>
+    <strong>Pure Cartan-SO(8)</strong> (<code>0% KV</code>, zero attention, zero Delta rule) is the universal sweet spot:
+    <code>97.5%</code> (<code>100%</code> best) non-abelian <code>S₄</code> + <code>97.5%</code> MQAR-8 + <code>1.28×</code> faster than FlashAttention-2 @ <code>16K</code> + <code>100.66 PPL</code> @ <code>4K</code> (<code>2.30×</code> better than Llama-3-50M).
+    Scaling to <strong>SO(16)</strong> at <em>zero extra parameters</em> breaks below 100 PPL at <code>46M</code> scale: <strong>95.15 PPL (0% KV)</strong> &amp; <strong>93.65 PPL (25% KV)</strong>!
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid">
+    <!-- CANVAS 1: 46M-Param Iso-Parameter SO(4)->SO(8)->SO(16) 8x Extrapolation -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. 46M-Param Iso-Parameter Scaling Law on WikiText-103 (T = 512 → 4,096)</div>
+          <div class="card-sub">ZERO extra params across Pure SO(4/8/16) (45.93M exact!): PPL drops 231.8 → 116.4 → 100.7 → 95.2 (0% KV) → 93.7 (25% KV)!</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c1="extrap">8× OOD (512→4K)</button>
+          <button class="pill" data-c1="curve">Training Curves</button>
+        </div>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)-47M (93.7)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Pure SO(16)-46M (95.2)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Pure SO(8)-46M (100.7)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>Pure SO(4)-46M (116.4)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3-50M (231.8)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 2: Vectorized Triton SO(4/8/16) vs FlashAttention-2 on NVIDIA A40 -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. Vectorized 2D-Tile Triton SO(4/8/16) vs. FlashAttention-2 (NVIDIA A40, bf16)</div>
+          <div class="card-sub">Strict O(T) scaling: SO(4) beats FlashAttn2 by 2.36× &amp; SO(8) beats FlashAttn2 by 1.28× at T=16,384 (less VRAM for all k!)</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c2="ms">Latency (ms)</button>
+          <button class="pill" data-c2="mb">Peak VRAM (MB)</button>
+        </div>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Triton SO(4) (2.36× @ 16K)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Triton SO(8) (1.28× @ 16K)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Triton SO(16) (673 MB)</span>
+        <span><span class="dot" style="background:#fb7185"></span>FlashAttention-2 (725 MB)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 3: <BOS> Non-Abelian S4 + 0%-KV Universal Sweet Spot -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. The &lt;BOS&gt; Resolution: Pos-Free 0%-KV Non-Abelian S₄ Tracking (2 Seeds)</div>
+          <div class="card-sub">Adding 1 &lt;BOS&gt; token resolves t=0 write vs t≥1 rotate: Pure SO(8) hits 97.5% mean / 100.0% best (99.3% across all 6 steps!)</div>
+        </div>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>S₄ Step t=6 Mean (%)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>S₄ Step t=6 Best Seed (%)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>S₄ Mean All 6 Steps (%)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 4: 4K Perplexity Reduction Across Iso-Parameter Block Size k -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. Free Scaling at 46M Params: 4K PPL Drop vs. State Slots (512 → 2,048)</div>
+          <div class="card-sub">Same 45.93M parameters, 0% KV-cache: quadrupling holographic slots drops 4K PPL by −21.3 points (116.4 → 95.2)!</div>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3-50M (100% KV)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Pure SO(k)-46M (0% KV)</span>
+        <span><span class="dot" style="background:#34d399"></span>3:1 SO(k)-47M (25% KV)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFIED FULL 46M-50M COMPARISON TABLE -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Unified ~46M–50M Parameter Scale-Up Leaderboard (WikiText-103 GPT-2 50k BPE, 10.65M Tokens, All Muon)</div>
+        <div class="card-sub">Apples-to-apples identical seed, token stream, and Muon schedule combining Discovery #23 (L40) &amp; Discovery #25 (A40)</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="leaderTable">
+        <thead>
+          <tr>
+            <th>Architecture (All Muon, 8L d=512)</th>
+            <th>Params</th>
+            <th>KV Cache</th>
+            <th>Slots / Layer</th>
+            <th>T=512 PPL</th>
+            <th>T=1,024</th>
+            <th>T=2,048</th>
+            <th>T=4,096 (8×)</th>
+            <th>vs Llama-3 @ 4K</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Data source: <code>research/triton_so16_jubilee_data.json</code> · Script: <code>research/triton_so16_jubilee_gpu.py</code></span>
+    <span id="metaFooter">Loading telemetry…</span>
+  </div>
+</div>
+
+<script>
+(async function() {
+  const res = await fetch('triton_so16_jubilee_data.json');
+  const D = await res.json();
+  const H = D.headline;
+  const M1 = D.module1_triton_sok;
+  const M2 = D.module2_scaleup_46m_sok;
+  const M3 = D.module3_bos_s4;
+  const B23 = D.d23_baselines;
+
+  const b16k = M1.benchmark[M1.benchmark.length - 1];
+  const so4_vs_fa = (b16k.flash_fb_ms / b16k.so4_fb_ms).toFixed(2);
+  const so8_vs_fa = (b16k.flash_fb_ms / b16k.so8_fb_ms).toFixed(2);
+
+  const kpis = [
+    { val: `${H.pure_so16_46m_ppl_4096}`, cls: '', lbl: `Pure SO(16)-46M 4K PPL (0% KV · ${H.pure_so16_vs_llama3_4k_ratio}× vs L3!)` },
+    { val: `${H.hyb_so16_47m_ppl_4096}`, cls: 'amber', lbl: `3:1 SO(16)-47M 4K PPL (25% KV · ${H.hyb_so16_vs_llama3_4k_ratio}× vs L3!)` },
+    { val: `${H.pure_so8_46m_ppl_4096}`, cls: 'cyan', lbl: 'Pure SO(8)-46M 4K PPL (0% KV · 2.30× vs L3)' },
+    { val: `${so4_vs_fa}× / ${so8_vs_fa}×`, cls: 'violet', lbl: 'Triton SO(4) & SO(8) vs FlashAttn2 @ 16K (A40)' },
+    { val: `${H.bos_s4_so8_t6}%`, cls: '', lbl: '<BOS> Pure SO(8) S₄ t=6 (100.0% best · 99.3% all)' },
+    { val: '4.03e-7', cls: 'cyan', lbl: 'Max Strict FP32 Grad Rel. Error (SO(4/8/16))' },
+  ];
+  document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
+    <div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>
+  `).join('');
+  document.getElementById('metaFooter').textContent =
+    `GPU: ${D.gpu} · Total Verified Compute: ${D.total_wall_s}s (~$0.145 Runpod) · Silver Jubilee Discovery #25`;
+
+  const rows = [
+    { name: 'Llama-3-50M + Muon (D#23)',              p: '50.64M', kv: '100%', sl: '—',     t512: 197.39, t1k: 199.42, t2k: 207.88, t4k: 231.78, hi: false },
+    { name: 'Pure Cartan-SO(4)-46M + Muon (D#23)',    p: '45.93M', kv: '0%',   sl: '512',   t512: 117.96, t1k: 117.10, t2k: 116.71, t4k: 116.44, hi: false },
+    { name: '3:1 Cartan-SO(4)-47M + Muon (D#23)',     p: '47.11M', kv: '25%',  sl: '512',   t512: 115.03, t1k: 114.26, t2k: 114.22, t4k: 114.48, hi: false },
+    { name: 'Pure Cartan-SO(8)-46M + Muon (D#25)',    p: '45.93M', kv: '0%',   sl: '1,024', t512: M2['Pure Cartan-SO(8)-46M + Muon (0% KV)'].extrap_ppl['512'],  t1k: M2['Pure Cartan-SO(8)-46M + Muon (0% KV)'].extrap_ppl['1024'],  t2k: M2['Pure Cartan-SO(8)-46M + Muon (0% KV)'].extrap_ppl['2048'],  t4k: M2['Pure Cartan-SO(8)-46M + Muon (0% KV)'].extrap_ppl['4096'], hi: false },
+    { name: 'Pure Cartan-SO(16)-46M + Muon (D#25)',   p: '45.93M', kv: '0%',   sl: '2,048', t512: M2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['512'], t1k: M2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['1024'], t2k: M2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['2048'], t4k: M2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['4096'], hi: true },
+    { name: '3:1 Cartan-SO(16)-47M + Muon (D#25)',    p: '47.11M', kv: '25%',  sl: '2,048', t512: M2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['512'], t1k: M2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['1024'], t2k: M2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['2048'], t4k: M2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['4096'], hi: true },
+  ];
+  document.querySelector('#leaderTable tbody').innerHTML = rows.map(r => `
+    <tr class="${r.hi ? 'hi' : ''}">
+      <td>${r.name}</td><td>${r.p}</td><td>${r.kv}</td><td>${r.sl}</td>
+      <td>${r.t512.toFixed(2)}</td><td>${r.t1k.toFixed(2)}</td><td>${r.t2k.toFixed(2)}</td><td>${r.t4k.toFixed(2)}</td>
+      <td>${(231.78 / r.t4k).toFixed(2)}×</td>
+    </tr>
+  `).join('');
+
+  function setupCanvas(id) {
+    const c = document.getElementById(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    c.width = Math.round(rect.width * dpr);
+    c.height = Math.round(rect.height * dpr);
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: rect.width, H: rect.height };
+  }
+
+  // ---------- CANVAS 1: 46M 8x Extrap & Training Curves ----------
+  let c1Mode = 'extrap';
+  function drawC1() {
+    const { ctx, W, H } = setupCanvas('c1');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 50, r: 62, t: 22, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    if (c1Mode === 'extrap') {
+      const minY = 80, maxY = 248;
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [100, 140, 180, 220].forEach(yv => {
+        const y = pad.t + ph * (1 - (yv - minY) / (maxY - minY));
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(String(yv), pad.l - 6, y + 4);
+      });
+      // 100 PPL barrier line
+      const y100 = pad.t + ph * (1 - (100 - minY) / (maxY - minY));
+      ctx.strokeStyle = 'rgba(251,191,36,0.45)'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, y100); ctx.lineTo(W - pad.r, y100); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const series = [
+        { ys: [197.39, 199.42, 207.88, 231.78], col: '#fb7185', lw: 2.3, off: 4 },
+        { ys: [117.96, 117.10, 116.71, 116.44], col: '#fbbf24', lw: 2.1, off: 2 },
+        { ys: [rows[3].t512, rows[3].t1k, rows[3].t2k, rows[3].t4k], col: '#a78bfa', lw: 2.3, off: -7 },
+        { ys: [rows[4].t512, rows[4].t1k, rows[4].t2k, rows[4].t4k], col: '#38bdf8', lw: 2.7, off: 2 },
+        { ys: [rows[5].t512, rows[5].t1k, rows[5].t2k, rows[5].t4k], col: '#34d399', lw: 3.0, off: 13 },
+      ];
+      series.forEach(s => {
+        ctx.beginPath();
+        s.ys.forEach((v, i) => {
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (v - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = s.col; ctx.lineWidth = s.lw; ctx.stroke();
+        s.ys.forEach((v, i) => {
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (v - minY) / (maxY - minY));
+          ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+        });
+        const yEnd = pad.t + ph * (1 - (s.ys[3] - minY) / (maxY - minY));
+        ctx.fillStyle = s.col; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(s.ys[3].toFixed(1), W - pad.r + 6, yEnd + s.off);
+      });
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ['T=512 (1×)', 'T=1024 (2×)', 'T=2048 (4×)', 'T=4096 (8×)'].forEach((lbl, i) => {
+        ctx.fillText(lbl, pad.l + (i / 3) * pw, H - 14);
+      });
+    } else {
+      const minY = 85, maxY = 320;
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [100, 150, 200, 250, 300].forEach(yv => {
+        const y = pad.t + ph * (1 - (yv - minY) / (maxY - minY));
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(String(yv), pad.l - 6, y + 4);
+      });
+      const keys = [
+        ['Pure Cartan-SO(8)-46M + Muon (0% KV)', '#a78bfa', -4],
+        ['Pure Cartan-SO(16)-46M + Muon (0% KV)', '#38bdf8', 2],
+        ['3:1 Cartan-SO(16)-47M + Muon (25% KV)', '#34d399', 12],
+      ];
+      keys.forEach(([k, col, off]) => {
+        const cv = M2[k].curve;
+        ctx.beginPath();
+        cv.forEach((pt, i) => {
+          const x = pad.l + (i / (cv.length - 1)) * pw;
+          const y = pad.t + ph * (1 - (pt.val_ppl - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+        const last = cv[cv.length - 1];
+        const yEnd = pad.t + ph * (1 - (last.val_ppl - minY) / (maxY - minY));
+        ctx.fillStyle = col; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(last.val_ppl.toFixed(1), W - pad.r + 6, yEnd + off);
+      });
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ['2.1M', '4.3M', '6.4M', '8.5M', '10.7M'].forEach((tm, i) => ctx.fillText(tm, pad.l + (i / 4) * pw, H - 14));
+    }
+  }
+  document.querySelectorAll('[data-c1]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c1]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); c1Mode = btn.dataset.c1; drawC1();
+    });
+  });
+
+  // ---------- CANVAS 2: Vectorized Triton SO(4/8/16) vs FlashAttn2 ----------
+  let c2Mode = 'ms';
+  function drawC2() {
+    const { ctx, W, H } = setupCanvas('c2');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 52, r: 24, t: 22, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const br = M1.benchmark;
+
+    if (c2Mode === 'ms') {
+      const minL = -0.35, maxL = 1.85;
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [0.5, 1, 2, 5, 10, 25, 50].forEach(mv => {
+        const y = pad.t + ph * (1 - (Math.log10(mv) - minL) / (maxL - minL));
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(`${mv}ms`, pad.l - 6, y + 3);
+      });
+      [['flash_fb_ms', '#fb7185', 2.4], ['so16_fb_ms', '#a78bfa', 2.2], ['so8_fb_ms', '#38bdf8', 2.5], ['so4_fb_ms', '#34d399', 2.8]].forEach(([k, col, lw]) => {
+        ctx.beginPath();
+        br.forEach((r, i) => {
+          const x = pad.l + (i / (br.length - 1)) * pw;
+          const y = pad.t + ph * (1 - (Math.log10(r[k]) - minL) / (maxL - minL));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+        br.forEach((r, i) => {
+          const x = pad.l + (i / (br.length - 1)) * pw;
+          const y = pad.t + ph * (1 - (Math.log10(r[k]) - minL) / (maxL - minL));
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+        });
+      });
+    } else {
+      const maxM = 780;
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [0, 200, 400, 600, 750].forEach(mv => {
+        const y = pad.t + ph * (1 - mv / maxM);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(`${mv}M`, pad.l - 6, y + 3);
+      });
+      [['flash_fb_mb', '#fb7185', 2.4], ['so16_fb_mb', '#a78bfa', 2.4], ['so8_fb_mb', '#38bdf8', 2.4], ['so4_fb_mb', '#34d399', 2.6]].forEach(([k, col, lw]) => {
+        ctx.beginPath();
+        br.forEach((r, i) => {
+          const x = pad.l + (i / (br.length - 1)) * pw;
+          const y = pad.t + ph * (1 - r[k] / maxM);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+      });
+    }
+
+    ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    br.forEach((r, i) => ctx.fillText(r.T >= 1024 ? `${r.T / 1024}K` : String(r.T), pad.l + (i / (br.length - 1)) * pw, H - 14));
+  }
+  document.querySelectorAll('[data-c2]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c2]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); c2Mode = btn.dataset.c2; drawC2();
+    });
+  });
+
+  // ---------- CANVAS 3: <BOS> Non-Abelian S4 ----------
+  function drawC3() {
+    const { ctx, W, H } = setupCanvas('c3');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 46, r: 20, t: 22, b: 38 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 25, 50, 75, 100].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / 100);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`${yv}%`, pad.l - 6, y + 4);
+    });
+
+    const ks = ['SO(4)', 'SO(8)', 'SO(16)'];
+    const gw = pw / ks.length;
+    const bw = Math.min(28, (gw - 32) / 3);
+    ks.forEach((k, i) => {
+      const r = M3[k];
+      const cx = pad.l + i * gw + gw / 2;
+      const vals = [
+        { v: r.mean_t6, c: '#34d399' },
+        { v: r.best_t6, c: '#38bdf8' },
+        { v: r.mean_all6, c: '#fbbf24' },
+      ];
+      vals.forEach((b, j) => {
+        const bx = cx + (j - 1.5) * (bw + 4);
+        const bh = (b.v / 100) * ph;
+        const by = pad.t + ph - bh;
+        ctx.fillStyle = b.c; ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`${b.v.toFixed(1)}`, bx + bw / 2, by - 4);
+      });
+      ctx.fillStyle = k === 'SO(8)' ? '#34d399' : '#cbd5e1';
+      ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`<BOS> ${k}`, cx, H - 14);
+    });
+  }
+
+  // ---------- CANVAS 4: 4K PPL Leaderboard Bars ----------
+  function drawC4() {
+    const { ctx, W, H } = setupCanvas('c4');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 48, r: 20, t: 24, b: 42 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const maxY = 260;
+
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 50, 100, 150, 200, 250].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / maxY);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(String(yv), pad.l - 6, y + 3);
+    });
+
+    const bars = [
+      { lbl: 'L3-50M',   v: 231.78, c: '#fb7185' },
+      { lbl: 'SO4-46M',  v: 116.44, c: '#38bdf8' },
+      { lbl: '3:1 SO4',  v: 114.48, c: '#34d399' },
+      { lbl: 'SO8-46M',  v: rows[3].t4k, c: '#38bdf8' },
+      { lbl: 'SO16-46M', v: rows[4].t4k, c: '#38bdf8' },
+      { lbl: '3:1 SO16', v: rows[5].t4k, c: '#34d399' },
+    ];
+    const gw = pw / bars.length;
+    const bw = Math.min(34, gw - 16);
+    bars.forEach((b, i) => {
+      const cx = pad.l + i * gw + gw / 2;
+      const bh = (b.v / maxY) * ph;
+      const by = pad.t + ph - bh;
+      ctx.fillStyle = b.c; ctx.fillRect(cx - bw / 2, by, bw, bh);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(b.v.toFixed(1), cx, by - 5);
+      ctx.fillStyle = i >= 4 ? '#34d399' : '#cbd5e1';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(b.lbl, cx, H - 16);
+    });
+  }
+
+  function redrawAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
+  redrawAll();
+  window.addEventListener('resize', redrawAll);
+})();
+</script>
+</body>
+</html>

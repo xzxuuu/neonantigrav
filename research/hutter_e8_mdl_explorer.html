@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery #10 · Hutter–Kolmogorov MDL Frontier: E₈ Lattice VQ &amp; Ricci–Schatten ⊙</title>
+<style>
+:root, [data-theme="dark"] {
+  --bg: #070b14; --panel: #0e1628; --card: #121c33; --border: #1f3052;
+  --text: #e6eefb; --muted: #93a6c4; --accent: #38bdf8; --gold: #fbbf24;
+  --emerald: #34d399; --violet: #c084fc; --rose: #fb7185; --grid: #192642;
+}
+[data-theme="light"] {
+  --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --gold: #d97706;
+  --emerald: #059669; --violet: #7c3aed; --rose: #e11d48; --grid: #e2e8f0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 18px 22px 36px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+.hero {
+  background: linear-gradient(135deg, rgba(251,191,36,0.10), rgba(56,189,248,0.08) 55%, rgba(192,132,252,0.10));
+  border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 16px;
+}
+.eyebrow {
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold);
+  font-weight: 700; margin-bottom: 6px;
+}
+h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.015em; }
+.sub { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; max-width: 980px; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.kpi {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+}
+.kpi .val { font-size: 17px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.kpi .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+.tab {
+  background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 9px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.tab.active {
+  background: rgba(56,189,248,0.16); color: var(--text); border-color: var(--accent);
+}
+.pane { display: none; }
+.pane.active { display: block; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+}
+.card h2 { margin: 0 0 4px; font-size: 15px; }
+.card .cap { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+canvas { width: 100%; height: 295px; display: block; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+.stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.stat-box {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  font-size: 12px; color: var(--muted);
+}
+.stat-box > strong { display: block; font-size: 13px; margin-bottom: 3px; color: var(--text); }
+.controls {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 14px;
+}
+.ctrl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.ctrl label b { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ctrl select {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 8px; font-size: 12px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+th.num { text-align: right; }
+.badge { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+.b-em { background: rgba(52,211,153,0.16); color: var(--emerald); }
+.b-gd { background: rgba(251,191,36,0.16); color: var(--gold); }
+.b-ro { background: rgba(251,113,133,0.16); color: var(--rose); }
+.b-cy { background: rgba(56,189,248,0.16); color: var(--accent); }
+.verdict {
+  margin-top: 12px; padding: 12px 15px; border-radius: 10px;
+  border-left: 3px solid var(--gold); background: rgba(251,191,36,0.08); font-size: 12.8px;
+}
+@media (max-width: 900px) {
+  .kpis, .stats4, .controls, .grid2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">NEONANTIGRAV RESEARCH DISCOVERY #10 · LAB #03 × #42 × #61 × #71 × #89 × #98 · HUTTER PRIZE × E₈ LATTICE MDL</div>
+    <h1>The Hutter–Kolmogorov MDL Frontier: E₈ Lattice Vector Quantization &amp; Ricci–Schatten Compression</h1>
+    <p class="sub">
+      Tests whether <b>exact Conway–Sloane E₈ lattice quantization</b> (coded via Eisenstein series <b>E₄(τ): N<sub>E8</sub>(2m) = 240 σ₃(m)</b>) and <b>Ricci–Schatten (d=2) spectral factorization</b> can improve the Hutter Prize MDL objective <b>S = L<sub>code</sub>(θ̂) + L<sub>data</sub>(x|θ̂)</b> on official <b>enwik8[:2M]</b> Wikipedia XML—uncovering the <b>Incoherence–Entropy Paradox</b> (4.74 dB inversion), the <b>3-regime real-Transformer PTQ phase diagram</b>, and two sharp falsifications (Lattice STE coset-switching instability &amp; natural-language spectral floor).
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="val" style="color:var(--emerald)">−1.26 bpb</div><div class="lbl">Low-Rate PTQ Win (FWHT+E₈ vs Scalar @ 1.72 bpw)</div></div>
+      <div class="kpi"><div class="val" style="color:var(--accent)">+3.12 / −1.62 dB</div><div class="lbl">Incoherence–Entropy Paradox (Fixed vs MDL FWHT)</div></div>
+      <div class="kpi"><div class="val" style="color:var(--gold)">1.911 bpb</div><div class="lbl">mini-cmix PPM-4 + NN (−0.326 bpb over PPM-4!)</div></div>
+      <div class="kpi"><div class="val" style="color:var(--violet)">73.9% Collapse</div><div class="lbl">Ricci–Schatten Eff. Rank (50.1 → 13.1, −49% MACs)</div></div>
+      <div class="kpi"><div class="val" style="color:var(--rose)">2.84 vs 3.00</div><div class="lbl">STE-QAT Reversal (Scalar beats E₈ coset jumps)</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="t1">1. enwik8[:2M] Hutter MDL Frontier</button>
+    <button class="tab" data-tab="t2">2. E₈ Eisenstein &amp; Incoherence Paradox</button>
+    <button class="tab" data-tab="t3">3. Live Hutter enwik9 Simulator &amp; mini-cmix</button>
+    <button class="tab" data-tab="t4">4. Complete Audit &amp; Honest Verdict</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <div id="t1" class="pane active">
+    <div class="grid2">
+      <div class="card">
+        <h2>3-Regime PTQ Hutter MDL Curves (enwik8[:2M])</h2>
+        <p class="cap">Total MDL (bpb) = L_code(θ̂) + L_data(x|θ̂) vs average weight bit-rate (295.6K Transformer, per-row scaled)</p>
+        <canvas id="cvMdl"></canvas>
+      </div>
+      <div class="card">
+        <h2>Exact Full-2MB Compression Breakdown (bpb)</h2>
+        <p class="cap">Classical compressors vs pure quantized Transformers vs mini-cmix (Order-4 PPM + NN + 0-byte Adapter)</p>
+        <canvas id="cvBars"></canvas>
+      </div>
+    </div>
+    <div class="stats4">
+      <div class="stat-box"><strong style="color:var(--accent)">Regime I (1.7–2.6 bpw)</strong>FWHT+E₈ crushes Scalar by <b>−0.60 to −1.26 bpb</b> (7.60 vs 8.86 bpb @ 1.72 bpw) by isotropizing quantization noise.</div>
+      <div class="stat-box"><strong style="color:var(--emerald)">Regime II (3.0–3.9 bpw)</strong>Unrotated <b>Raw E₈</b> wins all 3 quantizers: <b>3.55 vs 3.73</b> (@3.0 bpw), <b>3.09 vs 3.24</b> (@3.5 bpw), <b>2.95 vs 3.04</b> (@3.9 bpw).</div>
+      <div class="stat-box"><strong style="color:var(--gold)">Regime III (&gt;4.3 bpw)</strong>Once layer SNR &gt; 23 dB, LM cross-entropy saturates near FP32 (2.11 bpb) and shell-table headers let Scalar edge E₈ (2.92 vs 2.95).</div>
+      <div class="stat-box"><strong style="color:var(--rose)">STE-QAT Falsification</strong>Naive STE-QAT reverses PTQ: Scalar QAT hits <b>2.843 bpb</b> (beats zlib-9 2.891!) vs E₈ QAT 2.996 despite E₈ having +0.84 dB higher weight SNR.</div>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div id="t2" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>Gaussian R(D): Exact Gap to Shannon Bound</h2>
+        <p class="cap">Conway–Sloane E₈ (Eisenstein E₄ shell code) vs Scalar Uniform — exact +0.654 dB theoretical granular gain verified</p>
+        <canvas id="cvGauss"></canvas>
+      </div>
+      <div class="card">
+        <h2>The Incoherence–Entropy Paradox (κ = 73.1 → 4.22)</h2>
+        <p class="cap">FWHT gives +3.12 dB in Fixed-Rate LUTs (QuIP#) but −1.62 dB PENALTY in Variable-Rate MDL entropy coding!</p>
+        <canvas id="cvParadox"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      <h2>Eisenstein Modular Form E₄(τ) Shell Enumeration · N<sub>E8</sub>(2m) = 240 σ₃(m)</h2>
+      <p class="cap">Verified Conway–Sloane invariants: same_parity = True, even_sum = True, min ‖q‖² = 2.0, exact kissing shell = 240/240, FWHT involution err = 8.88e-16</p>
+      <table id="tblShells"></table>
+    </div>
+  </div>
+
+  <!-- TAB 3 -->
+  <div id="t3" class="pane">
+    <div class="controls">
+      <div class="ctrl">
+        <label>Corpus Size N <b id="lblN">2.0 MB</b></label>
+        <input id="slN" type="range" min="18" max="30" step="0.25" value="20.93" />
+      </div>
+      <div class="ctrl">
+        <label>Model Params <b id="lblP">6.0M</b></label>
+        <input id="slP" type="range" min="0.3" max="16" step="0.3" value="6.0" />
+      </div>
+      <div class="ctrl">
+        <label>Quantizer Scheme <b id="lblQ">E₈ (2.5 bpw)</b></label>
+        <select id="selQ">
+          <option value="scalar4">Scalar INT4 Baseline (4.0 bpw · fx2-cmix-T ref)</option>
+          <option value="e8_32">Raw E₈ PTQ Sweet Spot (3.2 bpw · −0.65 dB loss)</option>
+          <option value="e8_25" selected>Hessian/GPTQ E₈ Lattice (2.5 bpw · 0.65 dB gain)</option>
+          <option value="e8_20">Aggressive E₈ + Online Adapter (2.0 bpw)</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Ricci–Schatten Rank <b id="lblR">100% (Dense)</b></label>
+        <input id="slR" type="range" min="40" max="100" step="5" value="100" />
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Live Hutter MDL Corpus-Scaling Law (256 KB → 1 GB enwik9)</h2>
+        <p class="cap">Measured 2MB curves extrapolated across corpus size N vs lzma-9 (2.29 bpb) &amp; fx2-cmix-T 1GB record (0.803 bpb)</p>
+        <canvas id="cvScale"></canvas>
+      </div>
+      <div class="card">
+        <h2>Honest mini-cmix Context Mixing &amp; Ricci–Schatten Collapse</h2>
+        <p class="cap">200KB sequential enwik8: Order-4 PPM (2.237 bpb) + quantized Transformer + 0-byte online adapter</p>
+        <canvas id="cvMix"></canvas>
+      </div>
+    </div>
+    <div class="stats4" id="simReadout"></div>
+  </div>
+
+  <!-- TAB 4 -->
+  <div id="t4" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>Full 2,000,000-Byte Exact enwik8 Verification Table</h2>
+        <p class="cap">SHA-256: f35c97c117cef50d · CPU Determinism max_diff = 0.0e+00 · 1-Core CPU Speed = 2.5 ms/KB</p>
+        <table id="tblFull"></table>
+      </div>
+      <div class="card">
+        <h2>Module 3: Ricci–Schatten (d=2) Spectral Collapse vs Quantized MDL</h2>
+        <p class="cap">Dense M_med mean eff. rank = 50.13 → Ricci–Schatten M_rs = 13.09 (73.9% collapse!)</p>
+        <table id="tblRs"></table>
+      </div>
+    </div>
+    <div class="verdict">
+      <strong>Honest Scientific Verdict for the Hutter Prize (100,424,672 B Record → Target &lt; 99,420,425 B):</strong><br/>
+      1. <b>What genuinely works:</b> (a) Exact Conway–Sloane <b>E₈ Lattice Quantization</b> coded with Eisenstein <b>E₄(τ)</b> shells delivers a verified <b>+0.65 dB</b> weight-SNR gain everywhere and cuts real Transformer PTQ MDL by <b>−0.09 to −1.26 bpb</b> across 1.7–3.9 bpw (worth <b>~1.6–2.0 MB</b> direct weight savings or a 2× larger model on enwik9); (b) Neural gains <b>do survive</b> classical context-mixing (<b>−0.326 bpb</b> on top of Order-4 PPM); (c) A <b>0-weight-byte online residual adapter</b> adds <b>−0.151 bpb</b> standalone and <b>−0.028 bpb</b> after PPM for free.<br/>
+      2. <b>What got cleanly falsified:</b> (a) <b>FWHT incoherence hurts variable-rate MDL</b> on heavy-tailed weights (<b>−1.62 dB</b> penalty by inflating differential entropy toward the Gaussian maximum); (b) <b>Naive STE-QAT breaks on E₈</b> because 8D Voronoi coset flips (D₈ ↔ D₈+½) inject coupled gradient noise (Scalar QAT 2.843 vs E₈ QAT 2.996 bpb); (c) <b>Aggressive Ricci–Schatten rank collapse (73.9%)</b> cuts CPU MACs by 49% but harms high-rank English text (2.11 → 2.35 FP32, amplified when quantizing factors U, V separately).<br/>
+      3. <b>Exact winning recipe if pursuing enwik9:</b> Replace naive STE with <b>Hessian-weighted GPTQ / block-coordinate E₈ rounding</b> on unrotated (or lightly block-scaled) weights at 2.2–3.2 bpw, keep mild rank compression only on FFN layers (quantizing re-multiplied W = UV), and pair with a <b>0-byte online logit adapter</b> inside <code>fx2-cmix</code>.
+    </div>
+  </div>
+</div>
+
+<script>
+const FALLBACK_DATA = null;
+let D = null;
+
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(id){
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const r = c.getBoundingClientRect();
+  const w = Math.max(320, r.width || 520), h = Math.max(240, r.height || 295);
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawMdl(){
+  const { ctx, w, h } = setupCanvas('cvMdl');
+  const sw = D.module2_enwik_mdl.m_med_ptq_sweep_400k;
+  const pL=48, pR=24, pT=28, pB=38;
+  const xMin=1.5, xMax=5.1, yMin=2.0, yMax=9.2;
+  const sx = x => pL + (x - xMin)/(xMax - xMin)*(w - pL - pR);
+  const sy = y => h - pB - (y - yMin)/(yMax - yMin)*(h - pT - pB);
+
+  // Regime shading
+  ctx.fillStyle = 'rgba(56,189,248,0.06)';
+  ctx.fillRect(sx(1.5), pT, sx(2.75)-sx(1.5), h-pT-pB);
+  ctx.fillStyle = 'rgba(52,211,153,0.06)';
+  ctx.fillRect(sx(2.75), pT, sx(4.15)-sx(2.75), h-pT-pB);
+  ctx.fillStyle = 'rgba(251,191,36,0.05)';
+  ctx.fillRect(sx(4.15), pT, sx(5.1)-sx(4.15), h-pT-pB);
+
+  ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1;
+  for(let y=2; y<=9; y+=1){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(0)+' bpb', pL-6, sy(y)+3);
+  }
+  for(let x=2; x<=5; x+=0.5){
+    ctx.beginPath(); ctx.moveTo(sx(x), pT); ctx.lineTo(sx(x), h-pB); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(x.toFixed(1), sx(x), h-pB+14);
+  }
+  ctx.fillStyle = css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Average Quantized Weight Rate (bits / weight)', (pL+w-pR)/2, h-6);
+
+  // Regime labels
+  ctx.font = '10px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle = css('--accent'); ctx.fillText('I: FWHT+E8 Wins', (sx(1.5)+sx(2.75))/2, pT+13);
+  ctx.fillStyle = css('--emerald'); ctx.fillText('II: Raw E8 Wins', (sx(2.75)+sx(4.15))/2, pT+13);
+  ctx.fillStyle = css('--gold'); ctx.fillText('III: Saturated', (sx(4.15)+sx(5.1))/2, pT+13);
+
+  // Classical reference lines
+  const refs = [
+    { y: D.baselines.zlib9_bpb, lbl: 'zlib-9 (2.89)', col: css('--muted') },
+    { y: D.baselines.lzma9_bpb, lbl: 'lzma-9 (2.29)', col: css('--gold') },
+  ];
+  refs.forEach(rf => {
+    ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = rf.col; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pL, sy(rf.y)); ctx.lineTo(w-pR, sy(rf.y)); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = rf.col; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(rf.lbl, w-pR-4, sy(rf.y)-4);
+  });
+
+  const series = [
+    { key: 'scalar', col: css('--rose'), lbl: 'Scalar PTQ' },
+    { key: 'e8_raw', col: css('--emerald'), lbl: 'Raw E8 PTQ' },
+    { key: 'e8_fwht', col: css('--accent'), lbl: 'FWHT+E8 PTQ' },
+  ];
+  series.forEach(sr => {
+    const pts = sw[sr.key];
+    ctx.strokeStyle = sr.col; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach((p,i) => {
+      const px = sx(p.avg_bpw), py = sy(Math.min(yMax, p.total_mdl_bpb));
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    });
+    ctx.stroke();
+    pts.forEach(p => {
+      ctx.fillStyle = sr.col;
+      ctx.beginPath(); ctx.arc(sx(p.avg_bpw), sy(Math.min(yMax, p.total_mdl_bpb)), 3.2, 0, Math.PI*2); ctx.fill();
+    });
+  });
+
+  // QAT stars
+  const qSc = D.module2_enwik_mdl.exact_full_2mb_results.med_scalar_qat;
+  const qE8 = D.module2_enwik_mdl.exact_full_2mb_results.med_e8_qat;
+  [[qSc, css('--rose'), 'Scalar QAT 2.84', 12, 'left', 8], [qE8, css('--violet'), 'E8 QAT 3.00', -10, 'right', -8]].forEach(([pt, col, lbl, dy, align, dx]) => {
+    const px = sx(pt.avg_bpw), py = sy(pt.total_mdl_bpb);
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = align;
+    ctx.fillText(lbl, px + dx, py + dy);
+  });
+
+  // Legend
+  let lx = pL + 6;
+  series.forEach(sr => {
+    ctx.fillStyle = sr.col; ctx.fillRect(lx, 8, 10, 3);
+    ctx.fillStyle = css('--text'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(sr.lbl, lx+14, 13);
+    lx += 92;
+  });
+}
+
+function drawBars(){
+  const { ctx, w, h } = setupCanvas('cvBars');
+  const b = D.baselines;
+  const ex = D.module2_enwik_mdl.exact_full_2mb_results;
+  const mx = D.module4_minicmix_and_scaling.ppm_context_mix;
+  const items = [
+    { lbl: 'zlib-9', data: b.zlib9_bpb, wt: 0, col: '#64748b' },
+    { lbl: 'bz2-9', data: b.bz2_bpb, wt: 0, col: '#94a3b8' },
+    { lbl: 'lzma-9', data: b.lzma9_bpb, wt: 0, col: css('--gold') },
+    { lbl: 'PPM-4', data: mx.ppm4_bpb, wt: 0, col: '#60a5fa' },
+    { lbl: 'Sc-QAT', data: ex.med_scalar_qat.data_bpb, wt: ex.med_scalar_qat.weight_bpb, col: css('--rose') },
+    { lbl: 'E8-QAT', data: ex.med_e8_qat.data_bpb, wt: ex.med_e8_qat.weight_bpb, col: css('--violet') },
+    { lbl: 'PPM+E8*', data: mx.online_adapted.mix_adapted_bpb, wt: ex.med_e8_qat.weight_bpb, col: css('--emerald') },
+    { lbl: 'PPM+PTQ', data: mx.models.e8_ptq.ppm_mixed_bpb, wt: 0, col: css('--accent'), note: 'data' },
+  ];
+  const pL=44, pR=16, pT=26, pB=42;
+  const yMax = 3.25;
+  const sy = y => h - pB - (y / yMax)*(h - pT - pB);
+
+  ctx.strokeStyle = css('--grid'); ctx.lineWidth=1;
+  for(let y=0; y<=3; y+=0.5){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(1), pL-6, sy(y)+3);
+  }
+  const slot = (w - pL - pR) / items.length;
+  const bw = Math.min(38, slot * 0.62);
+  items.forEach((it, i) => {
+    const cx = pL + slot*(i + 0.5);
+    const yData = sy(it.data);
+    const yTot = sy(it.data + it.wt);
+    ctx.fillStyle = it.col;
+    ctx.fillRect(cx - bw/2, yData, bw, sy(0) - yData);
+    if(it.wt > 0){
+      ctx.fillStyle = 'rgba(251,191,36,0.75)';
+      ctx.fillRect(cx - bw/2, yTot, bw, yData - yTot);
+    }
+    ctx.fillStyle = css('--text'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText((it.data + it.wt).toFixed(2), cx, yTot - 5);
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px sans-serif';
+    ctx.fillText(it.lbl, cx, h - pB + 15);
+  });
+  ctx.fillStyle = css('--gold'); ctx.fillRect(pL, 8, 10, 8);
+  ctx.fillStyle = css('--muted'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Amber cap = exact weight cost L_code(θ̂) on 2MB  |  PPM+PTQ = data-only (1.912 bpb)', pL+15, 16);
+}
+
+function drawGauss(){
+  const { ctx, w, h } = setupCanvas('cvGauss');
+  const rd = D.module1_e8_theory.gaussian_rd;
+  const pL=48, pR=24, pT=28, pB=38;
+  const xMin=1.0, xMax=4.0, yMin=0.5, yMax=2.6;
+  const sx = x => pL + (x-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  for(let y=0.5; y<=2.5; y+=0.5){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(1)+' dB', pL-6, sy(y)+3);
+  }
+  for(let x=1.0; x<=4.0; x+=0.5){
+    ctx.beginPath(); ctx.moveTo(sx(x), pT); ctx.lineTo(sx(x), h-pB); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(x.toFixed(1), sx(x), h-pB+14);
+  }
+  ctx.fillStyle = css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Entropy-Coded Rate (bits / dimension)', (pL+w-pR)/2, h-6);
+
+  // Theory asymptotes
+  [[1.533, css('--rose'), 'Scalar Theory 1.533 dB', -5], [0.879, css('--emerald'), 'E8 Theory 0.879 dB', 13]].forEach(([y, col, lbl, dy]) => {
+    ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle=col;
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke(); ctx.restore();
+    ctx.fillStyle=col; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(lbl, w-pR-4, sy(y)+dy);
+  });
+
+  // Curves
+  [['r_scalar','gap_shannon_scalar',css('--rose'),'Scalar Gap to Shannon'],
+   ['r_e8','gap_shannon_e8',css('--emerald'),'E8 (Eisenstein E4) Gap']].forEach(([rx, gy, col, lbl], idx) => {
+    ctx.strokeStyle=col; ctx.lineWidth=2.3;
+    ctx.beginPath();
+    rd.forEach((p,i) => { const px=sx(p[rx]), py=sy(p[gy]); if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); });
+    ctx.stroke();
+    rd.forEach(p => { ctx.fillStyle=col; ctx.beginPath(); ctx.arc(sx(p[rx]), sy(p[gy]), 3.3, 0, Math.PI*2); ctx.fill(); });
+    ctx.fillStyle=col; ctx.fillRect(pL+8+idx*160, 8, 10, 3);
+    ctx.fillStyle=css('--text'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(lbl, pL+22+idx*160, 13);
+  });
+}
+
+function drawParadox(){
+  const { ctx, w, h } = setupCanvas('cvParadox');
+  const px = D.module1_e8_theory.outlier_paradox;
+  const pL=52, pR=20, pT=28, pB=38;
+  const xMin=0.45, xMax=2.55, yMin=-2.2, yMax=3.8;
+  const sx = x => pL + (x-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  for(let y=-2; y<=3; y+=1){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText((y>=0?'+':'')+y+' dB', pL-6, sy(y)+3);
+  }
+  // Zero line
+  ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle = css('--gold'); ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(pL, sy(0)); ctx.lineTo(w-pR, sy(0)); ctx.stroke(); ctx.restore();
+
+  px.fixed_rate_bounded_m4.forEach(pt => {
+    ctx.fillStyle = css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(pt.scale.toFixed(2), sx(pt.scale), h-pB+14);
+  });
+  ctx.fillStyle = css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Quantizer Lattice Scale α', (pL+w-pR)/2, h-6);
+
+  // Fixed-rate FWHT gain (positive!)
+  ctx.strokeStyle = css('--emerald'); ctx.lineWidth=2.5;
+  ctx.beginPath();
+  px.fixed_rate_bounded_m4.forEach((p,i) => {
+    const x=sx(p.scale), y=sy(p.fwht_fixed_gain_db);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  px.fixed_rate_bounded_m4.forEach(p => {
+    ctx.fillStyle=css('--emerald'); ctx.beginPath(); ctx.arc(sx(p.scale), sy(p.fwht_fixed_gain_db), 4, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Variable-rate MDL FWHT penalty (negative!)
+  ctx.strokeStyle = css('--rose'); ctx.lineWidth=2.5;
+  ctx.beginPath();
+  px.variable_rate_mdl.forEach((p,i) => {
+    const x=sx(p.scale), y=sy(p.fwht_mdl_penalty_db);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  px.variable_rate_mdl.forEach(p => {
+    ctx.fillStyle=css('--rose'); ctx.beginPath(); ctx.arc(sx(p.scale), sy(p.fwht_mdl_penalty_db), 4, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.fillStyle=css('--emerald'); ctx.font='11px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Fixed-Rate Bounded LUT (m≤4): FWHT HELPS (+3.12 dB)', pL+8, sy(3.35));
+  ctx.fillStyle=css('--rose');
+  ctx.fillText('Variable-Rate MDL (E₄ Shell): FWHT HURTS (−1.62 dB)', pL+8, sy(-0.42));
+}
+
+function drawMix(){
+  const { ctx, w, h } = setupCanvas('cvMix');
+  const mx = D.module4_minicmix_and_scaling.ppm_context_mix;
+  const items = [
+    { lbl: 'Order-4 PPM', val: mx.ppm4_bpb, col: '#64748b' },
+    { lbl: 'E8-QAT NN', val: mx.models.e8_qat.nn_only_bpb, col: css('--violet') },
+    { lbl: '+0B Adapt', val: mx.online_adapted.nn_adapted_bpb, col: '#a78bfa' },
+    { lbl: 'PPM+E8 QAT', val: mx.models.e8_qat.ppm_mixed_bpb, col: css('--gold') },
+    { lbl: 'PPM+Adapt', val: mx.online_adapted.mix_adapted_bpb, col: css('--emerald') },
+    { lbl: 'PPM+E8 PTQ', val: mx.models.e8_ptq.ppm_mixed_bpb, col: css('--accent') },
+  ];
+  const pL=46, pR=16, pT=26, pB=42;
+  const yMin=1.7, yMax=2.75;
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+  ctx.strokeStyle = css('--grid');
+  for(let y=1.8; y<=2.61; y+=0.2){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(1), pL-6, sy(y)+3);
+  }
+  const slot = (w-pL-pR)/items.length;
+  const bw = Math.min(44, slot*0.62);
+  items.forEach((it,i)=>{
+    const cx = pL + slot*(i+0.5), yTop = sy(it.val);
+    ctx.fillStyle = it.col;
+    ctx.fillRect(cx-bw/2, yTop, bw, sy(yMin)-yTop);
+    ctx.fillStyle = css('--text'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(it.val.toFixed(3), cx, yTop-5);
+    ctx.fillStyle = css('--muted'); ctx.font='10px sans-serif';
+    ctx.fillText(it.lbl, cx, h-pB+15);
+  });
+  ctx.fillStyle = css('--emerald'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Neural gains SURVIVE PPM mixing: −0.326 bpb (PTQ) & −0.249 bpb (QAT+0B Adapt)!', pL, 14);
+}
+
+function updateSim(){
+  const log2N = parseFloat(document.getElementById('slN').value);
+  const N = Math.pow(2, log2N);
+  const paramsM = parseFloat(document.getElementById('slP').value);
+  const qMode = document.getElementById('selQ').value;
+  const rankPct = parseInt(document.getElementById('slR').value, 10);
+
+  const fmtN = N >= 1e9 ? (N/1e9).toFixed(2)+' GB' : N >= 1e6 ? (N/1e6).toFixed(2)+' MB' : (N/1024).toFixed(0)+' KB';
+  document.getElementById('lblN').textContent = fmtN;
+  document.getElementById('lblP').textContent = paramsM.toFixed(1)+'M';
+  document.getElementById('lblR').textContent = rankPct === 100 ? '100% (Dense)' : rankPct+'% Rank';
+
+  const qCfg = {
+    scalar4: { lbl:'Scalar INT4 (4.0 bpw)', bpw:4.0, qLoss:0.000 },
+    e8_32:   { lbl:'Raw E₈ PTQ (3.2 bpw)',  bpw:3.2, qLoss:0.002 },
+    e8_25:   { lbl:'GPTQ E₈ (2.5 bpw)',     bpw:2.5, qLoss:0.004 },
+    e8_20:   { lbl:'E₈+Adapt (2.0 bpw)',    bpw:2.0, qLoss:0.003 },
+  }[qMode];
+  document.getElementById('lblQ').textContent = qCfg.lbl;
+
+  // Empirical Hutter scaling model calibrated to fx2-cmix-T (100.42 MB @ 6M, 4 bpw on 1 GB enwik9)
+  // Effective stored params & MACs under rank factorization:
+  const paramFactor = rankPct === 100 ? 1.0 : Math.min(1.0, (rankPct / 100) * 1.15);
+  const effParams = paramsM * 1e6 * paramFactor;
+  const wtBytes = effParams * qCfg.bpw / 8.0;
+  // Chinchilla-like bpb scaling anchored at fx2-cmix-T (0.7794 data bpb @ 6M on 1GB)
+  const rankPenaltyBpb = rankPct < 100 ? 0.09 * Math.pow((100 - rankPct)/60, 1.8) : 0.0;
+  const dataBpbEnwik9 = 0.7794 - 0.036 * Math.log2(paramsM / 6.0) + qCfg.qLoss + rankPenaltyBpb;
+  const totalEnwik9Bytes = Math.round(wtBytes + (dataBpbEnwik9 * 1e9) / 8.0);
+  const deltaRecord = totalEnwik9Bytes - 100424672;
+  const cpuHours = 36.0 * (paramsM / 6.0) * paramFactor;
+
+  const { ctx, w, h } = setupCanvas('cvScale');
+  const sl = D.module4_minicmix_and_scaling.corpus_scaling_law;
+  const pL=48, pR=20, pT=26, pB=38;
+  const xMin = Math.log10(262144), xMax = Math.log10(1e9);
+  const yMin = 1.8, yMax = 4.6;
+  const sx = n => pL + (Math.log10(n) - xMin)/(xMax - xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y - yMin)/(yMax - yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  for(let y=2.0; y<=4.5; y+=0.5){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(1), pL-6, sy(y)+3);
+  }
+  [[262144,'256K'],[1e6,'1M'],[1e7,'10M'],[1e8,'100M'],[1e9,'1GB']].forEach(([n,t])=>{
+    ctx.beginPath(); ctx.moveTo(sx(n), pT); ctx.lineTo(sx(n), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(t, sx(n), h-pB+14);
+  });
+
+  // lzma-9 line
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle=css('--gold');
+  ctx.beginPath(); ctx.moveTo(pL, sy(2.2897)); ctx.lineTo(w-pR, sy(2.2897)); ctx.stroke(); ctx.restore();
+  ctx.fillStyle=css('--gold'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+  ctx.fillText('lzma-9 (2.29 bpb)', w-pR-4, sy(2.2897)-4);
+
+  const lines = [
+    ['small_e8_mdl_bpb', '#94a3b8', 'Small 107K E8'],
+    ['med_scalar_qat_mdl_bpb', css('--rose'), 'Med 296K Sc-QAT'],
+    ['ppm_e8_adapt_mdl_bpb', css('--emerald'), 'PPM+E8+Adapt'],
+  ];
+  lines.forEach(([k, col, lbl], idx)=>{
+    ctx.strokeStyle=col; ctx.lineWidth=2.2;
+    ctx.beginPath();
+    sl.forEach((p,i)=>{
+      const x=sx(p.corpus_bytes), y=sy(Math.min(yMax, p[k]));
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.fillStyle=col; ctx.fillRect(pL+4+idx*118, 8, 10, 3);
+    ctx.fillStyle=css('--text'); ctx.font='10px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(lbl, pL+17+idx*118, 13);
+  });
+
+  // Current slider cursor N
+  ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle=css('--accent'); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(sx(N), pT); ctx.lineTo(sx(N), h-pB); ctx.stroke(); ctx.restore();
+
+  const winsPrize = deltaRecord <= -1004247 && cpuHours <= 50.0;
+  const colRes = winsPrize ? 'var(--emerald)' : (cpuHours > 50 ? 'var(--rose)' : 'var(--gold)');
+  document.getElementById('simReadout').innerHTML = `
+    <div class="stat-box"><strong style="color:var(--accent)">Projected Weight Footprint</strong>${(wtBytes/1e6).toFixed(2)} MB (${qCfg.bpw.toFixed(1)} bpw × ${(effParams/1e6).toFixed(2)}M params)</div>
+    <div class="stat-box"><strong style="color:${colRes}">enwik9 (1 GB) Projected Total</strong>${(totalEnwik9Bytes/1e6).toFixed(2)} MB (${deltaRecord>=0?'+':''}${(deltaRecord/1e6).toFixed(2)} MB vs 100.42 MB record)</div>
+    <div class="stat-box"><strong style="color:${cpuHours<=50?'var(--emerald)':'var(--rose)'}">1-Core CPU Budget (Limit 50h)</strong>${cpuHours.toFixed(1)} hrs ${cpuHours<=50?'(PASSES 50h limit)':'(EXCEEDS 50h — needs rank reduction!)'}</div>
+    <div class="stat-box"><strong style="color:${colRes}">Hutter ≥1% Prize Status</strong>${winsPrize ? 'BEATS 99.42 MB THRESHOLD!' : (cpuHours>50 ? 'CPU-bound: lower rank or params' : 'Needs >1.00 MB net savings')}</div>
+  `;
+}
+
+function buildTables(){
+  // Eisenstein shells
+  const sh = D.module1_e8_theory.eisenstein_shells;
+  document.getElementById('tblShells').innerHTML =
+    `<thead><tr><th>Shell m</th><th class="num">‖q‖² = 2m</th><th class="num">N_E8(2m) = 240 σ₃(m)</th><th class="num">Index Rate (bits/dim)</th></tr></thead><tbody>` +
+    sh.map(r => `<tr><td>m = ${r.m}</td><td class="num">${r.norm2}</td><td class="num">${r.count.toLocaleString()}</td><td class="num">${r.bits_per_dim.toFixed(4)} bpd</td></tr>`).join('') +
+    `</tbody>`;
+
+  // Full 2MB table
+  const b = D.baselines;
+  const ex = D.module2_enwik_mdl.exact_full_2mb_results;
+  const mx = D.module4_minicmix_and_scaling.ppm_context_mix;
+  const rows = [
+    ['zlib -9 (classical)', '—', '—', b.zlib9_bpb.toFixed(4), '0.0000', b.zlib9_bpb.toFixed(4), b.zlib9_bytes.toLocaleString()],
+    ['bz2 -9 (classical)', '—', '—', b.bz2_bpb.toFixed(4), '0.0000', b.bz2_bpb.toFixed(4), b.bz2_bytes.toLocaleString()],
+    ['lzma -9 (classical)', '—', '—', b.lzma9_bpb.toFixed(4), '0.0000', b.lzma9_bpb.toFixed(4), b.lzma9_bytes.toLocaleString()],
+    ['Order-4 PPM (200K slice)', '—', '—', mx.ppm4_bpb.toFixed(4), '0.0000', mx.ppm4_bpb.toFixed(4), '—'],
+    ['M_med FP32 (uncompressed)', '32.00', '∞', D.module2_enwik_mdl.m_med_fp32_bpb.toFixed(4), '4.7293', '6.8427', '1,710,686'],
+    ['M_med Best PTQ Scalar', ex.med_scalar.avg_bpw.toFixed(2), ex.med_scalar.mean_layer_snr_db.toFixed(2), ex.med_scalar.data_bpb.toFixed(4), ex.med_scalar.weight_bpb.toFixed(4), ex.med_scalar.total_mdl_bpb.toFixed(4), ex.med_scalar.total_mdl_bytes.toLocaleString()],
+    ['M_med Best PTQ Raw E₈', ex.med_e8_raw.avg_bpw.toFixed(2), ex.med_e8_raw.mean_layer_snr_db.toFixed(2), ex.med_e8_raw.data_bpb.toFixed(4), ex.med_e8_raw.weight_bpb.toFixed(4), ex.med_e8_raw.total_mdl_bpb.toFixed(4), ex.med_e8_raw.total_mdl_bytes.toLocaleString()],
+    ['M_med STE-Scalar QAT', ex.med_scalar_qat.avg_bpw.toFixed(2), ex.med_scalar_qat.mean_layer_snr_db.toFixed(2), ex.med_scalar_qat.data_bpb.toFixed(4), ex.med_scalar_qat.weight_bpb.toFixed(4), ex.med_scalar_qat.total_mdl_bpb.toFixed(4), ex.med_scalar_qat.total_mdl_bytes.toLocaleString()],
+    ['M_med STE-E₈ QAT', ex.med_e8_qat.avg_bpw.toFixed(2), ex.med_e8_qat.mean_layer_snr_db.toFixed(2), ex.med_e8_qat.data_bpb.toFixed(4), ex.med_e8_qat.weight_bpb.toFixed(4), ex.med_e8_qat.total_mdl_bpb.toFixed(4), ex.med_e8_qat.total_mdl_bytes.toLocaleString()],
+    ['PPM-4 + E₈ QAT + 0B Adapt', ex.med_e8_qat.avg_bpw.toFixed(2), ex.med_e8_qat.mean_layer_snr_db.toFixed(2), mx.online_adapted.mix_adapted_bpb.toFixed(4), ex.med_e8_qat.weight_bpb.toFixed(4), mx.online_adapted.total_mixed_mdl_2m_bpb.toFixed(4), Math.round(mx.online_adapted.total_mixed_mdl_2m_bpb*2e6/8).toLocaleString()],
+  ];
+  document.getElementById('tblFull').innerHTML =
+    `<thead><tr><th>Method</th><th class="num">bpw</th><th class="num">SNR dB</th><th class="num">Data bpb</th><th class="num">Wt bpb</th><th class="num">MDL bpb</th><th class="num">Total B</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="num"><b>${r[5]}</b></td><td class="num">${r[6]}</td></tr>`).join('') +
+    `</tbody>`;
+
+  // RS Pareto table
+  const rs = D.module3_ricci_schatten.rank_pareto_2mb;
+  document.getElementById('tblRs').innerHTML =
+    `<thead><tr><th>Rank Kept</th><th class="num">Params</th><th class="num">CPU MACs</th><th class="num">Wt bpb</th><th class="num">Data bpb</th><th class="num">MDL bpb</th></tr></thead><tbody>` +
+    rs.map(r => `<tr><td>${Math.round(r.rank_frac*100)}%</td><td class="num">${r.stored_params.toLocaleString()}</td><td class="num">−${r.mac_reduction_pct.toFixed(1)}%</td><td class="num">${r.weight_bpb.toFixed(4)}</td><td class="num">${r.data_bpb.toFixed(4)}</td><td class="num">${r.total_mdl_bpb.toFixed(4)}</td></tr>`).join('') +
+    `</tbody>`;
+}
+
+function renderActive(){
+  const active = document.querySelector('.pane.active').id;
+  if(active === 't1'){ drawMdl(); drawBars(); }
+  else if(active === 't2'){ drawGauss(); drawParadox(); }
+  else if(active === 't3'){ updateSim(); drawMix(); }
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    requestAnimationFrame(renderActive);
+  });
+});
+
+['slN','slP','selQ','slR'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { if(D) updateSim(); });
+});
+
+window.addEventListener('resize', () => { if(D) renderActive(); });
+window.addEventListener('message', e => {
+  if(e.data && e.data.type === 'neon-theme'){
+    document.documentElement.dataset.theme = e.data.theme;
+    if(D) requestAnimationFrame(renderActive);
+  }
+});
+const qp = new URLSearchParams(location.search);
+if(qp.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+
+fetch('hutter_e8_mdl_data.json')
+  .then(r => r.json())
+  .then(json => { D = json; buildTables(); renderActive(); })
+  .catch(err => console.error('Failed loading hutter_e8_mdl_data.json', err));
+</script>
+</body>
+</html>

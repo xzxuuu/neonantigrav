@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quantum Tunneling &amp; Wigner Phase-Space Negativity</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: LIVE DOUBLE-WELL QUANTUM TUNNELING -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Double-Well Quantum Tunneling</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Live unitary FFT solver · E &lt; V₀ forbidden barrier</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnSym" class="px-1.5 py-0.5 text-[11px] font-mono rounded border cursor-pointer">ε=0</button>
+          <button id="btnTilt" class="px-1.5 py-0.5 text-[11px] font-mono rounded border cursor-pointer">ε=.25</button>
+          <button id="btnReset" class="px-1.5 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Reset</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="tunCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">Tilt ε=<span id="epsVal">0.00</span></span>
+        <input id="epsSlider" type="range" min="-0.30" max="0.30" step="0.01" value="0.00" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="tunStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: WIGNER PHASE-SPACE FUNCTION W(x, p) -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate" id="wigTitle">Wigner Phase Space W(x, p) · Cat State</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="wigSub">Crimson pockets = negative quasiprobability (quantum fuel)</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnCat" class="px-2 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Cat</button>
+          <button id="btnFock" class="px-2 py-0.5 text-[11px] font-medium rounded border cursor-pointer">Fock |n⟩</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="wigCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div id="catControls" class="flex items-center gap-1.5 flex-1 min-w-0">
+          <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">Coh v=<span id="cohVal">1.00</span></span>
+          <input id="cohSlider" type="range" min="0" max="1" step="0.01" value="1.00" class="flex-1 h-1.5 cursor-pointer min-w-[60px]" />
+        </div>
+        <div id="fockControls" class="hidden flex items-center gap-1">
+          <span class="text-[var(--muted-foreground)] mr-0.5">State:</span>
+          <button data-n="0" class="fock-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">|0⟩</button>
+          <button data-n="1" class="fock-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">|1⟩</button>
+          <button data-n="2" class="fock-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">|2⟩</button>
+          <button data-n="3" class="fock-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">|3⟩</button>
+        </div>
+        <div id="wigStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------- Theme & button styling ----------
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      primary: get('--primary', '#38bdf8'),
+      primaryFg: get('--primary-foreground', '#0f172a'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: 1D SPLIT-OPERATOR FFT DOUBLE-WELL SCHRÖDINGER SOLVER
+  // =========================================================================
+  const N = 128;
+  const L = 10.4;
+  const dx = L / N;
+  const V0 = 4.0;
+  const aWell = 1.55;
+  let eps = 0.0;
+
+  const xs = new Float64Array(N);
+  const ks = new Float64Array(N);
+  const V = new Float64Array(N);
+  const psiR = new Float64Array(N);
+  const psiI = new Float64Array(N);
+
+  const dt = 0.045;
+  const expTR = new Float64Array(N);
+  const expTI = new Float64Array(N);
+  const expVR = new Float64Array(N);
+  const expVI = new Float64Array(N);
+
+  for (let i = 0; i < N; i++) {
+    xs[i] = -L / 2 + i * dx;
+    const m = i < N / 2 ? i : i - N;
+    ks[i] = (2 * Math.PI * m) / L;
+    const phaseT = -0.5 * ks[i] * ks[i] * dt;
+    expTR[i] = Math.cos(phaseT);
+    expTI[i] = Math.sin(phaseT);
+  }
+
+  function rebuildPotential() {
+    for (let i = 0; i < N; i++) {
+      const u = xs[i] / aWell;
+      V[i] = V0 * (u * u - 1) * (u * u - 1) + eps * xs[i];
+      const ph = -0.5 * V[i] * dt;
+      expVR[i] = Math.cos(ph);
+      expVI[i] = Math.sin(ph);
+    }
+  }
+
+  // In-place radix-2 Cooley-Tukey FFT
+  function fft(re, im, inverse) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let tr = re[i]; re[i] = re[j]; re[j] = tr;
+        let ti = im[i]; im[i] = im[j]; im[j] = ti;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (inverse ? 2 : -2) * Math.PI / len;
+      const wlenR = Math.cos(ang), wlenI = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1, wI = 0;
+        const half = len >> 1;
+        for (let j = 0; j < half; j++) {
+          const uR = re[i + j], uI = im[i + j];
+          const vR = re[i + j + half] * wR - im[i + j + half] * wI;
+          const vI = re[i + j + half] * wI + im[i + j + half] * wR;
+          re[i + j] = uR + vR;
+          im[i + j] = uI + vI;
+          re[i + j + half] = uR - vR;
+          im[i + j + half] = uI - vI;
+          const nwR = wR * wlenR - wI * wlenI;
+          wI = wR * wlenI + wI * wlenR;
+          wR = nwR;
+        }
+      }
+    }
+    if (inverse) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  let simTime = 0;
+  function initWavepacket() {
+    rebuildPotential();
+    // Harmonic ground state inside left well (omega = sqrt(8*V0)/aWell)
+    const omega = Math.sqrt(8 * V0) / aWell;
+    let norm = 0;
+    for (let i = 0; i < N; i++) {
+      const d = xs[i] + aWell;
+      const g = Math.exp(-0.5 * omega * d * d);
+      psiR[i] = g;
+      psiI[i] = 0;
+      norm += g * g * dx;
+    }
+    const inv = 1 / Math.sqrt(norm);
+    for (let i = 0; i < N; i++) psiR[i] *= inv;
+    simTime = 0;
+  }
+
+  function stepSchrodinger(substeps) {
+    for (let s = 0; s < substeps; s++) {
+      // Half potential step
+      for (let i = 0; i < N; i++) {
+        const r = psiR[i], im = psiI[i];
+        psiR[i] = r * expVR[i] - im * expVI[i];
+        psiI[i] = r * expVI[i] + im * expVR[i];
+      }
+      // Full kinetic step in k-space
+      fft(psiR, psiI, false);
+      for (let i = 0; i < N; i++) {
+        const r = psiR[i], im = psiI[i];
+        psiR[i] = r * expTR[i] - im * expTI[i];
+        psiI[i] = r * expTI[i] + im * expTR[i];
+      }
+      fft(psiR, psiI, true);
+      // Half potential step
+      for (let i = 0; i < N; i++) {
+        const r = psiR[i], im = psiI[i];
+        psiR[i] = r * expVR[i] - im * expVI[i];
+        psiI[i] = r * expVI[i] + im * expVR[i];
+      }
+      simTime += dt;
+    }
+  }
+
+  const tunCanvas = document.getElementById('tunCanvas');
+  const tctx = tunCanvas.getContext('2d');
+  const epsSlider = document.getElementById('epsSlider');
+  const epsVal = document.getElementById('epsVal');
+  const tunStat = document.getElementById('tunStat');
+  const btnSym = document.getElementById('btnSym');
+  const btnTilt = document.getElementById('btnTilt');
+  const btnReset = document.getElementById('btnReset');
+
+  function updateTunUI() {
+    epsVal.textContent = (eps > 0 ? '+' : '') + eps.toFixed(2);
+    styleBtn(btnSym, Math.abs(eps) < 0.005);
+    styleBtn(btnTilt, Math.abs(eps - 0.25) < 0.005);
+    styleBtn(btnReset, false);
+  }
+
+  function drawTunneling() {
+    const { w, h, dpr } = resizeCanvas(tunCanvas);
+    const t = theme();
+    tctx.save();
+    tctx.fillStyle = t.canvasBg;
+    tctx.fillRect(0, 0, w, h);
+
+    const padX = 12 * dpr;
+    const padTop = 18 * dpr;
+    const padBot = 20 * dpr;
+    const plotW = w - padX * 2;
+    const plotH = h - padTop - padBot;
+
+    const xMin = -3.4, xMax = 3.4;
+    const EMin = -0.6, EMax = 6.2;
+    const toX = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
+    const toY = (E) => padTop + (1 - (E - EMin) / (EMax - EMin)) * plotH;
+
+    // Compute probabilities P_L, P_R
+    let pL = 0, pR = 0;
+    for (let i = 0; i < N; i++) {
+      const p = (psiR[i] * psiR[i] + psiI[i] * psiI[i]) * dx;
+      if (xs[i] < 0) pL += p;
+      else pR += p;
+    }
+    const E_level = 1.70 - eps * aWell * 0.85; // visual baseline tracking initial energy
+
+    // Shade classically forbidden barrier peak (where V(x) > E_level and |x| < 1.3)
+    tctx.fillStyle = t.isDark ? 'rgba(244,63,94,0.12)' : 'rgba(225,29,72,0.10)';
+    tctx.beginPath();
+    let startedForb = false;
+    let lastForbX = 0;
+    for (let i = 0; i < N; i++) {
+      if (Math.abs(xs[i]) < 1.45 && V[i] > E_level) {
+        const px = toX(xs[i]), py = toY(Math.min(V[i], EMax));
+        if (!startedForb) {
+          tctx.moveTo(px, toY(E_level));
+          startedForb = true;
+        }
+        tctx.lineTo(px, py);
+        lastForbX = px;
+      }
+    }
+    if (startedForb) {
+      tctx.lineTo(lastForbX, toY(E_level));
+      tctx.closePath();
+      tctx.fill();
+    }
+
+    // Center axis x = 0
+    tctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+    tctx.lineWidth = 1 * dpr;
+    tctx.beginPath();
+    tctx.moveTo(toX(0), padTop);
+    tctx.lineTo(toX(0), h - padBot);
+    tctx.stroke();
+
+    // Energy line E < V_0
+    tctx.save();
+    tctx.setLineDash([4 * dpr, 3 * dpr]);
+    tctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.55)' : 'rgba(217,119,6,0.65)';
+    tctx.lineWidth = 1.1 * dpr;
+    tctx.beginPath();
+    tctx.moveTo(padX, toY(E_level));
+    tctx.lineTo(w - padX, toY(E_level));
+    tctx.stroke();
+    tctx.restore();
+
+    // Potential curve V(x)
+    tctx.strokeStyle = t.isDark ? '#94a3b8' : '#475569';
+    tctx.lineWidth = 1.8 * dpr;
+    tctx.beginPath();
+    let firstV = true;
+    for (let i = 0; i < N; i++) {
+      if (xs[i] < xMin || xs[i] > xMax) continue;
+      const px = toX(xs[i]);
+      const py = toY(Math.min(V[i], EMax + 0.4));
+      if (firstV) { tctx.moveTo(px, py); firstV = false; }
+      else tctx.lineTo(px, py);
+    }
+    tctx.stroke();
+
+    // Probability density |psi(x,t)|^2 lifted above energy baseline
+    const probScale = 2.65;
+    const baseE = E_level;
+    const baseY = toY(baseE);
+
+    const grad = tctx.createLinearGradient(padX, 0, w - padX, 0);
+    grad.addColorStop(0.22, t.isDark ? 'rgba(56,189,248,0.48)' : 'rgba(2,132,199,0.38)');
+    grad.addColorStop(0.50, t.isDark ? 'rgba(244,63,94,0.45)' : 'rgba(225,29,72,0.38)');
+    grad.addColorStop(0.78, t.isDark ? 'rgba(251,191,36,0.52)' : 'rgba(217,119,6,0.42)');
+
+    tctx.beginPath();
+    let firstP = true;
+    let firstPx = padX, lastPx = w - padX;
+    for (let i = 0; i < N; i++) {
+      if (xs[i] < xMin || xs[i] > xMax) continue;
+      const prob = psiR[i] * psiR[i] + psiI[i] * psiI[i];
+      const px = toX(xs[i]);
+      const py = toY(baseE + prob * probScale);
+      if (firstP) {
+        firstPx = px;
+        tctx.moveTo(px, baseY);
+        tctx.lineTo(px, py);
+        firstP = false;
+      } else {
+        tctx.lineTo(px, py);
+      }
+      lastPx = px;
+    }
+    tctx.lineTo(lastPx, baseY);
+    tctx.closePath();
+    tctx.fillStyle = grad;
+    tctx.fill();
+
+    // Crisp outline of |psi|^2
+    tctx.strokeStyle = t.isDark ? '#38bdf8' : '#0284c7';
+    tctx.lineWidth = 1.9 * dpr;
+    tctx.beginPath();
+    firstP = true;
+    for (let i = 0; i < N; i++) {
+      if (xs[i] < xMin || xs[i] > xMax) continue;
+      const prob = psiR[i] * psiR[i] + psiI[i] * psiI[i];
+      const px = toX(xs[i]);
+      const py = toY(baseE + prob * probScale);
+      if (firstP) { tctx.moveTo(px, py); firstP = false; }
+      else tctx.lineTo(px, py);
+    }
+    tctx.stroke();
+
+    // Labels & live probability bar
+    tctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    tctx.fillStyle = t.isDark ? '#38bdf8' : '#0284c7';
+    tctx.fillText(`L: ${(pL * 100).toFixed(0)}%`, 8 * dpr, 14 * dpr);
+    tctx.fillStyle = t.isDark ? '#fbbf24' : '#b45309';
+    tctx.textAlign = 'right';
+    tctx.fillText(`R: ${(pR * 100).toFixed(0)}%`, w - 8 * dpr, 14 * dpr);
+
+    tctx.textAlign = 'center';
+    tctx.fillStyle = t.isDark ? 'rgba(244,63,94,0.85)' : 'rgba(190,18,60,0.85)';
+    tctx.fillText('V₀=4.0', toX(0), toY(V0) - 5 * dpr);
+
+    tctx.fillStyle = t.isDark ? 'rgba(251,191,36,0.85)' : 'rgba(180,83,9,0.85)';
+    tctx.textAlign = 'left';
+    tctx.fillText('⟨E⟩≈1.7', 8 * dpr, toY(E_level) - 4 * dpr);
+
+    tctx.fillStyle = t.muted;
+    tctx.textAlign = 'center';
+    tctx.fillText('Left Well (−a)', toX(-aWell), h - 6 * dpr);
+    tctx.fillText('Right Well (+a)', toX(aWell), h - 6 * dpr);
+
+    tunStat.textContent = Math.abs(eps) < 0.02
+      ? `Resonant · P_R ${(pR * 100).toFixed(0)}%`
+      : `Detuned · P_R ${(pR * 100).toFixed(0)}%`;
+
+    tctx.restore();
+  }
+
+  // =========================================================================
+  // RIGHT PANEL: WIGNER PHASE-SPACE FUNCTION W(x, p)
+  // =========================================================================
+  const wigCanvas = document.getElementById('wigCanvas');
+  const wctx = wigCanvas.getContext('2d');
+  const btnCat = document.getElementById('btnCat');
+  const btnFock = document.getElementById('btnFock');
+  const catControls = document.getElementById('catControls');
+  const fockControls = document.getElementById('fockControls');
+  const fockBtns = [...document.querySelectorAll('.fock-btn')];
+  const cohSlider = document.getElementById('cohSlider');
+  const cohVal = document.getElementById('cohVal');
+  const wigTitle = document.getElementById('wigTitle');
+  const wigSub = document.getElementById('wigSub');
+  const wigStat = document.getElementById('wigStat');
+
+  let wigMode = 'cat';
+  let coh = 1.0;
+  let fockN = 1;
+
+  // Offscreen buffer for crisp fast heatmap rendering
+  const GRID = 160;
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = GRID;
+  offCanvas.height = GRID;
+  const offCtx = offCanvas.getContext('2d');
+  const imgData = offCtx.createImageData(GRID, GRID);
+
+  function laguerre(n, u) {
+    if (n === 0) return 1;
+    if (n === 1) return 1 - u;
+    if (n === 2) return 1 - 2 * u + 0.5 * u * u;
+    return 1 - 3 * u + 1.5 * u * u - (u * u * u) / 6;
+  }
+
+  function renderWignerTexture() {
+    const lim = wigMode === 'cat' ? 4.4 : 3.6;
+    const step = (2 * lim) / (GRID - 1);
+    const alpha = 1.95;
+    const x0 = Math.SQRT2 * alpha;
+    const catDenom = 2 * Math.PI * (1 + coh * Math.exp(-2 * alpha * alpha));
+    const maxW = 1 / Math.PI; // 0.3183
+
+    let absSum = 0;
+    let w2Sum = 0;
+    const data = imgData.data;
+
+    for (let j = 0; j < GRID; j++) {
+      const p = lim - j * step;
+      const p2 = p * p;
+      const cosTerm = wigMode === 'cat' ? Math.cos(2 * x0 * p) : 0;
+      for (let i = 0; i < GRID; i++) {
+        const x = -lim + i * step;
+        const x2 = x * x;
+        let W = 0;
+        if (wigMode === 'cat') {
+          const dxm = x - x0;
+          const dxp = x + x0;
+          W = (
+            Math.exp(-(dxm * dxm + p2))
+            + Math.exp(-(dxp * dxp + p2))
+            + 2 * coh * Math.exp(-(x2 + p2)) * cosTerm
+          ) / catDenom;
+        } else {
+          const r2 = x2 + p2;
+          const sign = (fockN % 2 === 0) ? 1 : -1;
+          W = (sign / Math.PI) * Math.exp(-r2) * laguerre(fockN, 2 * r2);
+        }
+
+        absSum += Math.abs(W);
+        w2Sum += W * W;
+
+        // Diverging colormap on deep dark phase-space background:
+        // Positive -> deep navy -> bright cyan -> warm gold
+        // Negative -> vivid crimson / hot magenta
+        const v = W / (wigMode === 'cat' ? 0.25 : maxW);
+        let r = 6, g = 10, b = 22;
+        if (v >= 0) {
+          const s = Math.pow(Math.min(1, v), 0.72);
+          if (s < 0.65) {
+            const u = s / 0.65;
+            r = Math.round(6 + 44 * u);
+            g = Math.round(10 + 185 * u);
+            b = Math.round(22 + 230 * u);
+          } else {
+            const u = (s - 0.65) / 0.35;
+            r = Math.round(50 + 205 * u);
+            g = Math.round(195 + 48 * u);
+            b = Math.round(252 - 140 * u);
+          }
+        } else {
+          const s = Math.pow(Math.min(1, -v), 0.68);
+          r = Math.round(6 + 245 * s);
+          g = Math.round(10 + 48 * s * s);
+          b = Math.round(22 + 108 * s);
+        }
+
+        const idx = (j * GRID + i) * 4;
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = 255;
+      }
+    }
+    offCtx.putImageData(imgData, 0, 0);
+
+    const neg = Math.max(0, absSum * step * step - 1.0);
+    const purity = 2 * Math.PI * w2Sum * step * step;
+    return { neg, purity };
+  }
+
+  let wigMetrics = { neg: 0.59, purity: 1.0 };
+
+  function updateWigUI() {
+    styleBtn(btnCat, wigMode === 'cat');
+    styleBtn(btnFock, wigMode === 'fock');
+    catControls.classList.toggle('hidden', wigMode !== 'cat');
+    fockControls.classList.toggle('hidden', wigMode !== 'fock');
+    fockBtns.forEach(b => styleBtn(b, parseInt(b.dataset.n, 10) === fockN));
+    cohVal.textContent = coh.toFixed(2);
+    if (wigMode === 'cat') {
+      wigTitle.textContent = 'Wigner Phase Space W(x, p) · Cat State';
+      wigSub.textContent = 'Lower coherence v to watch negative fringes evaporate';
+      wigStat.textContent = `𝒩=${wigMetrics.neg.toFixed(2)} · Tr(ρ²)=${wigMetrics.purity.toFixed(2)}`;
+    } else {
+      wigTitle.textContent = `Wigner Phase Space W(x, p) · Fock |${fockN}⟩`;
+      wigSub.textContent = fockN === 0
+        ? 'Hudson theorem: pure Gaussian has zero negativity'
+        : `Laguerre bullseye ⊙ · W(0,0)=${fockN % 2 ? '−1/π' : '+1/π'}`;
+      wigStat.textContent = `𝒩=${wigMetrics.neg.toFixed(2)}`;
+    }
+  }
+
+  function drawWigner() {
+    const { w, h, dpr } = resizeCanvas(wigCanvas);
+    wigMetrics = renderWignerTexture();
+    updateWigUI();
+
+    wctx.save();
+    wctx.fillStyle = '#060a16';
+    wctx.fillRect(0, 0, w, h);
+
+    // Draw square phase-space heatmap centered inside canvas
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2;
+    const oy = (h - side) / 2;
+    wctx.imageSmoothingEnabled = true;
+    wctx.drawImage(offCanvas, ox, oy, side, side);
+
+    // Phase-space crosshairs (x, p)
+    const cx = w / 2, cy = h / 2;
+    wctx.strokeStyle = 'rgba(226,232,240,0.22)';
+    wctx.lineWidth = 1 * dpr;
+    wctx.beginPath();
+    wctx.moveTo(0, cy); wctx.lineTo(w, cy);
+    wctx.moveTo(cx, 0); wctx.lineTo(cx, h);
+    wctx.stroke();
+
+    // Axis & colorbar HUD
+    wctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    wctx.fillStyle = 'rgba(226,232,240,0.75)';
+    wctx.fillText('p', cx + 4 * dpr, 13 * dpr);
+    wctx.textAlign = 'right';
+    wctx.fillText('x', w - 6 * dpr, cy - 4 * dpr);
+
+    wctx.textAlign = 'left';
+    wctx.fillStyle = '#38bdf8';
+    wctx.fillText('■ W>0', 8 * dpr, 14 * dpr);
+    wctx.fillStyle = '#fb3778';
+    wctx.fillText('■ W<0', 8 * dpr, 26 * dpr);
+
+    wctx.restore();
+  }
+
+  // ---------- Event wiring ----------
+  epsSlider.addEventListener('input', () => {
+    eps = parseFloat(epsSlider.value);
+    rebuildPotential();
+    updateTunUI();
+  });
+  btnSym.addEventListener('click', () => {
+    eps = 0.0;
+    epsSlider.value = '0.00';
+    initWavepacket();
+    updateTunUI();
+  });
+  btnTilt.addEventListener('click', () => {
+    eps = 0.25;
+    epsSlider.value = '0.25';
+    initWavepacket();
+    updateTunUI();
+  });
+  btnReset.addEventListener('click', () => {
+    initWavepacket();
+  });
+
+  btnCat.addEventListener('click', () => {
+    wigMode = 'cat';
+    drawWigner();
+  });
+  btnFock.addEventListener('click', () => {
+    wigMode = 'fock';
+    drawWigner();
+  });
+  cohSlider.addEventListener('input', () => {
+    coh = parseFloat(cohSlider.value);
+    drawWigner();
+  });
+  fockBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      fockN = parseInt(btn.dataset.n, 10);
+      drawWigner();
+    });
+  });
+
+  initWavepacket();
+  updateTunUI();
+  drawWigner();
+
+  function tick() {
+    stepSchrodinger(5);
+    drawTunneling();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawTunneling();
+    drawWigner();
+  });
+  window.addEventListener('themechange', () => {
+    updateTunUI();
+    drawTunneling();
+    drawWigner();
+  });
+})();
+</script>
+</body>
+</html>

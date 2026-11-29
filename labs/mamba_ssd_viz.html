@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mamba / HiPPO State-Space Duality (SSD) &amp; Test-Time GRPO ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(52,211,153,0.22));
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(52,211,153,0.16); color: #34d399;">⊙ Lab #63 · Post-Transformer &amp; Reasoning</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Mamba / HiPPO State-Space Duality (SSD) &amp; Test-Time GRPO</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Compress 300-step histories into N Legendre floats (HiPPO-LegS), verify O(L) selective SSMs equal 1-semiseparable masked attention (SSD), and train a critic-free GRPO reasoning policy live.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="hippo">HiPPO-LegS Memory</button>
+        <button class="tab-btn" data-tab="ssd">Mamba-2 SSD Duality</button>
+        <button class="tab-btn" data-tab="grpo">Test-Time &amp; Live GRPO</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: HiPPO-LegS ORTHOGONAL POLYNOMIAL MEMORY            -->
+    <!-- ========================================================= -->
+    <div id="tab-hippo" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Full-History Reconstruction from ONLY N Final State Floats (Zero KV Cache)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="hippoBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">R² = 0.999 · 9.4× Smaller</span>
+        </div>
+        <canvas id="hippoSigCanvas" style="height: 245px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Compressed Hidden State Vector c(T) ∈ ℝ^N (Shifted Legendre Projections)</div>
+        <canvas id="hippoCoeffCanvas" style="height: 105px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Full-History R²</div>
+            <div class="mono text-lg font-bold" id="valHippoR2" style="color: var(--emerald);">0.9994</div>
+            <div class="mono text-[10px]" id="valHippoEarly" style="color: var(--muted);">Early t∈[0,0.25]: 0.997</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Compression Ratio</div>
+            <div class="mono text-lg font-bold" id="valHippoComp" style="color: var(--gold);">9.4×</div>
+            <div class="mono text-[10px]" id="valHippoDims" style="color: var(--muted);">300 steps → 32 floats</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">HiPPO Legendre State Dim N</span>
+              <span class="mono font-bold" id="lblHippoN" style="color: var(--accent);">N = 32</span>
+            </div>
+            <input type="range" id="slHippoN" min="4" max="44" step="1" value="32" />
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Input Signal History u(t)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button class="pill-btn active" data-sig="chirp">Chirp + Early Pulse</button>
+              <button class="pill-btn" data-sig="step">Square Step Echo</button>
+              <button class="pill-btn" data-sig="burst">Dual Soliton Burst</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Why HiPPO Beats Exponential Decay</div>
+          <p>
+            A standard RNN with fixed decay <span class="mono">a = 0.97</span> shrinks an early token at <span class="mono">t = 0.18</span> by <span class="mono">0.97²⁴⁶ ≈ 5.5e−4</span> (effectively erased!).
+          </p>
+          <p>
+            <strong>HiPPO-LegS</strong> solves <span class="mono">dc/dt = −(1/t) A c + (1/t) B u(t)</span>, continuously re-projecting the entire past <span class="mono">[0, t]</span> onto orthonormal shifted Legendre polynomials <span class="mono">P_n(2s/t − 1)</span> with uniform weight — keeping early pulses sharp without storing a growing KV cache!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: MAMBA-2 STATE-SPACE DUALITY (SSD)                  -->
+    <!-- ========================================================= -->
+    <div id="tab-ssd" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">1-Semiseparable Masked Attention Matrix · M = L_mask ⊙ (C Bᵀ)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="ssdErrBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">|Y_rec − Y_attn| = 0.00e+0</span>
+        </div>
+        <canvas id="ssdMatCanvas" style="height: 235px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Exact Duality Proof: O(L) Linear Recurrence (Cyan Line) ≡ O(L²) Semiseparable Attention (Gold Dots)</div>
+        <canvas id="ssdOutCanvas" style="height: 118px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Duality Residual</div>
+            <div class="mono text-lg font-bold" id="valSsdErr" style="color: var(--emerald);">1.8e-15</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">Machine-precision exact!</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Selective Copy Recall</div>
+            <div class="mono text-lg font-bold" id="valSsdRecall" style="color: var(--gold);">2.68 / 2.75</div>
+            <div class="mono text-[10px]" id="valSsdMode" style="color: var(--emerald);">Mamba Selective Δ_t ✓</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Gating Mechanism (Mamba vs LTI SSM)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button class="pill-btn active" id="btnSsdSelective">Mamba Selective Δ_t</button>
+              <button class="pill-btn" id="btnSsdLti">Fixed LTI Δ (Uniform)</button>
+              <button class="pill-btn primary" id="btnSsdResample">⚡ Resample Stream</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Distractor Gate Leak Δ_noise</span>
+              <span class="mono font-bold" id="lblSsdNoise" style="color: var(--accent);">0.002</span>
+            </div>
+            <input type="range" id="slSsdNoise" min="0.001" max="0.250" step="0.002" value="0.002" />
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Selective Copying Memory Trace h(t) · Target = 2.75</span>
+            <span class="mono text-[10px] font-bold" id="valSsdGain" style="color: var(--emerald);">18× cleaner than LTI</span>
+          </div>
+          <canvas id="ssdCopyCanvas" style="height: 145px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: TEST-TIME COMPUTE SCALING & LIVE GRPO (RLVR)       -->
+    <!-- ========================================================= -->
+    <div id="tab-grpo" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Test-Time Compute Scaling · Small Model Pass@k vs Large Model Pass@1</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="grpoCrossBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">Beats 10× Large at k = 8</span>
+        </div>
+        <canvas id="ttPassCanvas" style="height: 195px;"></canvas>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live Critic-Free GRPO Training · Verifiable Accuracy (Emerald) &amp; Emergent CoT Length (Gold)</span>
+          <span class="mono text-[10px]" id="lblGrpoStep" style="color: var(--gold);">Step 0</span>
+        </div>
+        <canvas id="grpoCurveCanvas" style="height: 145px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Verifiable Accuracy</div>
+            <div class="mono text-lg font-bold" id="valGrpoAcc" style="color: var(--emerald);">28.8%</div>
+            <div class="mono text-[10px]" id="valGrpoDelta" style="color: var(--muted);">Baseline π_ref: 28.8%</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Emergent CoT Length</div>
+            <div class="mono text-lg font-bold" id="valGrpoLen" style="color: var(--gold);">65.5 tok</div>
+            <div class="mono text-[10px]" id="valGrpoKl" style="color: var(--violet);">KL(π‖π_ref) = 0.000</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn primary" id="btnGrpoPlay">⏸ Pause GRPO</button>
+            <button class="pill-btn" id="btnGrpoStep">+30 Steps</button>
+            <button class="pill-btn" id="btnGrpoReset">↺ Reset to π_ref</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">KL Anchor Penalty β_KL</span>
+              <span class="mono font-bold" id="lblGrpoBeta" style="color: var(--violet);">0.015</span>
+            </div>
+            <input type="range" id="slGrpoBeta" min="0.000" max="0.120" step="0.005" value="0.015" />
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="text-xs" style="color: var(--muted);">GRPO Group Size G:</span>
+            <div class="flex gap-1">
+              <button class="pill-btn" data-g="4">G=4</button>
+              <button class="pill-btn active" data-g="16">G=16</button>
+              <button class="pill-btn" data-g="32">G=32</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Policy Distribution π_θ(CoT Thinking Budget) — Spontaneous "Aha!" Shift</div>
+          <canvas id="grpoPolicyCanvas" style="height: 145px;"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'hippo';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    hippo: document.getElementById('tab-hippo'),
+    ssd: document.getElementById('tab-ssd'),
+    grpo: document.getElementById('tab-grpo'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'hippo') drawHippo();
+    if (t === 'ssd') drawSSD();
+    if (t === 'grpo') {
+      if (grpoState.step === 0) {
+        for (let i = 0; i < 16; i++) grpoOneStep();
+      }
+      drawGRPO();
+    }
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: HiPPO-LegS ORTHOGONAL LEGENDRE MEMORY
+  // =========================================================================
+  const HIPPO_L = 300;
+  let hippoSigType = 'chirp';
+  const slHippoN = document.getElementById('slHippoN');
+  const hippoSigCanvas = document.getElementById('hippoSigCanvas');
+  const hippoCoeffCanvas = document.getElementById('hippoCoeffCanvas');
+
+  function makeSignal(type) {
+    const u = new Float64Array(HIPPO_L);
+    for (let i = 0; i < HIPPO_L; i++) {
+      const t = i / (HIPPO_L - 1);
+      if (type === 'chirp') {
+        u[i] = 0.85 * Math.sin(2 * Math.PI * 2.3 * t)
+             + 0.50 * Math.cos(2 * Math.PI * 5.4 * t + 0.4)
+             + 0.90 * Math.exp(-Math.pow((t - 0.18) / 0.055, 2))
+             - 0.65 * Math.exp(-Math.pow((t - 0.72) / 0.065, 2));
+      } else if (type === 'step') {
+        u[i] = (t > 0.12 && t < 0.34 ? 1.15 : 0) - (t > 0.52 && t < 0.74 ? 0.95 : 0) + 0.35 * Math.sin(2 * Math.PI * 3.0 * t);
+      } else {
+        u[i] = 1.25 * Math.exp(-Math.pow((t - 0.16) / 0.045, 2)) * Math.cos(22 * (t - 0.16))
+             - 1.10 * Math.exp(-Math.pow((t - 0.62) / 0.055, 2)) * Math.cos(18 * (t - 0.62));
+      }
+    }
+    return u;
+  }
+
+  // Exact Lower-Triangular forward substitution for (I + 0.5*dt*A) x = rhs!
+  // Because HiPPO-LegS A is strictly lower-triangular + diagonal, solving takes O(N^2) with ZERO pivoting!
+  function runHiPPO(u, N) {
+    const sq = new Float64Array(N);
+    for (let n = 0; n < N; n++) sq[n] = Math.sqrt(2 * n + 1);
+
+    const c = new Float64Array(N);
+    const rhs = new Float64Array(N);
+    for (let k = 1; k <= HIPPO_L; k++) {
+      const dt = 1.0 / k;
+      const hdt = 0.5 * dt;
+      const uk = u[k - 1];
+      // rhs = (I - 0.5*dt*A) c + dt * B * uk
+      // Note sum_{j < n} sqrt(2j+1) c_j is a running prefix sum -> O(N) per step!!
+      let pref = 0;
+      for (let n = 0; n < N; n++) {
+        const Ac_n = sq[n] * pref + (n + 1) * c[n];
+        rhs[n] = c[n] - hdt * Ac_n + dt * sq[n] * uk;
+        pref += sq[n] * c[n];
+      }
+      // Forward solve (I + 0.5*dt*A) c_new = rhs in O(N) using running prefix sum!
+      let prefNew = 0;
+      for (let n = 0; n < N; n++) {
+        const diag = 1.0 + hdt * (n + 1);
+        const val = (rhs[n] - hdt * sq[n] * prefNew) / diag;
+        c[n] = val;
+        prefNew += sq[n] * val;
+      }
+    }
+
+    // Reconstruct u_hat on [0, 1] from ONLY the N floats c!
+    const uHat = new Float64Array(HIPPO_L);
+    const P = new Float64Array(N);
+    for (let i = 0; i < HIPPO_L; i++) {
+      const x = 2.0 * ((i + 0.5) / HIPPO_L) - 1.0;
+      P[0] = 1.0;
+      if (N > 1) P[1] = x;
+      for (let n = 1; n < N - 1; n++) {
+        P[n + 1] = ((2 * n + 1) * x * P[n] - n * P[n - 1]) / (n + 1);
+      }
+      let s = 0;
+      for (let n = 0; n < N; n++) s += c[n] * sq[n] * P[n];
+      uHat[i] = s;
+    }
+    return { c, uHat };
+  }
+
+  function calcR2(y, yh, start, end) {
+    let mean = 0;
+    for (let i = start; i < end; i++) mean += y[i];
+    mean /= (end - start);
+    let sse = 0, sst = 0;
+    for (let i = start; i < end; i++) {
+      sse += (y[i] - yh[i]) ** 2;
+      sst += (y[i] - mean) ** 2;
+    }
+    return Math.max(0, 1 - sse / Math.max(1e-12, sst));
+  }
+
+  function drawHippo() {
+    const pal = themePalette();
+    const N = parseInt(slHippoN.value, 10);
+    const u = makeSignal(hippoSigType);
+    const { c, uHat } = runHiPPO(u, N);
+
+    const r2 = calcR2(u, uHat, 0, HIPPO_L);
+    const earlyR2 = calcR2(u, uHat, 0, Math.floor(HIPPO_L * 0.25));
+    const comp = (HIPPO_L / N).toFixed(1);
+
+    document.getElementById('lblHippoN').textContent = `N = ${N}`;
+    document.getElementById('valHippoR2').textContent = r2.toFixed(4);
+    document.getElementById('valHippoR2').style.color = r2 > 0.95 ? pal.emerald : r2 > 0.8 ? pal.gold : pal.rose;
+    document.getElementById('valHippoEarly').textContent = `Early t∈[0,0.25]: ${earlyR2.toFixed(3)}`;
+    document.getElementById('valHippoComp').textContent = `${comp}×`;
+    document.getElementById('valHippoDims').textContent = `${HIPPO_L} steps → ${N} floats`;
+    document.getElementById('hippoBadge').textContent = `R² = ${r2.toFixed(4)} · ${comp}× Compression`;
+
+    // Signal + Reconstruction Canvas
+    const ctx = hippoSigCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(hippoSigCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const padL = 36 * dpr, padR = 14 * dpr, padT = 16 * dpr, padB = 24 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const minY = -2.1, maxY = 2.1;
+    const sx = i => padL + (i / (HIPPO_L - 1)) * pw;
+    const sy = v => padT + ph - ((v - minY) / (maxY - minY)) * ph;
+
+    // Grid + zero
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    for (const yv of [-1.5, 0, 1.5]) {
+      const y = sy(yv);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.fillStyle = pal.axis;
+      ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText(yv.toFixed(1), padL - 5 * dpr, y + 3 * dpr);
+    }
+
+    // Exponential-decay memory visibility envelope (0.97^(L-i)) shaded in faint rose
+    ctx.fillStyle = pal.light ? 'rgba(225,29,72,0.08)' : 'rgba(251,113,133,0.10)';
+    ctx.beginPath();
+    ctx.moveTo(sx(0), sy(0));
+    for (let i = 0; i < HIPPO_L; i++) {
+      const env = Math.pow(0.975, HIPPO_L - 1 - i) * 1.8;
+      ctx.lineTo(sx(i), sy(env));
+    }
+    ctx.lineTo(sx(HIPPO_L - 1), sy(0));
+    ctx.closePath();
+    ctx.fill();
+
+    // True past signal u(t) (dashed)
+    ctx.strokeStyle = pal.light ? 'rgba(15,23,42,0.5)' : 'rgba(226,232,240,0.55)';
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < HIPPO_L; i++) i === 0 ? ctx.moveTo(sx(i), sy(u[i])) : ctx.lineTo(sx(i), sy(u[i]));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // HiPPO Reconstruction u_hat(t)
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < HIPPO_L; i++) i === 0 ? ctx.moveTo(sx(i), sy(uHat[i])) : ctx.lineTo(sx(i), sy(uHat[i]));
+    ctx.stroke();
+
+    // Legend
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pal.axis;
+    ctx.fillText('--- True u(t)', padL + 6 * dpr, padT + 10 * dpr);
+    ctx.fillStyle = pal.accent;
+    ctx.fillText(`━━ HiPPO-LegS (N=${N})`, padL + 95 * dpr, padT + 10 * dpr);
+    ctx.fillStyle = pal.rose;
+    ctx.fillText('▒ Exp-Decay Memory Window', padL + 228 * dpr, padT + 10 * dpr);
+
+    ctx.fillStyle = pal.axis;
+    ctx.textAlign = 'left';
+    ctx.fillText('t = 0 (Distant Past)', padL, h - 6 * dpr);
+    ctx.textAlign = 'right';
+    ctx.fillText('t = T (Present)', padL + pw, h - 6 * dpr);
+    ctx.restore();
+
+    // Coeffs Bar Canvas
+    const cCtx = hippoCoeffCanvas.getContext('2d');
+    const cm = resizeCanvas(hippoCoeffCanvas);
+    cCtx.save();
+    cCtx.fillStyle = pal.bg;
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+    const cL = 16 * cm.dpr, cR = 16 * cm.dpr, cT = 10 * cm.dpr, cB = 18 * cm.dpr;
+    const cw = cm.w - cL - cR, ch = cm.h - cT - cB;
+    const maxC = Math.max(0.25, ...Array.from(c, Math.abs));
+    const midY = cT + ch / 2;
+    cCtx.strokeStyle = pal.grid;
+    cCtx.beginPath(); cCtx.moveTo(cL, midY); cCtx.lineTo(cL + cw, midY); cCtx.stroke();
+    const bw = cw / N;
+    for (let n = 0; n < N; n++) {
+      const bh = (c[n] / maxC) * (ch * 0.45);
+      cCtx.fillStyle = c[n] >= 0 ? pal.emerald : pal.violet;
+      cCtx.fillRect(cL + n * bw + 1, bh >= 0 ? midY - bh : midY, Math.max(2, bw - 2), Math.abs(bh));
+    }
+    cCtx.fillStyle = pal.axis;
+    cCtx.font = `600 ${8 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'left';
+    cCtx.fillText('c₀ (DC / Mean)', cL, cm.h - 4 * cm.dpr);
+    cCtx.textAlign = 'right';
+    cCtx.fillText(`c_${N - 1} (High-Freq Legendre Mode)`, cL + cw, cm.h - 4 * cm.dpr);
+    cCtx.restore();
+  }
+
+  slHippoN.addEventListener('input', drawHippo);
+  document.querySelectorAll('#tab-hippo [data-sig]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hippoSigType = btn.dataset.sig;
+      document.querySelectorAll('#tab-hippo [data-sig]').forEach(b => b.classList.toggle('active', b === btn));
+      drawHippo();
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: MAMBA-2 STATE-SPACE DUALITY (SSD)
+  // =========================================================================
+  const SSD_L = 28;
+  const SSD_N = 8;
+  let ssdSelective = true;
+  let ssdSeed = 6301;
+  const slSsdNoise = document.getElementById('slSsdNoise');
+  const ssdMatCanvas = document.getElementById('ssdMatCanvas');
+  const ssdOutCanvas = document.getElementById('ssdOutCanvas');
+  const ssdCopyCanvas = document.getElementById('ssdCopyCanvas');
+
+  function buildSSDStream(seed) {
+    const rng = mulberry32(seed);
+    const gn = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng());
+    const x = new Float64Array(SSD_L);
+    const B = Array.from({ length: SSD_L }, () => Float64Array.from({ length: SSD_N }, () => 0.45 * gn()));
+    const C = Array.from({ length: SSD_L }, () => Float64Array.from({ length: SSD_N }, () => 0.45 * gn()));
+    const salient = [4, 15];
+    for (let t = 0; t < SSD_L; t++) x[t] = 0.7 * gn();
+    x[4] = 2.75;
+    x[15] = -1.95;
+    // Also a longer 90-step selective copy stream
+    const Tcopy = 90;
+    const stream = new Float64Array(Tcopy);
+    for (let t = 0; t < Tcopy; t++) stream[t] = 0.85 * gn();
+    stream[12] = 2.75;
+    return { x, B, C, salient, stream };
+  }
+
+  let ssdData = buildSSDStream(ssdSeed);
+
+  function drawSSD() {
+    const pal = themePalette();
+    const dtNoise = parseFloat(slSsdNoise.value);
+    document.getElementById('lblSsdNoise').textContent = dtNoise.toFixed(3);
+    document.getElementById('btnSsdSelective').classList.toggle('active', ssdSelective);
+    document.getElementById('btnSsdLti').classList.toggle('active', !ssdSelective);
+
+    const { x, B, C, salient, stream } = ssdData;
+
+    // Build gates a[t] = exp(-Delta_t)
+    const a = new Float64Array(SSD_L);
+    for (let t = 0; t < SSD_L; t++) {
+      const isSal = salient.includes(t);
+      const dt = ssdSelective ? (isSal ? 0.85 : dtNoise) : 0.14;
+      a[t] = Math.exp(-dt);
+    }
+
+    // (1) O(L) Linear Recurrence: h_t = a_t h_{t-1} + B_t x_t, y_t = C_t^T h_t
+    const h = new Float64Array(SSD_N);
+    const yRec = new Float64Array(SSD_L);
+    for (let t = 0; t < SSD_L; t++) {
+      for (let n = 0; n < SSD_N; n++) h[n] = a[t] * h[n] + B[t][n] * x[t];
+      let s = 0;
+      for (let n = 0; n < SSD_N; n++) s += C[t][n] * h[n];
+      yRec[t] = s;
+    }
+
+    // (2) O(L^2) 1-Semiseparable Masked Attention: M[i][j] = (prod_{k=j+1}^i a_k) * (C_i . B_j)
+    const M = Array.from({ length: SSD_L }, () => new Float64Array(SSD_L));
+    const yAttn = new Float64Array(SSD_L);
+    let maxM = 1e-6;
+    for (let i = 0; i < SSD_L; i++) {
+      let acc = 0;
+      for (let j = 0; j <= i; j++) {
+        let mask = 1.0;
+        for (let k = j + 1; k <= i; k++) mask *= a[k];
+        let dot = 0;
+        for (let n = 0; n < SSD_N; n++) dot += C[i][n] * B[j][n];
+        M[i][j] = mask * dot;
+        if (Math.abs(M[i][j]) > maxM) maxM = Math.abs(M[i][j]);
+        acc += M[i][j] * x[j];
+      }
+      yAttn[i] = acc;
+    }
+
+    let maxErr = 0;
+    for (let t = 0; t < SSD_L; t++) maxErr = Math.max(maxErr, Math.abs(yRec[t] - yAttn[t]));
+
+    // Selective Copying comparison on 90-step stream (salient target = 2.75 at t = 12)
+    const Tcopy = stream.length;
+    const hSelTrace = new Float64Array(Tcopy);
+    const hLtiTrace = new Float64Array(Tcopy);
+    let hs = 0, hl = 0;
+    const aLti = Math.exp(-0.08), bLti = 1 - aLti;
+    for (let t = 0; t < Tcopy; t++) {
+      const dt = (t === 12) ? 3.2 : (ssdSelective ? dtNoise : 0.08);
+      const as = Math.exp(-dt);
+      hs = as * hs + (1 - as) * stream[t];
+      hl = aLti * hl + bLti * stream[t];
+      hSelTrace[t] = hs;
+      hLtiTrace[t] = hl;
+    }
+    const selRecall = hSelTrace[Tcopy - 1];
+    const ltiRecall = hLtiTrace[Tcopy - 1];
+    const selErr = Math.abs(selRecall - 2.75);
+    const ltiErr = Math.abs(ltiRecall - 2.75);
+
+    document.getElementById('valSsdErr').textContent = maxErr.toExponential(1);
+    document.getElementById('ssdErrBadge').textContent = `|Y_rec − Y_attn| = ${maxErr.toExponential(1)}`;
+    document.getElementById('valSsdRecall').textContent = `${selRecall.toFixed(2)} / 2.75`;
+    document.getElementById('valSsdRecall').style.color = selErr < 0.35 ? pal.emerald : pal.rose;
+    document.getElementById('valSsdMode').textContent = ssdSelective ? 'Mamba Selective Δ_t ✓' : 'Fixed LTI Δ (Leaky)';
+    document.getElementById('valSsdMode').style.color = ssdSelective ? pal.emerald : pal.rose;
+    document.getElementById('valSsdGain').textContent =
+      ssdSelective ? `${(ltiErr / Math.max(0.01, selErr)).toFixed(1)}× cleaner than LTI` : 'Fixed LTI baseline';
+
+    // --- Heatmap of 1-Semiseparable Matrix M ---
+    const mCtx = ssdMatCanvas.getContext('2d');
+    const mm = resizeCanvas(ssdMatCanvas);
+    mCtx.save();
+    mCtx.fillStyle = pal.bg;
+    mCtx.fillRect(0, 0, mm.w, mm.h);
+    const padL = 28 * mm.dpr, padR = 14 * mm.dpr, padT = 16 * mm.dpr, padB = 20 * mm.dpr;
+    const size = Math.min(mm.w - padL - padR, mm.h - padT - padB);
+    const x0 = padL + ((mm.w - padL - padR) - size) / 2;
+    const y0 = padT;
+    const cell = size / SSD_L;
+
+    for (let i = 0; i < SSD_L; i++) {
+      for (let j = 0; j < SSD_L; j++) {
+        if (j > i) {
+          mCtx.fillStyle = pal.light ? 'rgba(203,213,225,0.22)' : 'rgba(15,23,42,0.55)';
+        } else {
+          const v = M[i][j] / maxM;
+          const intensity = Math.min(1, Math.pow(Math.abs(v), 0.72));
+          mCtx.fillStyle = v >= 0
+            ? `rgba(56,189,248,${0.08 + 0.90 * intensity})`
+            : `rgba(251,113,133,${0.08 + 0.90 * intensity})`;
+        }
+        mCtx.fillRect(x0 + j * cell + 0.4, y0 + i * cell + 0.4, cell - 0.8, cell - 0.8);
+      }
+    }
+    // Highlight salient token columns
+    mCtx.strokeStyle = pal.gold;
+    mCtx.lineWidth = 1.4 * mm.dpr;
+    for (const sIdx of salient) {
+      mCtx.strokeRect(x0 + sIdx * cell, y0 + sIdx * cell, cell, (SSD_L - sIdx) * cell);
+    }
+    mCtx.fillStyle = pal.axis;
+    mCtx.font = `600 ${8.5 * mm.dpr}px ui-monospace, monospace`;
+    mCtx.textAlign = 'center';
+    mCtx.fillText('Key Token j (Gold = Salient Write Gate)', x0 + size / 2, mm.h - 5 * mm.dpr);
+    mCtx.restore();
+
+    // --- Duality Overlay Canvas (yRec vs yAttn) ---
+    const oCtx = ssdOutCanvas.getContext('2d');
+    const om = resizeCanvas(ssdOutCanvas);
+    oCtx.save();
+    oCtx.fillStyle = pal.bg;
+    oCtx.fillRect(0, 0, om.w, om.h);
+    const oL = 24 * om.dpr, oR = 14 * om.dpr, oT = 12 * om.dpr, oB = 18 * om.dpr;
+    const ow = om.w - oL - oR, oh = om.h - oT - oB;
+    const maxO = Math.max(0.5, ...Array.from(yRec, Math.abs)) * 1.15;
+    const ox = t => oL + (t / (SSD_L - 1)) * ow;
+    const oy = v => oT + oh / 2 - (v / maxO) * (oh / 2);
+
+    oCtx.strokeStyle = pal.grid;
+    oCtx.beginPath(); oCtx.moveTo(oL, oy(0)); oCtx.lineTo(oL + ow, oy(0)); oCtx.stroke();
+
+    oCtx.strokeStyle = pal.accent;
+    oCtx.lineWidth = 2.4 * om.dpr;
+    oCtx.beginPath();
+    for (let t = 0; t < SSD_L; t++) t === 0 ? oCtx.moveTo(ox(t), oy(yRec[t])) : oCtx.lineTo(ox(t), oy(yRec[t]));
+    oCtx.stroke();
+
+    oCtx.fillStyle = pal.gold;
+    for (let t = 0; t < SSD_L; t++) {
+      oCtx.beginPath(); oCtx.arc(ox(t), oy(yAttn[t]), 3.0 * om.dpr, 0, Math.PI * 2); oCtx.fill();
+    }
+    oCtx.restore();
+
+    // --- Right Selective Copying Trace Canvas ---
+    const cCtx = ssdCopyCanvas.getContext('2d');
+    const cm = resizeCanvas(ssdCopyCanvas);
+    cCtx.save();
+    cCtx.fillStyle = pal.bg;
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+    const cL = 28 * cm.dpr, cR = 12 * cm.dpr, cT = 14 * cm.dpr, cB = 20 * cm.dpr;
+    const cw = cm.w - cL - cR, ch = cm.h - cT - cB;
+    const cx = t => cL + (t / (Tcopy - 1)) * cw;
+    const cy = v => cT + ch - ((v + 1.4) / 4.8) * ch;
+
+    // Target line 2.75
+    cCtx.strokeStyle = pal.gold;
+    cCtx.setLineDash([4 * cm.dpr, 3 * cm.dpr]);
+    cCtx.lineWidth = 1.3 * cm.dpr;
+    cCtx.beginPath(); cCtx.moveTo(cL, cy(2.75)); cCtx.lineTo(cL + cw, cy(2.75)); cCtx.stroke();
+    cCtx.setLineDash([]);
+
+    // LTI trace (rose)
+    cCtx.strokeStyle = pal.rose;
+    cCtx.lineWidth = 1.6 * cm.dpr;
+    cCtx.beginPath();
+    for (let t = 0; t < Tcopy; t++) t === 0 ? cCtx.moveTo(cx(t), cy(hLtiTrace[t])) : cCtx.lineTo(cx(t), cy(hLtiTrace[t]));
+    cCtx.stroke();
+
+    // Active selective trace (emerald)
+    cCtx.strokeStyle = pal.emerald;
+    cCtx.lineWidth = 2.3 * cm.dpr;
+    cCtx.beginPath();
+    for (let t = 0; t < Tcopy; t++) t === 0 ? cCtx.moveTo(cx(t), cy(hSelTrace[t])) : cCtx.lineTo(cx(t), cy(hSelTrace[t]));
+    cCtx.stroke();
+
+    cCtx.fillStyle = pal.axis;
+    cCtx.font = `600 ${8 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'left';
+    cCtx.fillText('Salient t=12', cx(12), cm.h - 5 * cm.dpr);
+    cCtx.textAlign = 'right';
+    cCtx.fillStyle = pal.emerald;
+    cCtx.fillText('━━ Selective', cL + cw - 55 * cm.dpr, cT + 9 * cm.dpr);
+    cCtx.fillStyle = pal.rose;
+    cCtx.fillText('━━ LTI', cL + cw, cT + 9 * cm.dpr);
+    cCtx.restore();
+  }
+
+  document.getElementById('btnSsdSelective').addEventListener('click', () => { ssdSelective = true; drawSSD(); });
+  document.getElementById('btnSsdLti').addEventListener('click', () => { ssdSelective = false; drawSSD(); });
+  document.getElementById('btnSsdResample').addEventListener('click', () => { ssdSeed += 137; ssdData = buildSSDStream(ssdSeed); drawSSD(); });
+  slSsdNoise.addEventListener('input', drawSSD);
+
+  // =========================================================================
+  // TAB 3: TEST-TIME COMPUTE SCALING (Pass@k) & LIVE CRITIC-FREE GRPO
+  // =========================================================================
+  // Precompute heterogeneous problem distribution Beta(1, 3) -> Small Pass@1 ~ 0.25 vs Large Pass@1 = 0.65
+  const TT_SAMPLES = [];
+  {
+    const rng = mulberry32(2025);
+    // Beta(1, 3) inverse CDF: 1 - (1 - U)^(1/3)
+    for (let i = 0; i < 1200; i++) TT_SAMPLES.push(1 - Math.pow(1 - rng(), 1 / 3));
+  }
+  const LARGE_PASS1 = 0.646;
+  const K_VALS = [1, 2, 4, 8, 16, 32, 64];
+  const PASS_K = K_VALS.map(k => {
+    let s = 0;
+    for (const p of TT_SAMPLES) s += 1 - Math.pow(1 - p, k);
+    return s / TT_SAMPLES.length;
+  });
+  // Majority vote (without verifier) saturates much lower because wrong answers can cluster!
+  const MAJ_K = K_VALS.map((k, idx) => {
+    const base = PASS_K[0];
+    const sat = 0.56;
+    return base + (sat - base) * (1 - Math.exp(-0.28 * (k - 1)));
+  });
+
+  // Live Critic-Free GRPO State
+  const GRPO_LENS = [16, 48, 128, 256, 512];
+  const GRPO_PROBS = [0.12, 0.30, 0.58, 0.84, 0.96];
+  const THETA_REF = [1.2, 0.7, -0.3, -1.1, -1.6];
+
+  function softmax(arr) {
+    const m = Math.max(...arr);
+    const e = arr.map(v => Math.exp(v - m));
+    const s = e.reduce((a, b) => a + b, 0);
+    return e.map(v => v / s);
+  }
+  const PI_REF = softmax(THETA_REF);
+
+  const grpoState = {
+    theta: [...THETA_REF],
+    G: 16,
+    beta: 0.015,
+    step: 0,
+    playing: true,
+    rng: mulberry32(9901),
+    histAcc: [],
+    histLen: [],
+  };
+
+  function grpoMetrics(theta) {
+    const pi = softmax(theta);
+    let acc = 0, len = 0, kl = 0;
+    for (let i = 0; i < pi.length; i++) {
+      acc += pi[i] * GRPO_PROBS[i];
+      len += pi[i] * GRPO_LENS[i];
+      kl += pi[i] * Math.log(Math.max(1e-12, pi[i]) / Math.max(1e-12, PI_REF[i]));
+    }
+    return { pi, acc, len, kl };
+  }
+
+  function resetGRPO() {
+    grpoState.theta = [...THETA_REF];
+    grpoState.step = 0;
+    grpoState.rng = mulberry32(9901 + Math.floor(Math.random() * 1000));
+    const m = grpoMetrics(grpoState.theta);
+    grpoState.histAcc = [m.acc];
+    grpoState.histLen = [m.len];
+    drawGRPO();
+  }
+
+  function grpoOneStep() {
+    const pi = softmax(grpoState.theta);
+    const G = grpoState.G;
+    const actions = new Int32Array(G);
+    const rewards = new Float64Array(G);
+    let meanR = 0;
+    for (let g = 0; g < G; g++) {
+      const u = grpoState.rng();
+      let cdf = 0, act = pi.length - 1;
+      for (let k = 0; k < pi.length; k++) {
+        cdf += pi[k];
+        if (u <= cdf) { act = k; break; }
+      }
+      actions[g] = act;
+      const r = grpoState.rng() < GRPO_PROBS[act] ? 1.0 : 0.0;
+      rewards[g] = r;
+      meanR += r;
+    }
+    meanR /= G;
+    let varR = 0;
+    for (let g = 0; g < G; g++) varR += (rewards[g] - meanR) ** 2;
+    const stdR = Math.sqrt(varR / G);
+
+    const gradPG = new Float64Array(pi.length);
+    if (stdR > 1e-8) {
+      for (let g = 0; g < G; g++) {
+        const adv = (rewards[g] - meanR) / (stdR + 1e-6);
+        const a = actions[g];
+        for (let k = 0; k < pi.length; k++) {
+          gradPG[k] += adv * ((k === a ? 1 : 0) - pi[k]);
+        }
+      }
+      for (let k = 0; k < pi.length; k++) gradPG[k] /= G;
+    }
+
+    const logRat = pi.map((p, k) => Math.log(Math.max(1e-12, p) / Math.max(1e-12, PI_REF[k])));
+    const kl = pi.reduce((s, p, k) => s + p * logRat[k], 0);
+    const lr = 0.22;
+    for (let k = 0; k < pi.length; k++) {
+      const gradKL = pi[k] * (logRat[k] - kl);
+      grpoState.theta[k] += lr * (gradPG[k] - grpoState.beta * gradKL);
+    }
+    grpoState.step++;
+    const m = grpoMetrics(grpoState.theta);
+    grpoState.histAcc.push(m.acc);
+    grpoState.histLen.push(m.len);
+    if (grpoState.histAcc.length > 340) {
+      grpoState.histAcc.shift();
+      grpoState.histLen.shift();
+    }
+  }
+
+  const ttPassCanvas = document.getElementById('ttPassCanvas');
+  const grpoCurveCanvas = document.getElementById('grpoCurveCanvas');
+  const grpoPolicyCanvas = document.getElementById('grpoPolicyCanvas');
+  const slGrpoBeta = document.getElementById('slGrpoBeta');
+
+  function drawGRPO() {
+    const pal = themePalette();
+    const m = grpoMetrics(grpoState.theta);
+    const baseM = grpoMetrics(THETA_REF);
+
+    document.getElementById('lblGrpoStep').textContent = `Step ${grpoState.step}`;
+    document.getElementById('lblGrpoBeta').textContent = grpoState.beta.toFixed(3);
+    document.getElementById('valGrpoAcc').textContent = `${(100 * m.acc).toFixed(1)}%`;
+    document.getElementById('valGrpoDelta').textContent = `Baseline π_ref: ${(100 * baseM.acc).toFixed(1)}% (+${(100 * (m.acc - baseM.acc)).toFixed(1)} pp)`;
+    document.getElementById('valGrpoLen').textContent = `${m.len.toFixed(1)} tok`;
+    document.getElementById('valGrpoKl').textContent = `KL(π‖π_ref) = ${m.kl.toFixed(3)} · ${(m.len / baseM.len).toFixed(1)}× CoT`;
+
+    // --- Top Canvas: Pass@k Scaling ---
+    const pCtx = ttPassCanvas.getContext('2d');
+    const pm = resizeCanvas(ttPassCanvas);
+    pCtx.save();
+    pCtx.fillStyle = pal.bg;
+    pCtx.fillRect(0, 0, pm.w, pm.h);
+    const pL = 38 * pm.dpr, pR = 16 * pm.dpr, pT = 14 * pm.dpr, pB = 24 * pm.dpr;
+    const pw = pm.w - pL - pR, ph = pm.h - pT - pB;
+    const px = idx => pL + (idx / (K_VALS.length - 1)) * pw;
+    const py = v => pT + ph - v * ph;
+
+    pCtx.strokeStyle = pal.grid;
+    pCtx.lineWidth = 1 * pm.dpr;
+    pCtx.fillStyle = pal.axis;
+    pCtx.font = `600 ${8.5 * pm.dpr}px ui-monospace, monospace`;
+    for (const v of [0.25, 0.5, 0.75, 1.0]) {
+      pCtx.beginPath(); pCtx.moveTo(pL, py(v)); pCtx.lineTo(pL + pw, py(v)); pCtx.stroke();
+      pCtx.textAlign = 'right';
+      pCtx.fillText(`${Math.round(v * 100)}%`, pL - 5 * pm.dpr, py(v) + 3 * pm.dpr);
+    }
+    K_VALS.forEach((k, idx) => {
+      pCtx.textAlign = 'center';
+      pCtx.fillText(`k=${k}`, px(idx), pm.h - 6 * pm.dpr);
+    });
+
+    // Large model Pass@1 horizontal line
+    pCtx.strokeStyle = pal.gold;
+    pCtx.setLineDash([5 * pm.dpr, 4 * pm.dpr]);
+    pCtx.lineWidth = 1.8 * pm.dpr;
+    pCtx.beginPath(); pCtx.moveTo(pL, py(LARGE_PASS1)); pCtx.lineTo(pL + pw, py(LARGE_PASS1)); pCtx.stroke();
+    pCtx.setLineDash([]);
+    pCtx.fillStyle = pal.gold;
+    pCtx.textAlign = 'left';
+    pCtx.fillText('Large Model Pass@1 (64.6%)', pL + 6 * pm.dpr, py(LARGE_PASS1) - 5 * pm.dpr);
+
+    // Majority Vote (no verifier)
+    pCtx.strokeStyle = pal.violet;
+    pCtx.lineWidth = 2.0 * pm.dpr;
+    pCtx.beginPath();
+    MAJ_K.forEach((v, i) => i === 0 ? pCtx.moveTo(px(i), py(v)) : pCtx.lineTo(px(i), py(v)));
+    pCtx.stroke();
+
+    // Small Model Verifier Pass@k (RLVR)
+    pCtx.strokeStyle = pal.emerald;
+    pCtx.lineWidth = 2.5 * pm.dpr;
+    pCtx.beginPath();
+    PASS_K.forEach((v, i) => i === 0 ? pCtx.moveTo(px(i), py(v)) : pCtx.lineTo(px(i), py(v)));
+    pCtx.stroke();
+    PASS_K.forEach((v, i) => {
+      pCtx.fillStyle = v > LARGE_PASS1 ? pal.emerald : pal.accent;
+      pCtx.beginPath(); pCtx.arc(px(i), py(v), 3.6 * pm.dpr, 0, Math.PI * 2); pCtx.fill();
+    });
+    pCtx.textAlign = 'right';
+    pCtx.fillStyle = pal.emerald;
+    pCtx.fillText('Small + Verifier (RLVR)', pL + pw - 4 * pm.dpr, py(PASS_K[PASS_K.length - 1]) + 13 * pm.dpr);
+    pCtx.fillStyle = pal.violet;
+    pCtx.fillText('Majority Vote (No Verifier)', pL + pw - 4 * pm.dpr, py(MAJ_K[MAJ_K.length - 1]) + 13 * pm.dpr);
+    pCtx.restore();
+
+    // --- Bottom-Left Canvas: Live GRPO Curves ---
+    const gCtx = grpoCurveCanvas.getContext('2d');
+    const gm = resizeCanvas(grpoCurveCanvas);
+    gCtx.save();
+    gCtx.fillStyle = pal.bg;
+    gCtx.fillRect(0, 0, gm.w, gm.h);
+    const gL = 38 * gm.dpr, gR = 38 * gm.dpr, gT = 10 * gm.dpr, gB = 18 * gm.dpr;
+    const gw = gm.w - gL - gR, gh = gm.h - gT - gB;
+    const nPts = grpoState.histAcc.length;
+    const gx = i => gL + (nPts <= 1 ? 0 : (i / (nPts - 1)) * gw);
+    const gyAcc = v => gT + gh - v * gh;
+    const gyLen = v => gT + gh - (v / 520) * gh;
+
+    gCtx.strokeStyle = pal.grid;
+    gCtx.lineWidth = 1 * gm.dpr;
+    for (const v of [0.25, 0.5, 0.75, 1.0]) {
+      gCtx.beginPath(); gCtx.moveTo(gL, gyAcc(v)); gCtx.lineTo(gL + gw, gyAcc(v)); gCtx.stroke();
+    }
+    // Acc curve
+    gCtx.strokeStyle = pal.emerald;
+    gCtx.lineWidth = 2.3 * gm.dpr;
+    gCtx.beginPath();
+    grpoState.histAcc.forEach((v, i) => i === 0 ? gCtx.moveTo(gx(i), gyAcc(v)) : gCtx.lineTo(gx(i), gyAcc(v)));
+    gCtx.stroke();
+    // Emergent CoT length curve
+    gCtx.strokeStyle = pal.gold;
+    gCtx.lineWidth = 2.0 * gm.dpr;
+    gCtx.beginPath();
+    grpoState.histLen.forEach((v, i) => i === 0 ? gCtx.moveTo(gx(i), gyLen(v)) : gCtx.lineTo(gx(i), gyLen(v)));
+    gCtx.stroke();
+
+    gCtx.font = `600 ${8 * gm.dpr}px ui-monospace, monospace`;
+    gCtx.fillStyle = pal.emerald;
+    gCtx.textAlign = 'right';
+    gCtx.fillText('100%', gL - 4 * gm.dpr, gT + 8 * gm.dpr);
+    gCtx.fillText('0%', gL - 4 * gm.dpr, gT + gh);
+    gCtx.fillStyle = pal.gold;
+    gCtx.textAlign = 'left';
+    gCtx.fillText('512t', gL + gw + 4 * gm.dpr, gT + 8 * gm.dpr);
+    gCtx.fillText('0t', gL + gw + 4 * gm.dpr, gT + gh);
+    gCtx.restore();
+
+    // --- Right Policy Bar Chart ---
+    const bCtx = grpoPolicyCanvas.getContext('2d');
+    const bm = resizeCanvas(grpoPolicyCanvas);
+    bCtx.save();
+    bCtx.fillStyle = pal.bg;
+    bCtx.fillRect(0, 0, bm.w, bm.h);
+    const bL = 14 * bm.dpr, bR = 14 * bm.dpr, bT = 16 * bm.dpr, bB = 26 * bm.dpr;
+    const bwTot = bm.w - bL - bR, bhTot = bm.h - bT - bB;
+    const colW = bwTot / GRPO_LENS.length;
+    for (let i = 0; i < GRPO_LENS.length; i++) {
+      const x = bL + i * colW;
+      // Ghost bar for reference policy pi_ref
+      const refH = PI_REF[i] * bhTot;
+      bCtx.fillStyle = pal.light ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.22)';
+      bCtx.fillRect(x + 6 * bm.dpr, bT + bhTot - refH, colW - 12 * bm.dpr, refH);
+      // Active GRPO policy bar
+      const curH = m.pi[i] * bhTot;
+      bCtx.fillStyle = i >= 3 ? pal.emerald : pal.accent;
+      bCtx.fillRect(x + 11 * bm.dpr, bT + bhTot - curH, colW - 22 * bm.dpr, curH);
+
+      bCtx.fillStyle = pal.text;
+      bCtx.font = `700 ${8.5 * bm.dpr}px ui-monospace, monospace`;
+      bCtx.textAlign = 'center';
+      bCtx.fillText(`${Math.round(m.pi[i] * 100)}%`, x + colW / 2, Math.max(bT + 8 * bm.dpr, bT + bhTot - curH - 4 * bm.dpr));
+      bCtx.fillStyle = pal.axis;
+      bCtx.fillText(`${GRPO_LENS[i]}t`, x + colW / 2, bm.h - 6 * bm.dpr);
+    }
+    bCtx.restore();
+  }
+
+  document.getElementById('btnGrpoPlay').addEventListener('click', (e) => {
+    grpoState.playing = !grpoState.playing;
+    e.currentTarget.textContent = grpoState.playing ? '⏸ Pause GRPO' : '▶ Resume GRPO';
+  });
+  document.getElementById('btnGrpoStep').addEventListener('click', () => {
+    for (let i = 0; i < 30; i++) grpoOneStep();
+    drawGRPO();
+  });
+  document.getElementById('btnGrpoReset').addEventListener('click', resetGRPO);
+  slGrpoBeta.addEventListener('input', () => {
+    grpoState.beta = parseFloat(slGrpoBeta.value);
+    drawGRPO();
+  });
+  document.querySelectorAll('#tab-grpo [data-g]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grpoState.G = parseInt(btn.dataset.g, 10);
+      document.querySelectorAll('#tab-grpo [data-g]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Animation loop for Live GRPO
+  let lastTick = 0;
+  function animate(ts) {
+    if (activeTab === 'grpo' && grpoState.playing && grpoState.step < 340 && ts - lastTick > 65) {
+      lastTick = ts;
+      for (let i = 0; i < 2; i++) grpoOneStep();
+      drawGRPO();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'hippo') drawHippo();
+    if (activeTab === 'ssd') drawSSD();
+    if (activeTab === 'grpo') drawGRPO();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'hippo') drawHippo();
+    if (activeTab === 'ssd') drawSSD();
+    if (activeTab === 'grpo') drawGRPO();
+  });
+
+  // Boot
+  resetGRPO();
+  drawHippo();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

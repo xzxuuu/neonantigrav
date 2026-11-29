@@ -1,0 +1,2758 @@
+(() => {
+  const state = {
+    manifest: null,
+    synthesis: null,
+    labs: [],
+    constellations: [],
+    spines: [],
+    constColor: {},
+    spineMap: {},
+    byId: {},
+    adj: [],
+    nodes: [],
+    view: 'map', // 'map' | 'stage' | 'grid' | 'synthesis' | 'expeditions'
+    mapLayout: 'orbital', // 'orbital' | 'spectral'
+    morphT: 0, // 0 = orbital, 1 = spectral eigenmap (smooth lerp!)
+    colliderA: 'adscft',
+    colliderB: 'retrocity',
+    expedition: null, // { id, idx, visited: Set }
+    activeDiscoveryId: null,
+    metaAtlasFilter: 'all', // 'all' | 'ai' | 'crypto' | 'quantum' | 'complex'
+    metaFocusDisc: '42',
+    metaFocusLab: null,
+    metaHoverDisc: null,
+    metaHoverLab: null,
+    metaAtlasWired: false,
+    activeSpine: 'all',
+    activeConst: 'All',
+    query: '',
+    filtered: [],
+    selectedId: 'adscft',
+    hoveredIdx: -1,
+    theme: 'dark',
+    proofCache: {},
+    proofOpen: false,
+    visitedOracle: new Set(),
+    animTime: 0,
+    rafId: null,
+  };
+
+  // DOM refs
+  const el = {
+    statsBadge: document.getElementById('statsBadge'),
+    brandHome: document.getElementById('brandHome'),
+    modeTabs: [...document.querySelectorAll('.mode-tab')],
+    btnOracle: document.getElementById('btnOracle'),
+    btnTheme: document.getElementById('btnTheme'),
+    themeIcon: document.getElementById('themeIcon'),
+    btnHelp: document.getElementById('btnHelp'),
+    searchInput: document.getElementById('searchInput'),
+    spineButtons: document.getElementById('spineButtons'),
+    constButtons: document.getElementById('constButtons'),
+    matchCount: document.getElementById('matchCount'),
+
+    viewMap: document.getElementById('viewMap'),
+    viewStage: document.getElementById('viewStage'),
+    viewGrid: document.getElementById('viewGrid'),
+    viewSynthesis: document.getElementById('viewSynthesis'),
+    viewExpeditions: document.getElementById('viewExpeditions'),
+
+    canvas: document.getElementById('constellationCanvas'),
+    btnLayoutOrbital: document.getElementById('btnLayoutOrbital'),
+    btnLayoutSpectral: document.getElementById('btnLayoutSpectral'),
+    mapSpineNote: document.getElementById('mapSpineNote'),
+    mapFeaturedBar: document.getElementById('mapFeaturedBar'),
+    inspConst: document.getElementById('inspConst'),
+    inspNum: document.getElementById('inspNum'),
+    inspTitle: document.getElementById('inspTitle'),
+    inspProof: document.getElementById('inspProof'),
+    inspSpines: document.getElementById('inspSpines'),
+    inspLaunch: document.getElementById('inspLaunch'),
+    inspProofBtn: document.getElementById('inspProofBtn'),
+    inspBridges: document.getElementById('inspBridges'),
+    statHtmlLoc: document.getElementById('statHtmlLoc'),
+    statPyLoc: document.getElementById('statPyLoc'),
+    statDeg: document.getElementById('statDeg'),
+
+    stageLayout: document.getElementById('stageLayout'),
+    sidebarCount: document.getElementById('sidebarCount'),
+    btnCollapseSidebar: document.getElementById('btnCollapseSidebar'),
+    btnExpandSidebar: document.getElementById('btnExpandSidebar'),
+    stageList: document.getElementById('stageList'),
+    stageConst: document.getElementById('stageConst'),
+    stageNum: document.getElementById('stageNum'),
+    stageTitle: document.getElementById('stageTitle'),
+    btnPrev: document.getElementById('btnPrev'),
+    btnNext: document.getElementById('btnNext'),
+    btnViewProof: document.getElementById('btnViewProof'),
+    btnPopout: document.getElementById('btnPopout'),
+    stageProofText: document.getElementById('stageProofText'),
+    stageSpines: document.getElementById('stageSpines'),
+    labFrame: document.getElementById('labFrame'),
+    stageBridges: document.getElementById('stageBridges'),
+    stageFiles: document.getElementById('stageFiles'),
+
+    expeditionRibbon: document.getElementById('expeditionRibbon'),
+    expRibbonTitle: document.getElementById('expRibbonTitle'),
+    expRibbonStep: document.getElementById('expRibbonStep'),
+    expRibbonDots: document.getElementById('expRibbonDots'),
+    btnExpPrev: document.getElementById('btnExpPrev'),
+    btnExpNext: document.getElementById('btnExpNext'),
+    btnExpExit: document.getElementById('btnExpExit'),
+
+    discoveryCards: document.getElementById('discoveryCards'),
+    metaAtlasCanvas: document.getElementById('metaAtlasCanvas'),
+    metaAtlasInspector: document.getElementById('metaAtlasInspector'),
+    metaAtlasFilters: document.getElementById('metaAtlasFilters'),
+    discoveryReaderWrap: document.getElementById('discoveryReaderWrap'),
+    discReaderTitle: document.getElementById('discReaderTitle'),
+    discReaderSub: document.getElementById('discReaderSub'),
+    btnDiscProof: document.getElementById('btnDiscProof'),
+    btnDiscPopout: document.getElementById('btnDiscPopout'),
+    btnDiscClose: document.getElementById('btnDiscClose'),
+    discoveryFrame: document.getElementById('discoveryFrame'),
+    expeditionCards: document.getElementById('expeditionCards'),
+
+    gridContainer: document.getElementById('gridContainer'),
+
+    synUpgradePill: document.getElementById('synUpgradePill'),
+    synMetricsRow: document.getElementById('synMetricsRow'),
+    synPathHops: document.getElementById('synPathHops'),
+    synPathChain: document.getElementById('synPathChain'),
+    synHubRow: document.getElementById('synHubRow'),
+    synIsoCards: document.getElementById('synIsoCards'),
+    synInsightBanner: document.getElementById('synInsightBanner'),
+    btnSwapCollider: document.getElementById('btnSwapCollider'),
+    selectLabA: document.getElementById('selectLabA'),
+    selectLabB: document.getElementById('selectLabB'),
+    btnProofA: document.getElementById('btnProofA'),
+    btnProofB: document.getElementById('btnProofB'),
+    btnStageA: document.getElementById('btnStageA'),
+    btnStageB: document.getElementById('btnStageB'),
+    colliderFrameA: document.getElementById('colliderFrameA'),
+    colliderFrameB: document.getElementById('colliderFrameB'),
+
+    proofBackdrop: document.getElementById('proofBackdrop'),
+    proofDrawer: document.getElementById('proofDrawer'),
+    proofFileName: document.getElementById('proofFileName'),
+    proofLineCount: document.getElementById('proofLineCount'),
+    proofRunCmd: document.getElementById('proofRunCmd'),
+    proofCode: document.getElementById('proofCode'),
+    btnCopyProof: document.getElementById('btnCopyProof'),
+    btnCloseProof: document.getElementById('btnCloseProof'),
+
+    helpModal: document.getElementById('helpModal'),
+    btnCloseHelp: document.getElementById('btnCloseHelp'),
+    toast: document.getElementById('toast'),
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
+  }
+
+  // THEME MANAGEMENT (syncs shell + localStorage + active iframe)
+  function applyTheme(mode) {
+    state.theme = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = state.theme;
+    el.themeIcon.textContent = state.theme === 'dark' ? '☀' : '☾';
+    try { localStorage.setItem('neonantigrav-theme', state.theme); } catch (_) {}
+    if (el.labFrame && el.labFrame.contentWindow) {
+      el.labFrame.contentWindow.postMessage({ type: 'neon-theme', theme: state.theme }, '*');
+    }
+    if (el.colliderFrameA && el.colliderFrameA.contentWindow) {
+      el.colliderFrameA.contentWindow.postMessage({ type: 'neon-theme', theme: state.theme }, '*');
+    }
+    if (el.colliderFrameB && el.colliderFrameB.contentWindow) {
+      el.colliderFrameB.contentWindow.postMessage({ type: 'neon-theme', theme: state.theme }, '*');
+    }
+    if (el.discoveryFrame && el.discoveryFrame.contentWindow) {
+      el.discoveryFrame.contentWindow.postMessage({ type: 'neon-theme', theme: state.theme }, '*');
+    }
+    if (el.btnPopout && state.byId[state.selectedId] !== undefined) {
+      const lab = state.labs[state.byId[state.selectedId]];
+      el.btnPopout.href = `labs/${lab.file}?theme=${state.theme}`;
+    }
+    if (state.view === 'map') drawMap();
+    if (state.view === 'expeditions') drawMetaAtlas();
+  }
+
+  function initTheme() {
+    let saved = 'dark';
+    try {
+      const s = localStorage.getItem('neonantigrav-theme');
+      if (s === 'light' || s === 'dark') saved = s;
+    } catch (_) {}
+    applyTheme(saved);
+  }
+
+  // HASH ROUTING
+  function syncHash() {
+    let hash;
+    if (state.view === 'synthesis') {
+      hash = `#view=synthesis&a=${state.colliderA}&b=${state.colliderB}`;
+    } else if (state.view === 'expeditions') {
+      hash = state.activeDiscoveryId
+        ? `#view=expeditions&disc=${state.activeDiscoveryId}`
+        : '#view=expeditions';
+    } else {
+      hash = `#view=${state.view}&lab=${state.selectedId}`;
+    }
+    if (window.location.hash !== hash) {
+      history.replaceState(null, '', hash);
+    }
+  }
+
+  function readHash() {
+    const h = window.location.hash.replace(/^#/, '');
+    if (!h) return;
+    const params = new URLSearchParams(h);
+    const v = params.get('view');
+    const l = params.get('lab');
+    const a = params.get('a');
+    const b = params.get('b');
+    const disc = params.get('disc');
+    if (v === 'map' || v === 'stage' || v === 'grid' || v === 'synthesis' || v === 'expeditions') state.view = v;
+    if (l && state.byId[l] !== undefined) state.selectedId = l;
+    if (a && state.byId[a] !== undefined) state.colliderA = a;
+    if (b && state.byId[b] !== undefined) state.colliderB = b;
+    if (disc) state.activeDiscoveryId = disc;
+  }
+
+  // GRAPH CONSTRUCTION (100 labs orbiting ⊙ across 8 constellations)
+  function buildGraph() {
+    const { labs, constellations, cross } = state.manifest;
+    state.labs = labs;
+    state.constellations = constellations;
+    state.spines = state.manifest.spines;
+    state.constColor = Object.fromEntries(constellations.map(c => [c.name, c.color]));
+    state.spineMap = Object.fromEntries(state.spines.map(s => [s.id, s]));
+    state.byId = Object.fromEntries(labs.map((l, i) => [l.id, i]));
+    state.adj = labs.map(() => new Set());
+
+    // Intra-constellation orbital ring links
+    constellations.forEach(con => {
+      const members = labs.map((l, i) => l.c === con.name ? i : -1).filter(i => i >= 0);
+      for (let k = 0; k < members.length; k++) {
+        const u = members[k];
+        const v = members[(k + 1) % members.length];
+        if (u !== v) {
+          state.adj[u].add(v);
+          state.adj[v].add(u);
+        }
+      }
+    });
+
+    // Cross-domain bridges
+    cross.forEach(([a, b]) => {
+      const u = state.byId[a];
+      const v = state.byId[b];
+      if (u !== undefined && v !== undefined && u !== v) {
+        state.adj[u].add(v);
+        state.adj[v].add(u);
+      }
+    });
+
+    // Deterministic orbital coordinates around central ⊙
+    state.nodes = [];
+    constellations.forEach((con, ci) => {
+      const members = labs.map((l, i) => l.c === con.name ? i : -1).filter(i => i >= 0);
+      const baseAng = (2 * Math.PI * ci) / constellations.length - Math.PI / 2;
+      const span = ((2 * Math.PI) / constellations.length) * 0.78;
+      members.forEach((idx, k) => {
+        const frac = members.length > 1 ? k / (members.length - 1) - 0.5 : 0;
+        const ang = baseAng + frac * span;
+        const ringPattern = [0.64, 0.84, 0.72, 0.90, 0.60, 0.80, 0.70, 0.88];
+        const r = ringPattern[k % ringPattern.length];
+        state.nodes[idx] = {
+          idx,
+          lab: labs[idx],
+          color: con.color,
+          x: r * Math.cos(ang),
+          y: r * Math.sin(ang),
+          deg: state.adj[idx].size,
+        };
+      });
+    });
+  }
+
+  function matchesFilter(lab) {
+    if (state.activeSpine !== 'all' && !lab.sp.includes(state.activeSpine)) return false;
+    if (state.activeConst !== 'All' && lab.c !== state.activeConst) return false;
+    if (state.query) {
+      const q = state.query.toLowerCase();
+      const hay = `${lab.num} ${lab.title} ${lab.c} ${lab.proof} ${lab.py} ${lab.sp.join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function recomputeFiltered() {
+    state.filtered = state.labs.filter(matchesFilter);
+    el.matchCount.textContent = `${state.filtered.length} / ${state.labs.length}`;
+    el.sidebarCount.textContent = `${state.filtered.length} Labs`;
+
+    // Update map spine banner
+    if (state.activeSpine !== 'all') {
+      const sp = state.spineMap[state.activeSpine];
+      el.mapSpineNote.textContent = `${sp.label}: ${sp.desc}`;
+    } else if (state.activeConst !== 'All') {
+      const con = state.constellations.find(c => c.name === state.activeConst);
+      el.mapSpineNote.textContent = `${con.name}: ${con.desc}`;
+    } else {
+      el.mapSpineNote.textContent = `Showing ${state.filtered.length} labs & ${state.manifest.stats.crossBridgeCount} cross-domain bridges orbiting ⊙`;
+    }
+
+    renderFilterButtons();
+    renderStageList();
+    renderGrid();
+    updateInspector();
+    if (state.view === 'map') drawMap();
+    if (state.view === 'expeditions') drawMetaAtlas();
+  }
+
+  // RENDER FILTER BUTTONS
+  function renderFilterButtons() {
+    el.spineButtons.innerHTML = '';
+    const items = [
+      { id: 'all', label: `All ${state.labs.length}`, color: null },
+      ...state.spines.map(s => ({ id: s.id, label: s.short, color: s.color, title: s.desc })),
+    ];
+    items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'spine-pill' + (state.activeSpine === item.id ? ' active' : '');
+      if (item.title) btn.title = item.title;
+      if (item.color && state.activeSpine !== item.id) {
+        const dot = document.createElement('span');
+        dot.className = 'const-dot';
+        dot.style.background = item.color;
+        btn.appendChild(dot);
+      }
+      btn.appendChild(document.createTextNode(item.label));
+      btn.onclick = () => {
+        state.activeSpine = item.id;
+        recomputeFiltered();
+        // If current selected lab is filtered out on map, jump selection to first match
+        if (state.filtered.length && !matchesFilter(state.labs[state.byId[state.selectedId]])) {
+          selectLab(state.filtered[0].id, state.view === 'stage');
+        }
+      };
+      el.spineButtons.appendChild(btn);
+    });
+
+    el.constButtons.innerHTML = '';
+    const allPill = document.createElement('button');
+    allPill.className = 'const-pill' + (state.activeConst === 'All' ? ' active' : '');
+    allPill.textContent = `All Constellations (${state.labs.length})`;
+    allPill.onclick = () => { state.activeConst = 'All'; recomputeFiltered(); };
+    el.constButtons.appendChild(allPill);
+
+    state.constellations.forEach(con => {
+      const count = state.labs.filter(l => l.c === con.name).length;
+      const btn = document.createElement('button');
+      btn.className = 'const-pill' + (state.activeConst === con.name ? ' active' : '');
+      btn.title = con.desc;
+      const dot = document.createElement('span');
+      dot.className = 'const-dot';
+      dot.style.background = con.color;
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(`${con.name} (${count})`));
+      btn.onclick = () => {
+        state.activeConst = state.activeConst === con.name ? 'All' : con.name;
+        recomputeFiltered();
+      };
+      el.constButtons.appendChild(btn);
+    });
+  }
+
+  function renderFeaturedBar() {
+    const picks = ['retrocity', 'llullkepler', 'sriyantra', 'iching', 'monas', 'hydra'];
+    el.mapFeaturedBar.innerHTML = '';
+    picks.forEach(id => {
+      const idx = state.byId[id];
+      if (idx === undefined) return;
+      const lab = state.labs[idx];
+      const chip = document.createElement('button');
+      chip.className = 'featured-chip';
+      chip.innerHTML = `<span style="color:${state.constColor[lab.c]}">●</span> ${lab.title}`;
+      chip.onclick = () => launchLab(lab.id);
+      el.mapFeaturedBar.appendChild(chip);
+    });
+  }
+
+  // SELECTION & VIEW SWITCHING
+  function setView(v) {
+    state.view = v;
+    el.modeTabs.forEach(t => t.classList.toggle('active', t.dataset.view === v));
+    el.viewMap.classList.toggle('active', v === 'map');
+    el.viewStage.classList.toggle('active', v === 'stage');
+    el.viewGrid.classList.toggle('active', v === 'grid');
+    el.viewSynthesis.classList.toggle('active', v === 'synthesis');
+    if (el.viewExpeditions) el.viewExpeditions.classList.toggle('active', v === 'expeditions');
+    syncHash();
+    if (v === 'map') {
+      startMapLoop();
+      drawMap();
+    } else {
+      stopMapLoop();
+    }
+    if (v === 'stage') {
+      loadStageLab(state.selectedId);
+    }
+    if (v === 'synthesis') {
+      renderSynthesisView();
+    }
+    if (v === 'expeditions') {
+      renderExpeditionsView();
+    }
+  }
+
+  function selectLab(id, alsoLoadStage = false) {
+    if (state.byId[id] === undefined) return;
+    state.selectedId = id;
+    syncHash();
+    updateInspector();
+    if (alsoLoadStage || state.view === 'stage') {
+      loadStageLab(id);
+    }
+    renderStageList();
+    if (state.view === 'map') drawMap();
+    if (state.view === 'expeditions') drawMetaAtlas();
+  }
+
+  function launchLab(id) {
+    selectLab(id, true);
+    setView('stage');
+  }
+
+  function stepLab(delta) {
+    const pool = state.filtered.length ? state.filtered : state.labs;
+    let idx = pool.findIndex(l => l.id === state.selectedId);
+    if (idx < 0) idx = 0;
+    const next = pool[(idx + delta + pool.length) % pool.length];
+    selectLab(next.id, state.view === 'stage');
+  }
+
+  // "LET THE TOKEN DECIDE ⊙" ORACLE
+  function letTokenDecide() {
+    const pool = state.filtered.length ? state.filtered : state.labs;
+    let candidates = pool.filter(l => l.id !== state.selectedId && !state.visitedOracle.has(l.id));
+    if (!candidates.length) {
+      state.visitedOracle.clear();
+      candidates = pool.filter(l => l.id !== state.selectedId);
+    }
+    const chosen = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : pool[0];
+    state.visitedOracle.add(chosen.id);
+    el.btnOracle.classList.remove('spin');
+    void el.btnOracle.offsetWidth;
+    el.btnOracle.classList.add('spin');
+    launchLab(chosen.id);
+    showToast(`⊙ The token chose #${String(chosen.num).padStart(2, '0')} · ${chosen.title}`);
+  }
+
+  // INSPECTOR CARD (MAP VIEW)
+  function updateInspector() {
+    const idx = state.hoveredIdx >= 0 ? state.hoveredIdx : state.byId[state.selectedId];
+    if (idx === undefined) return;
+    const nd = state.nodes[idx];
+    const lab = nd.lab;
+
+    el.inspConst.textContent = lab.c;
+    el.inspConst.style.color = nd.color;
+    el.inspNum.textContent = `Lab #${String(lab.num).padStart(2, '0')} / ${state.labs.length}`;
+    el.inspTitle.textContent = lab.title;
+    el.inspProof.textContent = lab.proof;
+
+    el.inspSpines.innerHTML = '';
+    if (lab.sp.length) {
+      lab.sp.forEach(sid => {
+        const sp = state.spineMap[sid];
+        const tag = document.createElement('span');
+        tag.className = 'spine-tag';
+        tag.style.color = sp.color;
+        tag.style.borderColor = sp.color + '66';
+        tag.textContent = `✦ ${sp.label}`;
+        el.inspSpines.appendChild(tag);
+      });
+    } else {
+      const tag = document.createElement('span');
+      tag.className = 'spine-tag';
+      tag.style.color = 'var(--text-muted)';
+      tag.textContent = 'Standalone Pillar';
+      el.inspSpines.appendChild(tag);
+    }
+
+    el.inspLaunch.onclick = () => launchLab(lab.id);
+    el.inspProofBtn.onclick = () => openProofDrawer(lab);
+
+    el.inspBridges.innerHTML = '';
+    [...state.adj[idx]].forEach(nbrIdx => {
+      const nbr = state.labs[nbrIdx];
+      const chip = document.createElement('button');
+      chip.className = 'bridge-chip';
+      chip.style.color = state.constColor[nbr.c];
+      chip.textContent = `#${String(nbr.num).padStart(2, '0')} ${nbr.title}`;
+      chip.onclick = () => {
+        state.hoveredIdx = -1;
+        selectLab(nbr.id, false);
+      };
+      chip.ondblclick = () => launchLab(nbr.id);
+      el.inspBridges.appendChild(chip);
+    });
+
+    el.statHtmlLoc.textContent = lab.htmlLoc;
+    el.statPyLoc.textContent = lab.pyLoc;
+    el.statDeg.textContent = nd.deg;
+  }
+
+  // STAGE VIEW
+  function loadStageLab(id) {
+    const idx = state.byId[id];
+    if (idx === undefined) return;
+    const lab = state.labs[idx];
+    const col = state.constColor[lab.c];
+
+    el.stageConst.textContent = lab.c;
+    el.stageConst.style.color = col;
+    el.stageNum.textContent = `#${String(lab.num).padStart(2, '0')}`;
+    el.stageTitle.textContent = lab.title;
+    el.stageProofText.textContent = lab.proof;
+    el.stageFiles.textContent = `labs/${lab.file} · proofs/${lab.py}`;
+
+    const targetUrl = `labs/${lab.file}?theme=${state.theme}`;
+    el.btnPopout.href = targetUrl;
+
+    if (el.labFrame.dataset.loadedId !== lab.id) {
+      el.labFrame.dataset.loadedId = lab.id;
+      el.labFrame.src = targetUrl;
+    }
+
+    el.stageSpines.innerHTML = '';
+    lab.sp.forEach(sid => {
+      const sp = state.spineMap[sid];
+      const tag = document.createElement('span');
+      tag.className = 'spine-tag';
+      tag.style.color = sp.color;
+      tag.textContent = sp.short;
+      el.stageSpines.appendChild(tag);
+    });
+
+    el.stageBridges.innerHTML = '';
+    [...state.adj[idx]].slice(0, 7).forEach(nbrIdx => {
+      const nbr = state.labs[nbrIdx];
+      const chip = document.createElement('button');
+      chip.className = 'bridge-chip';
+      chip.style.color = state.constColor[nbr.c];
+      chip.textContent = nbr.title;
+      chip.onclick = () => selectLab(nbr.id, true);
+      el.stageBridges.appendChild(chip);
+    });
+
+    if (state.proofOpen) openProofDrawer(lab);
+    updateExpeditionRibbon();
+  }
+
+  function renderStageList() {
+    el.stageList.innerHTML = '';
+    state.filtered.forEach(lab => {
+      const row = document.createElement('button');
+      row.className = 'lab-row' + (lab.id === state.selectedId ? ' active' : '');
+      row.innerHTML = `
+        <span class="lab-row-left">
+          <span class="lab-row-num">${String(lab.num).padStart(2, '0')}</span>
+          <span class="lab-row-title"></span>
+        </span>
+        <span class="const-dot" style="background:${state.constColor[lab.c]}"></span>
+      `;
+      row.querySelector('.lab-row-title').textContent = lab.title;
+      row.onclick = () => selectLab(lab.id, true);
+      el.stageList.appendChild(row);
+    });
+  }
+
+  // ---------------- SYNTHESIS ENGINE & DUAL-LAB COLLIDER ----------------
+  function bfsShortestPath(idA, idB) {
+    const s = state.byId[idA];
+    const t = state.byId[idB];
+    if (s === undefined || t === undefined) return [];
+    if (s === t) return [s];
+    const prev = new Int32Array(state.labs.length).fill(-1);
+    const vis = new Uint8Array(state.labs.length);
+    const q = [s];
+    vis[s] = 1;
+    let head = 0;
+    while (head < q.length) {
+      const u = q[head++];
+      for (const v of state.adj[u]) {
+        if (!vis[v]) {
+          vis[v] = 1;
+          prev[v] = u;
+          if (v === t) {
+            const path = [t];
+            let cur = t;
+            while (prev[cur] !== -1) {
+              cur = prev[cur];
+              path.push(cur);
+            }
+            return path.reverse();
+          }
+          q.push(v);
+        }
+      }
+    }
+    return [];
+  }
+
+  function populateColliderSelects() {
+    [el.selectLabA, el.selectLabB].forEach(sel => {
+      if (sel.options.length === state.labs.length) return;
+      sel.innerHTML = '';
+      state.labs.forEach(lab => {
+        const opt = document.createElement('option');
+        opt.value = lab.id;
+        opt.textContent = `#${String(lab.num).padStart(2, '0')} ${lab.title} (${lab.c})`;
+        sel.appendChild(opt);
+      });
+    });
+    el.selectLabA.value = state.colliderA;
+    el.selectLabB.value = state.colliderB;
+  }
+
+  function loadColliderPair(idA, idB, customInsight = null) {
+    if (state.byId[idA] === undefined || state.byId[idB] === undefined) return;
+    state.colliderA = idA;
+    state.colliderB = idB;
+    populateColliderSelects();
+    syncHash();
+
+    const labA = state.labs[state.byId[idA]];
+    const labB = state.labs[state.byId[idB]];
+    if (el.colliderFrameA.dataset.loadedId !== labA.id) {
+      el.colliderFrameA.dataset.loadedId = labA.id;
+      el.colliderFrameA.src = `labs/${labA.file}?theme=${state.theme}`;
+    }
+    if (el.colliderFrameB.dataset.loadedId !== labB.id) {
+      el.colliderFrameB.dataset.loadedId = labB.id;
+      el.colliderFrameB.src = `labs/${labB.file}?theme=${state.theme}`;
+    }
+
+    // Shortest geodesic path between Lab A and Lab B
+    const path = bfsShortestPath(idA, idB);
+    const hops = Math.max(0, path.length - 1);
+    el.synPathHops.textContent = hops === 0 ? 'Same lab' : `${hops} hop${hops === 1 ? '' : 's'} across Observatory`;
+    el.synPathChain.innerHTML = '';
+    path.forEach((idx, k) => {
+      const l = state.labs[idx];
+      const pill = document.createElement('button');
+      pill.className = 'path-node';
+      pill.style.color = state.constColor[l.c];
+      pill.textContent = `#${String(l.num).padStart(2, '0')} ${l.title}`;
+      pill.onclick = () => launchLab(l.id);
+      el.synPathChain.appendChild(pill);
+      if (k < path.length - 1) {
+        const arr = document.createElement('span');
+        arr.className = 'path-arrow';
+        arr.textContent = '──▸';
+        el.synPathChain.appendChild(arr);
+      }
+    });
+
+    // Match isomorphism insight if available
+    const isos = (state.synthesis && state.synthesis.isomorphisms) || [];
+    const match = isos.find(
+      it => (it.u === idA && it.v === idB) || (it.u === idB && it.v === idA)
+    );
+    [...el.synIsoCards.querySelectorAll('.iso-pill')].forEach(btn => {
+      const isAct = (btn.dataset.u === idA && btn.dataset.v === idB) || (btn.dataset.u === idB && btn.dataset.v === idA);
+      btn.classList.toggle('active', isAct);
+    });
+
+    if (customInsight || match) {
+      const title = match ? match.title : `${labA.title} ⇄ ${labB.title}`;
+      const body = customInsight || match.insight;
+      el.synInsightBanner.innerHTML = `<strong>✦ ${escapeHtml(title)}:</strong> ${escapeHtml(body)}`;
+    } else {
+      const sharedSpines = labA.sp.filter(s => labB.sp.includes(s)).map(s => state.spineMap[s].label);
+      const spText = sharedSpines.length
+        ? `Shared mathematical spine: ${sharedSpines.join(' & ')}. `
+        : '';
+      el.synInsightBanner.innerHTML = `<strong>Live Cross-Domain Collision:</strong> ${escapeHtml(spText)}Comparing <em>${escapeHtml(labA.title)}</em> (${escapeHtml(labA.c)}) against <em>${escapeHtml(labB.title)}</em> (${escapeHtml(labB.c)}) — separated by ${hops} bridge hop${hops === 1 ? '' : 's'}.`;
+    }
+  }
+
+  function renderSynthesisView() {
+    populateColliderSelects();
+    if (state.synthesis && state.synthesis.metrics) {
+      const m = state.synthesis.metrics;
+      const gain = m.fiedlerGainPct !== undefined ? `+${m.fiedlerGainPct}% Fiedler λ₂` : `λ₂ = ${m.fiedlerLambda2.toFixed(4)}`;
+      const beforeTxt = m.fiedlerBefore !== undefined ? `was ${m.fiedlerBefore.toFixed(3)}` : 'Normalized L_sym';
+      const crossCnt = m.crossBridges !== undefined ? m.crossBridges : (state.manifest && state.manifest.stats ? state.manifest.stats.crossBridgeCount : '—');
+      el.synUpgradePill.textContent = gain;
+      el.synMetricsRow.innerHTML = `
+        <div class="syn-metric"><div class="syn-metric-val">${m.fiedlerLambda2.toFixed(4)}</div><div class="syn-metric-lbl">Fiedler λ₂ (${beforeTxt})</div></div>
+        <div class="syn-metric"><div class="syn-metric-val">${m.avgShortestPath.toFixed(2)}</div><div class="syn-metric-lbl">Mean Hops (diam ${m.diameter})</div></div>
+        <div class="syn-metric"><div class="syn-metric-val">${m.totalEdges}</div><div class="syn-metric-lbl">${crossCnt} Cross Bridges</div></div>
+        <div class="syn-metric"><div class="syn-metric-val">${m.modularityQ.toFixed(3)}</div><div class="syn-metric-lbl">Modularity Q (${m.labCount} Labs)</div></div>
+      `;
+
+      if (el.synHubRow && !el.synHubRow.children.length && Array.isArray(state.synthesis.topHubs)) {
+        state.synthesis.topHubs.slice(0, 6).forEach((hub, idx) => {
+          const chip = document.createElement('button');
+          chip.className = 'hub-chip';
+          chip.style.borderColor = state.constColor[hub.c] ? `${state.constColor[hub.c]}55` : '';
+          chip.title = `Rank #${idx + 1} Hub · Betweenness ${hub.betweenness} · Degree ${hub.degree} (Click to set as Lab A)`;
+          chip.textContent = `#${hub.num} ${hub.title.split('&')[0].trim()} (deg ${hub.degree})`;
+          chip.onclick = () => loadColliderPair(hub.id, state.colliderB === hub.id ? state.colliderA : state.colliderB);
+          el.synHubRow.appendChild(chip);
+        });
+      }
+
+      if (!el.synIsoCards.children.length && Array.isArray(state.synthesis.isomorphisms)) {
+        state.synthesis.isomorphisms.forEach(iso => {
+          const btn = document.createElement('button');
+          btn.className = 'iso-pill';
+          btn.dataset.u = iso.u;
+          btn.dataset.v = iso.v;
+          btn.title = iso.insight;
+          btn.textContent = `✦ ${iso.title}`;
+          btn.onclick = () => loadColliderPair(iso.u, iso.v, iso.insight);
+          el.synIsoCards.appendChild(btn);
+        });
+      }
+    }
+    loadColliderPair(state.colliderA, state.colliderB);
+  }
+
+  // GRID VIEW
+  function renderGrid() {
+    el.gridContainer.innerHTML = '';
+    if (!state.filtered.length) {
+      el.gridContainer.innerHTML = `<div class="mono-dim" style="padding:24px;">No labs match your current filter.</div>`;
+      return;
+    }
+    state.filtered.forEach(lab => {
+      const col = state.constColor[lab.c];
+      const card = document.createElement('article');
+      card.className = 'grid-card';
+
+      const spinesHtml = lab.sp
+        .map(sid => `<span class="spine-tag" style="color:${state.spineMap[sid].color}">${state.spineMap[sid].short}</span>`)
+        .join('');
+
+      card.innerHTML = `
+        <div>
+          <div class="grid-card-head">
+            <span class="const-badge" style="color:${col}">${lab.c}</span>
+            <span class="mono-dim">#${String(lab.num).padStart(2, '0')}</span>
+          </div>
+          <h3 class="grid-card-title"></h3>
+          <p class="grid-card-proof"></p>
+        </div>
+        <div>
+          <div class="stage-spines" style="margin-bottom:8px;">${spinesHtml}</div>
+          <div class="grid-card-foot">
+            <button class="ctrl-btn accent js-launch">Launch →</button>
+            <button class="ctrl-btn js-proof">{ } Proof (${lab.pyLoc}L)</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('.grid-card-title').textContent = lab.title;
+      card.querySelector('.grid-card-proof').textContent = lab.proof;
+      card.querySelector('.js-launch').onclick = () => launchLab(lab.id);
+      card.querySelector('.js-proof').onclick = () => openProofDrawer(lab);
+      el.gridContainer.appendChild(card);
+    });
+  }
+
+  // ---------------- VIEW 5: RESEARCH DISCOVERIES & GUIDED EXPEDITIONS ----------------
+  const DISCOVERIES = [
+    {
+      id: '01',
+      group: 'complex',
+      labNums: [4, 97],
+      sectorA: 'Prime H₁ Persistent Entropy',
+      sectorB: 'D₄ + Small-Prime Sieve',
+      decoupling: '−5.9σ prime TDA anomaly collapses completely (|z| ≤ 1.7σ across 6/6 metrics) once periodic D₄ + congruence sieve structure is controlled.',
+      badge: 'DISCOVERY #01',
+      color: '#38bdf8',
+      bridges: 'Lab #04 × Lab #97',
+      title: 'The Gaussian Moat as 2D Persistent Homology',
+      desc: '5-Stage Periodic-Sieve Ablation reveals that the −5.9σ persistent-entropy gap of Gaussian primes vs Poisson null collapses completely under D₄ symmetry + small-prime congruence sieve (|z| ≤ 1.7σ across all 6 H₁ metrics), complementing OpenAI’s Sept 2026 Lean proof of the H₀ Moat Conjecture.',
+      metrics: ['D₄+Sieve: |z| ≤ 1.7σ', '6/6 H₁ Metrics Explained', 'OpenAI/Lean Sept 2026'],
+      html: 'research/gaussian_moat_tda_explorer.html',
+      py: 'research/gaussian_moat_tda_discovery.py',
+    },
+    {
+      id: '02',
+      group: 'ai',
+      labNums: [49, 55, 98],
+      sectorA: 'Train Loss Memorization',
+      sectorB: 'Spectral Ricci Uniformization',
+      decoupling: 'Three scale-invariant Lyapunov functionals obey exact ρ = ±1.0000 monotonic laws and fire +29.7% pre-onset before test accuracy jumps.',
+      badge: 'DISCOVERY #02',
+      color: '#fbbf24',
+      bridges: 'Lab #49 × #55 × #98',
+      title: 'Grokking as Metric Uniformization on ℤ₃₁',
+      desc: 'Weight decay drives a Ricci-like metric uniformization flow on the neural representation manifold: three scale-invariant Lyapunov functionals obey 100.0% monotonic laws (Spearman ρ = ±1.0000) and fire +29.7% pre-onset before test accuracy jumps, while wd = 0 stalls at 0.6%.',
+      metrics: ['3 Laws ρ = ±1.0000', 'Π_DFT: 0.787 → 0.966', '+29.7% Pre-Onset Signal'],
+      html: 'research/grokking_ricci_entropy_explorer.html',
+      py: 'research/grokking_ricci_entropy_discovery.py',
+    },
+    {
+      id: '03',
+      group: 'ai',
+      labNums: [49, 55, 98],
+      sectorA: 'Abelian Fourier Circles',
+      sectorB: 'Non-Abelian Peter–Weyl Irreps',
+      decoupling: 'Representations on S₄ and D₁₆ flow to the bi-invariant Peter–Weyl metric with exact Plancherel equipartition d_ρ²/(|G|−1) (Π_PW = 99.9%).',
+      badge: 'DISCOVERY #03',
+      color: '#c084fc',
+      bridges: 'Lab #49 × #55 × #98 · S₄ & D₁₆',
+      title: 'Non-Abelian Peter–Weyl Uniformization & Plancherel Equipartition',
+      desc: 'Generalizes Discovery #02 beyond abelian Fourier circles to non-abelian finite groups S₄ and D₁₆: representations flow toward the exact bi-invariant Peter–Weyl metric with Plancherel energy equipartition d_ρ² / (|G| − 1), hitting Π_PW = 99.9% on D₁₆ and 99.0% on S₄ (+49.1% pre-onset).',
+      metrics: ['D₁₆: ρ = ±1.0000 · Π_PW 99.9%', 'S₄: ρ = +0.9957 · Π_PW 99.0%', 'Plancherel d_ρ²/(|G|−1)'],
+      html: 'research/nonabelian_grokking_explorer.html',
+      py: 'research/nonabelian_grokking_ricci_discovery.py',
+    },
+    {
+      id: '04',
+      group: 'ai',
+      labNums: [49, 55, 62, 98],
+      sectorA: 'Radial Norm Compression',
+      sectorB: 'Tangential Spectral-Entropy Flow',
+      decoupling: 'Pure tangential flow fails (Simplex Degeneracy, 4.2%); pairing exact orthogonal tangential flow (⟨∇S_eff,E_c⟩=2.0e-16) with radial norm speeds grokking 2.16×.',
+      badge: 'DISCOVERY #04',
+      color: '#34d399',
+      bridges: 'Lab #49 × #55 × #62 × #98 · 56 Models',
+      title: 'Causal Geometry of Grokking: Radial vs Tangential Ricci Flow',
+      desc: 'Decouples radial norm compression from group-blind tangential spectral-entropy flow via exact orthogonal gradient (⟨∇S_eff, E_c⟩ = 2.02e-16). Falsifies pure-tangential sufficiency (Simplex Degeneracy), proves norm-pinned necessity (0/7 groks), and achieves 2.16× speedup (9.1× lower variance) on ℤ₃₁ and 1.48× on S₄.',
+      metrics: ['ℤ₃₁ Sphere: 2.16× Faster', 'S₄ Sphere: 1.48× Faster', '⟨∇S_eff, E_c⟩ = 2.02e-16'],
+      html: 'research/causal_grokking_geometry_explorer.html',
+      py: 'research/causal_grokking_geometry_discovery.py',
+    },
+    {
+      id: '05',
+      group: 'ai',
+      labNums: [3, 15, 49, 55, 98],
+      sectorA: 'Abelian Quotient (𝔽₂ᵏ)',
+      sectorB: 'Cayley–Dickson 𝔽₂ Cocycle (deg≥3)',
+      decoupling: 'Non-associativity is NOT the barrier (Moufang M₃₂ groks 100% in 142 ep); 𝔽₂ ANF degree ≥ 3 cocycles create the sharp 100%-Quotient / ~42%-Sign wall.',
+      badge: 'DISCOVERY #05',
+      color: '#fb7185',
+      bridges: 'Lab #03 × #15 × #49 × #55 × #98 · N = 32',
+      title: 'Grokking Beyond Groups: Non-Associative Moufang & 𝔽₂ Cohomology',
+      desc: 'Compares 7 exact order-32 algebras: Chein’s non-associative Moufang loop M₃₂ (16,128 assoc violations!) groks 100% in 142 epochs (2× faster than ℤ₃₂) with exact ρ = ±1.0000 metric uniformization & 99.85% D₈ coset purity, while Octonions (𝔽₂ deg 3) & Sedenions (deg 4) hit a sharp 100%-Quotient / 50%-Cocycle Cohomological Barrier.',
+      metrics: ['M₃₂ Non-Assoc: 100% in 142 ep', 'M₃₂: ρ = ±1.0000 · 99.85% D₈', '𝔽₂ Staircase: deg 2 → 3 → 4'],
+      html: 'research/beyond_groups_grokking_explorer.html',
+      py: 'research/beyond_groups_grokking_discovery.py',
+    },
+    {
+      id: '06',
+      group: 'ai',
+      labNums: [3, 49, 55, 62],
+      sectorA: 'Identical Linear Expressivity',
+      sectorB: 'Depth-Induced Schatten-(2/d) Bias',
+      decoupling: 'Pure linear depth d=2 adds zero expressive capacity yet shifts implicit bias to nuclear norm (Schatten-1), shattering the Octonion wall (93.1%, peak 99.8%).',
+      badge: 'DISCOVERY #06',
+      color: '#22d3ee',
+      bridges: 'Lab #03 × #49 × #55 × #62 · Schatten-p',
+      title: 'Shattering the Octonion Barrier via Depth-Induced Schatten-p Bias',
+      desc: 'Factoring a pure bilinear readout into d linear matrices adds zero expressivity yet shifts implicit regularization from Schatten-2 (d=1, 60.9%) to Schatten-1 (d=2, 93.1%±5.3%, peak 99.8%)—shattering the Octonion 3-cocycle wall (+50.6 pts over Quad) and beating SwiGLU-style Bilinear-ReLU (88.0%), while Latin L₃₂ stays at 2.9%.',
+      metrics: ['Schatten-1 (d=2): 93.1% (Peak 99.8%)', '+50.6 pts Over Quad (42.4%)', 'Latin L₃₂ Control: 2.9%'],
+      html: 'research/schatten_octonion_grokking_explorer.html',
+      py: 'research/schatten_octonion_grokking_discovery.py',
+    },
+    {
+      id: '07',
+      group: 'ai',
+      labNums: [3, 14, 49, 55, 62, 98],
+      sectorA: 'Ricci Metric Uniformization',
+      sectorB: 'Schatten-1 Nuclear Compression',
+      decoupling: 'Fusing #04 + #06 drives Octonions to 4/4 seeds at 98.9%±0.7% (15× less variance), solves simple A₅ (φ irreps, 99.93%), and confirms the 4-head TF wall.',
+      badge: 'DISCOVERY #07',
+      color: '#f59e0b',
+      bridges: 'Lab #03 × #14 × #49 × #55 × #62 × #98',
+      title: 'Grand Unification: Ricci–Schatten Duality, Simple A₅ (φ) & Transformers',
+      desc: 'Fusing Pro-Ricci uniformization (#04) with Schatten-1 compression (#06) drives Octonions O₁₆×ℤ₂ to 4/4 seeds at 98.9%±0.7% (15× less variance, rank 8.4) and lifts Sedenions to 82.5% (Latin L₃₂: 4.1%). Simple non-solvable A₅ (|G|=60, φ irreps) groks 3/3 to 99.93% with ρ=±1.0000 & 5-irrep Plancherel equipartition; a 4-head Transformer confirms the exact Octonion/Sedenion Quotient–Cocycle Wall.',
+      metrics: ['Octonion Duality: 4/4 · 98.9%±0.7%', 'Simple A₅ (φ): 99.93% · ρ=±1.0', '4-Head TF: Q 99.2% / 41.1% Wall'],
+      html: 'research/grand_unification_grokking_explorer.html',
+      py: 'research/grand_unification_grokking_discovery.py',
+    },
+    {
+      id: '08',
+      group: 'crypto',
+      labNums: [3, 89, 98],
+      sectorA: 'Diagonal Cartan Scale E_Cartan(A)',
+      sectorB: 'Nilpotent Shear E_shear(N)',
+      decoupling: 'LLL crushes Cartan energy with 100.00% monotonicity (53,372 swaps, 307× drop) while leaving 92.6% nilpotent shear; LWE cliff hits at exact Δℓ → 0.',
+      badge: 'DISCOVERY #08',
+      color: '#10b981',
+      bridges: 'Lab #03 × #89 × #98 · SLₙ(ℝ)/SO(n)',
+      title: 'Post-Quantum Lattice Reduction as Discrete Curvature Flow',
+      desc: 'Proves the exact Iwasawa–Weyl Pythagorean Decomposition E_Riem = E_Cartan + E_shear (≥ 0) on CAT(0) SLₙ(ℝ)/SO(n): across 53,372 Lovász swaps (Kyber q=3329 LWE, E₈, E₈⊕E₈, Knapsack), E_Cartan decreases with 100.00% strict monotonicity (307× drop), leaving 92.6% nilpotent shear; steepest O(1) Cartan/Greedy pivoting cuts swaps 2.7×–3.5×, and the Kyber LWE security cliff occurs at the exact Δℓ → 0 zero-crossing.',
+      metrics: ['100.00% Mono (53,372 Swaps)', 'Kyber-28: 3.53× Fewer Swaps', 'LWE Cliff: Δℓ → 0 (100%→0%)'],
+      html: 'research/lattice_ricci_flow_explorer.html',
+      py: 'research/lattice_ricci_flow_discovery.py',
+    },
+    {
+      id: '09',
+      group: 'quantum',
+      labNums: [7, 80, 96, 97],
+      sectorA: 'Syndrome Density (s = ∂e)',
+      sectorB: 'Homological Chain Length (H₁)',
+      decoupling: 'Blossom MWPM (10.30%) matches toroidal H₁ winding (10.30%) on i.i.d. noise, yet 2-qubit bursts INVERT the ordering (p_c 9.5% < p_wind 13.05%) via ∂(e₁+e₂).',
+      badge: 'DISCOVERY #09',
+      color: '#a855f7',
+      bridges: 'Lab #07 × #80 × #96 × #97 · 2D Toric Code',
+      title: 'Quantum Error-Correction Thresholds via Exact 𝔽₂ Syndrome TDA',
+      desc: 'Compares Exact Edmonds Blossom MWPM (L=8, 12, 16 → 512 qubits) against decoder-free toroidal persistent homology on s = ∂e. On independent noise, MWPM (10.30%) and H₁ winding percolation (10.30%) coincide while both β₀ & β₁ invert sign vs equal-density Poisson—yet correlated 2-qubit bursts INVERT the ordering (p_c = 9.5% < p_wind = 13.05%).',
+      metrics: ['Blossom p_c = 10.30% = p_wind', 'Dual β₀ / β₁ Sign Flip @ p_c', 'Burst Noise INVERTS Ordering'],
+      html: 'research/qec_tda_threshold_explorer.html',
+      py: 'research/qec_tda_threshold_discovery.py',
+    },
+    {
+      id: '10',
+      group: 'crypto',
+      labNums: [3, 42, 61, 71, 89, 98],
+      sectorA: 'Fixed-Rate Clipping SNR',
+      sectorB: 'Variable-Rate MDL Entropy h(X)',
+      decoupling: '4.74 dB Incoherence–Entropy Paradox: FWHT helps fixed-rate LUTs (+3.12 dB) yet hurts entropy-coded MDL (−1.62 dB); naive STE reverses E₈ PTQ via coset jumps.',
+      badge: 'DISCOVERY #10',
+      color: '#eab308',
+      bridges: 'Lab #03 × #42 × #61 × #71 × #89 × #98 · enwik8',
+      title: 'Hutter–Kolmogorov MDL Frontier: E₈ Lattice VQ & Ricci–Schatten',
+      desc: 'Tests Conway–Sloane E₈ quantization (Eisenstein E₄(τ) shell code N_E8(2m)=240σ₃(m)) and Ricci–Schatten (d=2) factorization on official enwik8[:2M] Wikipedia XML. Proves the 4.74 dB Incoherence–Entropy Paradox (FWHT +3.12 dB fixed-rate vs −1.62 dB MDL), 3-regime PTQ (−1.26 bpb low-rate win), mini-cmix PPM-4 survival (1.911 bpb), and two falsifications: Lattice STE coset-switching & natural-language rank floor (73.9% collapse).',
+      metrics: ['PTQ Win: −1.26 bpb @ 1.7 bpw', 'Paradox: +3.12 / −1.62 dB', 'PPM-4 + NN: 1.911 bpb'],
+      html: 'research/hutter_e8_mdl_explorer.html',
+      py: 'research/hutter_e8_mdl_discovery.py',
+    },
+    {
+      id: '11',
+      group: 'quantum',
+      labNums: [2, 8, 27, 52, 54, 80],
+      sectorA: 'Spectral Chaos (RMT / Krylov)',
+      sectorB: 'Stabilizer Rényi Magic (M₂)',
+      decoupling: '3-tier hierarchy (0 ≪ 2T ≪ 2N): |TFD⟩ Krylov Peak & CUE saturate at O(1) T-gates (13.6% magic), while Magic survives deep MBL (29.1% vs 2.4% entanglement).',
+      badge: 'DISCOVERY #11',
+      color: '#06b6d4',
+      bridges: 'Lab #02 × #08 × #27 × #52 × #54 × #80',
+      title: 'Decoupling Quantum Complexity: Magic (M₂), Krylov & RMT Chaos',
+      desc: 'Exact O(N·4^N) FWHT Stabilizer Rényi-2 Magic (65,536 Paulis for N=8), |TFD⟩ Krylov Spread Complexity & SFF across doped Clifford circuits (N=5..8) and MBL Ising chains (N=8, 10). Proves the 3-tier hierarchy 0 ≪ O(1) ≪ Θ(N) (CUE chaos & Krylov peak saturate at ~2–4 T-gates with only 13.6% Magic), while Magic survives deep MBL at 29.1% (12× Entanglement) after the Krylov peak vanishes at W_c ≈ 2.3.',
+      metrics: ['0 ≪ 2T ≪ 2N Hierarchy', 'TFD Krylov: 1.10 → 0.95', 'MBL Magic: 29.1% vs 2.4% S'],
+      html: 'research/quantum_complexity_decoupling_explorer.html',
+      py: 'research/quantum_complexity_decoupling_discovery.py',
+    },
+    {
+      id: '12',
+      group: 'complex',
+      labNums: [28, 41, 88, 97, 98, 100],
+      sectorA: 'Modular Negative-κ_OR Cuts',
+      sectorB: 'Expander Triangles & Hodge β₁',
+      decoupling: 'Pro-Ricci surgery cuts K_c by −50.4% on modular cuts yet fails on expanders (100-Lab Obs, λ₂=0.285); filling Hodge β₁=1→0 kills 100% of winding traps.',
+      badge: 'DISCOVERY #12',
+      color: '#10b981',
+      bridges: 'Lab #28 × #41 × #88 × #97 × #98 × #100',
+      title: 'Discrete Ricci Curvature & Higher-Order Simplicial Synchronization',
+      desc: 'Exact Optimal-Transport Ollivier–Ricci curvature (0.9996 bridge AUROC) slashes modular SBM-80 Kuramoto K_c by −50.4% via equal-budget κ<0 surgery (while κ>0 worsens K_c > 6.5). Simplicial 2-simplex coupling triggers explosive 1st-order hysteresis (158× wider ΔK = 1.90 across the 100-Lab Observatory’s 534 triangles; β₁ = 78), while filling Hodge β₁=1 holes drops winding traps from 48.3% → 0.0%.',
+      metrics: ['Pro-Ricci Surgery: −50.4% K_c', '100-Lab Sync: 158× Wider ΔK', 'Hodge β₁=1→0: 48.3% → 0.0%'],
+      html: 'research/ricci_simplicial_sync_explorer.html',
+      py: 'research/ricci_simplicial_sync_discovery.py',
+    },
+    {
+      id: '13',
+      group: 'complex',
+      labNums: [52, 85, 86, 87, 97, 98],
+      sectorA: 'Dissipative / Vortex Protection',
+      sectorB: 'Unconstrained Noise & Mixing',
+      decoupling: 'Structured 3-body damping holds 0% blow-up while random 3-tensors & equal-Frob modularity collapse (90–100%); RPS vortices & Vicsek order unbind sharply.',
+      badge: 'DISCOVERY #13',
+      color: '#22c55e',
+      bridges: 'Lab #52 × #85 × #86 × #87 × #97 × #98',
+      title: 'Living Systems, May’s Paradox & Topological Active Matter',
+      desc: 'Tests how biological systems defeat May’s RMT cliff: structured 3-body dissipative damping cuts gLV blow-up from 100% → 0% (while random 3-tensors & equal-Frobenius modularity collapse at 90–100%). Spatial RPS spiral vortices protect 100% biodiversity until diffusion annihilates them (0% @ D≥12), and 2D Vicsek flocking undergoes 74× velocity-vortex unbinding (0.3 → 22.3) across η_c = 0.55.',
+      metrics: ['3-Body Damping: 0% Blow-Up', 'RPS Cliff: 100% → 0% @ D≥12', 'Vicsek: 74× Vortex Unbinding'],
+      html: 'research/living_systems_may_vicsek_explorer.html',
+      py: 'research/living_systems_may_vicsek_discovery.py',
+    },
+    {
+      id: '14',
+      group: 'quantum',
+      labNums: [21, 25, 52, 56, 94, 98],
+      sectorA: 'Frequency-Domain Overtone Instability',
+      sectorB: 'Time-Domain Causal Ringdown Stability',
+      decoupling: 'Non-normal energy pseudospectrum drives 10¹⁰× κ_n explosion (1.66M× overtone shift @ ε=10⁻⁸), yet causality keeps prompt ringdowns 100.000% invariant until echoes arrive.',
+      badge: 'DISCOVERY #14',
+      color: '#f43f5e',
+      bridges: 'Lab #21 × #25 × #52 × #56 × #94 × #98',
+      title: 'Black Hole Ringdown Pseudospectra, QNM Overtones & Horizon Echoes',
+      desc: 'Anchors the Relativity constellation via minimal-gauge hyperboloidal Chebyshev Schwarzschild QNMs (6.17e-9 Leaver match). Proves 10¹⁰× energy-norm condition blow-up (κ₀=446 → κ₂=1.14×10¹²) & 1.66M× overtone sensitivity at ε=10⁻⁸, yet 1+1D PDE evolution keeps prompt ringdowns 100.000% invariant while ECO horizon echoes cross 95% detectability at SNR 7.2 (R=0.65) → 57.8 (R=0.08, ET/LISA).',
+      metrics: ['Leaver Mω₀: 6.17e-9 Err', 'n=2 Shift: 1.66M× > n=0', 'Prompt: 100.000% · ET SNR 58'],
+      html: 'research/blackhole_qnm_pseudospectrum_explorer.html',
+      py: 'research/blackhole_qnm_pseudospectrum_discovery.py',
+    },
+    {
+      id: '15',
+      group: 'ai',
+      labNums: [3, 49, 55, 62, 98, 100],
+      sectorA: 'Minimal Core (•) · Sub-Table Rank & ⊙ᵏ',
+      sectorB: 'Boundary Ring (○) · 1-Line Welch S₂ Isotropy',
+      decoupling: 'Replacing O(n³) eigh with 1-line S₂ (−log‖K‖²/Tr(K)²) & shrinking O₃₂ 23.1× hits 99.84% (4/4), unlocks sub-table grokking (<1× |G|²), and shatters degree-4 Sedenions S₃₂ via pure ⊙∘⊙ (3/3 @ 96.2%).',
+      badge: 'DISCOVERY #15 · ⊙',
+      color: '#22d3ee',
+      bridges: 'Lab #03 × #49 × #55 × #62 × #98 × #100',
+      title: 'The Circumpunct (⊙) Principle: Occam’s Razor, Sub-Table Grokking & Degree-4 Sedenions',
+      desc: 'Applies Occam’s Razor via ⊙ = (• ⊥ ○) & Hadamard composition. Replaces O(n³) eigendecomposition Ricci flow with 1-line Welch S₂ (⟨∇S₂, E_c⟩ = 8.9e-16, 6.16× faster), compresses Octonion O₃₂ 23.1× (59,200 → 2,560 params) while raising accuracy to 99.84% ± 0.28% (4/4), achieves sub-table grokking on ℤ₃₁ (410p = 0.43×) & non-associative Moufang M₃₂ (976p = 0.95×), shatters the degree-4 Sedenion S₃₂ wall via pure ⊙∘⊙ (3/3 @ 95.8% / peak 97.3%, Latin 5.9%), and unifies all 15 Discoveries across all 8 Constellations.',
+      metrics: ['O₃₂: 23.1× Smaller → 99.84%', 'Sub-Table: ℤ₃₁ 410p · M₃₂ 976p', 'S₃₂ Deg-4 ⊙∘⊙: 3/3 @ 96.2%'],
+      html: 'research/circumpunct_occam_explorer.html',
+      py: 'research/circumpunct_occam_discovery.py',
+    },
+    {
+      id: '16',
+      group: 'ai',
+      labNums: [42, 49, 55, 61, 89, 98],
+      sectorA: 'Zero-Activation Pure-⊙ MLP (u ⊙ v)',
+      sectorB: 'Contextual Welch S₂(H_L) Rank Thermostat',
+      decoupling: 'On official enwik8 Wikipedia bytes (4L GPT), Pure-⊙ + S₂(hid) beats GeLU (−0.211 bpb) & SwiGLU (−0.072 bpb) with zero nonlinear MLP activations while rescuing 6.2× rank collapse; on S₄, 2L Pure-⊙ leaps +75.4 pts at step 4 vs Barrington NC¹ A₅.',
+      badge: 'DISCOVERY #16 · LLM ⊙',
+      color: '#10b981',
+      bridges: 'Lab #42 × #49 × #55 × #61 × #89 × #98',
+      title: 'The Circumpunct (⊙) Transformer: enwik8 Rank Rescue & 2^D Compositional Horizon',
+      desc: 'Transfers the 1-line Circumpunct law into real 4-layer causal GPT Transformers on official enwik8 Wikipedia bytes (1.8M train / 150k val, MPS) and multi-layer compositional Transformers. Pure-⊙ (zero ReLU/GeLU/SiLU!) + contextual S₂(H_L) hits 3.2453 bpb (beating GeLU 3.4566 and SwiGLU 3.3171), rescues 8.8× contextual rank collapse (4.5 → 27.7) across all layers (while static S₂(emb) fails & Anti-S₂ collapses to r=1.1), and leaps +75.4 pts over GeLU (+49.2 pts over SwiGLU) at step 4 on non-abelian S₄ while honestly mapping the Barrington NC¹ wall on A₅.',
+      metrics: ['enwik8: 3.245 bpb (0 Acts!)', 'Rank Rescue: 4.5 → 27.7 (6.2×)', 'S₄ Step-4: 91.0% (+75.4 pts)'],
+      html: 'research/circumpunct_transformer_explorer.html',
+      py: 'research/circumpunct_transformer_discovery.py',
+    },
+    {
+      id: '17',
+      group: 'ai',
+      labNums: [3, 12, 49, 55, 62, 100],
+      sectorA: 'Non-Commutative Lie State S_t = S_{t−1}M(x_t)',
+      sectorB: 'Exact Unit-Circle Spectrum SO(k) (|λ| ≡ 1)',
+      decoupling: 'Shatters the Illusion of State & Barrington’s NC¹ wall: Diagonal SSM (2.0%), GRU (1.2%), Transformers (3.6%), & unconstrained GL(4) (drifts after L=48) fail A₅, while 180-float Lie SO(3) ⊙-SSM spontaneously births the 3D Golden Icosahedron (φ̄ = −0.618034) and hits 100.0% zero-shot at L = 1,000 (166× OOD).',
+      badge: 'DISCOVERY #17 · SO(k) ⊙',
+      color: '#f59e0b',
+      bridges: 'Lab #03 × #12 × #49 × #55 × #62 × #100',
+      title: 'Shattering the Illusion of State: Lie SO(k) ⊙-SSMs & Emergent Golden-Ratio Platonic Solids',
+      desc: 'Compares 5 sequence-modeling paradigms on Abelian ℤ₃₁, Solvable S₄, and Barrington’s NC¹-complete A₅ (trained only on L=6, tested zero-shot to L=1,000). Exact Lie-Algebra SO(k) ⊙-SSMs (M(x)=exp(A−Aᵀ), |λ|≡1) break the commutative diagonal Mamba wall (1.9%) and GL(k) spectral drift (28% @ L=128), hitting 100.0% at L=1,000 (166× OOD) while spontaneously discovering the 3D Octahedron (6V/12E) on S₄ and the 3D Golden Icosahedron (12V/30E, φ̄=−0.618034, hom=0.000803) on A₅ from pure noise.',
+      metrics: ['A₅ L=1,000 OOD: 100.0% (180p!)', 'Emergent φ̄: −0.618034 (6 sig fig)', 'Platonic: 12V/30E · 6V/12E'],
+      html: 'research/barrington_so_ssm_explorer.html',
+      py: 'research/barrington_so_ssm_discovery.py',
+    },
+    {
+      id: '18',
+      group: 'ai',
+      labNums: [3, 42, 49, 55, 61, 100],
+      sectorA: 'Cartan–Dieudonné Householder SO(4) Core (•)',
+      sectorB: 'Pure-⊙ Global Attention Lookup (○)',
+      decoupling: 'GPU-native O(log T) parallel-scan Cartan-SO(4) (0.0e+00 leak) crushes Transformers on enwik8 (2.602 vs 3.170 bpb, 0% KV) & non-abelian S₄ (91.6% vs 7.5% @ t=6, +87.4 pts over Diag-SSM), while Hybrid SO(4)+Attn hits the 50%-KV Pareto knee (2.797 bpb & 99.75% MQAR).',
+      badge: 'DISCOVERY #18 · HYBRID ⊙',
+      color: '#a78bfa',
+      bridges: 'Lab #03 × #42 × #49 × #55 × #61 × #100',
+      title: 'The Cartan–Dieudonné SO(4) Circumpunct Hybrid: enwik8, MQAR & Non-Abelian State',
+      desc: 'Fuses zero-activation Pure-⊙ GPT (#16) and Lie SO(k) state tracking (#17) into a 100% GPU-native Householder SO(4) mixer (M_t = H(u₁)H(u₂), zero matrix_exp/solve) with exact 7-step O(log T) parallel affine scan (past_leak = 0.0e+00). On official enwik8 Wikipedia (4L, 2 seeds), Pure Cartan-SO(4) (0% KV, 690k params) hits 2.6017 ± 0.0010 bpb (−0.568 vs Attn, −0.235 vs Diag-SSM) and 97.44% mean / 91.6% step-6 on non-abelian S₄, while Hybrid SO(4)+Attn sits at the 50%-KV Pareto knee (2.797 bpb & 99.75% MQAR).',
+      metrics: ['enwik8: 2.602 bpb (0% KV!)', 'S₄ Step-6: 91.6% (+87.4 vs Diag)', 'Hybrid: 99.75% MQAR · 50% KV'],
+      html: 'research/cartan_so4_hybrid_explorer.html',
+      py: 'research/cartan_so4_hybrid_discovery.py',
+    },
+    {
+      id: '19',
+      group: 'ai',
+      labNums: [3, 42, 55, 61, 89, 98],
+      sectorA: 'Pos-Free Cartan-SO(4) Norm-Preserving State (•)',
+      sectorB: 'RoPE Induction Sandwich & 8× Extrapolation (○)',
+      decoupling: 'At deep enwik8 convergence (4.92M bytes), Pure Cartan-SO(4) (0% KV) beats Llama-3 RoPE+SwiGLU (2.140 vs 2.449 bpb) and IMPROVES monotonically to 2.1004 bpb at 8× unseen length (4.83× lower PPL!), while 3:1 [S,RoPE,S,S] (25% KV) unlocks +82.5 pts MQAR via the Induction-Sandwich Law.',
+      badge: 'DISCOVERY #19 · 8× OOD ⊙',
+      color: '#38bdf8',
+      bridges: 'Lab #03 × #42 × #55 × #61 × #89 × #98',
+      title: 'Beating Llama-3 (RoPE+SwiGLU) at Deep Convergence & 8× Zero-Shot Context Extrapolation',
+      desc: 'Stress-tests Cartan–Dieudonné SO(4) against modern Llama-3 (RoPE + RMSNorm + SwiGLU + Cosine LR) across 4.92M official enwik8 bytes and 8× zero-shot context extrapolation (T=128 → 1,024). While Llama-3 explodes from 2.449 → 4.372 bpb (+1.923), Pure Cartan-SO(4) (0% KV) monotonically improves from 2.140 → 2.1004 bpb (4.83× lower perplexity!), 3:1 SO(4) [S,RoPE,S,S] (25% KV) beats Llama-3’s T=128 score even at T=1,024 (2.420 vs 2.449), and swapping [RoPE,SO4,SO4] → [SO4,RoPE,SO4] jumps MQAR +82.54 pts (17.3% → 99.8%).',
+      metrics: ['T=1,024 (8×): 2.100 bpb (4.83× PPL)', '3:1 SO(4) 25% KV: 2.186 bpb', 'Sandwich Law: 17.3% → 99.8% MQAR'],
+      html: 'research/llama3_vs_cartan_so4_explorer.html',
+      py: 'research/llama3_vs_cartan_so4_discovery.py',
+    },
+    {
+      id: '20',
+      group: 'ai',
+      labNums: [3, 12, 42, 49, 55, 100],
+      sectorA: 'Subword BPE-1024 & Natural SO(4) Rank (•)',
+      sectorB: 'Emergent Syntax Rotations θ(x) & Reset γ(x) (○)',
+      decoupling: 'On real BPE-1024 Wikipedia subwords, 3:1 SO(4) beats Llama-3 (−0.322 bpb, 10.8× less std), Pure SO(4) wins 8× OOD (Δ=−0.004) & preserves 7.4× higher L2 rank naturally, while Layer-0 SO(4) spontaneously learns a 169.2° wiki-bracket involution & 3.0× whitespace state reset.',
+      badge: 'DISCOVERY #20 · VICENNIAL ⊙',
+      color: '#10b981',
+      bridges: 'Lab #03 × #12 × #42 × #49 × #55 × #100',
+      title: 'Subword BPE-1024 Generalization, Natural Rank Preservation & SO(4) Syntax Anatomy',
+      desc: 'Vicennial milestone proving Cartan–Dieudonné SO(4) generalizes from bytes to real BPE-1024 Wikipedia subwords (2.34 B/tok): 3:1 SO(4) Sandwich (25% KV) wins T=128 at 2.8106 bpb (−0.322 vs Llama-3, 10.8× lower variance), Pure SO(4) (0% KV) wins 8× OOD (2.8666 bpb) and naturally preserves 7.4× higher L2 effective rank (38.3 vs 5.2, zero S₂ loss!), while mechanistic SO(4) anatomy reveals an emergent 169.2° "[" wiki-link involution and clockwork 3.0× whitespace reset (γ=0.238, θ=129.9°±0.2°).',
+      metrics: ['BPE-1024: 2.811 vs 3.133 (−0.322)', 'L2 Rank: 38.3 vs 5.2 (7.4×!)', 'Wiki "[": 169.2° · SPC 3.0× Reset'],
+      html: 'research/bpe_so4_mechanistic_explorer.html',
+      py: 'research/bpe_so4_mechanistic_discovery.py',
+    },
+    {
+      id: '21',
+      group: 'ai',
+      labNums: [3, 18, 42, 49, 55, 100],
+      sectorA: 'Fisher–Rao Speed Limit & Geodesic η_FR (•)',
+      sectorB: 'Polar Gradient S₂ (Muon UVᵀ) & Triple-⊙ (○)',
+      decoupling: '5-step quintic Newton–Schulz polar orthogonalization (Muon) is literally 1-line Welch Isotropy S₂ applied in gradient space: 2.41× faster Moufang M₃₂ grokking (+13.8 pts η_FR), 4.04× Layer-2 rank rescue on Llama-3, and Triple-⊙ (SO(4)+Pure-⊙+Muon) winning enwik8 at T=128 (2.489) & 8× OOD (2.459, 2.72× lower PPL).',
+      badge: 'DISCOVERY #21 · TRIPLE-⊙ THERMO',
+      color: '#38bdf8',
+      bridges: 'Lab #03 × #18 × #42 × #49 × #55 × #100',
+      title: 'The Thermodynamic Speed Limit of Learning & Triple-⊙ Polar Optimization (Muon)',
+      desc: 'Proves that quintic Newton–Schulz polar orthogonalization (Muon, 6.65× faster than SVD) is mathematically 1-line Welch Isotropy S₂ in gradient space (arg max S₂ = UVᵀ). Across Z₃₁ & non-associative Moufang M₃₂ (3 seeds), All-Muon accelerates grokking 2.41× (T₉₅: 667 vs 1,607), lifts Fisher–Rao geodesic efficiency η_FR from 42.98% → 56.80% (+13.8 pts), and locks S₂(E) = 3.409 onto the ETF ceiling with zero explicit S₂ loss. On real enwik8 Wikipedia (4L, MPS, 2 seeds), Muon rescues Llama-3 Layer-2 rank 4.04× (8.72 → 35.25) and slashes variance 77×, yet Triple-⊙ (Cartan-SO(4) + Pure-⊙ + Muon, 0% KV) wins BOTH T=128 (2.4888) and 8× OOD T=1,024 (2.4589 vs 3.9025, 2.72× lower PPL!).',
+      metrics: ['M₃₂: 2.41× T₉₅ · η_FR 56.8% (+13.8)', 'Llama-3 L2 Rank: 8.7 → 35.3 (4.04×)', 'Triple-⊙ 8× OOD: 2.459 (2.72× PPL)'],
+      html: 'research/thermo_muon_speedlimit_explorer.html',
+      py: 'research/thermo_muon_speedlimit_discovery.py',
+    },
+    {
+      id: '22',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 100],
+      sectorA: 'Exact Isometric Depth |λ|=1 (64× Reasoning, ○)',
+      sectorB: 'Spherical Geodesic Banach Contraction (2D T×D, •)',
+      decoupling: 'Proves the Two-Regime Vertical ⊙ Spectral Law: exact isometric depth achieves 100.0% pointer chasing & 91.2% (best 94.5%) A₅ at 64× OOD depth (D=256), while on real enwik8 a 258k-param weight-tied Looped Triple-⊙ block improves monotonically across BOTH 8× Space (T=1,024) and 4× Depth (D=16) simultaneously (2.8883 bpb, 4.36× lower PPL than Looped Llama-3).',
+      badge: 'DISCOVERY #22 · 2D SPACE×DEPTH ⊙',
+      color: '#34d399',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #100',
+      title: 'Test-Time Thinking & the 2D Space–Depth Extrapolation Law',
+      desc: 'Establishes the vertical (test-time depth) dual of Cartan–SO(4) length extrapolation across 3 modules: (1) On unseen N=12 random-graph pointer chasing (train D≤4), Looped Transformer (8.9%) and GL(d) (8.0%) collapse while exact isometric |λ|=1 holds 100.0% at D=256 (64× depth, norm=1.00); (2) on non-abelian A₅ alternating depth, Cartan-SO(4) holds 99.9% @ D=64 & 91.2% (best 94.5%) @ D=256 vs 1.9% MLP; (3) on real enwik8 Wikipedia (1-block weight-tied + Muon), a clean 2×2 Space×Depth factorization proves Looped Triple-⊙ (258k params) is the ONLY model stable in both axes (2.8883 bpb @ 32× joint corner T=1024, D=16; δ₁₆=0.0026 vs 950.4 naive).',
+      metrics: ['64× Pointer D=256: 100.0% (norm 1.0)', '64× A₅ D=256: 91.2% (best 94.5%)', '32× 2D Corner: 2.888 (4.36× PPL)'],
+      html: 'research/testtime_depth_extrap_explorer.html',
+      py: 'research/testtime_depth_extrap_discovery.py',
+    },
+    {
+      id: '23',
+      group: 'ai',
+      labNums: [3, 12, 42, 49, 55, 100],
+      sectorA: 'Fused Triton SO(4) Kernel (1.57× vs FlashAttn2, ○)',
+      sectorB: '50M-Param WikiText-103 Scale-Up (2.02× PPL @ 4K, •)',
+      decoupling: 'Live-verified on NVIDIA L40 (48 GB, CUDA 12.8, Triton 3.4): custom register-state Fused Triton Cartan-SO(4) kernel matches FP32 autograd to 2.95e-7, runs 29.9× faster than naive PyTorch at T=512, and beats FlashAttention-2 by 1.57× with 31.5% less VRAM at T=16,384; at 46M–50M params on GPT-2 50k WikiText-103, 3:1 SO(4)-47M (114.5 PPL) & Pure SO(4)-46M (116.4 PPL, 0% KV) crush Llama-3-50M + Muon (231.8 PPL) by 2.02× at 8× OOD.',
+      badge: 'DISCOVERY #23 · 50M TRITON GPU ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #03 × #12 × #42 × #49 × #55 × #100',
+      title: 'Frontier 50M-Parameter GPU Scale-Up & Fused Triton Cartan-SO(4) Kernel',
+      desc: 'Retires the two remaining frontier objections on an NVIDIA L40 GPU (CUDA 12.8, PyTorch 2.8, Triton 3.4): (1) Custom register-level Fused Triton Cartan-SO(4) forward+backward kernel (16 registers for 4×4 state, 2.95e-7 strict FP32 grad rel. error) achieves 29.91× speedup over naive PyTorch at T=512 and beats FlashAttention-2 by 1.57× (17.96 vs 28.13 ms, 31.5% less VRAM) at T=16,384; (2) At 46M–50M parameters (8L, d=512, GPT-2 50,257 BPE, real WikiText-103, all trained with Muon), 3:1 Cartan-SO(4)-47M (25% KV) hits 115.0→114.5 PPL and Pure Cartan-SO(4)-46M (0% KV) improves monotonically 118.0→116.4 PPL, crushing Llama-3-50M + Muon (197.4→231.8 PPL) by 2.02× lower perplexity at T=4,096!',
+      metrics: ['Triton vs FlashAttn2 @ 16K: 1.57×', '50M T=512: 115.0 vs 197.4 PPL', '50M 4K (8×): 114.5 vs 231.8 (2.02×)'],
+      html: 'research/triton_so4_scaleup_explorer.html',
+      py: 'research/triton_so4_scaleup_gpu.py',
+    },
+    {
+      id: '24',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 100],
+      sectorA: 'Iso-Parameter Holographic Capacity (nh·k² = D_s·k, •)',
+      sectorB: 'Surgical 2D Planar SO(16) Rotation (0%-KV MQAR, ○)',
+      decoupling: 'Shatters the 0%-KV associative-recall wall with ZERO extra parameters & ZERO attention: reshaping 8×SO(4) → 2×SO(16) (identical 336k / 672k params) quadruples state slots (128→512), rocketing MQAR-8 from 30.9%→99.9%, MQAR-12 to 99.3%, Mutable Overwrite to 98.5% (vs 18.4% DeltaNet!), and setting a new 0%-KV enwik8 record (2.4183 bpb @ 8× OOD).',
+      badge: 'DISCOVERY #24 · 0%-KV SO(16) ⊙',
+      color: '#a78bfa',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #100',
+      title: 'The Iso-Parameter Holographic Capacity Law of Cartan–SO(k)',
+      desc: 'Falsifies our own Discovery #18 0%-KV MQAR wall by proving that holding projection width constant (nh·k=32, zero extra params) while scaling SO(k) block size k=2→4→8→16 multiplies holographic state slots 4× for free (64→512) and triggers a sharp k≥M recall phase transition: Pure Cartan-SO(16) (0% KV, zero attention, zero Delta rule) hits 99.9% MQAR-8, 99.3% MQAR-12, and 98.5% Mutable Variable Overwrite (crushing DeltaNet 18.4% by +81.5 pts!), and monotonically improves real enwik8 Wikipedia across every doubling of k to 2.4183 bpb at 8× OOD (672,512 identical params).',
+      metrics: ['0%-KV MQAR-8/12: 99.9% / 99.3%', 'Mutable Overwrite: 98.5% (0% KV)', 'enwik8 8× OOD: 2.418 bpb (0 extra p)'],
+      html: 'research/holographic_sok_capacity_explorer.html',
+      py: 'research/holographic_sok_capacity_discovery.py',
+    },
+    {
+      id: '25',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 55, 100],
+      sectorA: 'Vectorized Triton SO(4/8/16) (2.36× & 1.28× @ 16K, ○)',
+      sectorB: 'Sub-100 PPL @ 46M (95.15 0%-KV · 93.65 25%-KV, •)',
+      decoupling: 'Silver Jubilee on NVIDIA A40 (48 GB): 25-line vectorized 2D-tile Triton SO(k) kernel (≤4.03e-7 FP32 grad error) beats FlashAttention-2 by 2.36× (SO4) & 1.28× (SO8) at 16K; at 45.93M identical params on WikiText-103, Pure SO(16)-46M (0% KV) shatters 100 PPL (95.15 PPL, 2.44× better than Llama-3-50M), 3:1 SO(16)-47M hits 93.65 PPL (2.48×), and <BOS> Pure SO(8) hits 97.5% (100% best) non-abelian S₄!',
+      badge: 'DISCOVERY #25 · SILVER JUBILEE ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #55 × #100',
+      title: 'Silver Jubilee: Vectorized Fused Triton SO(16) & Sub-100 PPL at 46M Scale (0% KV)',
+      desc: 'Quarter-century milestone live-verified on an NVIDIA A40 GPU ($0.145 cloud spend): generalizes our register-state Triton kernel into a 25-line 2D-tile SO(k) kernel for k∈{4,8,16} (strict FP32 bwd rel. err ≤4.03e-7; beating FlashAttention-2 by 2.36× for SO(4) & 1.28× for SO(8) at 16K), proves the Iso-Parameter Holographic Scaling Law at 46M scale on GPT-2 50k WikiText-103 (Pure SO(16)-46M with 0% KV drops to 95.15 PPL @ 4K — 2.44× lower than Llama-3-50M & 19.3 PPL better than 25%-KV 3:1 SO(4); 3:1 SO(16)-47M hits 93.65 PPL, 2.48×!), and proves <BOS> Pure Cartan-SO(8) is the universal 0%-KV sweet spot (97.5% / 100% best S₄ + 97.5% MQAR-8 + 1.28× FlashAttn2 @ 16K).',
+      metrics: ['Pure SO(16)-46M: 95.15 PPL (2.44×)', '3:1 SO(16)-47M: 93.65 PPL (2.48×)', '<BOS> SO(8) S₄: 97.5% (100% best)'],
+      html: 'research/triton_so16_jubilee_explorer.html',
+      py: 'research/triton_so16_jubilee_gpu.py',
+    },
+    {
+      id: '26',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 55, 100],
+      sectorA: '32.8M-Tok 16× OOD vs Tuned Llama-3 (50.84 PPL, •)',
+      sectorB: '3:1 4K Passkey (2.97×) vs 0%-KV Sparse Wall (○)',
+      decoupling: 'Reviewer #2 GPU Stress Test (NVIDIA A40 + MPS): sweeps 4 Llama-3-50M LR/opt recipes to find its strongest baseline (Muon 0.01/1.5e-3: 137.4 vs 214.3 AdamW); over 32.8M WT-103 tokens, Pure SO(16)-46M (0% KV) hits 56.07→50.84 PPL at 16× OOD (8K) — 1.90× lower PPL than Best-Tuned Llama-3-50M (79.53→96.49)! On 4K Passkey Retrieval, 3:1 SO(16) hits 100.0% exact @ 256 & 2.97× higher recall @ 4K (25.5% vs 8.6%) while exposing the honest 0%-KV sparse-haystack boundary (2.9%).',
+      badge: 'DISCOVERY #26 · REVIEWER #2 GPU ⊙',
+      color: '#34d399',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #55 × #100',
+      title: 'The Reviewer #2 GPU Stress Test: Tuned Llama-3, 33M-Tok 16× Extrap & 4K Passkey',
+      desc: 'Eliminates every frontier scaling & fairness objection on NVIDIA A40 ($0.368) + MPS: (1) 4-arm Llama-3-50M fairness sweep finds Muon (0.01/1.5e-3) beats AdamW by 77 PPL (137.4 vs 214.3); (2) pitted against that strongest tuned Llama-3-50M across 32.77M GPT-2 WikiText-103 tokens (2,000 steps, T=512), Pure Cartan-SO(16)-46M (0% KV, 4.71M fewer params) beats Tuned Llama-3 final PPL (79.53) by 19.7M tokens (72.34) and improves monotonically to 50.84 PPL at 16× OOD (T=8,192) — 1.90× lower PPL than Tuned Llama-3 (96.49), with 3:1 SO(16)-47M at 52.44 (1.84×); (3) curriculum Needle-in-a-Haystack Passkey (T≤256 → 4K) proves 3:1 SO(16) hits 100.0% exact @ 256 & 2.97× higher recall @ 4K (25.5% vs 8.6%) while candidly distinguishing Dense MQAR (99.9%) from Sparse Haystacks (2.9% for 0% KV).',
+      metrics: ['Pure SO(16) @ 8K: 50.84 PPL (1.90×)', '3:1 SO(16) @ 8K: 52.44 PPL (1.84×)', '4K Passkey: 3:1 25.5% vs L3 8.6%'],
+      html: 'research/reviewer2_stress_explorer.html',
+      py: 'research/reviewer2_stress_gpu.py',
+    },
+    {
+      id: '27',
+      group: 'ai',
+      labNums: [3, 18, 42, 49, 55, 68, 100],
+      sectorA: 'Exact SHA-256 Lossless Coding (2.584 bpc, •)',
+      sectorB: '1-Core CPU L1-Cache O(1) Speed (1,195 tok/s, ○)',
+      decoupling: 'Hutter Prize Feasibility Benchmark (vs Jul 2026 fx2-cmix-T 100.42 MB): actual 32-bit arithmetic coding + 4/4 blind 1-core CPU SHA-256 verification on official enwik8 proves Pure SO(16) (727 KB INT8) hits 2.584 bpc online — beating bzip2 (2.928), lzma (3.013), gzip (3.223) & Llama-3 (2.792); on 1 CPU core (d=256, 6L), SO(16) runs 1,195 tok/s flat in 24 KB L1 cache (51.1 hr/enwik9 — 3.63× faster & 4,096× less memory than Llama-3 @ 8K)!',
+      badge: 'DISCOVERY #27 · HUTTER PRIZE ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #03 × #18 × #42 × #49 × #55 × #68 × #100',
+      title: 'The Hutter Prize Feasibility Benchmark: Lossless enwik8, 1-Core CPU Speed & INT8 Pareto',
+      desc: 'Tests Cartan-SO(k) + Pure-⊙ directly against the strict Hutter Prize rules (single-core CPU, lossless byte-for-byte enwik9, weights counted): (1) 4/4 models pass exact 32-bit integer arithmetic encode + blind 1-core CPU streaming decode (SHA-256 e77dc6af6eb79923) on held-out official enwik8, where Pure SO(16) (727 KB LZMA-INT8) hits 2.597→2.584 bpc online vs bzip2 (2.928), lzma (3.013), gzip (3.223) & Llama-3 (2.725→2.792, 865 KB), proving INT8 is strictly free while SO(k) uniquely improves under online adaptation; (2) on a single CPU thread (d=256, 6L), Pure SO(16) sustains 1,195 tok/s flat in 24 KB L1 cache (51.1 hr/enwik9 vs Llama-3 185.5 hr & 96 MB KV — 3.63× faster & 4,096× less memory); (3) across INT8/INT4 Pareto budgets, SO(16) projects to ~181.7 MB at 46M scale (28.4 MB ahead of Llama-3-50M), illuminating fx2-cmix-SO16 as a direct path to < 99.42 MB.',
+      metrics: ['Lossless enwik8: 2.584 bpc (SHA✓)', '1-Core CPU: 1,195 tok/s (3.63×)', 'L1 State: 12–24 KB (8,192× less)'],
+      html: 'research/hutter_prize_feasibility_explorer.html',
+      py: 'research/hutter_prize_feasibility_discovery.py',
+    },
+    {
+      id: '28',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 55, 100],
+      sectorA: 'Local Non-Abelian Order (Layer-0 SO(16), •)',
+      sectorB: 'Position-Free Global Lookup (Layer-1 NoPE, ○)',
+      decoupling: 'Shatters the last architectural wall of Preprint #2: deleting RoPE inside 3:1 Cartan-SO(16) ([SO16, NoPE, SO16, SO16], 25% KV, ZERO positional encodings!) holds 100.0% token accuracy, 100.0% exact 4-digit recall, and 100.0% Layer-1 needle attention mass out to 16× (4K) & 32× (8K) Passkey (vs 0.0% RoPE & 75.0% Llama-3 NoPE), while Layer-0 SO(16) rescues NoPE on real enwik8 by −0.947 bpb (2.152→2.363 bpb, 2.43× lower PPL than Llama-3 @ 8×)!',
+      badge: 'DISCOVERY #28 · ZERO-POS 100% @ 32× ⊙',
+      color: '#34d399',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #55 × #100',
+      title: 'Zero-Position 3:1 Cartan-SO(16) + NoPE: 100.0% Exact Passkey @ 32× (8K) & Language Duality',
+      desc: 'Proves the Zero-Position Cartan-SO(16) + NoPE Duality Law: pure RoPE Transformers know local language order (2.157 bpb) but fail 32× Passkey (3.6% / 0.0% exact) & 8× Wikipedia (3.642 bpb), whereas pure NoPE Transformers extrapolate Passkey (75.0% exact @ 8K, 48.6% needle mass) but fail real Wikipedia (3.099 bpb). Sandwiching a single NoPE attention block inside Cartan-SO(16) (25% KV, ZERO positional encodings, ZERO MLP nonlinearities) achieves 100.0% exact 4-digit Passkey & 100.0% needle attention mass all the way to 32× (8,192 tokens!) while rescuing real enwik8 by −0.947 bpb (2.152→2.363 bpb, 2.43× lower PPL than Llama-3 @ 8×)!',
+      metrics: ['32× (8K) Passkey: 100.0% Exact!', '4K Needle Attn Mass: 100.0%!', 'enwik8 vs NoPE: −0.947 bpb (2.43×)'],
+      html: 'research/nope_so16_passkey_explorer.html',
+      py: 'research/nope_so16_passkey_discovery.py',
+    },
+    {
+      id: '29',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 55, 100],
+      sectorA: '31M-Param Weight-Tied 2-Block Core (0% KV, •)',
+      sectorB: '32× 2D Space×Depth Banach Contraction (δ₁₆=0.0023, ○)',
+      decoupling: 'Scales Discovery #22 onto an NVIDIA A40 (48 GB) at 31.4M–32.6M params on real WikiText-103 (GPT-2 50k BPE): Spherical Geodesic ⊙-Gating cuts Banach step-delta 19.8× (δ₁₆=0.00230 vs 0.04553 Naive); Looped Pure SO(16) (0% KV) dominates up to 16× joint Space×Depth (386.65 @ 4K×D4, 390.08 @ 4K×D8 — 1.70× lower PPL than Naive Looped Llama-3 662.43!), and Zero-Position Looped 1:1 SO(16)+NoPE wins the extreme 32× (4K×D16=32L) corner at 529.52 PPL (1.47× vs 777.28)!',
+      badge: 'DISCOVERY #29 · 31M 2D GPU ⊙',
+      color: '#a78bfa',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #55 × #100',
+      title: 'Frontier 31M-Parameter 2D Space–Depth Test-Time Thinking on Real WikiText-103',
+      desc: 'GPU Pillar of Preprint #3 live-verified on an NVIDIA A40 (Triton 3.4): evaluates 4 weight-tied 2-block recurrent cores (~31.4M–32.6M params, 4× fewer block weights, trained strictly T=512 & D≤4) across the full 32× 2D Space×Depth grid (T∈{512..4K} × D∈{1..16}, up to 32 effective layers). Looped Llama-3 Naive collapses on both axes (488.7→777.3 PPL, δ₁₆=0.0455); Spherical Geodesic ⊙-Gating locks Banach contraction 20× tighter (δ₁₆=0.0023); Looped Pure SO(16) (0% KV) improves across 8× Space and hits 390.08 PPL at 16× (4K, D=8 = 16L, 1.70× better than Naive), while Zero-Position Looped 1:1 SO(16)+NoPE wins the extreme 32× (4K, D=16 = 32L) corner overall at 529.52 PPL (1.47× better)!',
+      metrics: ['16× (4K,D8): Pure SO(16) 390.1 (1.70×)', '32× (4K,D16): 1:1 NoPE 529.5 (1.47×)', 'Banach δ₁₆: 0.0023 vs 0.0455 (19.8×)'],
+      html: 'research/looped_30m_2d_explorer.html',
+      py: 'research/looped_30m_2d_gpu.py',
+    },
+    {
+      id: '30',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 55, 68, 100],
+      sectorA: 'Grand Unified 47M 3:1 SO(16)+NoPE (Zero Pos/Act, 25% KV, •)',
+      sectorB: '64× 32K OOD + 100% 16K Passkey + 1-Core NEON INT8 (○)',
+      decoupling: 'The Tricennial Capstone unifying Discoveries #16–#28 across real NVIDIA A40 silicon AND native Apple M4 ARM64 NEON INT8 hardware: a single 47.11M 3:1 Cartan-SO(16)+NoPE-SSMax flagship (zero positional encodings, zero MLP nonlinearities, 25% KV, Zero-SHIST Triton kernel, Muon) extrapolates 64× zero-shot on WikiText-103 from 56.81 (512) → 52.92 (8K, 1.82× vs Tuned Llama-3 96.49) → 53.38 PPL at 32,768 tokens in just 1.36 GB peak VRAM (156k tok/s); achieves 100.0% exact passkey at 16,384 (64×) vs Llama-3 0.0%; and our standalone C++17 NEON vdotq_s32 INT8 engine hits 21,788 tok/s (6L, 2.80h enwik9, 66.1× vs Llama-3 8K) and 60,263 tok/s incl. softmax (1.01h enwik9, Δ=+0.0062 bpc) on real trained enwik8!',
+      badge: 'DISCOVERY #30 · TRICENNIAL ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #55 × #68 × #100',
+      title: 'The Tricennial Capstone: Grand Unified 47M 3:1 SO(16)+NoPE (64× to 32K) & Native ARM64 NEON INT8 Engine',
+      desc: 'Crowning 30-Discovery milestone uniting our full Circumpunct (⊙) stack on both NVIDIA A40 GPU and bare-metal 1-core ARM64 NEON CPU. On WikiText-103 (32.77M tokens, exact D#26 protocol), the 47.11M Grand Unified 3:1 SO(16)+NoPE-SSMax flagship improves zero-shot out to 64× context (56.81 @ 512 → 53.38 PPL @ 32,768 in 1.36 GB VRAM at 156.2k tok/s), while 3:1 SO(16)+NoPE hits 100.0% exact 4-digit passkey recall at 16,384 (64× OOD, 192/192) vs Llama-3 RoPE 0.0%. On strict 1-core Apple M4 CPU, our pure C++17 ARMv8.2-A SDOT INT8 engine reaches 21,788 tok/s (d=256, 6L → 2.80h on enwik9) and 60,263 tok/s including full 1,024-way softmax (1.01h enwik9, 2.6716 vs 2.6654 bpc) on real trained enwik8!',
+      metrics: ['47M @ 32K (64×): 53.38 PPL (1.36 GB)', '16K (64×) Passkey: 100.0% vs 0.0%', '1-Core NEON INT8: 21.8k–60.3k tok/s (1.01h enwik9)'],
+      html: 'research/tricennial_unified_50m_explorer.html',
+      py: 'research/tricennial_unified_50m_gpu.py',
+    },
+    {
+      id: '31',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: 'Bijective fx-lite + PPM(0..6)/Match Statistical Engine (•)',
+      sectorB: 'Pure Cartan-SO(16) 1-Core C++17 NEON INT8 + Online Mixer (○)',
+      decoupling: 'First working end-to-end prototype of the 3-layer Hutter Prize stack (fx-cmix-SO16) in one self-contained single-core C++17 ARM64 NEON INT8 SDOT binary (6/6 blind SHA-256 round-trips verified on official enwik8!): compresses 50 KB cold held-out Wikipedia XML to 2.2157 bpc (13,848 B) and 100 KB warm to 2.2003 bpc — crushing gzip -9 (3.223), lzma -9 (3.013), bzip2 -9 (2.928), pure statistical fx-cmix-0 (2.879), standalone SO(16) (2.496), and cold-start fx-cmix-T Llama-3 (2.273, 26% larger weights!) — while blindly decoding the entire 3-layer pipeline at 85.6 KiB/s (87.7 KB/s -> 3.17 hours for 1 GB enwik9 on 1 CPU core, 15.8× under the 50h Hutter limit)!',
+      badge: 'DISCOVERY #31 · fx-cmix-SO16 ⊙',
+      color: '#34d399',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'The Circumpunct Hutter Prototype: End-to-End Lossless fx-cmix-SO(16) in 1-Core C++17 NEON INT8',
+      desc: 'Builds and cryptographically verifies (6/6 blind SHA-256 bit-for-bit decodes) the full 3-layer Hutter Prize compressor in standalone C++17 + <arm_neon.h> vdotq_s32: bijective fx-lite Wikipedia XML/word preprocessor (1,644 B dict, 77.0% shrink) + PPM(0..6) & Longest-Match(4/7) + online convex log-linear mixer + Pure Cartan-SO(16) INT8 (940 KB weights, 8 KB L1 state, 0% KV). Hits 2.2157 bpc (50KB cold) & 2.2003 bpc (100KB warm, Δ=+0.0017 bpc INT8 overhead vs exact 4-decimal FP32 parity) at 85.6 KiB/s = 3.17h on 1 GB enwik9 on 1 CPU core!',
+      metrics: ['50KB Cold: 2.216 bpc (vs 2.928 bzip2)', '1-Core Blind Decode: 3.17h enwik9 (85.6 KiB/s)', '6/6 Blind SHA-256 PASS (Δ=+0.0017 bpc INT8)'],
+      html: 'research/fx_cmix_so16_explorer.html',
+      py: 'research/fx_cmix_so16_discovery.py',
+    },
+    {
+      id: '32',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: 'fx-v2 (2,166 Codes) + 13-Model cmix-v2 Engine (•)',
+      sectorB: 'Bare-Metal C++ NEON Online Fast-Weight ΔW_head (0 B, ○)',
+      decoupling: 'Upgrades Discovery #31 with bare-metal byte-by-byte online fast-weight readout learning (ΔW_head, Δb) directly inside single-core C++17 ARM64 NEON INT8 (zero extra archive weight bytes, normalized-LMS convex step, 6/6 blind SHA-256 PASS!) + 2,166-code fx-v2 (63.4% shrink) + 13-model cmix-v2 (PPM 0..7 + Word/Prev-Word + Skip-1/2 + Match 4/6/9 + Local Recency). Delivers −0.042 to −0.061 bpc free standalone online gain, hits 2.1721 bpc (100 KB warm) & 2.1886 bpc (100 KB cold), beats Llama-3 (2.26M) on ALL 3 slices with 18% fewer params (1.85M, 378 KB smaller INT8 weights), and blindly decodes 1 GB enwik9 in 5.92 hours on 1 CPU core (8.4× under the 50h Hutter limit)!',
+      badge: 'DISCOVERY #32 · ONLINE FAST-WEIGHT ⊙',
+      color: '#38bdf8',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'Online Fast-Weight fx2-cmix-SO(16) v2 in Bare-Metal Single-Core C++17 ARM64 NEON',
+      desc: 'Adds exact byte-by-byte normalized-LMS online fast-weight readout adaptation (ΔW_head, Δb) inside our standalone single-core C++17 ARM64 NEON INT8 codec (0 extra archive bytes, 6/6 cryptographic SHA-256 blind decode passes!), paired with 2,166-code fx-v2 and 13-model cmix-v2. Achieves −0.0421 to −0.0607 bpc free online standalone gain, reaches 2.1721 bpc warm / 2.1886 bpc cold 100KB / 2.2016 bpc cold 50KB (sweeping Llama-3 3/3 with 18% fewer params & 378 KB smaller weights), and decodes full 1 GB enwik9 in 5.92 hours on 1 Apple M4 core!',
+      metrics: ['100KB Warm: 2.1721 bpc (3/3 vs Llama-3)', 'Free Online ΔW_fw: −0.061 bpc (0 B)', '1-Core enwik9: 5.92h (6/6 SHA-256 PASS)'],
+      html: 'research/fx2_cmix_so16_v2_explorer.html',
+      py: 'research/fx2_cmix_so16_v2_discovery.py',
+    },
+    {
+      id: '33',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: 'Official 100 MB enwik8 + 20-Bit 1M-Slot cmix-v3 (•)',
+      sectorB: '3.90M Pure SO(16) + 1-Core C++ NEON Online ΔW_head (○)',
+      decoupling: 'Shatters the 2.00 bpc barrier BOTH standalone (1.8953 bpc vs Llama-3 2.0330!) AND mixed (1.8215 bpc = 45,537 B = 22.8% of raw!) on the canonical 100,000,000-byte Matt Mahoney enwik8 benchmark (official held-out test split bytes 95.0M..95.2M, SHA-256 blind-decode verified!): crushes gzip -9 (2.8488) by −1.027 bpc, lzma -9 (2.5317) by −0.710 bpc, bzip2 -9 (2.4578) by −0.636 bpc, 20-bit cmix-v3 (2.1033) by −0.282 bpc, and fx2-cmix-T Llama-3 (4.79M, 791 KB larger weights!) by −0.051 warm / −0.084 cold — while blindly decoding the entire 1 GB enwik9 archive in 10.00 hours (8.71h static) on 1 Apple M4 CPU core (5× under the 50h Hutter limit)!',
+      badge: 'DISCOVERY #33 · SUB-2.0 enwik8 ⊙',
+      color: '#10b981',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'Shattering 2.0 bpc on Official 100 MB enwik8: 1.8215 bpc in 1-Core C++17 NEON',
+      desc: 'Validates Discovery #32’s data-ceiling diagnosis on the full 100,000,000-byte Matt Mahoney enwik8 dataset (bytes 95.0M..95.2M official test split, SHA-256 verified): scaling to 90 MB training + 20-bit 1M-slot cmix-v3 + d=256 6L Pure Cartan-SO(16) (3.90M, 0% KV, 24 KB L1) + bare-metal C++ NEON online ΔW_head drops −0.351 bpc to 1.8215 bpc (and 1.8953 bpc standalone, beating 4.79M Llama-3 2.0330 by −0.138 bpc!) while blindly decoding 1 GB enwik9 in 10.00 hours on 1 CPU core!',
+      metrics: ['100MB enwik8 Test: 1.8215 bpc (−0.710 vs lzma)', 'Standalone SO(16): 1.8953 vs Llama-3 2.0330', '1-Core enwik9: 10.00h (5× under 50h limit)'],
+      html: 'research/enwik8_100mb_so16_explorer.html',
+      py: 'research/enwik8_100mb_so16_discovery.py',
+    },
+    {
+      id: '34',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: '1.58-Bit Ternary {−1,0,+1} BitLinear + Pure-⊙ (5 Zeros, •)',
+      sectorB: '8× enwik8 + S₄ Coxeter Resonance + 2-Bit NEON L2 Engine (○)',
+      decoupling: 'Verifies the 5-Zero Architecture (BitNet-⊙: 0 linear weight multiplies, 0 activations, 0 attention, 0 KV-cache, 0 positional encodings): a 284.6 KB 1.58-bit ternary Pure Cartan-SO(16) (33.3% exact zeros) extrapolates monotonically 8× on official enwik8 (2.5187 → 2.5094 bpc, Δ=−0.0093), beating full 6,374.6 KB FP32 Llama-3 (2.7669 bpc) by −0.2575 bpc with 22.4× smaller weights! On non-abelian S₄ group tracking, ternary {−1,0,+1} projections induce Coxeter/Weyl root-hyperplane resonance (24.02% → 9.36%), beating BOTH BitNet Llama-3 (3.82%) AND continuous FP32 Cartan-SO(8) (13.62% → 6.76%)! And our bare-metal 1-core C++17 ARM64 NEON 2-bit packed engine (4 weights/byte) packs a 4.10M model into 938.2 KB L2 RAM (16.0× vs FP32, 757 KB LZMA) at 10,002–36,716 tok/s (cos=0.999944)!',
+      badge: 'DISCOVERY #34 · BitNet-⊙ 1.58b',
+      color: '#f59e0b',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'BitNet-⊙: The 1.58-Bit Ternary Cartan-SO(16) Singularity (5-Zero Architecture)',
+      desc: 'Combines 1.58-bit ternary weights ({−1, 0, +1}, 0 multiplies) with Pure-⊙ MLPs (0 activations), Pure Cartan-SO(16) (0 attention, 0 KV, 0 pos enc), and Muon. A 284.6 KB BitNet-⊙ model beats 6,375 KB FP32 Llama-3 by −0.258 bpc at 8× enwik8 (2.5094 vs 2.7669, 22.4× smaller!), triggers Coxeter root-system resonance on S₄ (24.0% → 9.4% vs FP32 13.6% & Llama-3 3.8%), and runs in 938 KB L2 RAM at 10.0k–36.7k tok/s on 1 Apple M4 core via 2-bit NEON unpacking (parity cos=0.999944)!',
+      metrics: ['8× enwik8: 2.509 bpc in 285 KB (22.4× < L3)', 'S₄ Coxeter Resonance: 24.0% vs FP32 13.6%', '2-Bit NEON: 938 KB RAM (16×), 36.7k tok/s'],
+      html: 'research/bitnet_odot_explorer.html',
+      py: 'research/bitnet_odot_discovery.py',
+    },
+    {
+      id: '35',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: 'Sub-1 MB 1.58-Bit BitNet-⊙ + Zero-Mul TL1 NEON LUT (•)',
+      sectorB: 'Official 100 MB enwik8 Blind SHA-256 + 2.89× ΔW_fw Recovery (○)',
+      decoupling: 'Wires our 5-Zero 1.58-bit BitNet-⊙ Pure Cartan-SO(16) directly into fx-v2 + 20-bit cmix-v3 + bare-metal online ΔW_fw on official 100 MB enwik8 (9/9 blind SHA-256 PASS, d8714bbe393b07b4): our true zero-multiplier 32-row tiled ARM64 NEON TL1 LUT kernel hits 22,458 tok/s at 3.90M (beating hardware INT8 SDOT 21,788 tok/s with zero multipliers, cos=0.999930!) and 45,835 tok/s at 1.85M. Online ΔW_fw unlocks a 2.89× bigger free recovery on 1.58-bit weights (−0.1256 bpc, erasing 80.8% of the ternary tax for 0 extra bytes!), reaching 1.8382 bpc warm with 861.7 KB TOTAL self-contained archive overhead (824.5 KB LZMA weights + 8.1 KB fx-v2 dict + 29.1 KB stripped LZMA C++17 binary) -> NEW 230.7 MB projected 1 GB enwik9 record in 9.33 h (strictly Pareto-dominating D#33 INT8 231.4 MB / 10.00 h)! Even our 442.9 KB 1.85M model hits 1.8717 bpc in 5.31 h — beating full 4.79M FP32 Llama-3 (1.8728 bpc)!',
+      badge: 'DISCOVERY #35 · Sub-1MB TL1',
+      color: '#10b981',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'fx2-cmix-BitNet-⊙: Sub-1 MB 1.58-Bit Lossless Compressor & Zero-Multiplier TL1 NEON',
+      desc: 'New 230.7 MB weight-counted 1 GB enwik9 record (9/9 blind SHA-256 PASS): a true zero-multiplier 32-row tiled ARM64 NEON TL1 LUT runs 3.90M BitNet-⊙ at 22,458 tok/s (faster than hardware INT8 SDOT!) and 1.85M at 45,835 tok/s, while online ΔW_fw erases 80.8% of the 1.58-bit tax (−0.1256 bpc = 2.89× bigger recovery than INT8) to reach 1.8382 bpc warm in 9.33 h with just 861.7 KB total self-contained archive overhead (4.21× smaller than D#33)! Even the 442.9 KB 1.85M model hits 1.8717 bpc in 5.31 h — beating full 4.79M FP32 Llama-3!',
+      metrics: ['230.7 MB 1 GB Proj (1.8382 bpc, 862 KB ov)', 'Zero-Mul TL1: 22.5k–45.8k tok/s (Beats SDOT!)', '2.89× ΔW_fw Recovery (−0.1256 bpc, 9/9 SHA)'],
+      html: 'research/fx2_cmix_bitnet_odot_explorer.html',
+      py: 'research/fx2_cmix_bitnet_odot_discovery.py',
+    },
+    {
+      id: '36',
+      group: 'ai',
+      labNums: [3, 12, 18, 42, 49, 68, 88, 100],
+      sectorA: 'Sub-0.5 MB Looped 2× BitNet-⊙ + Dual-Timescale ΔW_fast+ΔW_slow (•)',
+      sectorB: '1.7472 bpc (219.3 MB) & Full 1.0 MB Blind SHA-256 enwik8 Stress Test (○)',
+      decoupling: 'Shatters 1.80 bpc & 220 MB under 1 MB across 14/14 blind SHA-256 lossless roundtrips on official 100 MB enwik8 (both 200 KB split d8714bbe393b07b4 and a full 1,000,000-byte / 1.0 MB stress test 9fb4d776b32de68d): with zero retraining, Dual-Timescale Online Fast-Weights (ΔW_fast + ΔW_slow) + Confidence-Gated Residual OnlineMixerV3 + Match-12 drop D#35 3.90M from 1.8382 → 1.7713 bpc (erasing 96.0% of the 1.58-bit tax!) and drop 439 KB 1.85M to 1.8035 bpc in 5.50 h! Training at T=256 drives 857.4 KB BitNet-⊙ v2 3.90M (23,883 tok/s zero-mul TL1) to 1.7472 bpc warm (219.3 MB 1 GB proj, 1.8515 bpc standalone NN beating 3.72 MB INT8 1.8954!), 1.7752 bpc cold, and 1.7994 bpc across the full 1.0 MB stress test (224,929 B, 225.8 MB proj, 9.78 h)! And our 476.9 KB Sub-0.5 MB 2×-Looped BitNet-⊙ (3L×2 = 6L_eff, cos=0.999966) reaches 1.7696 bpc (221.7 MB) — beating unlooped D#35 3.90M & D#33 INT8 at 7.6× smaller archive!',
+      badge: 'DISCOVERY #36 · Sub-1.75 bpc',
+      color: '#38bdf8',
+      bridges: 'Lab #03 × #12 × #18 × #42 × #49 × #68 × #88 × #100',
+      title: 'Shattering 1.80 bpc Under 1 MB: Looped 2× BitNet-⊙ + Dual-Timescale Fast-Weights + 1.0 MB Stress Test',
+      desc: 'Breaks 1.75 bpc & 220 MB under 1 MB (14/14 blind SHA-256 PASS): Dual-Timescale ΔW_fast+ΔW_slow + Confidence-Gated MixerV3 + T=256 training push 857.4 KB zero-mul TL1 BitNet-⊙ v2 (23,883 tok/s) to 1.7472 bpc warm (219.3 MB proj, 1.8515 bpc standalone NN beating 3.72 MB INT8!), 1.7752 bpc cold, and 1.7994 bpc across a full 1,000,000-byte (1.0 MB) blind SHA-256 test (9.78 h on 1 M4 core), while 476.9 KB Sub-0.5 MB 2×-Looped BitNet-⊙ (3L×2) hits 1.7696 bpc (221.7 MB)!',
+      metrics: ['1.7472 bpc / 219.3 MB (857 KB total!)', 'Full 1.0 MB Blind SHA: 1.7994 bpc (9.78h)', '477 KB Looped 3L×2: 1.7696 bpc (221.7M)'],
+      html: 'research/fx2_cmix_bitnet_v2_explorer.html',
+      py: 'research/fx2_cmix_bitnet_v2_discovery.py',
+    },
+    {
+      id: '37',
+      group: 'ai',
+      labNums: [3, 12, 18, 30, 49, 68, 88, 100],
+      sectorA: 'Lagrange 1.58-Bit Theorem (|G| | 2^k k!) + Quartimax Lie Crystallization (•)',
+      sectorB: 'Topological Error Correction & 10,000,000-Step Zero-Float NC¹ S₄/A₅/S₅ (○)',
+      decoupling: 'Proves Lagrange’s 1.58-Bit Crystallographic Dimension Theorem: every exact ternary orthogonal matrix M ∈ {−1,0,+1}^{k×k} ∩ O(k) lies in the hyperoctahedral Weyl group B_k of order 2^k k!, creating a strict quantization dimension gap on NC¹-complete simple A₅ (FP32 embeds at k=3 Golden Icosahedron 100.0%, while 5∤48,384 forbids 1.58-bit until k=5 where 60|3,840 snaps to 100.0%!). Smooth Quartimax Lie-Gauge Crystallization unlocks Topological Error Correction — erasing 100% of continuous FP32 Lie drift (hom_max = 0.000000, ortho = 0.0e+00, 100.0% dyadic Coxeter factorization) to teleport A₅ (k=5, 340 B) from 1.56% (FP32 @ 100K) to 100.0% @ 100K, S₄ (k=3, 112 B) to 100.0%, and full 120-element NC¹ S₅ (k=5, 552 B) to 100.0% with exact textbook integer character spectra! Bare-metal 1-core C++17 zero-float verification confirms 10,000,000 consecutive NC¹ compositions (1,666,666× OOD!) at 12.35M–30.31M comps/sec (3/3 EXACT MATCH)!',
+      badge: 'DISCOVERY #37 · Lagrange NC¹',
+      color: '#a78bfa',
+      bridges: 'Lab #03 × #12 × #18 × #30 × #49 × #68 × #88 × #100',
+      title: 'The Crystallographic Singularity: Lagrange’s 1.58-Bit NC¹ Theorem & 10,000,000-Step Zero-Float S₅',
+      desc: 'Proves Lagrange’s 1.58-Bit Dimension Theorem (|G| must divide |B_k|=2^k k!), exposing the strict A₅ quantization gap (k_min^FP32=3 Golden φ vs k_min^1.58b=5). Quartimax Lie-Gauge Crystallization achieves Topological Error Correction (hom_max=0.000000, 100% dyadic Coxeter roots), locking S₄ (112 B), A₅ (340 B), and full 120-element NC¹ S₅ (552 B) at 100.0% to T=100,000 — and 10,000,000 exact zero-float C++17 steps (1,666,666× OOD) at 12.4M–30.3M comps/sec!',
+      metrics: ['100.0% @ T=100K & 10M Steps (S₄/A₅/S₅!)', 'Lagrange A₅ Gap: FP32 k=3 vs 1.58b k=5', 'hom_max=0.000000 · 552 B Full S₅ (12.4M/s)'],
+      html: 'research/crystallographic_bitnet_nc1_explorer.html',
+      py: 'research/crystallographic_bitnet_nc1_discovery.py',
+    },
+    {
+      id: '38',
+      group: 'ai',
+      labNums: [3, 12, 18, 30, 42, 49, 68, 88, 100],
+      sectorA: 'Burnside–Barrington 1.58-Bit Theorem (k_min=5, 19 B Universal NC¹) (•)',
+      sectorB: 'Unified 629-Byte Zero-Float Neuro-Symbolic ⊙-Hybrid to 100K English Sentences (○)',
+      decoupling: 'Combines Burnside’s p^a q^b Theorem with Barrington’s Theorem and Lagrange’s 1.58-Bit Theorem: B₃ (48=2⁴·3) and B₄ (384=2⁷·3) are solvable, forbidding universal 1.58-bit Barrington logic until k=5 (|B₅|=3,840=2⁸·3·5)! Trained strictly on a single 2-bit AND gate (0 group labels), gradient descent + Quartimax Crystallization spontaneously discovers a 19-byte (75 ternary weights) universal NC¹ crystal (err=0.0, ord=5) that executes a complete 4-bit Full Adder (512/512 exact in 1.21 ms) and Depth-11 circuits (7,002,142 steps/formula!) at 133.6M ops/sec with 0.000000 error — while hardware FP32 explodes to 1.50×10⁹ error & runs 14.3× slower! Fusing a liquid 1.58-bit English router (○) with a crystallized A₅ ↪ B₅⁺ core (•) yields a 629-byte zero-float neuro-symbolic ⊙-Hybrid trained strictly on L=8 noisy English stories that holds 100.0% across 100,000 unseen-paraphrase sentences (12,500× OOD!) at 4.77M sentences/sec!',
+      badge: 'DISCOVERY #38 · Barrington ⊙-NC¹',
+      color: '#fbbf24',
+      bridges: 'Lab #03 × #12 × #18 × #30 × #42 × #49 × #68 × #88 × #100',
+      title: 'The Barrington-Circumpunct Computer (⊙-NC¹): 19-Byte Universal Logic & 629-Byte Zero-Float Neuro-Symbolic AI',
+      desc: 'Proves Burnside’s p^a q^b theorem sets k=5 as the exact birth dimension of universal 1.58-bit Barrington computing: a neurally-discovered 19-byte crystal (0 group labels!) executes a 512/512 exact 4-bit Full Adder (1.21 ms) and Depth-11 circuits (7.0M steps/formula!) at 133.6M ops/sec (0.0 error vs 1.50×10⁹ FP32 blowup, 14.3× faster!), while our unified 629-byte ⊙-Hybrid (○ ternary English router + • A₅ crystal) locks at 100.0% across 100,000 unseen English sentences (4.77M sent/sec, 0 floats)!',
+      metrics: ['19 B Universal NC¹: 512/512 Adder + D=11 (133.6M/s)', 'FP32 Blows Up to 1.50e9 @ D=11 vs 0.0 Crystal!', '629 B ⊙-Hybrid: 100.0% @ 100K English (4.77M/s)'],
+      html: 'research/barrington_circumpunct_explorer.html',
+      py: 'research/barrington_circumpunct_discovery.py',
+    },
+    {
+      id: '39',
+      group: 'ai',
+      labNums: [3, 12, 18, 30, 42, 49, 68, 88, 100],
+      sectorA: 'Dual-Phase Autoregressive 1.58-Bit BitNet-⊙ LM (○ Liquid Prose + • 2×B₅ Crystal) (•)',
+      sectorB: 'Zero-Label Token Discovery & 1,440-State Execution to 100,000 Tokens in 58 B (○)',
+      decoupling: 'Embeds two symmetric Sparse Lie-Crystal Heads (2×B₅, 0 routers, 0 softmax) directly inside a real autoregressive 1.58-bit BitNet-⊙ Language Model (87,618 params, 2.64× smaller than 231K FP32 Llama-3) trained strictly on L=44 mixed pseudo-Python code + comment + assertion sequences (0 command labels, 0 parser, 0 group labels). Group-Lasso sparsity + 1-line head orthogonality spontaneously isolates all 3 S₄ cube tokens [36,37,38] in Head 1 and all 4 A₅ tokens [32,33,34,35] in Head 2 while silencing 121/128 prose tokens to identity I₅! Proves zero-interference Circumpunct synergy (• ⊥ ○): scores 2.7142 bpt on statistical code prose (beating FP32 Llama-3 3.3059 by −0.592 bpt & Pure Liquid BitNet-⊙ 2.7686!) while locking at 100.0% exact A₅×S₄ (1,440 simultaneous states!) out to L = 100,000 tokens (2,272.7× OOD) — where Llama-3, Liquid BitNet-⊙, and continuous FP32 Hybrid all collapse to 0.0%! Bare-metal 1-core C++17 zero-float engine verifies 100,000 tokens in 58 bytes (175 ternary weights) at 250.4M tok/s dense and 415.9M tok/s sparse!',
+      badge: 'DISCOVERY #39 · Crystal LM ⊙',
+      color: '#38bdf8',
+      bridges: 'Lab #03 × #12 × #18 × #30 × #42 × #49 × #68 × #88 × #100',
+      title: 'Crystallographic BitNet-⊙ Language Models: Dual-Phase 1,440-State Execution to 100,000 Tokens',
+      desc: 'Fuses a liquid 1.58-bit BitNet-⊙ LM (○) with two symmetric Sparse Lie-Crystal 2×B₅ heads (•) trained purely from L=44 next-token cross-entropy: beats 2.64× larger FP32 Llama-3 on code prose (2.714 vs 3.306 bpt), discovers all 7 state-mutating tokens out of 128 with 0 false positives, and locks at 100.0% exact 1,440-state (A₅×S₄) execution to L=100,000 tokens (2,273× OOD) in 58 bytes at 415.9M tok/s in zero-float C++17!',
+      metrics: ['100.0% @ 100K Tokens (1,440 States, 2,273× OOD!)', '2.714 bpt Prose (−0.592 vs Llama-3, 2.64× smaller)', '58 B Zero-Float Bank: 415.9M tok/s (3/3 EXACT)'],
+      html: 'research/crystallographic_lm_explorer.html',
+      py: 'research/crystallographic_lm_discovery.py',
+    },
+    {
+      id: '40',
+      group: 'quantum',
+      labNums: [7, 9, 12, 18, 54, 96, 100],
+      sectorA: 'Quartimax Energy L_Q ≡ Quantum Magic M₂ & 1.58-Bit Clifford Crystals B_{4ⁿ−1}⁺ (•)',
+      sectorB: 'Anti-Quartimax |T⟩ Discovery, Fibonacci Anyons (#09) & 114× Faster 10M-Gate C++17 (○)',
+      decoupling: 'Proves an exact mathematical equivalence between 1.58-Bit Neural Crystallography and Quantum Information Theory: on the Pauli Transfer Matrix manifold SO(4ⁿ−1), Quartimax energy L_Q(R_U) = d − ||R_U||₄⁴ equals Quantum Non-Stabilizerness (Magic M₂) via M₂(R_U) = −log₂(1 − L_Q/d), with L_Q(R_Z(θ)) = sin²(2θ) verified to 2.02×10⁻¹⁵! Every n-qubit Clifford gate (H, S, X, CNOT, CZ, SWAP, iSWAP) is an exact 1.58-bit crystal in B_{4ⁿ−1}⁺ (L_Q = M₂ = 0), while flipping the sign (Anti-Quartimax λ_Q < 0) spontaneously discovers the exact maximal |T⟩ Magic State r = (1/√3, 1/√3, 1/√3) (M₂ = log₂(3/2) = 0.584963 bits!). Trained strictly on noisy finite-shot (σ = 0.15) L = 6 Pauli tomography in an unknown rotated frame (0 gate labels), Quartimax crystallization achieves Quantum Topological Error Correction — snapping BOTH 1Q B₃⁺ (12 B) and 2Q entangling B₁₅⁺ (282 B: H₁, S₁, H₂, CNOT, CZ — all 11,520 Clifford states!) to 100.0% exactness out to T = 100,000 gates (16,667× OOD) while FP32 decoheres to 0.0%! Exposes the Fibonacci Anyon Magic Barrier (Lab #09: dense SU(2) braids peak at 0.901 bits at p=1.0 while abelian T³² = I collapses to 0!) and verifies 10,000,000 consecutive zero-float gates in C++17 at 858.1M gates/s (1Q, 7.28×) and 243.7M gates/s (2Q Entangling, 114.01× faster than hardware FP32)!',
+      badge: 'DISCOVERY #40 · Quantum Crystal ⊙',
+      color: '#a78bfa',
+      bridges: 'Lab #07 × #09 × #12 × #18 × #54 × #96 × #100',
+      title: 'The Quantum Crystallographic Singularity: Quartimax ≡ Quantum Magic, 1.58-Bit Entangling B₁₅⁺ & 114× Zero-Float Execution',
+      desc: 'Proves Quartimax energy L_Q ≡ Quantum Non-Stabilizerness (Magic M₂) on Pauli Transfer Matrices (L_Q(R_Z(θ)) = sin²(2θ) to 2e-15; Anti-Quartimax discovers exact |T⟩ Magic State log₂(3/2) bits!). Neural 1.58-bit crystallization denoises finite-shot L=6 tomography to lock 1Q B₃⁺ (12 B) and 2Q entangling B₁₅⁺ (282 B) at 100.0% to T=100,000 gates (vs 0.0% FP32!), maps the Fibonacci Anyon (#09) Magic Barrier, and verifies 10,000,000 zero-float C++17 gates at 243.7M–858.1M gates/s (114.01× faster than FP32)!',
+      metrics: ['Quartimax L_Q ≡ Magic M₂ (2e-15) & |T⟩ 0.585 b', '2Q Entangling B₁₅⁺: 100.0% @ 100K (vs 0.0% FP32!)', '10M Zero-Float Gates: 243.7M/s (114.0× Faster!)'],
+      html: 'research/quantum_crystallographic_explorer.html',
+      py: 'research/quantum_crystallographic_discovery.py',
+    },
+    {
+      id: '41',
+      group: 'quantum',
+      labNums: [7, 36, 42, 58, 60, 96, 100],
+      sectorA: 'Exact Marginal Crystal (512 B) & B₃⁺ Pauli Frame (12 B) (•)',
+      sectorB: 'Sub-Microsecond Zero-Float 1.58-Bit TL1 Correlated-Y Spin-Glass Decoder (○)',
+      decoupling: 'Shatters the 1,000 ns (1.0 µs) Superconducting Willow / SQUID QEC Latency Wall (Lab #60) on rotated CSS Surface Codes (Lab #07) under correlated depolarizing noise (Y = iXZ) with ZERO floating-point ops and ZERO hardware weight multipliers! On d = 3 (9 qubits, 8 stabilizers), a pure end-to-end 1.2 KB zero-float 1.58-bit TL1 BitNet-⊙ (64×2) matches the Exact 2D ±J Spin-Glass Maximum-Likelihood ceiling (Lab #58, all 262,144 Paulis summed!), beats Y-blind Independent MWPM on 10/10 noise levels, and executes 1,000,000 cycles in 192.7 ns/cycle (5.19M cycles/s — 5.2× under the 1 µs wall!). On d = 5 Willow (25 qubits, 24 stabilizers, 16,777,216 syndromes!), standalone FP32 neural decoding takes 20,039 ns (failing the 1 µs deadline by 20×!); applying the Circumpunct Factorization (• 512 B exact single-sector crystal ⊥ ○ 9.15 KB ARM64 NEON TL1 vqtbl1q_s8 1.58-bit correlated-Y refiner ⊥ • 12 B B₃⁺ Pauli frame = 9.45 KB total, 32.7× smaller!) beats exact MWPM on 10/10 noise levels (1.22× lower error at p=0.03: 0.37% vs 0.45%) while executing 1,000,000 consecutive QEC cycles in 894.9 ns/cycle (1.12M cycles/s, 22.39× faster than FP32!) with 2,000/2,000 bit-exactness!',
+      badge: 'DISCOVERY #41 · Cryo QEC ⊙',
+      color: '#34d399',
+      bridges: 'Lab #07 × #36 × #42 × #58 × #60 × #96 × #100',
+      title: 'The Cryogenic BitNet-⊙ Surface-Code Decoder: Sub-Microsecond Zero-Float 1.58-Bit QEC',
+      desc: 'Breaks the 1.0 µs superconducting Willow QEC deadline with 0 floats and 0 weight multipliers: 1.2 KB d=3 TL1 BitNet-⊙ matches Exact 2D ±J Spin-Glass ML in 192.7 ns/cycle (5.19M/s), while 9.45 KB d=5 Cryogenic ⊙-Hybrid (• 512 B crystal + ○ 9.15 KB 1.58b TL1 + • 12 B B₃⁺ frame) beats exact MWPM across 10/10 correlated depolarizing noise levels in 894.9 ns/cycle (22.4× faster than 20.0 µs FP32, 2,000/2,000 bit-exact over 1M cycles)!',
+      metrics: ['d=5 ⊙-Hybrid: 894.9 ns < 1 µs Wall (22.4× vs FP32!)', 'd=3 1.58b TL1: 192.7 ns & Matches Exact Spin-Glass ML', '10/10 Beat MWPM (d=3 & d=5) · 9.45 KB · 0 Weight Muls'],
+      html: 'research/cryo_bitnet_qec_explorer.html',
+      py: 'research/cryo_bitnet_qec_discovery.py',
+    },
+    {
+      id: '42',
+      group: 'complex',
+      labNums: [18, 41, 57, 59, 77, 100],
+      sectorA: '4D 24-Cell Bimodal Quartimax F₄ (|F₄|=1,152) & Dyadic >>1 Crystal (•)',
+      sectorB: 'Schrödinger Bridge Cooling (ε→0) ≡ Birkhoff OT & 4,784× High-D Sphere Sharpening (○)',
+      decoupling: 'Opens the Observatory’s widest unexplored frontier (Optima: 2/12 → 5/12 cited, earning first-ever citations for Labs #57, #59, #77 alongside #41!) by proving two exact theorems on the self-dual 4D 24-Cell (Coxeter group F₄, |F₄|=1,152): (1) the Bimodal Quartimax potential L₂₄(M) = (4−||M||₄⁴)(||M||₄⁴−1) vanishes on O(4) iff M ∈ F₄ (384 1.58-bit B₄ crystals at L_Q=0 + 768 Hadamard/Hurwitz dualizers at the global maximum L_Q=3.000000, max L₂₄=0.00e+00; Anti-Quartimax λ_Q<0 spontaneously discovers 16-cell ↔ tesseract duality with 0.00e+00 err!); and (2) the 24-Cell Trace Obstruction forbids the 24-element Hurwitz group 2T=SL(2,3) from pure 1.58-bit B₄⁺ (Tr(ω)=−2 vs +1 for order-3 in B₄⁺; 0.0% @ 100K), whereas ONE dyadic bit-shift (>>1, 16 B, 0 floats, 0 multipliers!) locks 2T at 100.0% exactness to T=100,000 steps (vs 0.0% FP32 drift) and 10,000,000 exact zero-float C++17 steps (102.7M ops/s)! Bridges 4D D₄ lattice quantization (2.00× denser, −8.06% lower MSE than ℤ⁴, 4.81 ns/vec = 207.8M vecs/s zero-float!) with Entropic Schrödinger Bridges (ε→0 cooling sharply onto exact Monge permutations S₂₄, W₂ gap → 0.000000, sharpened 4,784× by High-D Sphere concentration S¹→S³¹)!',
+      badge: 'DISCOVERY #42 · 24-Cell OT ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #18 × #41 × #57 × #59 × #77 × #100',
+      title: 'The 24-Cell Singularity: Bimodal Quartimax (F₄), Schrödinger Bridges & Zero-Float Optimal Transport',
+      desc: 'Proves the 4D 24-Cell Bimodal Quartimax Theorem (L₂₄=0 iff M∈F₄, |F₄|=1,152) and 2T Trace Obstruction (Tr=−2 forbids B₄⁺; 1 dyadic shift >>1 locks 100.0% to 100K & 10M C++17 steps in 16 B at 102.7M ops/s!). Maps Schrödinger Bridge Birkhoff crystallization (W₂ gap→0, 4,784× sharpened by S¹→S³¹ concentration) and verifies zero-float D₄ 24-Cell VQ at 4.81 ns/vec (207.8M vecs/s, 2.00× denser & −8.06% MSE vs ℤ⁴)!',
+      metrics: ['F₄ (1,152): L₂₄=0.00 · 16 B 2T 100.0% @ 10M Steps', 'Schrödinger Bridge → S₂₄ (4,784× S¹→S³¹ Sharp!)', 'Zero-Float D₄ VQ: 4.81 ns/vec (2.00×, −8.06% MSE)'],
+      html: 'research/optima_24cell_ot_explorer.html',
+      py: 'research/optima_24cell_ot_discovery.py',
+    },
+    {
+      id: '43',
+      group: 'quantum',
+      labNums: [7, 42, 58, 60, 63, 96, 100],
+      sectorA: 'Exact 2^(k−1) 3D Blossom + O(m M²) Bayes Y-Wormhole Crystal (w=0) & B₃⁺ Frame (•)',
+      sectorB: 'Causal Streaming 1.58-Bit TL1 Space-Time Correlated-Y Recurrent Ring (○)',
+      decoupling: 'Extends Discovery #41 to full 3D Space-Time Fault-Tolerant Quantum Memory under depolarizing data noise (p) + faulty stabilizer readouts (q = p) across d=3, T=3 (24 detectors) and d=5, T=5 (120 space-time detectors = 2^120 = 1.33×10^36 states!), earning Lab #63 (Mamba SSD) its FIRST-EVER citation alongside Lab #96 (3D ℤ₂ Lattice Gauge Theory & Random-Plaquette Wilson Loops)! Proves two zero-float theorems: (1) 90° CSS 3D Automorphism makes Z and X 3D detector graphs 100% isomorphic (shared 21.57 KB 2-sheeted crystal); and (2) the Bayes Y-Wormhole Identity (P(X|Z) = (p/3)/(2p/3) = 1/2 ⇒ w_LLR = ln(1) = 0!) turns partner-matched qubits into exact zero-weight wormholes relaxed in O(m M²) integer ops without Dijkstra. Fused with a causal H=64 streaming 1.58-bit TL1 NEON recurrent ring (5.58 KB, 42.1% sparse), ⊙-Stream beats 100% exact 3D Blossom MWPM (1,000/1,000 verified vs NetworkX) across 12/12 noise levels (1.89× lower error at p=1.0%: 0.19% vs 0.36%; 1.68× at p=2.0%) AND beats static Y-Wormhole 12/12, lifting the 3D ℤ₂ RPGM threshold 3.10% → 3.61% (+16.5% relative) and per-round Willow threshold 5.45% → 5.92% (Λ_rnd 4.87 → 6.04 at p=1%). Over 1,000,000 consecutive QEC rounds on 1 Apple M4 core, standalone FP32 3D RNN blows Willow’s 1,000 ns wall by 45.2× (45,166.5 ns/rnd ⇒ +44.17 s Terhal backlog!), whereas d=3 Pure 1.58b Stream runs in 146.45 ns/rnd (6.83M/s, 5.84 KB, 0 MWPM) and d=5 ⊙-Stream runs in 877.19 ns/rnd (51.49× faster, 27.16 KB, 0.00 ms backlog, 2,000/2,000 bit-exact, 0 floats, 0 weight multipliers)!',
+      badge: 'DISCOVERY #43 · 3D QEC ⊙-Stream',
+      color: '#34d399',
+      bridges: 'Lab #07 × #42 × #58 × #60 × #63 × #96 × #100',
+      title: '3D Space-Time Cryogenic BitNet-⊙ QEC Decoder (⊙-Stream): Zero-Float Y-Wormholes & Terhal Backlog',
+      desc: 'Shatters Willow’s 1,000 ns Terhal backlog wall on full 3D space-time measurement-noise QEC (d=5, T=5: 120 detectors = 1.33×10^36 states!) via the Bayes Y-Wormhole Identity (w=0) + causal 1.58b TL1 NEON streaming ring: beats 100% exact 3D Blossom MWPM 12/12, lifts 3D ℤ₂ RPGM threshold 3.10% → 3.61% (5.45% → 5.92% per-round), and executes 1,000,000 rounds in 877.19 ns/rnd (51.5× vs 45.2 µs FP32, 0.00 ms backlog, 2,000/2,000 bit-exact; d=3 pure stream in 146.45 ns/rnd)!',
+      metrics: ['d=5,T=5 ⊙-Stream: 877.19 ns < 1 µs Wall (51.5× vs FP32!)', '3D ℤ₂ RPGM Threshold: 3.10% → 3.61% · 12/12 Beat Blossom', 'd=3,T=3 Pure 1.58b Stream: 146.45 ns (0 MWPM) · 2K/2K Exact'],
+      html: 'research/cryo_spacetime_qec_explorer.html',
+      py: 'research/cryo_spacetime_qec_discovery.py',
+    },
+    {
+      id: '44',
+      group: 'crypto',
+      labNums: [6, 42, 46, 77, 83, 90, 100],
+      sectorA: 'Exact 𝔽₆₅₅₃₇ Cubic 1.58-Bit & Dyadic F₄⁺ AIR (2⁻¹≡32769, L₂₄=0) (•)',
+      sectorB: '129-Bit Post-Quantum FRI ≡ Number-Theoretic Haar-Wavelet Folding (○)',
+      decoupling: 'Proves live non-abelian Barrington B₅⁺ (19 B), Dyadic 24-Cell F₄⁺ (16 B, where 2⁻¹≡32769 mod 65537 makes half-integer Hurwitz arithmetic 100% exact with Bimodal Quartimax L₂₄(M₀,M₁)=(0,0) mod 65537!), and 1.58-Bit BitNet-⊙ sparse ternary neural inference inside a transparent 129-bit Post-Quantum ZK-STARK over the 4th Fermat prime 𝔽₆₅₅₃₇ (ρ=1/8, q=43 SHA-256 Merkle queries) — earning FOUR first-ever Observatory citations (#06 Elliptic Curves & ZK, #46 Strange Loop Self-Audit, #83 Wavelets/Gabor, #90 STARKs/FRI → 48/100 labs cited!). Establishes: (1) the Cubic 1.58-Bit AIR Theorem w(w²−1)≡0 collapses a 128×128 neural layer from 16.78M FP32 constraints to just 640 constraints (26,214× vs FP32, 819× vs INT8!); (2) the FRI ≡ Haar-Wavelet Duality proves honest quotients halve strictly across 8 dyadic scales (255→127→63→31→15→7→3→1→0, collapsing to 1 constant 16727), whereas a single 1-bit trace forgery triggers 100.00% Reed–Solomon MDS fault amplification (deg 2047→…→7, 8 distinct terminal values) and is rejected 100/100; and (3) a bare-metal 1-core zero-division C++17 Fermat-prime NTT/FRI engine runs at 541.1M NTT butterflies/s (45.4 µs for N=4,096), proves T=256 in 2.142 ms with byte-for-byte SHA-256 Merkle parity to Python, and scales verification in O(log² T) (32× larger trace grows verify only 2.51×: 1.60→4.02 ms)!',
+      badge: 'DISCOVERY #44 · ZK-STARK ⊙',
+      color: '#a78bfa',
+      bridges: 'Lab #06 × #42 × #46 × #77 × #83 × #90 × #100',
+      title: 'The Zero-Knowledge Crystallographic Singularity: Post-Quantum STARKs/FRI for 1.58-Bit BitNet-⊙ & Dyadic F₄',
+      desc: 'Proves Barrington B₅⁺, Dyadic 24-Cell F₄⁺ (2⁻¹≡32769, L₂₄≡0 mod 65537), and 1.58b BitNet-⊙ inside a 129-bit Post-Quantum ZK-STARK: achieves 26,214× AIR compression vs FP32 (640 vs 16.8M constraints), demonstrates exact 8-scale FRI ≡ Haar-Wavelet halving (255→0 vs 2047→7 on 1-bit forgery, 100/100 rejected), and runs zero-division C++17 NTT at 541.1M butterflies/s (2.142 ms prove, byte-exact SHA-256 parity)!',
+      metrics: ['26,214× AIR Compression vs FP32 (640 vs 16.8M)', '2.142 ms 129-Bit PQ Prover · 541.1M NTT bfly/s', 'FRI ≡ Haar Wavelet: 255→0 vs 100/100 Forged Reject'],
+      html: 'research/zk_bitnet_stark_explorer.html',
+      py: 'research/zk_bitnet_stark_discovery.py',
+    },
+    {
+      id: '45',
+      group: 'ai',
+      labNums: [45, 48, 50, 51, 77, 99, 100],
+      sectorA: '12-Byte Entorhinal Hexagonal A₂/CRT Grid Crystal (1,002,001 Cells, 0 Drift) (•)',
+      sectorB: '64 KB Zero-Float 1.58-Bit TL1 Hopfield-⊙ (64× Superposition) & 1-Step ⊙-Flow (○)',
+      decoupling: 'Crosses the historic 50/100 Observatory citation milestone (48 → 53/100 labs cited; doubling AI & Mind from 5/15 → 10/15 with FIVE first-ever citations: #45 Superposition, #48 Hopfield/Self-Attention, #50 Brain Grid & Place Cells, #51 Tokens on S², and #99 Flow Matching World Models!) by proving: (1) Zero-Float 1.58-Bit TL1 Hopfield-⊙ preserves full EXPONENTIAL associative memory capacity up to N=4,096 superposed patterns in d=64 dims (64× superposition = 464× past Classical Hopfield’s α_c=0.138 cliff!) under 20% query corruption, achieving 100.0% recall through N=2,048 and 99.8% exact pattern (99.9% idx) at N=4,096 in just 64 KB L1D (16× smaller than 1,024 KB FP32!) at 4.00 µs/query (250.2K q/s = 11.01× faster than 43.98 µs FP32, 1,000/1,000 bit-exact, 0 floats, 0 weight multipliers!); (2) Gauge-Covariant Quartimax crystallization (L_Q=0.00003) locks noisy L=6 entorhinal grid-cell dead reckoning onto exact B₇⁺ shifts at 100.0% through T=100,000 steps (16,667× OOD vs 11.7% FP32 amnesia!), while a 12-byte coprime CRT hexagonal torus (ℤ₇²×ℤ₁₁²×ℤ₁₃² = 1,002,001 place cells) runs 1,000,000 steps at 370.3M steps/s with 0.000000 drift; and (3) 1-Step ⊙-Flow (NFE=1 Rectified Flow + A₂ crystal snap) hits 99.60% landmark recovery (MSE 0.0024 vs 0.0347 NFE=1 & 0.0481 NFE=20 FP32 ODE)!',
+      badge: 'DISCOVERY #45 · Hopfield-⊙ Brain',
+      color: '#38bdf8',
+      bridges: 'Lab #45 × #48 × #50 × #51 × #77 × #99 × #100',
+      title: 'The Crystallographic Hippocampus: Hopfield-⊙, Entorhinal Grid Crystals & Zero-Float World Models',
+      desc: 'Crosses 53/100 Observatory labs cited: proves 64 KB zero-float 1.58b TL1 Hopfield-⊙ preserves full exponential capacity at 64× superposition (N=4,096 in d=64 = 464× past Classical Hopfield: 99.8% recall at 4.00 µs/q = 11.0× faster & 16× smaller than FP32, 1K/1K bit-exact!), locks 100.0% grid-cell dead reckoning to T=100,000 (12 B CRT @ 370.3M steps/s, 0 drift), and snaps 1-step Flow Matching to 99.60% (14.4×–20× lower MSE)!',
+      metrics: ['1.58b TL1 Hopfield-⊙: 99.8% @ 64× (4.00 µs, 11.0× vs FP32!)', '12 B Entorhinal CRT: 100.0% @ 100K (370.3M steps/s, 0 drift)', '1-Step ⊙-Flow Snap: 99.60% (14.4×–20× Lower MSE) · 53/100 Labs'],
+      html: 'research/crystal_hippocampus_explorer.html',
+      py: 'research/crystal_hippocampus_discovery.py',
+    },
+    {
+      id: '46',
+      group: 'complex',
+      labNums: [16, 19, 37, 38, 84, 96, 100],
+      sectorA: '1.58-Bit TL1 Chern-⊙ (5.56 KB L1D, 526.5 ns) & Frozen Arctic Corners (•)',
+      sectorB: 'Liquid 2D Conformal GFF (Kenyon −1/2π², R²=0.983) & Schramm SLE_κ (○)',
+      decoupling: 'Opens the Observatory’s two least-cited frontiers (Topology 5/12→7/12 & Randomness 5/11→7/11; FIVE first-ever citations: #16 Noether–Higgs Vortices, #19 SSH/QWZ Chern, #37 Arctic Circle & Ginibre, #38 SLE_κ & 2D GFF, #84 Phononic Sound ⊙ → 58/100 Labs Cited!) by proving: (1) Zero-Float 1.58-Bit TL1 Chern-⊙ classifies disordered 16×16 FHS Wilson-plaquette Berry maps (flux noise + ±2π Higgs vortices + 20% occlusion) beating naive Berry integration 7/7 regimes (up to +45.6 pts: 98.3% vs 52.7% @ σ=0.08, 1% vortices!) in 526.54 ns/map (1.899M maps/s = 10.11× faster & 14.62× smaller than FP32 in 5.56 KB L1D, 2,000/2,000 bit-exact!), alongside SSH/phononic edge localization 97.1%→94.2% up to W=0.55; (2) 1,000 independent bare-metal C++17 integer Propp Aztec Diamond tilings (N=64, 8,320,000 dominos @ 0.853 ms/ea) resolve the exact Circumpunct Arctic Circle jump Φ(r/R)=0.2708→0.6841→0.9697→1.0000 and recover Kenyon’s exact 2D Conformal GFF Thurston height slope −0.04975 vs −1/(2π²)=−0.05066 (98.2% match, R²=0.9828!); and (3) Ginibre 256×256 Circular Law (E[|z|²]=0.5029 vs 0.5000) & 8,000-trace Schramm Left-Passage P_left(π/3; κ) lock onto exact hypergeometric theory (±0.0002 @ κ=2 & κ=6)!',
+      badge: 'DISCOVERY #46 · Chern-⊙ Arctic',
+      color: '#a78bfa',
+      bridges: 'Lab #16 × #19 × #37 × #38 × #84 × #96 × #100',
+      title: 'The Topological Chern & Arctic-Circle Singularity: 1.58-Bit Chern-⊙, Frozen Crystals & 2D GFF',
+      desc: 'Lifts coverage to 58/100 labs (5 first citations in Topology & Randomness): 5.56 KB zero-float 1.58b TL1 Chern-⊙ beats naive Berry integration 7/7 (+45.6 pts) at 526.5 ns/map (10.11× vs FP32, 2K/2K bit-exact); 1,000 integer N=64 Aztec tilings (8.32M dominos) prove the Arctic Circle jump (0.271→1.000) & Kenyon 2D GFF slope (−0.04975 vs −0.05066, R²=0.9828), paired with Ginibre & Schramm SLE_κ!',
+      metrics: ['1.58b Chern-⊙: 98.3% vs 52.7% (+45.6 pts · 526.5 ns, 10.1×!)', 'Arctic N=64 (8.32M): Φ 0.27→1.00 · GFF −0.04975 (R²=0.983)', 'Schramm SLE_κ (±0.0002) & Ginibre 0.5029 · 58/100 Labs!'],
+      html: 'research/topo_chern_arctic_explorer.html',
+      py: 'research/topo_chern_arctic_discovery.py',
+    },
+    {
+      id: '47',
+      group: 'complex',
+      labNums: [1, 4, 5, 44, 53, 92, 100],
+      sectorA: 'Exact SL(2,ℤ) Hyperbolic Tree (D=60, 0.712 ns) & 9 Heegner CM Fields (•)',
+      sectorB: 'Sato–Tate SU(2) Semicircle (5,131 p) & Prime-Free Connes Prolate (○)',
+      decoupling: 'Vaults Number Theory from the least-cited constellation (6/13) straight to 10/13 (and AI & Mind to 11/15) with FIVE first-ever citations including Lab #01 (#01 Poincaré Mirror & Zeta, #05 Apollonian ℤ[i] & Ford, #44 Prolate & ℍ² Attention, #53 Modular j(τ) & Sato–Tate, #92 Class Field & Heegner −163 → 63/100 Labs Cited!): (1) Exact integer SL(2,ℤ) Ford–Farey tree state holds 100.0% LCA retrieval to depth D=60 (1.15×10¹⁸ leaves) in 16 B at 0.712 ns/op (1.404B ops/s!) while FP32 Poincaré saturates at D=16 (30.0%) & collapses to 4.8%, paired with 863 exact integer Apollonian ℤ[i] circles (0.0 err, exact Farey F₂₀ Ford tangency); (2) 1-core C++17 Gauss census scans all 30,392 fundamental discriminants |D|≤100,000 in 71.23 ms proving exact 9 Heegner h(D)=1 fields, 50-digit j((1+i√163)/2)=−640320³ (err 2.5e−41, Monster −196884·q exact to 7 sig figs) & 40/40 Euler primes; (3) across all 5,131 primes p≤50,000, Non-CM matches exact Sato–Tate (M₂=0.2490, M₄=0.1237) while CM D=−4 collapses 50.32% to a_p=0 (M₄=0.1841, 1.49×), and a 2.54 KB zero-float 1.58b TL1 Modular-⊙ network hits 99.0% vs 50.0% classical coin-flip (+49.0 pts @ σ=0.24, 261.23 ns/curve = 4.69× faster & 13.0× smaller than FP32, 2,000/2,000 bit-exact!); and (4) 30-zero Riemann ψ(x) (r=0.99937) & prime-free Connes Prolate UV spectrum (r=0.99715)!',
+      badge: 'DISCOVERY #47 · Modular-⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #01 × #04 × #05 × #44 × #53 × #92 × #100',
+      title: 'The Modular PSL(2,ℤ) & Heegner Singularity: Zero-Float Hyperbolic Trees, Sato–Tate & Connes Prolate',
+      desc: 'Cites Lab #01 + 4 arithmetic/ℍ² labs for the first time (63/100 labs, Number Theory 10/13): 16 B SL(2,ℤ) hyperbolic trees hold 100.0% @ D=60 (0.712 ns/op vs 4.8% FP32); C++17 scans 30,392 fields in 71.2 ms (exact 9 Heegner); 2.54 KB 1.58b Modular-⊙ hits 99.0% vs 50.0% (+49.0 pts, 261.2 ns, 2K/2K bit-exact) on noisy Sato–Tate vs CM traces; Connes Prolate r=0.9972!',
+      metrics: ['SL(2,ℤ) D=60: 100.0% vs 4.8% FP32 (0.712 ns · 1.40B/s!)', 'Heegner 100K Census: 9 / 30,392 (71.2 ms) · j err 2.5e−41', '1.58b Modular-⊙: 99.0% vs 50.0% (+49.0 pts · 63/100 Labs!)'],
+      html: 'research/modular_heegner_explorer.html',
+      py: 'research/modular_heegner_discovery.py',
+    },
+    {
+      id: '48',
+      group: 'quantum',
+      labNums: [22, 23, 24, 31, 94, 95, 100],
+      sectorA: 'Symplectic Yee-FDTD (5.28e−15), Yoshida-4 SO(4) & Arago Bright Dot (•)',
+      sectorB: '1955 FPUT Soliton Recurrence (98.1%), Schwinger–Casimir Vacuum & 1.58b OAM (○)',
+      decoupling: 'Lifts Relativity to 10/11 (90.9%) and crosses 303 Observatory synthesis links with FIVE first-ever citations (#22 Maxwell FDTD & OAM, #23 Hydrogen SO(4) & GR, #24 Arago Spot ⊙, #31 KdV/FPUT, #95 Schwinger/Unruh/Casimir → 68/100 Labs Cited!): (1) 2D Maxwell Yee-FDTD runs 40.96M cell-steps in 16.42 ms (2.495B cells/s!) with 5.281e−15 symplectic energy drift, while order-4 symplectic Yoshida-4 beats RK4 by 47.7× on 250K-step Kepler SO(4) orbits & matches Einstein GR perihelion precession to 99.58% (0.05916 vs 0.05891 rad); (2) 130,000 symplectic steps of the 1955 N=32 α-FPUT chain capture Mode-1 plunging 100.0%→8.74% and rebounding to 98.10% at t=9,425 via KdV solitons; (3) exact Fresnel–Kirchhoff diffraction verifies the literal 1818 Arago–Poisson Circumpunct bright spot I(0)=1.000000 inside a dark shadow ring (25.4× contrast) alongside exact Schwinger E_c=1.323e18 V/m, Unruh–Hawking T_U≡T_H (0.00e+00 err) & Casimir ζ(−3)=1/120 (err 2.38e−13, −13.0 Pa @ 100 nm); and (4) a 5.60 KB zero-float 1.58b TL1 Symplectic-⊙ OAM vortex classifier beats naive azimuthal winding 7/7 under Zernike+speckle turbulence & 25% occlusion (up to +68.0 pts: 99.8% vs 31.8% @ σ=0.15 rad!) at 484.63 ns/frame (2.063M/s = 11.07× faster & 14.61× smaller than FP32, 2,000/2,000 bit-exact)!',
+      badge: 'DISCOVERY #48 · Symplectic-⊙',
+      color: '#fb7185',
+      bridges: 'Lab #22 × #23 × #24 × #31 × #94 × #95 × #100',
+      title: 'The Symplectic Maxwell–SO(4) & Arago-Vacuum Singularity: Yee-FDTD, FPUT Solitons & 1.58b OAM',
+      desc: 'Lifts Relativity to 10/11 (68/100 labs · 303 links): Yee-FDTD holds 5.28e−15 drift at 2.49B cells/s; Yoshida-4 beats RK4 47.7× on Kepler SO(4) & matches GR precession 99.6%; 1955 FPUT rebounds 8.7%→98.1%; Arago I(0)=1.000 & Casimir ζ(−3) err 2.38e−13; 5.6 KB zero-float 1.58b OAM beats winding +68.0 pts at 484.6 ns (11.1× vs FP32, 2K/2K exact)!',
+      metrics: ['1.58b OAM: 99.8% vs 31.8% (+68.0 pts · 484.6 ns, 11.1×!)', 'Yee-FDTD 5.28e−15 · Kepler 47.7× · FPUT 8.7→98.1%', 'Arago I(0)=1.000 · Casimir 2.4e−13 · 68/100 (303 Links!)'],
+      html: 'research/symplectic_maxwell_arago_explorer.html',
+      py: 'research/symplectic_maxwell_arago_discovery.py',
+    },
+    {
+      id: '49',
+      group: 'complex',
+      labNums: [26, 29, 34, 70, 81, 93, 100],
+      sectorA: 'Wolff 64×64 Ising Order, Rule 90 (log₂3=1.585b!) & Turing Spots (•)',
+      sectorB: '2D NS Inverse Cascade, Rule 110 Edge-of-Chaos & 1.58b Ising-⊙ (○)',
+      decoupling: 'Adds SIX first-ever citations (#26 2D Ising/Feigenbaum, #29 3-Body Fig-8, #34 Rule 110/90, #70 Turing Morphogenesis, #81 Chladni Plates ⊙, #93 2D Turbulence ⊙ → 74/100 Labs Cited, 310 Links, 20th C++17 Engine; Chaos 12/14, Randomness 9/11!): (1) 1-core C++17 Wolff 64×64 2D Ising (671 ms) captures Onsager T_c=2.269 (C_v peak 2.01 @ T=2.27, 2,110× χ spike), logistic Feigenbaum δ₇=4.669191 (err 1.06e−5), & Yoshida-4 3-Body Figure-8 choreography (10 periods: dE 1.22e−11, return err 2.74e−8); (2) Rule 90 Sierpinski count N(256)=6,561=3⁸ yields dim=1.584963 === log₂(3) (the exact 1.58-bit ternary BitNet-⊙ identity!) while Rule 110 sits at the Class IV edge (H=0.9527 vs Rule 4 0.5115 & Rule 30 1.0000); (3) 2/3-dealiased 2D Navier–Stokes hits Taylor–Green L_∞=1.33e−15 & shifts energy centroid downward k_E: 9.76→9.53, Chladni (3,5) hits 6.94e−18 orthogonality, and Schnakenberg Turing proves Re λ(0)=−0.100 < 0 vs k*=0.49 (+0.2631 > 0, d_c=8.568); and (4) 5.56 KB zero-float 1.58b TL1 Ising-⊙ structure-factor classifier beats naive (|m|,E) 8/8 regimes (up to +44.9 pts: 80.2% vs 35.3% @ 10% flip + 25% occ) in 376.59 ns/map (2.655M/s = 14.17× faster & 14.62× smaller than FP32, 2,000/2,000 bit-exact)!',
+      badge: 'DISCOVERY #49 · Ising-⊙',
+      color: '#34d399',
+      bridges: 'Lab #26 × #29 × #34 × #70 × #81 × #93 × #100',
+      title: 'The Criticality, Turbulence & 1.58-Bit Edge-of-Chaos Singularity (Ising-⊙)',
+      desc: '6 first citations (74/100 labs · 310 links · 20th C++17 engine): 5.56 KB zero-float 1.58b Ising-⊙ beats (|m|,E) 8/8 (+44.9 pts) at 376.6 ns (14.17× vs FP32, 2K/2K exact); Wolff 64×64 peaks @ T_c=2.269; Rule 90 dim=1.584963===log₂3; 3-Body Fig-8 dE=1.2e−11; 2D NS TG 1.3e−15 & Chladni 6.9e−18!',
+      metrics: ['1.58b Ising-⊙: 80.2% vs 35.3% (+44.9 pts · 376.6 ns, 14.2×!)', 'Rule 90 = log₂(3) = 1.585b · Wolff T_c=2.27 · δ=4.66919', '2D NS 1.3e−15 · Fig-8 1.2e−11 · 74/100 Labs (20 Engines!)'],
+      html: 'research/ising_turbulence_chaos_explorer.html',
+      py: 'research/ising_turbulence_chaos_discovery.py',
+    },
+    {
+      id: '50',
+      group: 'ai',
+      labNums: [12, 34, 47, 48, 62, 72, 73, 100],
+      sectorA: 'Exact Integer Isometries O(k)∩ℤ^{k×k}=B_k & Landauer Min b=3 (•)',
+      sectorB: 'Ternary Error-Correction Paradox (100% @ 16K Gates) & {S,K} Duality (○)',
+      decoupling: 'GOLDEN JUBILEE MILESTONE (50 Verified Studies · 77/100 Labs Cited · 318 Links · 21 C++17 Engines; FIRST citations for #47 Landauer, #72 Category Theory & Yoneda ⊙, and #73 λ-Calculus & Curry–Howard!) answering the deepest question behind #01–#49: WHY 1.58 BITS ({−1,0,+1})? Proves 4 interlocking laws: (1) Exact Integer Orthogonality Theorem: O(k)∩{−1,+1}^{k×k}=∅ for ALL k≥2 (zero binary isometries!), while O(k)∩{−1,0,+1}^{k×k}=B_k (2^k k! = 46,080 @ k=6, 100% of ALL integer isometries!), and b>3 adds ZERO more; (2) The Ternary Error-Correction Paradox: quantizing a neurally-discovered SO(5) universal NC¹ Barrington computer across b∈{2,3,5,9,INT8,FP32} on Depth-7 NAND circuits (16,384 nested gates!), 1-Bit (0.0%), Quinary (0.0%), Base-9 (0.0%), & INT8 (0.0%) ALL COLLAPSE (intermediate levels preserve continuous drift!), while ONLY 1.58b Ternary snaps to orth=0.00000, comm=0.00000 & holds 100.0% EXACTNESS (plus Hopfield N=1,024 erases 51.2% of binary distortion: 93.2%→99.0%!); (3) Landauer–Radix Energy E(b)=(b/ln b)k_B T hits its unique global integer minimum at b=3 (2.7307 k_B T, +0.46% from Euler e, 16.9× below INT8), confirmed on Apple M4 5-precision silicon (1.58b TL1 363.7 ns = 16.30× faster & 14.33× smaller than FP32, matching INT8 speed at 3.67× less RAM, 2,000/2,000 bit-exact!); and (4) Exhaustive Yoneda (4/4 C₄ actions, 3/81 exact) & pure {S,K} combinators (2+3=5, 3×4=12) prove {0}(K erasure)+{±1}(S polarity) is the irreducible universal basis!',
+      badge: 'DISCOVERY #50 · GOLDEN JUBILEE ⊙',
+      color: '#fbbf24',
+      bridges: 'Lab #12 × #34 × #47 × #48 × #62 × #72 × #73 × #100',
+      title: 'Why 1.58 Bits?: The Ternary Completeness & Landauer–Yoneda Theorem (Golden Jubilee ⊙)',
+      desc: 'Golden Jubilee unification (#50 · 77/100 labs · 318 links · 21 C++17 engines): proves O(k)∩ℤ^{k×k}=B_k saturates at b=3 (0 binary isometries!), discovers the Ternary Error-Correction Paradox (1.58b is the ONLY finite integer radix hitting 100.0% @ 16,384 NC¹ gates while 1-Bit/Quinary/Base-9/INT8 all collapse to 0%!), confirms Landauer minimum b=3 (2.7307 k_B T) & 5-precision M4 silicon (16.3× vs FP32), and unites Yoneda + {S,K}!',
+      metrics: ['16,384 NC¹ Gates: 1.58b 100.0% vs 1b/5/9/INT8 0.0%!', 'Landauer Min b=3 (2.73 k_B T) · M4 363.7 ns (16.3× FP32)', 'O(k)∩ℤ=B_k · Yoneda & {S,K} · 50 Studies · 77/100 Labs!'],
+      html: 'research/ternary_completeness_explorer.html',
+      py: 'research/ternary_completeness_discovery.py',
+    },
+  ];
+
+  const EXPEDITIONS = [
+    {
+      id: 'circumpunct',
+      title: '⊙ The Circumpunct Trail',
+      color: 'var(--gold)',
+      sub: 'Trace the central glyph ⊙ from Poincaré’s mirror and Arago’s diffraction bright spot through Dee’s Monas, Holographic AdS/CFT, TDA cycles, and the self-referential Lab #100 Centennial Atlas.',
+      stops: ['mirror', 'caustic', 'monas', 'adscft', 'tda', 'centennial'],
+    },
+    {
+      id: 'geometry',
+      title: '∮ Geometry: Euclid to Perelman',
+      color: '#38bdf8',
+      sub: 'Journey across curved spaces: Gauss–Bonnet curvature, Foucault holonomy on S², Hopf fibration of S³, Penrose causal horizons, Persistent Homology, and Perelman’s Ricci Flow entropy.',
+      stops: ['gauss', 'foucault', 'hopf', 'hawking', 'tda', 'ricci'],
+    },
+    {
+      id: 'quantum-gauge',
+      title: '⚛ Quantum, Gauge & Holography',
+      color: '#a78bfa',
+      sub: 'Connect topological fault tolerance, Kochen–Specker magic states, quantum cryptography, QED vacuum polarization, Wilson-loop confinement, and Ryu–Takayanagi holographic entanglement.',
+      stops: ['surface', 'contextuality', 'qkd', 'vacuum', 'lgt', 'adscft'],
+    },
+    {
+      id: 'statphys-ai',
+      title: '✦ Statistical Physics to AI World Models',
+      color: '#34d399',
+      sub: 'Watch universality bridge physics and deep learning: 2D Ising criticality, RG flow, Spin Glasses & 3-SAT, Grokking phase transitions, Neural Scaling/EoS, and Flow Matching World Models.',
+      stops: ['ising', 'rgflow', 'spinglass', 'grokking', 'scaling', 'flowmatch'],
+    },
+    {
+      id: 'primes-pq',
+      title: '◈ Primes, Moonshine & Post-Quantum Crypto',
+      color: '#fb7185',
+      sub: 'Follow arithmetic geometry from Riemann GUE zeros and Gaussian Primes through E₈ Moonshine and Heegner −163 class fields straight to LWE Lattice Cryptography and STARK FRI proofs.',
+      stops: ['riemann', 'gaussian', 'e8', 'h163', 'lattices', 'starks'],
+    },
+  ];
+
+  function openDiscoveryReader(disc) {
+    if (!disc || !el.discoveryReaderWrap) return;
+    state.activeDiscoveryId = disc.id;
+    state.metaFocusLab = null;
+    state.metaFocusDisc = disc.id;
+    syncHash();
+    drawMetaAtlas();
+    updateMetaAtlasInspector();
+    el.discReaderTitle.textContent = `${disc.badge} · ${disc.title}`;
+    el.discReaderSub.textContent = `${disc.bridges} · ${disc.html}`;
+    el.btnDiscPopout.href = disc.html;
+    el.btnDiscProof.onclick = () => openScriptDrawer(disc.py);
+    if (el.discoveryFrame.dataset.loadedDisc !== disc.id) {
+      el.discoveryFrame.dataset.loadedDisc = disc.id;
+      el.discoveryFrame.src = disc.html;
+    }
+    el.discoveryReaderWrap.classList.remove('hidden');
+    [...el.discoveryCards.querySelectorAll('.disc-card')].forEach(c => {
+      c.classList.toggle('active', c.dataset.discId === disc.id);
+    });
+    el.discoveryReaderWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closeDiscoveryReader() {
+    state.activeDiscoveryId = null;
+    if (el.discoveryReaderWrap) el.discoveryReaderWrap.classList.add('hidden');
+    if (el.discoveryCards) {
+      [...el.discoveryCards.querySelectorAll('.disc-card')].forEach(c => c.classList.remove('active'));
+    }
+    if (state.view === 'expeditions') syncHash();
+  }
+
+  function startExpedition(expId, stepIdx = 0) {
+    const exp = EXPEDITIONS.find(e => e.id === expId);
+    if (!exp) return;
+    const clamped = Math.max(0, Math.min(exp.stops.length - 1, stepIdx));
+    const prevVisited = state.expedition && state.expedition.id === expId
+      ? state.expedition.visited
+      : new Set();
+    prevVisited.add(clamped);
+    state.expedition = { id: expId, idx: clamped, visited: prevVisited };
+    const labId = exp.stops[clamped];
+    launchLab(labId);
+    updateExpeditionRibbon();
+    const lab = state.labs[state.byId[labId]];
+    if (lab) {
+      showToast(`◈ ${exp.title} · Stop ${clamped + 1}/${exp.stops.length}: #${String(lab.num).padStart(2, '0')} ${lab.title}`);
+    }
+  }
+
+  function stepExpedition(delta) {
+    if (!state.expedition) return;
+    const exp = EXPEDITIONS.find(e => e.id === state.expedition.id);
+    if (!exp) return;
+    const nextIdx = (state.expedition.idx + delta + exp.stops.length) % exp.stops.length;
+    startExpedition(exp.id, nextIdx);
+  }
+
+  function exitExpedition() {
+    state.expedition = null;
+    updateExpeditionRibbon();
+    showToast('Exited guided expedition');
+  }
+
+  function updateExpeditionRibbon() {
+    if (!el.expeditionRibbon) return;
+    if (!state.expedition) {
+      el.expeditionRibbon.classList.add('hidden');
+      return;
+    }
+    const exp = EXPEDITIONS.find(e => e.id === state.expedition.id);
+    if (!exp) {
+      el.expeditionRibbon.classList.add('hidden');
+      return;
+    }
+    // Sync index if user navigated to one of the stops manually
+    const curStopIdx = exp.stops.indexOf(state.selectedId);
+    if (curStopIdx >= 0) {
+      state.expedition.idx = curStopIdx;
+      state.expedition.visited.add(curStopIdx);
+    }
+
+    el.expeditionRibbon.classList.remove('hidden');
+    el.expRibbonTitle.textContent = exp.title;
+    el.expRibbonStep.textContent = `Stop ${state.expedition.idx + 1} / ${exp.stops.length}`;
+    el.expRibbonDots.innerHTML = '';
+    exp.stops.forEach((lid, i) => {
+      const lab = state.labs[state.byId[lid]];
+      if (!lab) return;
+      const dot = document.createElement('button');
+      dot.className = 'exp-dot-btn' +
+        (i === state.expedition.idx ? ' active' : (state.expedition.visited.has(i) ? ' visited' : ''));
+      dot.textContent = `${i + 1}. #${String(lab.num).padStart(2, '0')}`;
+      dot.title = `Stop ${i + 1}: #${String(lab.num).padStart(2, '0')} ${lab.title}`;
+      dot.onclick = () => startExpedition(exp.id, i);
+      el.expRibbonDots.appendChild(dot);
+    });
+  }
+
+  // ---------------- RESEARCH META-ATLAS (42 DISCOVERIES × 100 LABS) ----------------
+  function getMetaAtlasLayout(w, h) {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const R = Math.min(w, h) * 0.43;
+    const outerR = R * 0.94;
+    const innerR = R * 0.44;
+    const labByNum = {};
+    state.labs.forEach(l => { labByNum[l.num] = l; });
+
+    // Count how many discoveries cite each lab num
+    const labDiscMap = {};
+    DISCOVERIES.forEach(d => {
+      (d.labNums || []).forEach(num => {
+        if (!labDiscMap[num]) labDiscMap[num] = [];
+        labDiscMap[num].push(d);
+      });
+    });
+
+    // Outer ring: all 100 labs grouped by constellation
+    const labPos = {};
+    const constArcs = [];
+    const nConst = state.constellations.length || 8;
+    const sectorStep = (Math.PI * 2) / nConst;
+    state.constellations.forEach((con, ci) => {
+      const a0 = -Math.PI / 2 + ci * sectorStep;
+      const a1 = a0 + sectorStep;
+      const members = state.labs.filter(l => l.c === con.name);
+      constArcs.push({ con, a0: a0 + 0.03, a1: a1 - 0.03, mid: 0.5 * (a0 + a1) });
+      members.forEach((lab, k) => {
+        const frac = members.length > 1 ? (k / (members.length - 1)) : 0.5;
+        const ang = (a0 + 0.055) + frac * (sectorStep - 0.11);
+        labPos[lab.num] = {
+          lab,
+          color: con.color,
+          ang,
+          x: cx + outerR * Math.cos(ang),
+          y: cy + outerR * Math.sin(ang),
+          cited: (labDiscMap[lab.num] || []).length,
+        };
+      });
+    });
+
+    // Inner ring: 42 Discoveries orbiting ⊙
+    const discPos = {};
+    DISCOVERIES.forEach((disc, idx) => {
+      const ang = -Math.PI / 2 + (idx * Math.PI * 2) / DISCOVERIES.length;
+      discPos[disc.id] = {
+        disc,
+        ang,
+        x: cx + innerR * Math.cos(ang),
+        y: cy + innerR * Math.sin(ang),
+      };
+    });
+
+    return { cx, cy, R, outerR, innerR, labByNum, labDiscMap, labPos, discPos, constArcs };
+  }
+
+  function drawMetaAtlas() {
+    const canvas = el.metaAtlasCanvas;
+    if (!canvas || !state.labs.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(320, rect.width || 560);
+    const h = Math.max(280, rect.height || 360);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const isLight = state.theme === 'light';
+    const L = getMetaAtlasLayout(w, h);
+    state._metaLayout = L;
+
+    const filterGrp = state.metaAtlasFilter;
+    const focusDiscId = state.metaHoverDisc || (state.metaHoverLab ? null : (state.metaFocusLab ? null : state.metaFocusDisc));
+    const focusLabNum = state.metaHoverLab || (state.metaHoverDisc ? null : state.metaFocusLab);
+
+    // Subtle orbital guides
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.16)' : 'rgba(148,163,184,0.11)';
+    ctx.lineWidth = 1;
+    [L.innerR, L.outerR].forEach(rad => {
+      ctx.beginPath(); ctx.arc(L.cx, L.cy, rad, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    // Outer constellation arcs & short labels
+    L.constArcs.forEach(arc => {
+      ctx.strokeStyle = arc.con.color + (isLight ? '88' : '66');
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(L.cx, L.cy, L.outerR + 8, arc.a0, arc.a1);
+      ctx.stroke();
+
+      const lx = L.cx + (L.outerR + 21) * Math.cos(arc.mid);
+      const ly = L.cy + (L.outerR + 21) * Math.sin(arc.mid);
+      ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+      ctx.font = '600 9.5px -apple-system, sans-serif';
+      ctx.textAlign = Math.cos(arc.mid) > 0.25 ? 'left' : (Math.cos(arc.mid) < -0.25 ? 'right' : 'center');
+      ctx.textBaseline = 'middle';
+      const shortName = (arc.con.short || arc.con.name).split('&')[0].trim();
+      ctx.fillText(shortName, lx, ly);
+    });
+
+    // Bipartite curved synthesis arcs (Discovery <-> Lab)
+    DISCOVERIES.forEach(disc => {
+      const grpMatch = filterGrp === 'all' || disc.group === filterGrp;
+      const dp = L.discPos[disc.id];
+      (disc.labNums || []).forEach(num => {
+        const lp = L.labPos[num];
+        if (!dp || !lp) return;
+        const isHot = (focusDiscId === disc.id) || (focusLabNum === num);
+        const alpha = isHot ? (isLight ? 'ee' : 'dd') : (grpMatch ? (isLight ? '26' : '22') : '0b');
+        ctx.strokeStyle = disc.color + alpha;
+        ctx.lineWidth = isHot ? 2.1 : 0.9;
+        const ctrlX = L.cx * 0.45 + 0.275 * (dp.x + lp.x);
+        const ctrlY = L.cy * 0.45 + 0.275 * (dp.y + lp.y);
+        ctx.beginPath();
+        ctx.moveTo(dp.x, dp.y);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, lp.x, lp.y);
+        ctx.stroke();
+      });
+    });
+
+    // Central Circumpunct ⊙
+    ctx.strokeStyle = isLight ? '#d97706' : '#fbbf24';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(L.cx, L.cy, 8.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.beginPath(); ctx.arc(L.cx, L.cy, 2.6, 0, Math.PI * 2); ctx.fill();
+
+    // Outer 100 Lab Stars (stagger adjacent hot labels radially so neighbors like #97/#98 never overlap)
+    const activeDiscObj = focusDiscId ? DISCOVERIES.find(d => d.id === focusDiscId) : null;
+    const activeLabSet = new Set(activeDiscObj ? (activeDiscObj.labNums || []) : []);
+    const hotLabs = [];
+    Object.values(L.labPos).forEach(lp => {
+      const num = lp.lab.num;
+      const isHotLab = (focusLabNum === num) || activeLabSet.has(num);
+      const r = isHotLab ? 5.2 : (lp.cited > 0 ? 3.2 + Math.min(2.2, lp.cited * 0.35) : 1.7);
+      ctx.fillStyle = isHotLab ? '#fbbf24' : (lp.cited > 0 ? lp.color : (isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.22)'));
+      ctx.beginPath(); ctx.arc(lp.x, lp.y, r, 0, Math.PI * 2); ctx.fill();
+      if (isHotLab) {
+        ctx.strokeStyle = isLight ? '#0f172a' : '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        hotLabs.push(lp);
+      }
+    });
+    hotLabs.sort((a, b) => a.ang - b.ang);
+    let lastAng = -99, stagger = 0;
+    hotLabs.forEach(lp => {
+      stagger = (Math.abs(lp.ang - lastAng) < 0.16) ? (stagger ^ 1) : 0;
+      lastAng = lp.ang;
+      const rOff = stagger ? 26 : 14;
+      const tx = L.cx + (L.outerR - rOff) * Math.cos(lp.ang);
+      const ty = L.cy + (L.outerR - rOff) * Math.sin(lp.ang);
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('#' + String(lp.lab.num).padStart(2, '0'), tx, ty);
+    });
+
+    // Inner 42 Discovery Orbs
+    const focusLabDiscIds = new Set(focusLabNum ? (L.labDiscMap[focusLabNum] || []).map(d => d.id) : []);
+    DISCOVERIES.forEach(disc => {
+      const dp = L.discPos[disc.id];
+      const grpMatch = filterGrp === 'all' || disc.group === filterGrp;
+      const isHot = (focusDiscId === disc.id) || focusLabDiscIds.has(disc.id);
+      const rad = isHot ? 11.5 : (grpMatch ? 9.0 : 6.5);
+      ctx.fillStyle = isHot ? disc.color : (grpMatch ? disc.color + 'cc' : disc.color + '33');
+      ctx.beginPath(); ctx.arc(dp.x, dp.y, rad, 0, Math.PI * 2); ctx.fill();
+      if (isHot) {
+        ctx.strokeStyle = isLight ? '#0f172a' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = isHot || grpMatch ? '#041322' : (isLight ? '#475569' : '#94a3b8');
+      ctx.font = '800 8.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(disc.id, dp.x, dp.y + 0.5);
+    });
+  }
+
+  function updateMetaAtlasInspector() {
+    const box = el.metaAtlasInspector;
+    if (!box || !state.labs.length) return;
+    const labByNum = {};
+    state.labs.forEach(l => { labByNum[l.num] = l; });
+    const labDiscMap = {};
+    DISCOVERIES.forEach(d => {
+      (d.labNums || []).forEach(num => {
+        if (!labDiscMap[num]) labDiscMap[num] = [];
+        labDiscMap[num].push(d);
+      });
+    });
+    const topHubs = Object.entries(labDiscMap)
+      .map(([num, list]) => ({ num: Number(num), count: list.length, lab: labByNum[Number(num)] }))
+      .filter(h => h.lab)
+      .sort((a, b) => b.count - a.count || a.num - b.num)
+      .slice(0, 7);
+
+    const focusLabNum = state.metaHoverLab || (state.metaHoverDisc ? null : state.metaFocusLab);
+    const focusDiscId = state.metaHoverDisc || (focusLabNum ? null : state.metaFocusDisc);
+    let mainHtml = '';
+
+    const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+
+    if (focusLabNum && labByNum[focusLabNum]) {
+      const lab = labByNum[focusLabNum];
+      const powered = labDiscMap[focusLabNum] || [];
+      const discChips = powered.map(d =>
+        `<button class="ma-hub-btn js-ma-disc" data-disc="${d.id}" style="border-color:${d.color}88"><span style="color:${d.color}">●</span> #${d.id} ${escapeHtml(trunc(d.title.split(':')[0], 26))}</button>`
+      ).join('');
+      mainHtml = `
+        <div>
+          <div class="disc-card-top">
+            <span class="disc-badge" style="color:${state.constColor[lab.c] || 'var(--gold)'}">LAB #${String(lab.num).padStart(2, '0')} SUPER-HUB</span>
+            <span class="disc-bridge-tag">${escapeHtml(lab.c)} · Powers ${powered.length} ${powered.length === 1 ? 'Discovery' : 'Discoveries'}</span>
+          </div>
+          <h3 class="disc-title" style="margin-top:7px;">${escapeHtml(lab.title)}</h3>
+          <p class="disc-desc">${escapeHtml(lab.proof)}</p>
+          <div class="ma-lab-chips" style="margin-top:9px;">${discChips}</div>
+          <div class="disc-actions" style="margin-top:10px;">
+            <button class="ctrl-btn accent js-ma-launch-lab" data-lab-id="${lab.id}">▶ Launch Lab #${String(lab.num).padStart(2, '0')}</button>
+            <button class="ctrl-btn js-ma-clear-lab">← Back to Discovery</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const disc = DISCOVERIES.find(d => d.id === focusDiscId) || DISCOVERIES[DISCOVERIES.length - 1];
+      const labChips = (disc.labNums || []).map(num => {
+        const l = labByNum[num];
+        if (!l) return '';
+        const col = state.constColor[l.c] || 'var(--accent)';
+        return `<button class="ma-hub-btn js-ma-lab-jump" data-lab-id="${l.id}" title="Launch #${String(num).padStart(2, '0')} ${escapeHtml(l.title)}"><span style="color:${col}">●</span> #${String(num).padStart(2, '0')} ${escapeHtml(trunc(l.title.split('&')[0].split('·')[0].trim(), 18))}</button>`;
+      }).join('');
+      mainHtml = `
+        <div>
+          <div class="disc-card-top">
+            <span class="disc-badge" style="color:${disc.color}">${escapeHtml(disc.badge)}</span>
+            <span class="disc-bridge-tag">${escapeHtml(disc.bridges)}</span>
+          </div>
+          <h3 class="disc-title" style="margin-top:7px;">${escapeHtml(disc.title)}</h3>
+          <div class="ma-decouple-box">
+            <div class="ma-sectors">
+              <span class="ma-sector-pill">${escapeHtml(disc.sectorA)}</span>
+              <span style="color:var(--gold);font-weight:800;">⊥</span>
+              <span class="ma-sector-pill">${escapeHtml(disc.sectorB)}</span>
+            </div>
+            <div>${escapeHtml(disc.decoupling)}</div>
+          </div>
+          <div class="ma-lab-chips">${labChips}</div>
+          <div class="disc-actions" style="margin-top:10px;">
+            <button class="ctrl-btn accent js-ma-open-disc" data-disc="${disc.id}">▶ Open Explorer</button>
+            <button class="ctrl-btn js-ma-py-disc" data-disc="${disc.id}">{ } Python Script</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const hubHtml = topHubs.map(h =>
+      `<button class="ma-hub-btn js-ma-hub${focusLabNum === h.num ? ' active' : ''}" data-num="${h.num}" title="${escapeHtml(h.lab.title)}">#${String(h.num).padStart(2, '0')} (${h.count})</button>`
+    ).join('');
+
+    box.innerHTML = `
+      ${mainHtml}
+      <div class="ma-hub-strip">
+        <div class="ma-hub-title">Cross-Discovery Lab Super-Hubs (Click to Filter Arcs)</div>
+        <div class="ma-hub-chips">${hubHtml}</div>
+      </div>
+    `;
+
+    box.querySelectorAll('.js-ma-open-disc').forEach(btn => {
+      btn.onclick = () => {
+        const d = DISCOVERIES.find(x => x.id === btn.dataset.disc);
+        if (d) openDiscoveryReader(d);
+      };
+    });
+    box.querySelectorAll('.js-ma-py-disc').forEach(btn => {
+      btn.onclick = () => {
+        const d = DISCOVERIES.find(x => x.id === btn.dataset.disc);
+        if (d) openScriptDrawer(d.py);
+      };
+    });
+    box.querySelectorAll('.js-ma-lab-jump, .js-ma-launch-lab').forEach(btn => {
+      btn.onclick = () => launchLab(btn.dataset.labId);
+    });
+    box.querySelectorAll('.js-ma-hub').forEach(btn => {
+      btn.onclick = () => {
+        const num = Number(btn.dataset.num);
+        state.metaFocusLab = state.metaFocusLab === num ? null : num;
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+      };
+    });
+    box.querySelectorAll('.js-ma-disc').forEach(btn => {
+      btn.onclick = () => {
+        state.metaFocusLab = null;
+        state.metaFocusDisc = btn.dataset.disc;
+        const d = DISCOVERIES.find(x => x.id === btn.dataset.disc);
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+        if (d) openDiscoveryReader(d);
+      };
+    });
+    const clr = box.querySelector('.js-ma-clear-lab');
+    if (clr) {
+      clr.onclick = () => {
+        state.metaFocusLab = null;
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+      };
+    }
+  }
+
+  function applyMetaAtlasFilter(group) {
+    state.metaAtlasFilter = group;
+    if (el.metaAtlasFilters) {
+      [...el.metaAtlasFilters.querySelectorAll('button')].forEach(b => {
+        b.classList.toggle('active', b.dataset.group === group);
+      });
+    }
+    if (el.discoveryCards) {
+      [...el.discoveryCards.querySelectorAll('.disc-card')].forEach(card => {
+        const d = DISCOVERIES.find(x => x.id === card.dataset.discId);
+        const show = !d || group === 'all' || d.group === group;
+        card.classList.toggle('hidden', !show);
+      });
+    }
+    // Keep focused discovery inside active filter
+    const cur = DISCOVERIES.find(d => d.id === state.metaFocusDisc);
+    if (group !== 'all' && cur && cur.group !== group) {
+      const first = DISCOVERIES.find(d => d.group === group);
+      if (first) state.metaFocusDisc = first.id;
+    }
+    drawMetaAtlas();
+    updateMetaAtlasInspector();
+  }
+
+  function wireMetaAtlas() {
+    if (state.metaAtlasWired || !el.metaAtlasCanvas) return;
+    state.metaAtlasWired = true;
+
+    if (el.metaAtlasFilters) {
+      el.metaAtlasFilters.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => applyMetaAtlasFilter(btn.dataset.group));
+      });
+    }
+
+    function hitTestMeta(ev) {
+      const L = state._metaLayout;
+      if (!L) return { disc: null, lab: null };
+      const rect = el.metaAtlasCanvas.getBoundingClientRect();
+      const mx = ev.clientX - rect.left;
+      const my = ev.clientY - rect.top;
+      let bestDisc = null, bestDD = 15;
+      Object.values(L.discPos).forEach(dp => {
+        const d = Math.hypot(mx - dp.x, my - dp.y);
+        if (d < bestDD) { bestDD = d; bestDisc = dp.disc.id; }
+      });
+      if (bestDisc) return { disc: bestDisc, lab: null };
+      let bestLab = null, bestLD = 11;
+      Object.values(L.labPos).forEach(lp => {
+        if (lp.cited === 0) return;
+        const d = Math.hypot(mx - lp.x, my - lp.y);
+        if (d < bestLD) { bestLD = d; bestLab = lp.lab.num; }
+      });
+      return { disc: null, lab: bestLab };
+    }
+
+    el.metaAtlasCanvas.addEventListener('pointermove', ev => {
+      const hit = hitTestMeta(ev);
+      el.metaAtlasCanvas.style.cursor = (hit.disc || hit.lab) ? 'pointer' : 'default';
+      if (hit.disc !== state.metaHoverDisc || hit.lab !== state.metaHoverLab) {
+        state.metaHoverDisc = hit.disc;
+        state.metaHoverLab = hit.lab;
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+      }
+    });
+
+    el.metaAtlasCanvas.addEventListener('pointerleave', () => {
+      if (state.metaHoverDisc !== null || state.metaHoverLab !== null) {
+        state.metaHoverDisc = null;
+        state.metaHoverLab = null;
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+      }
+    });
+
+    el.metaAtlasCanvas.addEventListener('click', ev => {
+      const hit = hitTestMeta(ev);
+      if (hit.disc) {
+        state.metaFocusLab = null;
+        state.metaFocusDisc = hit.disc;
+        drawMetaAtlas();
+        updateMetaAtlasInspector();
+        const d = DISCOVERIES.find(x => x.id === hit.disc);
+        if (d) openDiscoveryReader(d);
+      } else if (hit.lab) {
+        if (state.metaFocusLab === hit.lab) {
+          const l = state.labs.find(x => x.num === hit.lab);
+          if (l) launchLab(l.id);
+        } else {
+          state.metaFocusLab = hit.lab;
+          drawMetaAtlas();
+          updateMetaAtlasInspector();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.view === 'expeditions') drawMetaAtlas();
+    });
+  }
+
+  function renderExpeditionsView() {
+    if (!el.discoveryCards || !el.expeditionCards) return;
+
+    wireMetaAtlas();
+    requestAnimationFrame(() => {
+      drawMetaAtlas();
+      updateMetaAtlasInspector();
+    });
+
+    if (!el.discoveryCards.children.length) {
+      DISCOVERIES.forEach(disc => {
+        const card = document.createElement('article');
+        card.className = 'disc-card';
+        card.dataset.discId = disc.id;
+        const pillsHtml = disc.metrics.map(m => `<span class="disc-metric-pill">${escapeHtml(m)}</span>`).join('');
+        card.innerHTML = `
+          <div>
+            <div class="disc-card-top">
+              <span class="disc-badge" style="color:${disc.color}">${escapeHtml(disc.badge)}</span>
+              <span class="disc-bridge-tag">${escapeHtml(disc.bridges)}</span>
+            </div>
+            <h3 class="disc-title">${escapeHtml(disc.title)}</h3>
+            <p class="disc-desc">${escapeHtml(disc.desc)}</p>
+          </div>
+          <div>
+            <div class="disc-metrics" style="margin-bottom:9px;">${pillsHtml}</div>
+            <div class="disc-actions">
+              <button class="ctrl-btn accent js-disc-open">▶ Launch Explorer</button>
+              <button class="ctrl-btn js-disc-py">{ } Python</button>
+              <a class="ctrl-btn" href="${disc.html}" target="_blank" rel="noopener">↗ Tab</a>
+            </div>
+          </div>
+        `;
+        card.querySelector('.js-disc-open').onclick = () => openDiscoveryReader(disc);
+        card.querySelector('.js-disc-py').onclick = () => openScriptDrawer(disc.py);
+        el.discoveryCards.appendChild(card);
+      });
+    }
+
+    if (!el.expeditionCards.children.length) {
+      EXPEDITIONS.forEach(exp => {
+        const card = document.createElement('article');
+        card.className = 'exp-card';
+        card.innerHTML = `
+          <div>
+            <div class="exp-card-head">
+              <div>
+                <h3 class="exp-card-title" style="color:${exp.color}">${escapeHtml(exp.title)}</h3>
+                <p class="exp-card-sub">${escapeHtml(exp.sub)}</p>
+              </div>
+              <span class="badge-pill">${exp.stops.length} Stops</span>
+            </div>
+          </div>
+          <div class="exp-stops"></div>
+          <div class="exp-card-foot">
+            <span class="mono-dim">Opens live Tour Ribbon in Simulation Stage</span>
+            <button class="ctrl-btn accent js-exp-start">▶ Start Expedition</button>
+          </div>
+        `;
+        const stopsWrap = card.querySelector('.exp-stops');
+        exp.stops.forEach((lid, i) => {
+          const idx = state.byId[lid];
+          if (idx === undefined) return;
+          const lab = state.labs[idx];
+          const pill = document.createElement('button');
+          pill.className = 'exp-stop-pill';
+          pill.title = `Jump to Stop ${i + 1}: #${String(lab.num).padStart(2, '0')} ${lab.title} (${lab.c})`;
+          pill.innerHTML = `<span style="color:${state.constColor[lab.c]}">●</span> #${String(lab.num).padStart(2, '0')} ${escapeHtml(lab.title.split('&')[0].trim())}`;
+          pill.onclick = () => startExpedition(exp.id, i);
+          stopsWrap.appendChild(pill);
+          if (i < exp.stops.length - 1) {
+            const arr = document.createElement('span');
+            arr.className = 'exp-stop-arrow';
+            arr.textContent = '→';
+            stopsWrap.appendChild(arr);
+          }
+        });
+        card.querySelector('.js-exp-start').onclick = () => startExpedition(exp.id, 0);
+        el.expeditionCards.appendChild(card);
+      });
+    }
+
+    if (state.activeDiscoveryId) {
+      const target = DISCOVERIES.find(d => d.id === state.activeDiscoveryId);
+      if (target) openDiscoveryReader(target);
+    }
+  }
+
+  // PYTHON PROOF DRAWER + SYNTAX HIGHLIGHTER
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightPython(src) {
+    const kw = new Set([
+      'def','class','return','import','from','as','for','in','while','if','elif','else',
+      'try','except','finally','with','yield','lambda','pass','break','continue','assert',
+      'True','False','None','and','or','not','is','global','nonlocal','raise','del','async','await'
+    ]);
+    const tokenRe = /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      out += escapeHtml(src.slice(last, m.index));
+      const tok = m[0];
+      const esc = escapeHtml(tok);
+      if (tok.startsWith('#')) {
+        out += `<span class="syn-com">${esc}</span>`;
+      } else if (tok.startsWith('"') || tok.startsWith("'")) {
+        out += `<span class="syn-str">${esc}</span>`;
+      } else if (/^\d/.test(tok)) {
+        out += `<span class="syn-num">${esc}</span>`;
+      } else if (kw.has(tok)) {
+        out += `<span class="syn-kw">${esc}</span>`;
+      } else if (src[m.index + tok.length] === '(') {
+        out += `<span class="syn-fn">${esc}</span>`;
+      } else {
+        out += esc;
+      }
+      last = m.index + tok.length;
+    }
+    out += escapeHtml(src.slice(last));
+    return out;
+  }
+
+  async function openProofDrawer(lab) {
+    state.proofOpen = true;
+    el.proofBackdrop.classList.remove('hidden');
+    el.proofDrawer.classList.remove('hidden');
+    el.proofFileName.textContent = `proofs/${lab.py}`;
+    el.proofLineCount.textContent = `${lab.pyLoc} lines`;
+    el.proofRunCmd.textContent = `python3 proofs/${lab.py}`;
+    el.proofCode.textContent = 'Loading verified Python source...';
+
+    let src = state.proofCache[lab.py];
+    if (!src) {
+      try {
+        const res = await fetch(`proofs/${lab.py}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        src = await res.text();
+        state.proofCache[lab.py] = src;
+      } catch (err) {
+        el.proofCode.textContent = `Could not load proofs/${lab.py}: ${err.message}`;
+        return;
+      }
+    }
+    el.proofCode.innerHTML = highlightPython(src);
+    el.btnCopyProof.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(src);
+        showToast(`Copied proofs/${lab.py} to clipboard`);
+      } catch (_) {
+        showToast('Clipboard copy unavailable in this browser context');
+      }
+    };
+  }
+
+  async function openScriptDrawer(relPath) {
+    state.proofOpen = true;
+    el.proofBackdrop.classList.remove('hidden');
+    el.proofDrawer.classList.remove('hidden');
+    el.proofFileName.textContent = relPath;
+    el.proofRunCmd.textContent = `python3 ${relPath}`;
+    el.proofCode.textContent = 'Loading verified Python source...';
+
+    let src = state.proofCache[relPath];
+    if (!src) {
+      try {
+        const res = await fetch(relPath);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        src = await res.text();
+        state.proofCache[relPath] = src;
+      } catch (err) {
+        el.proofLineCount.textContent = '—';
+        el.proofCode.textContent = `Could not load ${relPath}: ${err.message}`;
+        return;
+      }
+    }
+    const lineCount = src.split('\n').length;
+    el.proofLineCount.textContent = `${lineCount} lines`;
+    el.proofCode.innerHTML = highlightPython(src);
+    el.btnCopyProof.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(src);
+        showToast(`Copied ${relPath} to clipboard`);
+      } catch (_) {
+        showToast('Clipboard copy unavailable in this browser context');
+      }
+    };
+  }
+
+  function closeProofDrawer() {
+    state.proofOpen = false;
+    el.proofBackdrop.classList.add('hidden');
+    el.proofDrawer.classList.add('hidden');
+  }
+
+  // 50-LAB ORBITAL CONSTELLATION CANVAS
+  function resizeCanvas() {
+    const c = el.canvas;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function nodeXY(nd) {
+    const t = state.morphT;
+    const sNode = state.synthesis && state.synthesis.nodes && state.synthesis.nodes[nd.lab.id];
+    const sx = sNode ? sNode.sx * 0.90 : nd.x;
+    const sy = sNode ? -sNode.sy * 0.85 : nd.y;
+    return [nd.x * (1 - t) + sx * t, nd.y * (1 - t) + sy * t];
+  }
+
+  function drawMap() {
+    if (!state.nodes.length) return;
+    const ctx = el.canvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas();
+    const isLight = state.theme === 'light';
+    const cx = w / 2;
+    const cy = h / 2;
+    const R = Math.min(w, h) * 0.40;
+    const toX = x => cx + x * R;
+    const toY = y => cy + y * R;
+
+    ctx.save();
+    // Background with subtle radial nebula around ⊙
+    const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, Math.max(w, h) * 0.65);
+    if (isLight) {
+      bgGrad.addColorStop(0, '#ffffff');
+      bgGrad.addColorStop(0.55, '#f1f5f9');
+      bgGrad.addColorStop(1, '#e2e8f0');
+    } else {
+      bgGrad.addColorStop(0, '#101b33');
+      bgGrad.addColorStop(0.45, '#080e1c');
+      bgGrad.addColorStop(1, '#04070f');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle concentric orbital guides (fade out in Spectral mode, swap for Fiedler axes)
+    const orbAlpha = 1 - state.morphT;
+    if (orbAlpha > 0.02) {
+      ctx.strokeStyle = isLight ? `rgba(100,116,139,${0.16 * orbAlpha})` : `rgba(148,163,184,${0.10 * orbAlpha})`;
+      ctx.lineWidth = 1 * dpr;
+      for (const rf of [0.34, 0.64, 0.86]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * rf, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    if (state.morphT > 0.02) {
+      ctx.strokeStyle = isLight ? `rgba(100,116,139,${0.22 * state.morphT})` : `rgba(148,163,184,${0.16 * state.morphT})`;
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx - R * 0.96, cy); ctx.lineTo(cx + R * 0.96, cy);
+      ctx.moveTo(cx, cy - R * 0.92); ctx.lineTo(cx, cy + R * 0.92);
+      ctx.stroke();
+      ctx.fillStyle = isLight ? `rgba(71,85,105,${0.7 * state.morphT})` : `rgba(148,163,184,${0.65 * state.morphT})`;
+      ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText('Fiedler Axis ψ₂ →', cx + R * 0.95, cy - 8 * dpr);
+      ctx.textAlign = 'left';
+      ctx.fillText('↑ Eigenmode ψ₃', cx + 8 * dpr, cy - R * 0.88);
+    }
+
+    const focusIdx = state.hoveredIdx >= 0 ? state.hoveredIdx : state.byId[state.selectedId];
+    const filteredSet = new Set(state.filtered.map(l => state.byId[l.id]));
+    const pulse = 0.5 + 0.5 * Math.sin(state.animTime * 2.2);
+
+    // Curved edges (arcing through ⊙ in orbital mode, straighter in spectral eigenmap)
+    for (let u = 0; u < state.nodes.length; u++) {
+      for (const v of state.adj[u]) {
+        if (v <= u) continue;
+        const nu = state.nodes[u];
+        const nv = state.nodes[v];
+        const [ux, uy] = nodeXY(nu);
+        const [vx, vy] = nodeXY(nv);
+        const inF = filteredSet.has(u) && filteredSet.has(v);
+        const touchFocus = u === focusIdx || v === focusIdx;
+
+        if (touchFocus) {
+          ctx.strokeStyle = isLight ? 'rgba(217,119,6,0.85)' : 'rgba(251,191,36,0.82)';
+          ctx.lineWidth = 1.9 * dpr;
+        } else if (!inF) {
+          ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.06)' : 'rgba(148,163,184,0.045)';
+          ctx.lineWidth = 0.7 * dpr;
+        } else if (state.activeSpine !== 'all') {
+          const col = state.spineMap[state.activeSpine].color;
+          ctx.strokeStyle = col + 'aa';
+          ctx.lineWidth = 1.5 * dpr;
+        } else {
+          const sameC = nu.lab.c === nv.lab.c;
+          ctx.strokeStyle = sameC
+            ? (isLight ? 'rgba(71,85,105,0.22)' : 'rgba(148,163,184,0.22)')
+            : (isLight ? 'rgba(2,132,199,0.18)' : 'rgba(56,189,248,0.16)');
+          ctx.lineWidth = (sameC ? 1.05 : 0.85) * dpr;
+        }
+
+        const mx = 0.5 * (toX(ux) + toX(vx));
+        const my = 0.5 * (toY(uy) + toY(vy));
+        const ctrlX = cx * (1 - state.morphT * 0.75) + mx * (state.morphT * 0.75);
+        const ctrlY = cy * (1 - state.morphT * 0.75) + my * (state.morphT * 0.75);
+        ctx.beginPath();
+        ctx.moveTo(toX(ux), toY(uy));
+        ctx.quadraticCurveTo(ctrlX, ctrlY, toX(vx), toY(vy));
+        ctx.stroke();
+      }
+    }
+
+    // Central Circumpunct ⊙
+    ctx.strokeStyle = isLight ? `rgba(217,119,6,${0.25 + pulse * 0.2})` : `rgba(251,191,36,${0.22 + pulse * 0.25})`;
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath();
+    ctx.arc(cx, cy, (14 + pulse * 4) * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isLight ? '#d97706' : '#fbbf24';
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 9 * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.8 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Star Nodes
+    for (let i = 0; i < state.nodes.length; i++) {
+      const nd = state.nodes[i];
+      const [nx, ny] = nodeXY(nd);
+      const px = toX(nx);
+      const py = toY(ny);
+      const isLit = filteredSet.has(i);
+      const isFoc = i === focusIdx;
+      const isNbr = focusIdx !== undefined && state.adj[focusIdx].has(i);
+      const rad = (3.4 + Math.min(nd.deg, 7) * 0.58) * dpr;
+
+      ctx.globalAlpha = (isLit || isFoc || isNbr) ? 1.0 : 0.18;
+
+      if (isFoc) {
+        ctx.strokeStyle = isLight ? '#0f172a' : '#ffffff';
+        ctx.lineWidth = 2.0 * dpr;
+        ctx.beginPath();
+        ctx.arc(px, py, rad + (4.2 + pulse * 1.6) * dpr, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (isNbr) {
+        ctx.strokeStyle = nd.color;
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.arc(px, py, rad + 2.5 * dpr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = nd.color;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Constellation sector labels (fade gracefully in Orbital mode)
+    if (orbAlpha > 0.05) {
+      ctx.globalAlpha = orbAlpha;
+      ctx.font = `700 ${10 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      state.constellations.forEach((con, ci) => {
+        const a = (2 * Math.PI * ci) / state.constellations.length - Math.PI / 2;
+        const lx = cx + R * 1.07 * Math.cos(a);
+        const ly = cy + R * 1.07 * Math.sin(a);
+        ctx.fillStyle = con.color;
+        ctx.fillText(
+          con.name.toUpperCase(),
+          Math.max(58 * dpr, Math.min(w - 58 * dpr, lx)),
+          Math.max(42 * dpr, Math.min(h - 46 * dpr, ly))
+        );
+      });
+      ctx.globalAlpha = 1.0;
+    }
+
+    // Crisp label pill next to focused star
+    if (focusIdx !== undefined && state.nodes[focusIdx]) {
+      const f = state.nodes[focusIdx];
+      const [fnx, fny] = nodeXY(f);
+      const fx = toX(fnx);
+      const fy = toY(fny);
+      const label = `#${String(f.lab.num).padStart(2, '0')} ${f.lab.title}`;
+      ctx.font = `600 ${11 * dpr}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const padX = 8 * dpr;
+      const boxW = tw + padX * 2;
+      const boxH = 22 * dpr;
+      let bx = fx + 12 * dpr;
+      let by = fy - boxH / 2;
+      if (bx + boxW > w - 12 * dpr) bx = fx - boxW - 12 * dpr;
+      by = Math.max(42 * dpr, Math.min(h - boxH - 42 * dpr, by));
+
+      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.94)' : 'rgba(11,18,32,0.92)';
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 6 * dpr);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + padX, by + boxH / 2);
+    }
+
+    ctx.restore();
+  }
+
+  function startMapLoop() {
+    if (state.rafId) return;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      state.animTime += dt;
+      const targetMorph = state.mapLayout === 'spectral' ? 1 : 0;
+      state.morphT += (targetMorph - state.morphT) * Math.min(1, dt * 7);
+      if (Math.abs(targetMorph - state.morphT) < 0.002) state.morphT = targetMorph;
+      if (state.view === 'map') drawMap();
+      state.rafId = requestAnimationFrame(tick);
+    };
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function stopMapLoop() {
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+  }
+
+  function findNearestStar(ev) {
+    const rect = el.canvas.getBoundingClientRect();
+    const R = Math.min(rect.width, rect.height) * 0.40;
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    let best = -1;
+    let bestD = 20;
+    for (let i = 0; i < state.nodes.length; i++) {
+      const [nx, ny] = nodeXY(state.nodes[i]);
+      const px = rect.width / 2 + nx * R;
+      const py = rect.height / 2 + ny * R;
+      const d = Math.hypot(mx - px, my - py);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  // EVENT WIRING
+  function wireEvents() {
+    el.brandHome.addEventListener('click', () => setView('map'));
+    el.modeTabs.forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
+    el.btnOracle.addEventListener('click', letTokenDecide);
+    el.btnTheme.addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    el.searchInput.addEventListener('input', () => {
+      state.query = el.searchInput.value.trim();
+      recomputeFiltered();
+    });
+
+    // Canvas pointer interaction
+    el.canvas.addEventListener('pointermove', (ev) => {
+      const hit = findNearestStar(ev);
+      if (hit !== state.hoveredIdx) {
+        state.hoveredIdx = hit;
+        el.canvas.style.cursor = hit >= 0 ? 'pointer' : 'default';
+        updateInspector();
+        drawMap();
+      }
+    });
+    el.canvas.addEventListener('pointerleave', () => {
+      if (state.hoveredIdx !== -1) {
+        state.hoveredIdx = -1;
+        updateInspector();
+        drawMap();
+      }
+    });
+    el.canvas.addEventListener('click', (ev) => {
+      const hit = findNearestStar(ev);
+      if (hit >= 0) {
+        const hitId = state.labs[hit].id;
+        if (hitId === state.selectedId) {
+          launchLab(hitId);
+        } else {
+          state.hoveredIdx = -1;
+          selectLab(hitId, false);
+        }
+      }
+    });
+    el.canvas.addEventListener('dblclick', (ev) => {
+      const hit = findNearestStar(ev);
+      if (hit >= 0) launchLab(state.labs[hit].id);
+    });
+
+    // Stage controls
+    el.btnPrev.addEventListener('click', () => stepLab(-1));
+    el.btnNext.addEventListener('click', () => stepLab(+1));
+    el.btnViewProof.addEventListener('click', () => {
+      const lab = state.labs[state.byId[state.selectedId]];
+      if (lab) openProofDrawer(lab);
+    });
+    el.btnCollapseSidebar.addEventListener('click', () => {
+      el.stageLayout.classList.add('collapsed');
+      el.btnExpandSidebar.classList.remove('hidden');
+    });
+    el.btnExpandSidebar.addEventListener('click', () => {
+      el.stageLayout.classList.remove('collapsed');
+      el.btnExpandSidebar.classList.add('hidden');
+    });
+
+    // Sync theme into newly loaded iframes
+    [el.labFrame, el.colliderFrameA, el.colliderFrameB, el.discoveryFrame].forEach(frame => {
+      if (!frame) return;
+      frame.addEventListener('load', () => {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'neon-theme', theme: state.theme }, '*');
+        }
+      });
+    });
+
+    // Guided Expedition ribbon & Discovery Reader controls
+    if (el.btnExpPrev) el.btnExpPrev.addEventListener('click', () => stepExpedition(-1));
+    if (el.btnExpNext) el.btnExpNext.addEventListener('click', () => stepExpedition(+1));
+    if (el.btnExpExit) el.btnExpExit.addEventListener('click', exitExpedition);
+    if (el.btnDiscClose) el.btnDiscClose.addEventListener('click', closeDiscoveryReader);
+
+    // Orbital vs Spectral Eigenmap toggle
+    if (el.btnLayoutOrbital && el.btnLayoutSpectral) {
+      el.btnLayoutOrbital.addEventListener('click', () => {
+        state.mapLayout = 'orbital';
+        el.btnLayoutOrbital.classList.add('active');
+        el.btnLayoutSpectral.classList.remove('active');
+      });
+      el.btnLayoutSpectral.addEventListener('click', () => {
+        state.mapLayout = 'spectral';
+        el.btnLayoutSpectral.classList.add('active');
+        el.btnLayoutOrbital.classList.remove('active');
+      });
+    }
+
+    // Dual-Lab Collider controls
+    el.selectLabA.addEventListener('change', () => loadColliderPair(el.selectLabA.value, state.colliderB));
+    el.selectLabB.addEventListener('change', () => loadColliderPair(state.colliderA, el.selectLabB.value));
+    el.btnSwapCollider.addEventListener('click', () => loadColliderPair(state.colliderB, state.colliderA));
+    el.btnProofA.addEventListener('click', () => openProofDrawer(state.labs[state.byId[state.colliderA]]));
+    el.btnProofB.addEventListener('click', () => openProofDrawer(state.labs[state.byId[state.colliderB]]));
+    el.btnStageA.addEventListener('click', () => launchLab(state.colliderA));
+    el.btnStageB.addEventListener('click', () => launchLab(state.colliderB));
+
+    // Proof drawer & Help modal
+    el.proofBackdrop.addEventListener('click', closeProofDrawer);
+    el.btnCloseProof.addEventListener('click', closeProofDrawer);
+    el.btnHelp.addEventListener('click', () => el.helpModal.classList.remove('hidden'));
+    el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.add('hidden'));
+    el.helpModal.addEventListener('click', (ev) => {
+      if (ev.target === el.helpModal) el.helpModal.classList.add('hidden');
+    });
+
+    // Global keyboard shortcuts
+    window.addEventListener('keydown', (ev) => {
+      const inInput = document.activeElement === el.searchInput;
+      if (ev.key === 'Escape') {
+        if (state.proofOpen) closeProofDrawer();
+        else if (!el.helpModal.classList.contains('hidden')) el.helpModal.classList.add('hidden');
+        else if (inInput) el.searchInput.blur();
+        return;
+      }
+      if (inInput) return;
+      if (ev.key === '/') { ev.preventDefault(); el.searchInput.focus(); }
+      else if (ev.key === 'm' || ev.key === 'M') setView('map');
+      else if (ev.key === 's' || ev.key === 'S') setView('stage');
+      else if (ev.key === 'g' || ev.key === 'G') setView('grid');
+      else if (ev.key === 'y' || ev.key === 'Y') setView('synthesis');
+      else if (ev.key === 'e' || ev.key === 'E') setView('expeditions');
+      else if (ev.key === 'r' || ev.key === 'R') letTokenDecide();
+      else if (ev.key === 't' || ev.key === 'T') applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      else if (ev.key === 'p' || ev.key === 'P') {
+        if (state.proofOpen) closeProofDrawer();
+        else openProofDrawer(state.labs[state.byId[state.selectedId]]);
+      }
+      else if (ev.key === '?') el.helpModal.classList.toggle('hidden');
+      else if (ev.key === 'ArrowLeft') stepLab(-1);
+      else if (ev.key === 'ArrowRight') stepLab(+1);
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.view === 'map') drawMap();
+    });
+  }
+
+  // BOOT
+  async function init() {
+    initTheme();
+    const [res, synRes] = await Promise.all([
+      fetch('data/labs.json'),
+      fetch('data/synthesis.json').catch(() => null),
+    ]);
+    state.manifest = await res.json();
+    if (synRes && synRes.ok) state.synthesis = await synRes.json();
+    const st = state.manifest.stats;
+    el.statsBadge.textContent = `${st.labCount} Labs · ${st.proofCount} Proofs`;
+    el.searchInput.placeholder = `Search ${st.labCount} labs, theorems, constants (e.g. Grokking, Kerr, E8, SLE, Chern)...`;
+
+    buildGraph();
+    readHash();
+    wireEvents();
+    renderFeaturedBar();
+    recomputeFiltered();
+    setView(state.view);
+  }
+
+  init().catch(err => {
+    console.error('NeonAntigrav boot failed:', err);
+    showToast('Failed to load Observatory manifest — run via python3 serve.py');
+  });
+})();

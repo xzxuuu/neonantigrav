@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery #18 · The Cartan–Dieudonné SO(4) Circumpunct Hybrid Architecture</title>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1424;
+    --panel2: #131c31;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --teal: #10b981;
+    --gold: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.light {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --teal: #059669;
+    --gold: #d97706;
+    --rose: #e11d48;
+    --violet: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 22px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .glyph {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 24px; font-weight: 700; color: var(--violet); border: 2px solid var(--violet);
+    background: radial-gradient(circle, rgba(167,139,250,0.22), transparent 70%);
+  }
+  h1 { margin: 0; font-size: 1.28rem; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn, button.btn {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); text-decoration: none;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  a.btn:hover, button.btn:hover { border-color: var(--violet); color: var(--violet); }
+
+  .banner {
+    background: linear-gradient(135deg, rgba(167,139,250,0.12), rgba(16,185,129,0.09));
+    border: 1px solid rgba(167,139,250,0.32); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .banner-eq { font-family: var(--mono); font-size: 0.90rem; font-weight: 700; color: var(--violet); }
+  .banner-sub { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .kpi .lbl { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 1.38rem; font-weight: 800; font-family: var(--mono); margin: 3px 0 2px; }
+  .kpi .note { font-size: 0.78rem; color: var(--muted); }
+  .ok { color: var(--teal); } .acc { color: var(--accent); } .gold { color: var(--gold); } .vio { color: var(--violet); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 0.99rem; }
+  .tag {
+    font-family: var(--mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--violet);
+  }
+  .desc { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  canvas {
+    width: 100%; height: 285px; display: block; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); cursor: pointer; font-size: 0.77rem; font-weight: 600;
+  }
+  .pill.active { background: var(--violet); color: #0b0718; border-color: var(--violet); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="glyph" aria-hidden="true">⊙</div>
+      <div>
+        <h1>Discovery #18 · The Cartan–Dieudonné SO(4) Circumpunct Hybrid</h1>
+        <div class="sub">GPU-Native Householder SO(4) Parallel Scan · −0.568 bpb on Real Wikipedia (enwik8) · 97.4% Non-Abelian S₄ · 99.75% MQAR Pareto Knee</div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="../index.html">← 100-Lab Observatory</a>
+      <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div>
+      <div class="banner-eq">S_t = S_{t−1}·(γ_t H(u₁)H(u₂)) + k_t v_tᵀ &nbsp;[H(u₁)H(u₂) ∈ SO(4)] &nbsp;·&nbsp; O(log T)=7 Parallel Scan &nbsp;·&nbsp; 0.0e+00 Past Leak</div>
+      <div class="banner-sub" id="bannerMeta">Loading verified Cartan–Dieudonné SO(4) multi-seed telemetry...</div>
+    </div>
+    <div class="tag" id="devBadge">MPS Verified</div>
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-hd">
+        <h2>1. Real Wikipedia (enwik8) 4-Layer Shootout (2 Seeds)</h2>
+        <span class="tag">0% KV: 2.602 bpb (−0.568!)</span>
+      </div>
+      <p class="desc">4-layer causal byte LMs on official enwik8 (1.8M train / 150k val, Pure-⊙ zero-activation MLPs). Pure Cartan-SO(4) (0% KV, 18% fewer params) crushes Pure Attention (−0.568 bpb) AND Pure Diagonal SSM (−0.235 bpb) with ±0.0010 std.</p>
+      <div class="ctrl-row" id="p1Ctrl">
+        <button class="pill active" data-v="bars">Val bpb Comparison (Lower = Better)</button>
+        <button class="pill" data-v="curves">Training Curves (Steps 90–450)</button>
+      </div>
+      <canvas id="c1"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>2. Non-Abelian S₄ Sequential State Tracking (L = 6, 2 Seeds)</h2>
+        <span class="tag">SO(4) +84.2 pts @ t=6!</span>
+      </div>
+      <p class="desc">Prefix products g₁…g_t on S₄ (2 layers). Pure Diagonal SSM (M=I) collapses at t=3 (19.3% → 4.3%). Pure Attention collapses at t=5 (14.1% → 7.5%). Pure Cartan-SO(4) holds 95.1% at t=5 &amp; 91.6% at t=6 (97.44% mean!).</p>
+      <canvas id="c2"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>3. The ⊙ Pareto Frontier: enwik8 Byte-LM vs. MQAR Recall</h2>
+        <span class="tag">Hybrid = Pareto Knee (50% KV)</span>
+      </div>
+      <p class="desc">Pure Cartan-SO(4) dominates enwik8 &amp; S₄ state tracking (0% KV) but stalls on 8-pair MQAR (12.1%). Pure Attention hits 100% MQAR but lags enwik8 (3.17 bpb). Hybrid Cartan-SO(4)+Attn hits the upper-right Pareto knee (2.797 bpb &amp; 99.75% MQAR).</p>
+      <canvas id="c3"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>4. Exact O(log T) Parallel Affine Scan &amp; Causality Audit</h2>
+        <span class="tag">past_leak = 0.000e+00</span>
+      </div>
+      <p class="desc">Hillis–Steele associative binary tree composes (A₁,B₁)∘(A₂,B₂) = (A₁A₂, B₁A₂+B₂) in only 7 parallel steps for T=128 — zero matrix_exp, zero linalg.solve, 100% native Apple Silicon MPS.</p>
+      <div class="ctrl-row">
+        <button class="pill active" id="scanStepBtn" type="button">Step Tree Level (0 → 3)</button>
+        <span class="mono" style="font-size:0.77rem;color:var(--muted);" id="scanInfo">Showing full causal tree</span>
+      </div>
+      <canvas id="c4"></canvas>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <h2>5. Unified 3-Benchmark Architectural Matrix (All Multi-Seed MPS Verified)</h2>
+      <span class="tag">cartan_so4_hybrid_data.json</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture</th>
+            <th>KV-Cache</th>
+            <th>4L Params</th>
+            <th>enwik8 Val bpb (4L)</th>
+            <th>MQAR Recall (2L)</th>
+            <th>S₄ State Mean (2L)</th>
+            <th>S₄ Step t=6 Acc</th>
+            <th>Role in ⊙ = • ⊥ ○</th>
+          </tr>
+        </thead>
+        <tbody id="matrixBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  let D = null;
+  let p1View = "bars";
+  let scanLevel = 3;
+
+  function cvVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  function prep(id){
+    const cv = document.getElementById(id);
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(r.width)), h = Math.max(220, Math.round(r.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function axes(ctx, pad, w, h, xl, yl){
+    const mut = cvVar("--muted"), gr = cvVar("--border");
+    ctx.strokeStyle = gr; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (h - pad.t - pad.b) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    }
+    ctx.strokeStyle = mut; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+    ctx.fillStyle = mut; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+    if (xl) ctx.fillText(xl, pad.l + (w - pad.l - pad.r)/2, h - 7);
+    if (yl) {
+      ctx.save(); ctx.translate(13, pad.t + (h - pad.t - pad.b)/2);
+      ctx.rotate(-Math.PI/2); ctx.fillText(yl, 0, 0); ctx.restore();
+    }
+  }
+
+  function renderKPIs(){
+    const e = D.enwik8_4L, m = D.mqar_2L, s = D.s4_state_2L, a = D.theory_audit;
+    const items = [
+      {
+        lbl: "Best enwik8 Byte-LM (0% KV!)",
+        val: `${e.pure_so4.summary.mean_bpb.toFixed(4)} bpb`,
+        cls: "ok",
+        note: `Pure Cartan-SO(4) (±${e.pure_so4.summary.std_bpb.toFixed(4)}): −0.568 vs Attn, −0.235 vs Diag-SSM`
+      },
+      {
+        lbl: "Non-Abelian S₄ Step-6 State",
+        val: `${s.pure_so4.summary.pos_accs[5].toFixed(1)}% (97.4% avg)`,
+        cls: "vio",
+        note: `Crushes Pure Attn (${s.pure_attn.summary.pos_accs[5].toFixed(1)}%, +84.2 pts) & Diag-SSM (${s.pure_diag.summary.pos_accs[5].toFixed(1)}%, +87.4 pts)`
+      },
+      {
+        lbl: "Hybrid SO(4)+Attn Pareto Knee",
+        val: `${m.hyb_so4.summary.mean_acc.toFixed(2)}% MQAR`,
+        cls: "acc",
+        note: `50% KV-cache · ${e.hyb_so4.summary.mean_bpb.toFixed(3)} bpb (−0.373 vs Attn) · S₄ t=4: ${s.hyb_so4.summary.pos_accs[3].toFixed(1)}%`
+      },
+      {
+        lbl: "Strict Causality & SO(4) Audit",
+        val: `0.0e+00 Leak`,
+        cls: "gold",
+        note: `ortho_err=${a.step_ortho_err.toExponential(1)} · det_err=${a.det_err.toExponential(1)} · scan_err=${a.parallel_vs_seq_scan_err.toExponential(1)}`
+      }
+    ];
+    document.getElementById("kpiStrip").innerHTML = items.map(i => `
+      <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
+    document.getElementById("bannerMeta").textContent =
+      `Official enwik8 (4L, 2 seeds) + MQAR (8 K-V, 2 seeds) + Non-Abelian S₄ (L=6, 2 seeds) · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+    document.getElementById("devBadge").textContent = `${D.device.toUpperCase()} · ${D.elapsed_s}s`;
+  }
+
+  function drawP1(){
+    const { ctx, w, h } = prep("c1");
+    const pad = { l: 50, r: 16, t: 22, b: 46 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+
+    const meta = [
+      { k: "pure_so4",  l: "Pure SO(4)\n0% KV",   c: cvVar("--teal") },
+      { k: "hyb_so4",   l: "Hybrid SO(4)\n50% KV", c: cvVar("--violet") },
+      { k: "hyb_diag",  l: "Hybrid Diag\n50% KV",  c: cvVar("--accent") },
+      { k: "pure_diag", l: "Pure Diag\n0% KV",     c: cvVar("--gold") },
+      { k: "pure_attn", l: "Pure-⊙ Attn\n100% KV", c: cvVar("--rose") },
+    ];
+
+    if (p1View === "curves") {
+      axes(ctx, pad, w, h, "Training Step (Official enwik8 Wikipedia Bytes)", "Validation bpb (lower = better)");
+      const yMin = 2.50, yMax = 4.30;
+      const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+      meta.forEach(it => {
+        const c = D.enwik8_4L[it.k].curve || [];
+        ctx.strokeStyle = it.c; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        c.forEach((pt, idx) => {
+          const x = pad.l + ((pt.step - 90) / 360) * pw, y = yOf(pt.val_bpb);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+      [2.6, 3.0, 3.4, 3.8, 4.2].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
+      ctx.textAlign = "center";
+      [90, 180, 270, 360, 450].forEach(st => ctx.fillText(st, pad.l + ((st-90)/360)*pw, h - 28));
+      const lx = w - 196, ly = pad.t + 8;
+      ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+      ctx.fillRect(lx - 7, ly - 5, 186, meta.length * 15 + 8);
+      ctx.globalAlpha = 1;
+      meta.forEach((it, i) => {
+        ctx.strokeStyle = it.c; ctx.lineWidth = 2.3;
+        ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 16, ly + i*15 + 5); ctx.stroke();
+        ctx.fillStyle = fg; ctx.font = "9.8px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`${it.l.replace("\n"," ")} (${D.enwik8_4L[it.k].summary.mean_bpb.toFixed(3)})`, lx + 21, ly + i*15 + 8);
+      });
+      return;
+    }
+
+    axes(ctx, pad, w, h, "", "enwik8 Validation bpb (zoomed 2.40–3.28)");
+    const yMin = 2.40, yMax = 3.28;
+    const bw = Math.min(54, pw / (meta.length * 1.6));
+    meta.forEach((it, i) => {
+      const s = D.enwik8_4L[it.k].summary;
+      const cx = pad.l + pw * ((i + 0.5) / meta.length);
+      const bh = ((s.mean_bpb - yMin) / (yMax - yMin)) * ph;
+      ctx.fillStyle = it.c;
+      ctx.fillRect(cx - bw/2, pad.t + ph - bh, bw, bh);
+      ctx.fillStyle = fg; ctx.font = "bold 10.5px monospace"; ctx.textAlign = "center";
+      ctx.fillText(s.mean_bpb.toFixed(3), cx, pad.t + ph - bh - 5);
+      ctx.fillStyle = mut; ctx.font = "9.8px sans-serif";
+      it.l.split("\n").forEach((ln, li) => ctx.fillText(ln, cx, h - 28 + li * 12));
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    [2.4, 2.6, 2.8, 3.0, 3.2].forEach(v => {
+      const y = pad.t + (1 - (v - yMin)/(yMax - yMin)) * ph;
+      ctx.fillText(v.toFixed(1), pad.l - 6, y + 3);
+    });
+  }
+
+  function drawP2(){
+    const { ctx, w, h } = prep("c2");
+    const pad = { l: 46, r: 16, t: 22, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "Prefix Step t on Non-Abelian S₄ (g₁ · g₂ · … · g_t)", "Test Accuracy (%)");
+
+    const lines = [
+      { k: "pure_so4",  l: "Pure Cartan-SO(4) (t=6: 91.6%!)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_so4",   l: "Hybrid SO(4)+Attn (t=4: 87.5%)",  c: cvVar("--violet"), d: [] },
+      { k: "pure_attn", l: "Pure-⊙ Attn (t=6: 7.5%)",         c: cvVar("--accent"), d: [5,3] },
+      { k: "hyb_diag",  l: "Hybrid Diag+Attn (t=4: 53.1%)",   c: cvVar("--gold"), d: [4,3] },
+      { k: "pure_diag", l: "Pure Diag-SSM M=I (t=3: 19.3%)",  c: cvVar("--rose"), d: [2,3] },
+    ];
+    const yOf = v => pad.t + (1 - v / 106) * ph;
+    lines.forEach(ln => {
+      const pa = D.s4_state_2L[ln.k].summary.pos_accs;
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.5; ctx.setLineDash(ln.d);
+      ctx.beginPath();
+      pa.forEach((v, i) => {
+        const x = pad.l + (i / 5) * pw, y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      pa.forEach((v, i) => {
+        ctx.beginPath(); ctx.arc(pad.l + (i / 5) * pw, yOf(v), 4.0, 0, Math.PI*2);
+        ctx.fillStyle = ln.c; ctx.fill();
+      });
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    [0, 25, 50, 75, 100].forEach(v => ctx.fillText(v + "%", pad.l - 6, yOf(v) + 3));
+    ctx.textAlign = "center";
+    ["t=1", "t=2", "t=3", "t=4", "t=5", "t=6"].forEach((lb, i) => ctx.fillText(lb, pad.l + (i/5)*pw, h - 20));
+    const lx = pad.l + 10, ly = pad.t + ph - lines.length * 15 - 10;
+    ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+    ctx.fillRect(lx - 6, ly - 5, 224, lines.length * 15 + 8);
+    ctx.globalAlpha = 1;
+    lines.forEach((ln, i) => {
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.2; ctx.setLineDash(ln.d);
+      ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 15, ly + i*15 + 5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = fg; ctx.font = "9.6px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ln.l, lx + 20, ly + i*15 + 8);
+    });
+  }
+
+  function drawP3(){
+    const { ctx, w, h } = prep("c3");
+    const pad = { l: 52, r: 22, t: 24, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "Associative Recall MQAR Accuracy (% → higher = better)", "enwik8 Val bpb (↑ higher = BETTER / lower bpb)");
+
+    // Inverted y-axis so TOP-RIGHT = ideal! (2.52 at top, 3.25 at bottom)
+    const xOf = acc => pad.l + (acc / 108) * pw;
+    const yOf = bpb => pad.t + ((bpb - 2.52) / (3.26 - 2.52)) * ph;
+
+    // Pareto frontier curve connecting Pure SO(4) -> Hybrid SO(4)+Attn -> Pure Attn
+    const pKeys = ["pure_so4", "hyb_so4", "pure_attn"];
+    ctx.strokeStyle = "rgba(167,139,250,0.45)"; ctx.setLineDash([5,4]); ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    pKeys.forEach((k, i) => {
+      const x = xOf(D.mqar_2L[k].summary.mean_acc), y = yOf(D.enwik8_4L[k].summary.mean_bpb);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+
+    const pts = [
+      { k: "pure_so4",  l: "Pure Cartan-SO(4) [0% KV]",   c: cvVar("--teal"),   dx: 10,  dy: 4,   al: "left" },
+      { k: "pure_diag", l: "Pure Diag-SSM [0% KV]",       c: cvVar("--gold"),   dx: 10,  dy: 4,   al: "left" },
+      { k: "hyb_so4",   l: "Hybrid SO(4)+Attn [50% KV]",  c: cvVar("--violet"), dx: -10, dy: -12, al: "right" },
+      { k: "hyb_diag",  l: "Hybrid Diag+Attn [50% KV]",   c: cvVar("--accent"), dx: -10, dy: 16,  al: "right" },
+      { k: "pure_attn", l: "Pure-⊙ Attn [100% KV]",       c: cvVar("--rose"),   dx: -10, dy: -10, al: "right" },
+    ];
+    pts.forEach(p => {
+      const acc = D.mqar_2L[p.k].summary.mean_acc, bpb = D.enwik8_4L[p.k].summary.mean_bpb;
+      const x = xOf(acc), y = yOf(bpb);
+      ctx.beginPath(); ctx.arc(x, y, 6.2, 0, Math.PI*2);
+      ctx.fillStyle = p.c; ctx.fill();
+      ctx.strokeStyle = cvVar("--bg"); ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = fg; ctx.font = "bold 9.6px monospace"; ctx.textAlign = p.al;
+      ctx.fillText(p.l, x + p.dx, y + p.dy);
+    });
+
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "center";
+    [0, 25, 50, 75, 100].forEach(v => ctx.fillText(v + "%", xOf(v), h - 20));
+    ctx.textAlign = "right";
+    [2.6, 2.8, 3.0, 3.2].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
+    ctx.fillStyle = cvVar("--teal"); ctx.font = "bold 9.8px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText("★ IDEAL (Low bpb + 100% MQAR)", w - pad.r - 4, pad.t + 14);
+  }
+
+  function drawP4(){
+    const { ctx, w, h } = prep("c4");
+    const fg = cvVar("--text"), mut = cvVar("--muted"), vio = cvVar("--violet"), teal = cvVar("--teal"), gold = cvVar("--gold");
+    // Draw 8-token causal Hillis-Steele binary tree across 4 rows (levels 0..3)
+    const nTok = 8;
+    const padL = 42, padR = 24, padT = 34, padB = 42;
+    const cw = w - padL - padR, ch = h - padT - padB;
+    const xOf = t => padL + (t / (nTok - 1)) * cw;
+    const yOf = lv => padT + (lv / 3) * ch;
+
+    document.getElementById("scanInfo").textContent =
+      `Showing levels 0..${scanLevel} (strides ${[1,2,4].slice(0, scanLevel).join(", ") || "none"} · causal left-to-right only)`;
+
+    // Draw causal connections up to scanLevel
+    for (let lv = 1; lv <= scanLevel; lv++) {
+      const stride = 1 << (lv - 1);
+      for (let t = 0; t < nTok; t++) {
+        // Carry straight down
+        ctx.strokeStyle = "rgba(148,163,184,0.28)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(xOf(t), yOf(lv - 1)); ctx.lineTo(xOf(t), yOf(lv)); ctx.stroke();
+        // Causal merge from t - stride -> t
+        if (t - stride >= 0) {
+          ctx.strokeStyle = lv === 1 ? teal : (lv === 2 ? vio : gold);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(xOf(t - stride), yOf(lv - 1)); ctx.lineTo(xOf(t), yOf(lv)); ctx.stroke();
+        }
+      }
+    }
+
+    // Draw nodes
+    for (let lv = 0; lv <= 3; lv++) {
+      ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+      ctx.fillText(`L${lv}`, padL - 12, yOf(lv) + 3);
+      for (let t = 0; t < nTok; t++) {
+        ctx.beginPath(); ctx.arc(xOf(t), yOf(lv), lv <= scanLevel ? 6.2 : 4.2, 0, Math.PI*2);
+        ctx.fillStyle = lv === 0 ? cvVar("--accent") : (lv <= scanLevel ? teal : "rgba(148,163,184,0.25)");
+        ctx.fill();
+        if (lv === 0) {
+          ctx.fillStyle = fg; ctx.font = "bold 9.5px monospace"; ctx.textAlign = "center";
+          ctx.fillText(`x${t}`, xOf(t), padT - 14);
+        }
+        if (lv === 3) {
+          ctx.fillStyle = mut; ctx.font = "9.5px monospace"; ctx.textAlign = "center";
+          ctx.fillText(`S[0..${t}]`, xOf(t), h - 18);
+        }
+      }
+    }
+    ctx.fillStyle = gold; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+    ctx.fillText("T=128 requires only log₂(128) = 7 parallel steps · Zero future edges → 0.0e+00 leak!", w / 2, h - 4);
+  }
+
+  function renderTable(){
+    const roles = {
+      pure_attn: "○ Global Lookup Only",
+      hyb_diag:  "Commutative 50% Hybrid",
+      hyb_so4:   "⊙ PARETO HYBRID (• ⊥ ○)",
+      pure_diag: "Commutative 0%-KV SSM",
+      pure_so4:  "• Non-Commutative State King",
+    };
+    document.getElementById("matrixBody").innerHTML = D.arch_order.map(k => {
+      const e = D.enwik8_4L[k].summary, m = D.mqar_2L[k].summary, s = D.s4_state_2L[k].summary;
+      return `<tr>
+        <td><strong>${e.label}</strong></td>
+        <td class="mono">${e.kv_cache}</td>
+        <td class="mono">${e.params.toLocaleString()}</td>
+        <td class="mono ${k==='pure_so4'?'ok':''}"><strong>${e.mean_bpb.toFixed(4)}</strong> ± ${e.std_bpb.toFixed(4)}</td>
+        <td class="mono ${m.mean_acc>95?'ok':''}"><strong>${m.mean_acc.toFixed(2)}%</strong></td>
+        <td class="mono ${s.mean_acc>90?'vio':''}"><strong>${s.mean_acc.toFixed(2)}%</strong></td>
+        <td class="mono ${s.pos_accs[5]>85?'ok':''}"><strong>${s.pos_accs[5].toFixed(1)}%</strong></td>
+        <td><strong>${roles[k]}</strong></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderAll(){
+    if (!D) return;
+    renderKPIs(); drawP1(); drawP2(); drawP3(); drawP4(); renderTable();
+  }
+
+  document.getElementById("p1Ctrl").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    p1View = b.dataset.v;
+    document.querySelectorAll("#p1Ctrl .pill").forEach(x => x.classList.toggle("active", x === b));
+    drawP1();
+  });
+  document.getElementById("scanStepBtn").addEventListener("click", () => {
+    scanLevel = (scanLevel + 1) % 4;
+    drawP4();
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("light"); renderAll();
+  });
+  window.addEventListener("resize", renderAll);
+
+  fetch("cartan_so4_hybrid_data.json").then(r => r.json()).then(j => { D = j; renderAll(); });
+})();
+</script>
+</body>
+</html>

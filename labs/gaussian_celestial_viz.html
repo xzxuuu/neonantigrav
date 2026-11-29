@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gaussian Primes &amp; The Relativistic Celestial Sphere</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: GAUSSIAN PRIMES / ULAM SPIRAL -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate" id="leftTitle">Gaussian Primes in ℤ[i] &amp; Moat</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="leftSub">BFS stepping stones from 1+i across the complex plane</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnGauss" class="px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer">ℤ[i] Moat</button>
+          <button id="btnUlam" class="px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer">Ulam</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.22/1] max-h-[268px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="leftCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div id="moatControls" class="flex items-center gap-1">
+          <span class="text-[var(--muted-foreground)] mr-0.5">Step:</span>
+          <button data-step="1.415" class="step-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">√2</button>
+          <button data-step="2.001" class="step-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">2</button>
+          <button data-step="2.829" class="step-btn px-1.5 py-0.5 rounded border text-[11px] font-mono cursor-pointer">√8</button>
+        </div>
+        <div id="ulamControls" class="hidden flex items-center gap-1.5">
+          <label class="flex items-center gap-1 cursor-pointer select-none text-[var(--muted-foreground)]">
+            <input id="chkEuler" type="checkbox" checked class="cursor-pointer" />
+            <span>Euler n²+n+41 (40 primes)</span>
+          </label>
+        </div>
+        <div id="leftStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right truncate"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: PENROSE RELATIVISTIC CELESTIAL SPHERE -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Celestial Sphere · SO⁺(3,1) ≅ PSL(2,ℂ)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag to steer · Boost z′ = e⁻ᶯ z preserves every circle</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-beta="0" class="beta-btn px-1.5 py-0.5 text-[11px] font-mono rounded border cursor-pointer">0c</button>
+          <button data-beta="0.85" class="beta-btn px-1.5 py-0.5 text-[11px] font-mono rounded border cursor-pointer">.85c</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.22/1] max-h-[268px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="rightCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">β=<span id="betaVal">+0.75</span>c</span>
+        <input id="betaSlider" type="range" min="-0.95" max="0.95" step="0.01" value="0.75" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="rightStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------- Theme helpers ----------
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const fg = get('--foreground', '#e2e8f0');
+    const bg = get('--background', '#0f172a');
+    // Detect dark vs light via background luminance fallback
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      const lum = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255;
+      isDark = lum < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg,
+      muted: get('--muted-foreground', '#94a3b8'),
+      card: get('--card', '#111827'),
+      border: get('--border', '#334155'),
+      primary: get('--primary', '#38bdf8'),
+      primaryFg: get('--primary-foreground', '#0f172a'),
+      c1: get('--chart-1', '#f59e0b'),
+      c2: get('--chart-2', '#38bdf8'),
+      c3: get('--chart-3', '#a78bfa'),
+      c4: get('--chart-4', '#34d399'),
+      c5: get('--chart-5', '#fb7185'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+      skyBg: isDark ? '#040711' : '#0b1120',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  // ---------- Primality helpers ----------
+  const MAX_N = 5000;
+  const isPrimeInt = new Uint8Array(MAX_N + 1);
+  isPrimeInt.fill(1);
+  isPrimeInt[0] = isPrimeInt[1] = 0;
+  for (let p = 2; p * p <= MAX_N; p++) {
+    if (isPrimeInt[p]) {
+      for (let q = p * p; q <= MAX_N; q += p) isPrimeInt[q] = 0;
+    }
+  }
+
+  function isGaussianPrime(a, b) {
+    const aa = Math.abs(a), bb = Math.abs(b);
+    if (aa === 0) return bb > 1 && bb % 4 === 3 && isPrimeInt[bb];
+    if (bb === 0) return aa > 1 && aa % 4 === 3 && isPrimeInt[aa];
+    const norm = aa * aa + bb * bb;
+    return norm <= MAX_N && isPrimeInt[norm] === 1;
+  }
+
+  // Precompute Gaussian primes in box |a|, |b| <= BOX
+  const BOX = 24;
+  const gPrimes = [];
+  const gIndex = new Map();
+  for (let a = -BOX; a <= BOX; a++) {
+    for (let b = -BOX; b <= BOX; b++) {
+      if (isGaussianPrime(a, b)) {
+        const idx = gPrimes.length;
+        gPrimes.push({ a, b, r: Math.hypot(a, b) });
+        gIndex.set(a + ',' + b, idx);
+      }
+    }
+  }
+
+  function computeMoatBFS(maxStep) {
+    const start = gIndex.get('1,1');
+    const visited = new Uint8Array(gPrimes.length);
+    const edges = [];
+    const queue = [start];
+    visited[start] = 1;
+    let maxR = Math.SQRT2;
+    let count = 0;
+    const lim = Math.ceil(maxStep);
+    const maxSq = maxStep * maxStep + 1e-9;
+
+    let head = 0;
+    while (head < queue.length) {
+      const u = queue[head++];
+      count++;
+      const pu = gPrimes[u];
+      if (pu.r > maxR) maxR = pu.r;
+      for (let da = -lim; da <= lim; da++) {
+        for (let db = -lim; db <= lim; db++) {
+          if (da === 0 && db === 0) continue;
+          if (da * da + db * db > maxSq) continue;
+          const v = gIndex.get((pu.a + da) + ',' + (pu.b + db));
+          if (v !== undefined && !visited[v]) {
+            visited[v] = 1;
+            queue.push(v);
+            edges.push([u, v]);
+          }
+        }
+      }
+    }
+    const touchesEdge = gPrimes.some((p, i) => visited[i] && (Math.abs(p.a) >= BOX - 1 || Math.abs(p.b) >= BOX - 1));
+    return { visited, edges, count, maxR, touchesEdge };
+  }
+
+  // Precompute Ulam spiral 61 x 61 (numbers 1 .. 3721)
+  const ULAM_N = 61;
+  const ulamCells = [];
+  const eulerSet = new Set();
+  for (let n = 0; n < 40; n++) {
+    eulerSet.add(n * n + n + 41);
+  }
+  {
+    let x = 0, y = 0;
+    let dx = 1, dy = 0;
+    let segLen = 1, segPassed = 0, turns = 0;
+    for (let k = 1; k <= ULAM_N * ULAM_N; k++) {
+      if (isPrimeInt[k]) {
+        ulamCells.push({ x, y, k, euler: eulerSet.has(k) });
+      }
+      x += dx;
+      y += dy;
+      segPassed++;
+      if (segPassed === segLen) {
+        segPassed = 0;
+        const ndx = -dy;
+        const ndy = dx;
+        dx = ndx;
+        dy = ndy;
+        turns++;
+        if (turns % 2 === 0) segLen++;
+      }
+    }
+  }
+
+  // ---------- Left panel state & drawing ----------
+  const leftCanvas = document.getElementById('leftCanvas');
+  const lctx = leftCanvas.getContext('2d');
+  let leftMode = 'gauss';
+  let moatStep = 1.415;
+  let moatData = computeMoatBFS(moatStep);
+  let showEuler = true;
+
+  const btnGauss = document.getElementById('btnGauss');
+  const btnUlam = document.getElementById('btnUlam');
+  const stepBtns = [...document.querySelectorAll('.step-btn')];
+  const moatControls = document.getElementById('moatControls');
+  const ulamControls = document.getElementById('ulamControls');
+  const leftTitle = document.getElementById('leftTitle');
+  const leftSub = document.getElementById('leftSub');
+  const leftStat = document.getElementById('leftStat');
+  const chkEuler = document.getElementById('chkEuler');
+
+  function updateLeftUI() {
+    styleBtn(btnGauss, leftMode === 'gauss');
+    styleBtn(btnUlam, leftMode === 'ulam');
+    stepBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.step) - moatStep) < 0.01));
+    moatControls.classList.toggle('hidden', leftMode !== 'gauss');
+    ulamControls.classList.toggle('hidden', leftMode !== 'ulam');
+    if (leftMode === 'gauss') {
+      leftTitle.textContent = 'Gaussian Primes in ℤ[i] & Moat';
+      leftSub.textContent = 'BFS stepping stones from 1+i across the complex plane';
+      leftStat.textContent = moatData.touchesEdge
+        ? `${moatData.count} primes · escapes box`
+        : `${moatData.count} primes · trapped r≤${moatData.maxR.toFixed(2)}`;
+    } else {
+      leftTitle.textContent = 'Ulam Prime Spiral (61×61)';
+      leftSub.textContent = 'Discriminant −163 quadratic diagonal from center ⊙';
+      leftStat.textContent = `${ulamCells.length} primes · Euler 40/40`;
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function drawLeft() {
+    const { w, h, dpr } = resizeCanvas(leftCanvas);
+    const t = theme();
+    lctx.save();
+    lctx.fillStyle = t.canvasBg;
+    lctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+
+    if (leftMode === 'gauss') {
+      const pad = 14 * dpr;
+      const scale = Math.min(w - pad * 2, h - pad * 2) / (2 * BOX + 1.5);
+
+      // Subtle axes
+      lctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.2)';
+      lctx.lineWidth = 1 * dpr;
+      lctx.beginPath();
+      lctx.moveTo(0, cy); lctx.lineTo(w, cy);
+      lctx.moveTo(cx, 0); lctx.lineTo(cx, h);
+      lctx.stroke();
+
+      // Moat boundary circle when trapped
+      if (!moatData.touchesEdge) {
+        const moatR = (moatData.maxR + moatStep * 0.5) * scale;
+        lctx.save();
+        lctx.setLineDash([4 * dpr, 4 * dpr]);
+        lctx.strokeStyle = t.isDark ? 'rgba(245,158,11,0.45)' : 'rgba(217,119,6,0.55)';
+        lctx.lineWidth = 1.2 * dpr;
+        lctx.beginPath();
+        lctx.arc(cx, cy, moatR, 0, Math.PI * 2);
+        lctx.stroke();
+        lctx.restore();
+      }
+
+      // Spanning tree edges inside reachable island
+      lctx.strokeStyle = t.isDark ? 'rgba(245,158,11,0.34)' : 'rgba(217,119,6,0.32)';
+      lctx.lineWidth = 0.9 * dpr;
+      lctx.beginPath();
+      for (let i = 0; i < moatData.edges.length; i++) {
+        const p1 = gPrimes[moatData.edges[i][0]];
+        const p2 = gPrimes[moatData.edges[i][1]];
+        lctx.moveTo(cx + p1.a * scale, cy - p1.b * scale);
+        lctx.lineTo(cx + p2.a * scale, cy - p2.b * scale);
+      }
+      lctx.stroke();
+
+      // Draw Gaussian primes
+      const rDot = Math.max(1.5 * dpr, scale * 0.31);
+      for (let i = 0; i < gPrimes.length; i++) {
+        const p = gPrimes[i];
+        const px = cx + p.a * scale;
+        const py = cy - p.b * scale;
+        const reach = moatData.visited[i] === 1;
+        lctx.fillStyle = reach
+          ? (t.isDark ? '#fbbf24' : '#d97706')
+          : (t.isDark ? 'rgba(99,102,241,0.58)' : 'rgba(79,70,229,0.45)');
+        lctx.beginPath();
+        lctx.arc(px, py, reach ? rDot * 1.15 : rDot * 0.9, 0, Math.PI * 2);
+        lctx.fill();
+      }
+
+      // Origin circumpunct ⊙
+      lctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.75)' : 'rgba(15,23,42,0.7)';
+      lctx.lineWidth = 1.1 * dpr;
+      lctx.beginPath();
+      lctx.arc(cx, cy, 4.2 * dpr, 0, Math.PI * 2);
+      lctx.stroke();
+      lctx.fillStyle = lctx.strokeStyle;
+      lctx.beginPath();
+      lctx.arc(cx, cy, 1.3 * dpr, 0, Math.PI * 2);
+      lctx.fill();
+
+      // Corner legend
+      lctx.font = `${10 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+      lctx.fillStyle = t.isDark ? '#fbbf24' : '#b45309';
+      lctx.fillText('● Reachable', 8 * dpr, 15 * dpr);
+      lctx.fillStyle = t.isDark ? '#818cf8' : '#4f46e5';
+      lctx.fillText('● Beyond moat', 8 * dpr, 28 * dpr);
+    } else {
+      const pad = 10 * dpr;
+      const cell = Math.min(w - pad * 2, h - pad * 2) / ULAM_N;
+
+      // Draw primes
+      for (let i = 0; i < ulamCells.length; i++) {
+        const c = ulamCells[i];
+        const px = cx + c.x * cell;
+        const py = cy - c.y * cell;
+        if (showEuler && c.euler) {
+          lctx.fillStyle = t.isDark ? '#fbbf24' : '#d97706';
+          lctx.beginPath();
+          lctx.arc(px, py, Math.max(1.8 * dpr, cell * 0.56), 0, Math.PI * 2);
+          lctx.fill();
+        } else {
+          lctx.fillStyle = t.isDark ? 'rgba(56,189,248,0.68)' : 'rgba(2,132,199,0.62)';
+          lctx.fillRect(px - cell * 0.36, py - cell * 0.36, cell * 0.72, cell * 0.72);
+        }
+      }
+
+      // Highlight origin 1 as ⊙
+      lctx.strokeStyle = t.isDark ? '#f43f5e' : '#e11d48';
+      lctx.lineWidth = 1.2 * dpr;
+      lctx.beginPath();
+      lctx.arc(cx, cy, Math.max(3.5 * dpr, cell * 1.05), 0, Math.PI * 2);
+      lctx.stroke();
+
+      lctx.font = `${10 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+      lctx.fillStyle = t.isDark ? '#fbbf24' : '#b45309';
+      if (showEuler) lctx.fillText('● n²+n+41 (d=−163)', 8 * dpr, 15 * dpr);
+    }
+
+    lctx.restore();
+  }
+
+  // ---------- Right panel: Celestial Sphere SO+(3,1) = PSL(2,C) ----------
+  const rightCanvas = document.getElementById('rightCanvas');
+  const rctx = rightCanvas.getContext('2d');
+  const betaSlider = document.getElementById('betaSlider');
+  const betaVal = document.getElementById('betaVal');
+  const rightStat = document.getElementById('rightStat');
+  const betaBtns = [...document.querySelectorAll('.beta-btn')];
+
+  let beta = 0.75;
+  let yaw = 0.0;
+  let pitch = 0.0;
+
+  // Generate deterministic stars on S^2 (Fibonacci sphere with jitter)
+  const stars = [];
+  {
+    const N = 340;
+    const ga = Math.PI * (3 - Math.sqrt(5));
+    let seed = 42163;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < N; i++) {
+      const z = 1 - (2 * (i + 0.5)) / N;
+      const rad = Math.sqrt(Math.max(0, 1 - z * z));
+      const phi = ga * i + (rand() - 0.5) * 0.25;
+      stars.push({
+        x: rad * Math.cos(phi),
+        y: rad * Math.sin(phi),
+        z,
+        mag: 0.45 + rand() * 0.85,
+      });
+    }
+  }
+
+  // Build 3 circular constellations on S^2
+  function makeCircleOnSphere(cx, cy, cz, angRadius, count) {
+    const len = Math.hypot(cx, cy, cz);
+    const nx = cx / len, ny = cy / len, nz = cz / len;
+    // Orthonormal tangent basis (u, v)
+    let ax = Math.abs(nz) < 0.9 ? 0 : 1;
+    let ay = 0;
+    let az = Math.abs(nz) < 0.9 ? 1 : 0;
+    // u = normalize(a x n)
+    let ux = ay * nz - az * ny;
+    let uy = az * nx - ax * nz;
+    let uz = ax * ny - ay * nx;
+    const ul = Math.hypot(ux, uy, uz);
+    ux /= ul; uy /= ul; uz /= ul;
+    // v = n x u
+    const vx = ny * uz - nz * uy;
+    const vy = nz * ux - nx * uz;
+    const vz = nx * uy - ny * ux;
+
+    const ca = Math.cos(angRadius), sa = Math.sin(angRadius);
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      const t = (2 * Math.PI * i) / count;
+      const ct = Math.cos(t), st = Math.sin(t);
+      pts.push({
+        x: ca * nx + sa * (ct * ux + st * vx),
+        y: ca * ny + sa * (ct * uy + st * vy),
+        z: ca * nz + sa * (ct * uz + st * vz),
+      });
+    }
+    return pts;
+  }
+
+  const constellations = [
+    { color: '#fbbf24', pts: makeCircleOnSphere(0.72, 0.35, 0.59, 0.38, 64) }, // gold (front-right)
+    { color: '#38bdf8', pts: makeCircleOnSphere(-0.62, -0.45, 0.64, 0.34, 64) }, // cyan (front-left)
+    { color: '#c084fc', pts: makeCircleOnSphere(-0.15, 0.88, -0.45, 0.42, 64) }, // violet (crosses equator/aft!)
+  ];
+
+  function rotateVec(p, cyaw, syaw, cpitch, spitch) {
+    // Rotate around Y (yaw), then around X (pitch)
+    const x1 = p.x * cyaw + p.z * syaw;
+    const y1 = p.y;
+    const z1 = -p.x * syaw + p.z * cyaw;
+    const x2 = x1;
+    const y2 = y1 * cpitch - z1 * spitch;
+    const z2 = y1 * spitch + z1 * cpitch;
+    return { x: x2, y: y2, z: z2 };
+  }
+
+  function dopplerRGB(D) {
+    // Map Doppler factor D = nu'/nu to crisp star tint
+    // D < 1 redshifted, D = 1 warm white, D > 1 electric blue-cyan
+    const t = Math.max(-1, Math.min(1, Math.log(Math.max(0.05, D)) * 0.95));
+    let r, g, b;
+    if (t >= 0) {
+      r = Math.round(255 - 155 * t);
+      g = Math.round(250 - 35 * t);
+      b = 255;
+    } else {
+      const s = -t;
+      r = 255;
+      g = Math.round(245 - 140 * s);
+      b = Math.round(235 - 185 * s);
+    }
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function updateRightUI() {
+    const sign = beta > 0 ? '+' : '';
+    betaVal.textContent = sign + beta.toFixed(2);
+    const shrink = Math.sqrt((1 - beta) / (1 + beta));
+    const gamma = 1 / Math.sqrt(1 - beta * beta);
+    rightStat.textContent = `e⁻ᶯ=${shrink.toFixed(2)} · γ=${gamma.toFixed(2)}`;
+    betaBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.beta) - beta) < 0.005));
+  }
+
+  function drawRight() {
+    const { w, h, dpr } = resizeCanvas(rightCanvas);
+    const t = theme();
+    rctx.save();
+    rctx.fillStyle = t.skyBg;
+    rctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const maxR = Math.min(w, h) * 0.455;
+    const unitR = maxR / 2.05; // |z| = 1 (celestial equator) sits at ~49% of viewport radius; |z| <= 2.05 visible
+
+    // Clip to circular celestial viewport
+    rctx.save();
+    rctx.beginPath();
+    rctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+    rctx.clip();
+
+    // Subtle deep-space radial gradient
+    const grad = rctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+    grad.addColorStop(0, 'rgba(30,58,138,0.22)');
+    grad.addColorStop(0.55, 'rgba(15,23,42,0.12)');
+    grad.addColorStop(1, 'rgba(2,6,23,0.95)');
+    rctx.fillStyle = grad;
+    rctx.fillRect(cx - maxR, cy - maxR, maxR * 2, maxR * 2);
+
+    // Reference circles: |z|=1 (equator at rest) and |z|=0.5 (53 deg forward)
+    rctx.strokeStyle = 'rgba(148,163,184,0.18)';
+    rctx.lineWidth = 1 * dpr;
+    rctx.setLineDash([3 * dpr, 4 * dpr]);
+    rctx.beginPath();
+    rctx.arc(cx, cy, unitR, 0, Math.PI * 2);
+    rctx.stroke();
+    rctx.setLineDash([]);
+
+    // Forward/aft boost factor e^(-eta)
+    const shrink = Math.sqrt((1 - beta) / (1 + beta));
+    const gamma = 1 / Math.sqrt(1 - beta * beta);
+    const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+    const cpitch = Math.cos(pitch), spitch = Math.sin(pitch);
+
+    // Draw stars via exact PSL(2,C) Mobius map: z' = e^(-eta) * z
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const v = rotateVec(s, cyaw, syaw, cpitch, spitch);
+      const denom = 1 + v.z;
+      if (denom < 1e-4) continue;
+      // Stereographic projection from South Pole (-z) onto equatorial plane:
+      // forward (+z) -> z = 0; equator -> |z| = 1; aft -> |z| > 1
+      const zx = (v.x / denom) * shrink;
+      const zy = (v.y / denom) * shrink;
+      const r2 = zx * zx + zy * zy;
+      if (r2 > 2.25 * 2.25) continue;
+
+      const sx = cx + zx * unitR;
+      const sy = cy - zy * unitR;
+      const D = gamma * (1 + beta * v.z);
+      const radius = Math.max(0.75, Math.min(2.6, s.mag * (0.75 + 0.35 * Math.pow(D, 0.45)))) * dpr;
+      rctx.fillStyle = dopplerRGB(D);
+      rctx.globalAlpha = Math.max(0.25, Math.min(1.0, 0.45 + 0.38 * Math.pow(D, 0.5)));
+      rctx.beginPath();
+      rctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      rctx.fill();
+    }
+    rctx.globalAlpha = 1;
+
+    // Draw the 3 circular constellations (each remains a mathematically exact circle!)
+    for (let c = 0; c < constellations.length; c++) {
+      const con = constellations[c];
+      const screenPts = [];
+      let validAll = true;
+      for (let i = 0; i < con.pts.length; i++) {
+        const v = rotateVec(con.pts[i], cyaw, syaw, cpitch, spitch);
+        const denom = 1 + v.z;
+        if (denom < 0.025) { validAll = false; break; }
+        const zx = (v.x / denom) * shrink;
+        const zy = (v.y / denom) * shrink;
+        screenPts.push([cx + zx * unitR, cy - zy * unitR]);
+      }
+      if (!validAll || screenPts.length < 3) continue;
+
+      rctx.strokeStyle = con.color;
+      rctx.lineWidth = 1.6 * dpr;
+      rctx.beginPath();
+      for (let i = 0; i < screenPts.length; i++) {
+        const [px, py] = screenPts[i];
+        if (i === 0) rctx.moveTo(px, py);
+        else rctx.lineTo(px, py);
+      }
+      rctx.closePath();
+      rctx.stroke();
+
+      // Constellation anchor stars (every 8th vertex)
+      rctx.fillStyle = '#ffffff';
+      for (let i = 0; i < screenPts.length; i += 8) {
+        const [px, py] = screenPts[i];
+        rctx.beginPath();
+        rctx.arc(px, py, 1.8 * dpr, 0, Math.PI * 2);
+        rctx.fill();
+      }
+    }
+
+    // Forward bow apex circumpunct ⊙
+    rctx.strokeStyle = 'rgba(248,250,252,0.75)';
+    rctx.lineWidth = 1.1 * dpr;
+    rctx.beginPath();
+    rctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2);
+    rctx.stroke();
+    rctx.fillStyle = '#38bdf8';
+    rctx.beginPath();
+    rctx.arc(cx, cy, 1.4 * dpr, 0, Math.PI * 2);
+    rctx.fill();
+
+    rctx.restore(); // unclip
+
+    // Outer viewport ring
+    rctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    rctx.lineWidth = 1.2 * dpr;
+    rctx.beginPath();
+    rctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+    rctx.stroke();
+
+    // Subtle HUD labels
+    rctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    rctx.fillStyle = 'rgba(226,232,240,0.78)';
+    rctx.fillText('⊙ Bow (+z)', 8 * dpr, 15 * dpr);
+    rctx.fillStyle = 'rgba(148,163,184,0.75)';
+    rctx.fillText('--- |z|=1 eq.', 8 * dpr, 27 * dpr);
+    rctx.fillStyle = '#38bdf8';
+    rctx.textAlign = 'right';
+    rctx.fillText('Circles: EXACT', w - 8 * dpr, 15 * dpr);
+    rctx.textAlign = 'left';
+
+    rctx.restore();
+  }
+
+  // ---------- Event wiring ----------
+  btnGauss.addEventListener('click', () => {
+    leftMode = 'gauss';
+    updateLeftUI();
+    drawLeft();
+  });
+  btnUlam.addEventListener('click', () => {
+    leftMode = 'ulam';
+    updateLeftUI();
+    drawLeft();
+  });
+  stepBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      moatStep = parseFloat(btn.dataset.step);
+      moatData = computeMoatBFS(moatStep);
+      updateLeftUI();
+      drawLeft();
+    });
+  });
+  chkEuler.addEventListener('change', () => {
+    showEuler = chkEuler.checked;
+    drawLeft();
+  });
+
+  betaSlider.addEventListener('input', () => {
+    beta = parseFloat(betaSlider.value);
+    updateRightUI();
+    drawRight();
+  });
+  betaBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      beta = parseFloat(btn.dataset.beta);
+      betaSlider.value = beta.toFixed(2);
+      updateRightUI();
+      drawRight();
+    });
+  });
+
+  // Drag to steer celestial sphere
+  let dragging = false, lastX = 0, lastY = 0;
+  rightCanvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    rightCanvas.setPointerCapture(e.pointerId);
+  });
+  rightCanvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    yaw += dx * 0.008;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.008));
+    drawRight();
+  });
+  rightCanvas.addEventListener('pointerup', () => { dragging = false; });
+  rightCanvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  function drawAll() {
+    updateLeftUI();
+    updateRightUI();
+    drawLeft();
+    drawRight();
+  }
+
+  window.addEventListener('resize', drawAll);
+  window.addEventListener('themechange', drawAll);
+  drawAll();
+})();
+</script>
+</body>
+</html>

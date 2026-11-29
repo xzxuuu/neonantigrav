@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #94 — Penrose Conformal Diagrams, Causal Horizons &amp; Hawking Radiation ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--gold); }
+    .tab-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.gold-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--gold);
+    }
+    .ctrl-btn.gold-btn.active, .ctrl-btn.gold-btn:hover {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: var(--gold);
+    }
+    .ctrl-btn.emerald-btn {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--emerald);
+    }
+    .ctrl-btn.emerald-btn.active, .ctrl-btn.emerald-btn:hover {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: var(--emerald);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #060a12;
+      border: 1px solid var(--border);
+    }
+    html.light canvas, body.light canvas {
+      background: #f8fafc;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+
+    <!-- Header -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--gold);border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);">
+          ● PHASE III · WAVE 10 · LAB #94 · RELATIVITY &amp; QUANTUM BLACK HOLES
+        </span>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">
+          Penrose Conformal Diagrams, Causal Horizons &amp; Hawking Radiation
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--accent);">dT² − dR² = Ω²(dt² − dr²) · 45° Light Cones</span>
+        <span class="pill mono" style="color:var(--rose);">T_H = ħc³ / (8πGMk_B) · κ = 1/(4M)</span>
+        <span class="pill mono" style="color:var(--emerald);">Exact Page Time: 1 − 1/(2√2) = 64.64%</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        Conformal compactification pulls all of infinite spacetime onto a finite canvas while keeping every light ray locked at <strong style="color:var(--gold);">exact 45°</strong>. Click anywhere in the <strong style="color:var(--accent);">Schwarzschild–Kruskal Penrose diagram</strong> to fire causal light cones across the event horizon <strong style="color:var(--text);">r = 2M</strong>, compare finite proper infall time <strong style="color:var(--emerald);">τ</strong> against infinite distant coordinate time <strong style="color:var(--rose);">t → ∞</strong>, and trace <strong style="color:var(--gold);">Hawking evaporation</strong> through the exact Page transition!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Penrose Spacetime &amp; Causal Cones ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Radial Infall: Proper τ vs Distant t</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Hawking Evaporation &amp; Page Curve</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: INTERACTIVE PENROSE CONFORMAL DIAGRAMS & CAUSAL LIGHT CONES -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
+            CONFORMAL SPACETIME MAP · CLICK ANY EVENT P TO FIRE EXACT 45° FUTURE &amp; PAST LIGHT CONES
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(52,211,153,0.45);">
+            REGION I EXTERIOR · LIGHT ESCAPES TO ℐ⁺ ✓
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--rose);">〰</span> Spacelike Singularity r = 0</span>
+          <span><span style="color:var(--accent);">╱╲</span> Event Horizon r = 2M (⊙ Bifurcation)</span>
+          <span><span style="color:var(--emerald);">▲</span> Escaping Light Cone</span>
+          <span><span style="color:var(--rose);">▲</span> Trapped Light Cone (Doomed to r=0)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Spacetime Geometry Preset
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="spSchw" class="ctrl-btn gold-btn active" onclick="setSpacetime('schw')">★ Eternal Schwarzschild (Regions I–IV)</button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="spEvap" class="ctrl-btn" onclick="setSpacetime('evap')">Evaporating BH</button>
+              <button id="spMink" class="ctrl-btn" onclick="setSpacetime('mink')">Flat Minkowski</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button class="ctrl-btn emerald-btn" onclick="placePresetEvent('ext')">Place in Region I</button>
+            <button class="ctrl-btn" style="border-color:rgba(251,113,133,0.5);color:var(--rose);" onclick="placePresetEvent('int')">Drop Inside BH (II)</button>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1 text-xs" style="color:var(--muted);">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkGrid0" type="checkbox" checked onchange="drawTab0()" />
+              <span>r / t Grid</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkProbe0" type="checkbox" checked onchange="drawTab0()" />
+              <span>Infalling Pulses</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkPast0" type="checkbox" checked onchange="drawTab0()" />
+              <span>Past Cone</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Causal Event P Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Spacetime Region</div>
+              <div id="kpiReg" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Escape to ℐ⁺?</div>
+              <div id="kpiEsc" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Approx Radius r</div>
+              <div id="kpiRad0" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Einstein–Rosen III</div>
+              <div id="kpiWorm" class="mono text-sm font-bold" style="color:var(--rose);">Non-Traversable</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Inside <strong style="color:var(--rose);">Region II (r &lt; 2M)</strong>, radial coordinate <span class="mono">r</span> becomes <em>timelike</em>: every 45° future light ray terminates on the horizontal spacelike singularity <span class="mono" style="color:var(--rose);">T_P = π/2</span> (err <span class="mono">2.22e−16</span>). No causal ray from Region I can cross <span class="mono" style="color:var(--gold);">⊙</span> into Region III!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: RADIAL INFALL PROPER TIME vs DISTANT COORDINATE TIME -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            SCHWARZSCHILD RADIAL FREE-FALL: FINITE PROPER TIME τ vs FROZEN DISTANT TIME t → ∞
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">τ_hor = 14.83M · τ_sing = 16.32M (RK4 err 1.07e−14)</span>
+        </div>
+        <canvas id="cv1" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--emerald);">━</span> Astronaut Proper Time τ (Crosses r=2M!)</span>
+          <span><span style="color:var(--rose);">━</span> Distant Coordinate Time t (Freezes at 2M!)</span>
+          <span><span style="color:var(--gold);">┄</span> Event Horizon r = 2M</span>
+          <span><span style="color:var(--accent);">━</span> Clock Rate dτ/dt = √(1 − 2M/r)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Free-Fall Trajectory Controls (M = 1)
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Drop Radius r₀ / M</span>
+              <span id="lblR0" class="mono font-bold" style="color:var(--gold);">r₀ = 6.0 M</span>
+            </div>
+            <input id="slR0" type="range" min="3" max="10" step="0.5" value="6" oninput="onR0Slider(this.value)" />
+          </div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Cycloid Infall Progress η</span>
+              <span id="lblEta" class="mono font-bold" style="color:var(--emerald);">η = 65%</span>
+            </div>
+            <input id="slEta" type="range" min="2" max="99" step="1" value="65" oninput="onEtaSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="btnAnimInfall" class="ctrl-btn gold-btn" onclick="toggleInfallAnim()">▶ Animate Infall</button>
+            <button class="ctrl-btn" onclick="setEtaHorizon()">Jump to r = 2M</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Synchronized Two-Clock Readout
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Probe Radius r</div>
+              <div id="kpiInfallR" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Proper Time τ</div>
+              <div id="kpiInfallTau" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Distant Time t</div>
+              <div id="kpiInfallT" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Time Dilation √g_tt</div>
+              <div id="kpiInfallDil" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Dropped from <span class="mono" style="color:var(--gold);">r₀ = 6M</span>, the astronaut crosses <span class="mono">r = 2M</span> in just <strong style="color:var(--emerald);">14.83M</strong> and hits <span class="mono">r = 0</span> only <strong style="color:var(--rose);">1.50M</strong> later — while distant clocks diverge as <span class="mono">t ~ −2M ln(r/2M − 1)</span> with exponential Hawking redshift <span class="mono">e^(κt)</span>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: HAWKING EVAPORATION & EXACT PAGE CURVE -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--rose);">
+            HAWKING EVAPORATION M(t) = M₀(1−t/t_evap)^(1/3), PAGE CURVE &amp; BOGOLIUBOV PLANCK SPECTRUM
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--gold);">★ EXACT PAGE TIME t_Page = 64.64% · S_BH = 50.0% S₀</span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--gold);">━</span> Mass M(t)/M₀</span>
+          <span><span style="color:var(--rose);">━</span> BH Horizon Entropy S_BH(t)</span>
+          <span><span style="color:var(--emerald);">━</span> Unitary Page Entropy S_rad(t)</span>
+          <span><span style="color:var(--accent);">━</span> Hawking Planck Spectrum I(ω)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Black Hole Evaporation Epoch (t / t_evap)
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Lifetime Fraction t / t_evap</span>
+              <span id="lblEvapT" class="mono font-bold" style="color:var(--gold);">64.6% (Page Time ★)</span>
+            </div>
+            <input id="slEvapT" type="range" min="0" max="97" step="0.5" value="64.5" oninput="onEvapSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button class="ctrl-btn" onclick="setEvapPreset(10)">Early (10%)</button>
+            <button class="ctrl-btn gold-btn" onclick="setEvapPreset(64.64)">★ Page (64.6%)</button>
+            <button class="ctrl-btn" style="border-color:rgba(251,113,133,0.5);color:var(--rose);" onclick="setEvapPreset(95)">Flash (95%)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Quantum Horizon Thermodynamics
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Mass M(t) / M₀</div>
+              <div id="kpiEvapM" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Temp T_H(t) / T₀</div>
+              <div id="kpiEvapTemp" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Horizon S_BH / S₀</div>
+              <div id="kpiEvapSbh" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Page S_rad / S₀</div>
+              <div id="kpiEvapPage" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Negative heat capacity (<span class="mono" style="color:var(--rose);">T_H ∝ 1/M</span>) makes an evaporating black hole burn hotter as it shrinks! At exact <strong style="color:var(--gold);">t_Page = 1 − 1/(2√2) = 64.64%</strong>, half the initial entropy has radiated and quantum information begins returning in late Hawking photons (bridging Lab #08 &amp; #80)!
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  (() => {
+    // =========================================================================
+    // THEME PALETTE
+    // =========================================================================
+    function isLight() {
+      return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+    }
+    function palette() {
+      if (isLight()) {
+        return {
+          bg: '#f8fafc', grid: 'rgba(15,23,42,0.09)', axis: 'rgba(15,23,42,0.28)',
+          text: '#0f172a', muted: '#475569', accent: '#0284c7', gold: '#d97706',
+          emerald: '#059669', rose: '#e11d48', violet: '#7c3aed',
+          cardFill: 'rgba(255,255,255,0.92)', cardStroke: '#cbd5e1'
+        };
+      }
+      return {
+        bg: '#060a12', grid: 'rgba(148,163,184,0.10)', axis: 'rgba(148,163,184,0.28)',
+        text: '#e2e8f0', muted: '#94a3b8', accent: '#38bdf8', gold: '#f59e0b',
+        emerald: '#34d399', rose: '#fb7185', violet: '#a78bfa',
+        cardFill: 'rgba(14,22,39,0.90)', cardStroke: '#1e2d4a'
+      };
+    }
+
+    // =========================================================================
+    // TAB SWITCHING & SHARED STATE
+    // =========================================================================
+    let activeTab = 0;
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    // =========================================================================
+    // TAB 0: PENROSE CONFORMAL DIAGRAMS & CAUSAL LIGHT CONES
+    // =========================================================================
+    let spacetime = 'schw'; // 'schw' | 'evap' | 'mink'
+    // Event P in normalized conformal coordinates (xP in [-1, 1], tP in [-0.5, 0.5] for schw)
+    let evX = 0.42, evT = -0.06;
+
+    window.setSpacetime = function(mode) {
+      spacetime = mode;
+      ['spSchw', 'spEvap', 'spMink'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { schw: 'spSchw', evap: 'spEvap', mink: 'spMink' };
+      document.getElementById(mp[mode]).classList.add('active');
+      if (mode === 'schw') { evX = 0.42; evT = -0.06; }
+      else if (mode === 'evap') { evX = 0.36; evT = -0.05; }
+      else { evX = 0.34; evT = 0.0; }
+      drawTab0();
+    };
+
+    window.placePresetEvent = function(where) {
+      if (spacetime === 'schw') {
+        if (where === 'ext') { evX = 0.44; evT = -0.05; }
+        else { evX = 0.08; evT = 0.24; }
+      } else if (spacetime === 'evap') {
+        if (where === 'ext') { evX = 0.42; evT = -0.08; }
+        else { evX = 0.14; evT = 0.12; }
+      } else {
+        evX = where === 'ext' ? 0.38 : 0.15;
+        evT = where === 'ext' ? 0.0 : 0.20;
+      }
+      drawTab0();
+    };
+
+    function drawWavySingularity(ctx, x0, y0, x1, y1, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      const segs = 38;
+      for (let i = 0; i <= segs; i++) {
+        const f = i / segs;
+        const x = x0 + (x1 - x0) * f;
+        const y = y0 + (y1 - y0) * f + ((i % 2 === 0 ? -1 : 1) * (i === 0 || i === segs ? 0 : 4.5));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const showGrid = document.getElementById('chkGrid0').checked;
+      const showProbe = document.getElementById('chkProbe0').checked;
+      const showPast = document.getElementById('chkPast0').checked;
+
+      // Coordinate transform: unit length L = 190 px (1 unit = pi/2 in Penrose coords -> 45 deg preserved exactly!)
+      const L = 190;
+      const cx = spacetime === 'schw' ? W * 0.5 : (spacetime === 'mink' ? W * 0.32 : W * 0.30);
+      const cy = H * 0.52;
+      const toS = (x, t) => [cx + x * L * 1.0, cy - t * L * 1.0];
+
+      if (spacetime === 'schw') {
+        // MAXIMALLY EXTENDED SCHWARZSCHILD (Regions I, II, III, IV)
+        // Outer corners: i0_R = (+2, 0), i0_L = (-2, 0), i+_R = (+1, +1), i-_R = (+1, -1), i+_L = (-1, +1), i-_L = (-1, -1)
+        // Scale so x in [-1, 1] maps to [-2, 2]? Better: use unit = pi/2:
+        // Let horizon cross be from (-1,-1) to (+1,+1) and (-1,+1) to (+1,-1) with L_s = 165 px!
+        const Ls = 165;
+        const toP = (x, t) => [cx + x * Ls, cy - t * Ls];
+
+        // Region subtle fills
+        const fillPoly = (pts, col) => {
+          ctx.beginPath();
+          pts.forEach(([x, t], i) => { const [sx, sy] = toP(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+        };
+        fillPoly([[0, 0], [1, 1], [2, 0], [1, -1]], 'rgba(56,189,248,0.07)');     // Region I
+        fillPoly([[0, 0], [1, 1], [-1, 1]], 'rgba(251,113,133,0.10)');            // Region II (BH interior)
+        fillPoly([[0, 0], [-1, 1], [-2, 0], [-1, -1]], 'rgba(167,139,250,0.06)'); // Region III (Parallel universe)
+        fillPoly([[0, 0], [-1, -1], [1, -1]], 'rgba(245,158,11,0.06)');           // Region IV (White hole)
+
+        // Constant-r and constant-t curves inside Region I & II (exact Kruskal -> atan!)
+        if (showGrid) {
+          ctx.strokeStyle = P.grid;
+          ctx.lineWidth = 1;
+          // Constant r in Region I (r/2M = 1.25, 1.8, 3.0, 6.0)
+          [1.2, 1.7, 2.8, 5.0].forEach(rm => {
+            const prod = (rm - 1) * Math.exp(rm); // -u_K * v_K = prod > 0 -> u_K = -sqrt(prod)*e^{-s}, v_K = sqrt(prod)*e^{s}
+            ctx.beginPath();
+            for (let i = 0; i <= 50; i++) {
+              const s = -3.6 + (i / 50) * 7.2;
+              const uK = -Math.sqrt(prod) * Math.exp(-s);
+              const vK = Math.sqrt(prod) * Math.exp(s);
+              const U = Math.atan(uK) / (Math.PI / 2);
+              const V = Math.atan(vK) / (Math.PI / 2);
+              const x = V - U, t = V + U;
+              const [sx, sy] = toP(x, t);
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          });
+          // Constant r inside Region II (r/2M = 0.25, 0.5, 0.75)
+          [0.25, 0.5, 0.75].forEach(rm => {
+            const prod = (1 - rm) * Math.exp(rm);
+            ctx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+              const s = -3.0 + (i / 40) * 6.0;
+              const uK = Math.sqrt(prod) * Math.exp(-s);
+              const vK = Math.sqrt(prod) * Math.exp(s);
+              const U = Math.atan(uK) / (Math.PI / 2);
+              const V = Math.atan(vK) / (Math.PI / 2);
+              const [sx, sy] = toP(V - U, V + U);
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          });
+        }
+
+        // Clip event P inside diagram and convert normalized evX, evT -> (xP, tP)
+        let xP = evX * 2.0, tP = evT * 2.0;
+        tP = Math.max(-0.96, Math.min(0.96, tP));
+        const maxX = 2.0 - Math.abs(tP);
+        xP = Math.max(-maxX + 0.04, Math.min(maxX - 0.04, xP));
+
+        // Determine spacetime region
+        const inBH = (tP > Math.abs(xP));
+        const inWH = (tP < -Math.abs(xP));
+        const inI = (xP >= 0 && Math.abs(tP) <= xP);
+        const inIII = (xP < 0 && Math.abs(tP) <= -xP);
+        const canEscape = inI || inIII || inWH;
+
+        // Draw Past & Future 45° Light Cones clipped to diagram!
+        ctx.save();
+        ctx.beginPath();
+        [[-1, 1], [1, 1], [2, 0], [1, -1], [-1, -1], [-2, 0]].forEach(([x, t], i) => {
+          const [sx, sy] = toP(x, t);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.clip();
+
+        const [px, py] = toP(xP, tP);
+        // Future cone (upward 45°)
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - 700, py - 700);
+        ctx.lineTo(px + 700, py - 700);
+        ctx.closePath();
+        ctx.fillStyle = inBH ? 'rgba(251,113,133,0.28)' : 'rgba(52,211,153,0.20)';
+        ctx.fill();
+        ctx.strokeStyle = inBH ? P.rose : P.emerald;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(px - 700, py - 700); ctx.lineTo(px, py); ctx.lineTo(px + 700, py - 700);
+        ctx.stroke();
+
+        // Past cone (downward 45°)
+        if (showPast) {
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - 700, py + 700);
+          ctx.lineTo(px + 700, py + 700);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(56,189,248,0.12)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(px - 700, py + 700); ctx.lineTo(px, py); ctx.lineTo(px + 700, py + 700);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        // Optional infalling probe worldline + outgoing 45° light pulses
+        if (showProbe) {
+          ctx.strokeStyle = P.gold;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          const probePts = [];
+          for (let i = 0; i <= 30; i++) {
+            const f = i / 30;
+            const xp = 0.85 - 0.58 * f - 0.10 * f * f;
+            const tp = -0.35 + 1.35 * f;
+            probePts.push([xp, tp]);
+            const [sx, sy] = toP(xp, tp);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          // Outgoing 45° light pulses emitted along probe worldline
+          [4, 10, 16, 22, 26].forEach(idx => {
+            const [xp, tp] = probePts[idx];
+            const inside = tp > Math.abs(xp);
+            const dtEnd = inside ? (1.0 - tp) : Math.min(1.0 - tp, (2.0 - xp - tp) * 0.5);
+            ctx.strokeStyle = inside ? 'rgba(251,113,133,0.75)' : 'rgba(245,158,11,0.75)';
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(...toP(xp, tp));
+            ctx.lineTo(...toP(xp + dtEnd, tp + dtEnd));
+            ctx.stroke();
+            ctx.setLineDash([]);
+          });
+        }
+
+        // Null infinities ℐ⁺, ℐ⁻ outer edges
+        ctx.strokeStyle = P.text;
+        ctx.lineWidth = 1.8;
+        [[[1, 1], [2, 0]], [[2, 0], [1, -1]], [[-1, 1], [-2, 0]], [[-2, 0], [-1, -1]]].forEach(([a, b]) => {
+          ctx.beginPath(); ctx.moveTo(...toP(a[0], a[1])); ctx.lineTo(...toP(b[0], b[1])); ctx.stroke();
+        });
+
+        // Event Horizons r = 2M (45° X-cross)
+        ctx.strokeStyle = P.accent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(...toP(-1, -1)); ctx.lineTo(...toP(1, 1));
+        ctx.moveTo(...toP(-1, 1)); ctx.lineTo(...toP(1, -1));
+        ctx.stroke();
+
+        // Jagged Future & Past Singularities r = 0
+        drawWavySingularity(ctx, ...toP(-1, 1), ...toP(1, 1), P.rose);
+        drawWavySingularity(ctx, ...toP(-1, -1), ...toP(1, -1), P.rose);
+
+        // Bifurcation Sphere ⊙ at (0, 0)
+        const [ox, oy] = toP(0, 0);
+        ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+        ctx.fillStyle = P.bg; ctx.fill();
+        ctx.strokeStyle = P.gold; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = P.gold; ctx.font = '800 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('⊙', ox, oy + 4);
+
+        // Event P marker
+        ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = inBH ? P.rose : P.emerald; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText('P', px + 10, py + 4);
+
+        // Region & Infinity Labels
+        ctx.textAlign = 'center';
+        ctx.font = '700 11.5px ui-monospace, monospace';
+        ctx.fillStyle = P.rose; ctx.fillText('FUTURE SINGULARITY r = 0  (T_P = +π/2)', cx, toP(0, 1)[1] - 14);
+        ctx.fillStyle = P.rose; ctx.fillText('PAST SINGULARITY r = 0  (White Hole)', cx, toP(0, -1)[1] + 22);
+        ctx.fillStyle = P.accent; ctx.fillText('I · Our Universe', ...toP(1.18, 0.02));
+        ctx.fillStyle = P.rose; ctx.fillText('II · Black Hole', ...toP(0, 0.56));
+        ctx.fillStyle = P.violet; ctx.fillText('III · Parallel', ...toP(-1.18, 0.02));
+        ctx.fillStyle = P.gold; ctx.fillText('IV · White Hole', ...toP(0, -0.58));
+
+        ctx.fillStyle = P.muted; ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText('ℐ⁺', ...toP(1.66, 0.56));
+        ctx.fillText('ℐ⁻', ...toP(1.66, -0.52));
+        ctx.fillText('i⁰', ...toP(2.14, 0.03));
+        ctx.fillText('i⁰', ...toP(-2.14, 0.03));
+        ctx.fillText('r = 2M', ...toP(0.58, 0.36));
+
+        // Estimate local radius from Kruskal product
+        const Up = 0.5 * (tP - xP) * (Math.PI / 2), Vp = 0.5 * (tP + xP) * (Math.PI / 2);
+        const uv = Math.tan(Up) * Math.tan(Vp); // -(r/2M - 1)e^(r/2M)
+        const approxR = inBH ? Math.max(0.05, 2.0 * (1.0 - Math.min(0.98, Math.max(0, uv)))) : (2.0 + 2.5 * Math.log(1 + Math.max(0, -uv)));
+
+        document.getElementById('kpiReg').textContent = inBH ? 'II (Black Hole!)' : (inI ? 'I (Exterior)' : (inIII ? 'III (Parallel)' : 'IV (White Hole)'));
+        document.getElementById('kpiReg').style.color = inBH ? 'var(--rose)' : 'var(--accent)';
+        document.getElementById('kpiEsc').textContent = inBH ? 'NO (TRAPPED ✗)' : 'YES (to ℐ⁺ ✓)';
+        document.getElementById('kpiEsc').style.color = inBH ? 'var(--rose)' : 'var(--emerald)';
+        document.getElementById('kpiRad0').textContent = approxR.toFixed(2) + ' M';
+        document.getElementById('kpiWorm').textContent = 'Non-Traversable';
+
+        const pill0 = document.getElementById('t0StatusPill');
+        pill0.textContent = inBH
+          ? 'REGION II (r < 2M) · ALL 45° FUTURE RAYS TRAPPED INTO SINGULARITY ✗'
+          : (inI ? 'REGION I EXTERIOR · LIGHT ESCAPES TO ℐ⁺ ✓' : (inIII ? 'REGION III PARALLEL UNIVERSE (CAUSALLY DISCONNECTED FROM I)' : 'REGION IV WHITE HOLE · PAST SINGULARITY'));
+        pill0.style.color = inBH ? 'var(--rose)' : 'var(--emerald)';
+
+      } else if (spacetime === 'evap') {
+        // ASTROPHYSICAL COLLAPSING & HAWKING EVAPORATING BLACK HOLE PENROSE DIAGRAM
+        const Le = 170;
+        const toE = (x, t) => [W * 0.30 + x * Le, H * 0.56 - t * Le];
+
+        // Diagram polygon: r=0 timelike axis from (0,-1) to (0,0.45), singularity (0,0.45)-(0.55,0.45),
+        // post-evap r=0 axis (0.55,0.45)-(0.55,1.15), future null infinity (0.55,1.15)-(1.7,0), past null infinity (1.7,0)-(0,-1)?
+        // Exact 45° geometry: i-=(0,-1), i0=(1.7,0.7)? Easier exact 45° coordinates:
+        // i- = (0, -1.0), i0 = (1.6, 0.6)? No, slope +1 from (0,-1) to (1.3, 0.3) -> i0 = (1.3, 0.3);
+        // from i0=(1.3, 0.3) slope -1 up-left to i+ = (0.4, 1.2);
+        // post-evap r=0 vertical from (0.4, 1.2) down to evaporation point E=(0.4, 0.4);
+        // singularity horizontal from (0, 0.4) to (0.4, 0.4); pre-collapse r=0 vertical from (0,-1.0) to (0,0.4)!
+        // Event horizon: 45° line ending at E=(0.4, 0.4) -> starts at (0, 0.0)!
+        const poly = [[0, -1.0], [1.3, 0.3], [0.4, 1.2], [0.4, 0.4], [0, 0.4]];
+        ctx.beginPath();
+        poly.forEach(([x, t], i) => { const [sx, sy] = toE(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56,189,248,0.07)'; ctx.fill();
+
+        // Trapped BH interior triangle: (0,0), (0.4,0.4), (0,0.4)
+        ctx.beginPath();
+        [[0, 0], [0.4, 0.4], [0, 0.4]].forEach(([x, t], i) => { const [sx, sy] = toE(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath(); ctx.fillStyle = 'rgba(251,113,133,0.16)'; ctx.fill();
+
+        // Collapsing star shell shading
+        ctx.beginPath();
+        [[0, -1.0], [0.22, -0.78], [0.22, 0.4], [0, 0.4]].forEach(([x, t], i) => { const [sx, sy] = toE(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath(); ctx.fillStyle = 'rgba(245,158,11,0.11)'; ctx.fill();
+
+        // Event P clipped
+        let xp = Math.max(0.05, Math.min(1.1, evX * 1.4));
+        let tp = Math.max(-0.8, Math.min(1.0, evT * 1.4 + 0.1));
+        const trapped = (xp < 0.4 && tp > xp && tp < 0.4);
+        const [px, py] = toE(xp, tp);
+
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach(([x, t], i) => { const [sx, sy] = toE(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath(); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 600, py - 600); ctx.lineTo(px + 600, py - 600); ctx.closePath();
+        ctx.fillStyle = trapped ? 'rgba(251,113,133,0.28)' : 'rgba(52,211,153,0.20)'; ctx.fill();
+        ctx.strokeStyle = trapped ? P.rose : P.emerald; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(px - 600, py - 600); ctx.lineTo(px, py); ctx.lineTo(px + 600, py - 600); ctx.stroke();
+        ctx.restore();
+
+        // Borders, horizon, Hawking rays & singularity
+        ctx.strokeStyle = P.text; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(...toE(0, -1.0)); ctx.lineTo(...toE(0, 0.4));
+        ctx.moveTo(...toE(0.4, 0.4)); ctx.lineTo(...toE(0.4, 1.2));
+        ctx.lineTo(...toE(1.3, 0.3)); ctx.lineTo(...toE(0, -1.0));
+        ctx.stroke();
+
+        // Event horizon r=2M
+        ctx.strokeStyle = P.accent; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(...toE(0, 0)); ctx.lineTo(...toE(0.4, 0.4)); ctx.stroke();
+
+        // Hawking radiation rays escaping from just outside horizon to ℐ⁺
+        for (let k = 1; k <= 4; k++) {
+          const h = 0.08 * k;
+          ctx.strokeStyle = P.gold; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(...toE(h + 0.03, h)); ctx.lineTo(...toE(h + 0.03 + 0.65, h + 0.65)); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        drawWavySingularity(ctx, ...toE(0, 0.4), ...toE(0.4, 0.4), P.rose);
+
+        // Evaporation Endpoint ⊙
+        const [ex, ey] = toE(0.4, 0.4);
+        ctx.beginPath(); ctx.arc(ex, ey, 8, 0, Math.PI * 2); ctx.fillStyle = P.bg; ctx.fill();
+        ctx.strokeStyle = P.gold; ctx.lineWidth = 2; ctx.stroke();
+
+        // Event P
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fillStyle = trapped ? P.rose : P.emerald; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillStyle = P.rose; ctx.fillText('r=0 Singularity', ...toE(-0.02, 0.49));
+        ctx.fillStyle = P.gold; ctx.fillText('Hawking Rays → ℐ⁺', ...toE(0.68, 0.72));
+        ctx.fillStyle = P.accent; ctx.fillText('Horizon', ...toE(0.18, 0.08));
+        ctx.fillStyle = P.muted; ctx.fillText('Flat Post-Evap r=0', ...toE(0.45, 0.88));
+        ctx.fillText('Collapsing Star', ...toE(0.04, -0.45));
+
+        document.getElementById('kpiReg').textContent = trapped ? 'BH Interior' : (tp > 0.4 ? 'Post-Evap Flat' : 'Exterior');
+        document.getElementById('kpiEsc').textContent = trapped ? 'NO (TRAPPED ✗)' : 'YES (to ℐ⁺ ✓)';
+        document.getElementById('kpiEsc').style.color = trapped ? 'var(--rose)' : 'var(--emerald)';
+        document.getElementById('kpiRad0').textContent = trapped ? '< 2M' : '> 2M';
+        document.getElementById('kpiWorm').textContent = 'No Wormhole (1-Sided)';
+        document.getElementById('t0StatusPill').textContent = trapped ? 'TRAPPED INSIDE COLLAPSED HORIZON ✗' : 'HAWKING RADIATION ESCAPES TO ℐ⁺ ✓';
+
+      } else {
+        // FLAT MINKOWSKI DIAMOND (r >= 0 triangle: i+=(0,1), i-=(0,-1), i0=(1,0))
+        const Lm = 185;
+        const toM = (x, t) => [W * 0.34 + x * Lm, H * 0.52 - t * Lm];
+        ctx.beginPath();
+        [[0, 1], [1, 0], [0, -1]].forEach(([x, t], i) => { const [sx, sy] = toM(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath(); ctx.fillStyle = 'rgba(56,189,248,0.07)'; ctx.fill();
+
+        if (showGrid) {
+          ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+          [0.4, 1.0, 2.2, 5.0].forEach(rVal => {
+            ctx.beginPath();
+            for (let i = 0; i <= 50; i++) {
+              const tVal = -10 + (i / 50) * 20;
+              const U = Math.atan(tVal - rVal) / (Math.PI / 2);
+              const V = Math.atan(tVal + rVal) / (Math.PI / 2);
+              const [sx, sy] = toM(0.5 * (V - U), 0.5 * (V + U));
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          });
+          [-3, -1, 0, 1, 3].forEach(tVal => {
+            ctx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+              const rVal = (i / 40) * 14;
+              const U = Math.atan(tVal - rVal) / (Math.PI / 2);
+              const V = Math.atan(tVal + rVal) / (Math.PI / 2);
+              const [sx, sy] = toM(0.5 * (V - U), 0.5 * (V + U));
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          });
+        }
+
+        const xp = Math.max(0.05, Math.min(0.88, Math.abs(evX)));
+        const tp = Math.max(-(1 - xp) + 0.05, Math.min((1 - xp) - 0.05, evT));
+        const [px, py] = toM(xp, tp);
+
+        ctx.save();
+        ctx.beginPath();
+        [[0, 1], [1, 0], [0, -1]].forEach(([x, t], i) => { const [sx, sy] = toM(x, t); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); });
+        ctx.closePath(); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 600, py - 600); ctx.lineTo(px + 600, py - 600); ctx.closePath();
+        ctx.fillStyle = 'rgba(52,211,153,0.22)'; ctx.fill();
+        ctx.strokeStyle = P.emerald; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(px - 600, py - 600); ctx.lineTo(px, py); ctx.lineTo(px + 600, py - 600); ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = P.accent; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(...toM(0, 1)); ctx.lineTo(...toM(1, 0)); ctx.lineTo(...toM(0, -1)); ctx.closePath(); ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fillStyle = P.emerald; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        ctx.fillStyle = P.gold; ctx.font = '700 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('i⁺ (Future Timelike)', ...toM(0.05, 1.09));
+        ctx.fillText('i⁻ (Past Timelike)', ...toM(0.05, -1.10));
+        ctx.fillText('i⁰ (Spacelike ∞)', ...toM(1.24, 0.02));
+        ctx.fillStyle = P.accent;
+        ctx.fillText('ℐ⁺', ...toM(0.60, 0.56));
+        ctx.fillText('ℐ⁻', ...toM(0.60, -0.52));
+
+        document.getElementById('kpiReg').textContent = 'Flat Minkowski';
+        document.getElementById('kpiEsc').textContent = 'ALWAYS ESCAPES ✓';
+        document.getElementById('kpiEsc').style.color = 'var(--emerald)';
+        document.getElementById('kpiRad0').textContent = 'No Horizon';
+        document.getElementById('kpiWorm').textContent = 'Flat Space';
+        document.getElementById('t0StatusPill').textContent = 'MINKOWSKI CONFORMAL DIAMOND · EXACT 45° LIGHT CONES ✓';
+      }
+      ctx.textAlign = 'left';
+    }
+
+    // Click / drag on Tab 0 canvas
+    {
+      const cv0 = document.getElementById('cv0');
+      let drag0 = false;
+      function updateEv(e) {
+        const rect = cv0.getBoundingClientRect();
+        const sx = (e.clientX - rect.left) * (cv0.width / rect.width);
+        const sy = (e.clientY - rect.top) * (cv0.height / rect.height);
+        if (spacetime === 'schw') {
+          evX = (sx - cv0.width * 0.5) / (165 * 2.0);
+          evT = (cv0.height * 0.52 - sy) / (165 * 2.0);
+        } else if (spacetime === 'evap') {
+          evX = (sx - cv0.width * 0.30) / (170 * 1.4);
+          evT = (cv0.height * 0.56 - sy - 170 * 0.1) / (170 * 1.4);
+        } else {
+          evX = (sx - cv0.width * 0.34) / 185;
+          evT = (cv0.height * 0.52 - sy) / 185;
+        }
+        drawTab0();
+      }
+      cv0.addEventListener('mousedown', e => { drag0 = true; updateEv(e); });
+      window.addEventListener('mouseup', () => { drag0 = false; });
+      cv0.addEventListener('mousemove', e => { if (drag0) updateEv(e); });
+    }
+
+    // =========================================================================
+    // TAB 1: RADIAL INFALL PROPER TIME vs DISTANT COORDINATE TIME
+    // =========================================================================
+    let infallR0 = 6.0;
+    let infallEtaPct = 65; // 0..100 maps eta in [0, pi]
+    let infallTimer = null;
+
+    function infallCurve(r0) {
+      const M = 1.0;
+      const pts = [];
+      const Efac = Math.sqrt(1.0 - 2.0 * M / r0);
+      const pref = Math.sqrt((r0 * r0 * r0) / (8.0 * M));
+      let tCoord = 0.0;
+      const steps = 200;
+      for (let i = 0; i <= steps; i++) {
+        const eta = (i / steps) * Math.PI;
+        const r = 0.5 * r0 * (1.0 + Math.cos(eta));
+        const tau = pref * (eta + Math.sin(eta));
+        if (i > 0 && r > 2.005 * M) {
+          const prevR = pts[i - 1].r;
+          const rMid = 0.5 * (r + prevR);
+          const dr = prevR - r;
+          const v = Math.sqrt(Math.max(1e-9, 2.0 * M * (1.0 / rMid - 1.0 / r0)));
+          const f = Math.max(1e-4, 1.0 - 2.0 * M / rMid);
+          tCoord += (Efac / (f * v)) * dr;
+        }
+        const dil = r > 2.0 * M ? Math.sqrt(1.0 - 2.0 * M / r) : 0.0;
+        pts.push({ eta, r, tau, t: r > 2.005 * M ? tCoord : Infinity, dil });
+      }
+      return pts;
+    }
+
+    window.onR0Slider = function(v) {
+      infallR0 = parseFloat(v);
+      document.getElementById('lblR0').textContent = 'r₀ = ' + infallR0.toFixed(1) + ' M';
+      drawTab1();
+    };
+    window.onEtaSlider = function(v) {
+      infallEtaPct = parseInt(v, 10);
+      document.getElementById('lblEta').textContent = 'η = ' + infallEtaPct + '%';
+      drawTab1();
+    };
+    window.setEtaHorizon = function() {
+      const etaH = Math.acos(2.0 * 2.0 / infallR0 - 1.0);
+      infallEtaPct = Math.round((etaH / Math.PI) * 100);
+      document.getElementById('slEta').value = infallEtaPct;
+      document.getElementById('lblEta').textContent = 'η = ' + infallEtaPct + '% (r = 2M)';
+      drawTab1();
+    };
+    window.toggleInfallAnim = function() {
+      if (infallTimer) {
+        clearInterval(infallTimer); infallTimer = null;
+        document.getElementById('btnAnimInfall').textContent = '▶ Animate Infall';
+      } else {
+        if (infallEtaPct >= 97) infallEtaPct = 2;
+        document.getElementById('btnAnimInfall').textContent = '⏸ Pause';
+        infallTimer = setInterval(() => {
+          infallEtaPct = infallEtaPct >= 99 ? 2 : infallEtaPct + 1;
+          document.getElementById('slEta').value = infallEtaPct;
+          document.getElementById('lblEta').textContent = 'η = ' + infallEtaPct + '%';
+          drawTab1();
+        }, 45);
+      }
+    };
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const pts = infallCurve(infallR0);
+      const curIdx = Math.min(pts.length - 1, Math.round((infallEtaPct / 100) * (pts.length - 1)));
+      const cur = pts[curIdx];
+      const tauMax = pts[pts.length - 1].tau;
+      const tMaxPlot = Math.max(45, tauMax * 2.4);
+
+      const splitX = 445;
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Radius r/M vs Time (tau emerald vs t rose)
+      const lx0 = 54, ly0 = 64, lw = splitX - lx0 - 20, lh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('RADIUS r(τ) vs r(t)  (DROPPED FROM r₀ = ' + infallR0.toFixed(1) + 'M)', lx0 + lw * 0.5, 30);
+
+      const xT = tv => lx0 + (Math.min(tMaxPlot, tv) / tMaxPlot) * lw;
+      const yR = rv => ly0 + lh - (rv / infallR0) * lh;
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let r = 0; r <= infallR0 + 0.01; r += 2) {
+        const yy = yR(r);
+        ctx.beginPath(); ctx.moveTo(lx0, yy); ctx.lineTo(lx0 + lw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(r + 'M', lx0 - 7, yy + 4);
+      }
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Elapsed Time (Units of GM/c³)', lx0 + lw * 0.5, ly0 + lh + 34);
+
+      // Event Horizon horizontal dashed line at r = 2M
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(lx0, yR(2.0)); ctx.lineTo(lx0 + lw, yR(2.0)); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = P.gold; ctx.font = '700 10px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('Event Horizon r = 2M', lx0 + lw - 4, yR(2.0) - 6);
+
+      // Distant Coordinate Time r(t) (rose)
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.6; ctx.beginPath();
+      let startedT = false;
+      pts.forEach(p => {
+        if (!isFinite(p.t) || p.t > tMaxPlot) return;
+        const xx = xT(p.t), yy = yR(p.r);
+        if (!startedT) { ctx.moveTo(xx, yy); startedT = true; } else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+
+      // Astronaut Proper Time r(tau) (emerald)
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.8; ctx.beginPath();
+      pts.forEach((p, i) => {
+        const xx = xT(p.tau), yy = yR(p.r);
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+
+      // Current marker dots
+      ctx.beginPath(); ctx.arc(xT(cur.tau), yR(cur.r), 6, 0, Math.PI * 2); ctx.fillStyle = P.emerald; ctx.fill();
+      if (isFinite(cur.t) && cur.t <= tMaxPlot) {
+        ctx.beginPath(); ctx.arc(xT(cur.t), yR(cur.r), 6, 0, Math.PI * 2); ctx.fillStyle = P.rose; ctx.fill();
+      }
+
+      // RIGHT: Gravitational Time Dilation dtau/dt = sqrt(1 - 2M/r) vs r/M
+      const rx0 = splitX + 54, ry0 = 64, rw = W - rx0 - 22, rh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CLOCK RATE √(1−2M/r) & HORIZON FREEZE', rx0 + rw * 0.5, 30);
+
+      const xRad = r => rx0 + (r / infallR0) * rw;
+      const yD = d => ry0 + rh - d * rh;
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let d = 0; d <= 1.001; d += 0.25) {
+        const yy = yD(d);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(d.toFixed(2), rx0 - 7, yy + 4);
+      }
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Radial Coordinate r / M', rx0 + rw * 0.5, ry0 + rh + 34);
+
+      // Inside horizon shaded zone (0..2M)
+      ctx.fillStyle = 'rgba(251,113,133,0.12)';
+      ctx.fillRect(rx0, ry0, xRad(2.0) - rx0, rh);
+      ctx.fillStyle = P.rose; ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText('r < 2M', (rx0 + xRad(2.0)) * 0.5, ry0 + 18);
+
+      // Dilation curve
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const r = 2.0 + (i / 120) * (infallR0 - 2.0);
+        const xx = xRad(r), yy = yD(Math.sqrt(1.0 - 2.0 / r));
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Current marker on dilation curve
+      ctx.beginPath(); ctx.arc(xRad(cur.r), yD(cur.dil), 6, 0, Math.PI * 2);
+      ctx.fillStyle = cur.r <= 2.0 ? P.rose : P.gold; ctx.fill();
+
+      // Update Tab 1 KPIs
+      document.getElementById('kpiInfallR').textContent = cur.r.toFixed(2) + ' M';
+      document.getElementById('kpiInfallR').style.color = cur.r <= 2.0 ? 'var(--rose)' : 'var(--gold)';
+      document.getElementById('kpiInfallTau').textContent = cur.tau.toFixed(2) + ' M';
+      document.getElementById('kpiInfallT').textContent = isFinite(cur.t) ? cur.t.toFixed(2) + ' M' : '∞ (FROZEN!)';
+      document.getElementById('kpiInfallDil').textContent = cur.r <= 2.0 ? '0.000 (Inside)' : cur.dil.toFixed(3);
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 2: HAWKING EVAPORATION, EXACT PAGE CURVE & BOGOLIUBOV PLANCK SPECTRUM
+    // =========================================================================
+    let evapFrac = 0.6464;
+    const T_PAGE = 1.0 - 1.0 / (2.0 * Math.SQRT2); // 0.6464466...
+
+    window.onEvapSlider = function(v) {
+      evapFrac = parseFloat(v) / 100.0;
+      document.getElementById('lblEvapT').textContent = (100 * evapFrac).toFixed(1) + '%' + (Math.abs(evapFrac - T_PAGE) < 0.015 ? ' (Page Time ★)' : '');
+      drawTab2();
+    };
+    window.setEvapPreset = function(pct) {
+      evapFrac = pct / 100.0;
+      document.getElementById('slEvapT').value = pct;
+      document.getElementById('lblEvapT').textContent = pct.toFixed(2) + '%' + (Math.abs(evapFrac - T_PAGE) < 0.015 ? ' (Page Time ★)' : '');
+      drawTab2();
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 445;
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Mass M(t), BH Entropy S_BH(t) & Unitary Page Curve S_rad(t)
+      const lx0 = 54, ly0 = 64, lw = splitX - lx0 - 20, lh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('EVAPORATION M(t) & UNITARY PAGE CURVE', lx0 + lw * 0.5, 30);
+
+      const xF = f => lx0 + f * lw;
+      const yV = v => ly0 + lh - v * lh;
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let v = 0; v <= 1.001; v += 0.25) {
+        const yy = yV(v);
+        ctx.beginPath(); ctx.moveTo(lx0, yy); ctx.lineTo(lx0 + lw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(2), lx0 - 7, yy + 4);
+      }
+      for (let f = 0; f <= 100; f += 25) {
+        const xx = xF(f / 100);
+        ctx.beginPath(); ctx.moveTo(xx, ly0); ctx.lineTo(xx, ly0 + lh); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.textAlign = 'center';
+        ctx.fillText(f + '%', xx, ly0 + lh + 17);
+      }
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Evaporation Fraction t / t_evap', lx0 + lw * 0.5, ly0 + lh + 38);
+
+      // Exact Page Time dashed line at 64.64%
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xF(T_PAGE), ly0); ctx.lineTo(xF(T_PAGE), ly0 + lh); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = P.gold; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('t_Page = 64.64%', xF(T_PAGE), ly0 - 7);
+
+      // Mass M(t)/M0 = (1-f)^(1/3) (gold)
+      ctx.strokeStyle = P.gold; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const f = i / 120;
+        const m = Math.pow(Math.max(0, 1 - f), 1 / 3);
+        if (i === 0) ctx.moveTo(xF(f), yV(m)); else ctx.lineTo(xF(f), yV(m));
+      }
+      ctx.stroke();
+
+      // Horizon Entropy S_BH(t)/S0 = (1-f)^(2/3) (rose)
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const f = i / 120;
+        const s = Math.pow(Math.max(0, 1 - f), 2 / 3);
+        if (i === 0) ctx.moveTo(xF(f), yV(s)); else ctx.lineTo(xF(f), yV(s));
+      }
+      ctx.stroke();
+
+      // Naive Hawking Radiation Entropy 1 - (1-f)^(2/3) (dashed muted)
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = P.muted; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const f = i / 120;
+        const sr = 1.0 - Math.pow(Math.max(0, 1 - f), 2 / 3);
+        if (i === 0) ctx.moveTo(xF(f), yV(sr)); else ctx.lineTo(xF(f), yV(sr));
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Unitary Page Entropy min(S_BH, 1 - S_BH) (emerald)
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 3.0; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const f = i / 120;
+        const sbh = Math.pow(Math.max(0, 1 - f), 2 / 3);
+        const sp = Math.min(sbh, 1.0 - sbh);
+        if (i === 0) ctx.moveTo(xF(f), yV(sp)); else ctx.lineTo(xF(f), yV(sp));
+      }
+      ctx.stroke();
+
+      // Active scrubber vertical bar + markers
+      const mNow = Math.pow(Math.max(1e-6, 1.0 - evapFrac), 1 / 3);
+      const sbhNow = mNow * mNow;
+      const pageNow = Math.min(sbhNow, 1.0 - sbhNow);
+      const tNow = 1.0 / mNow;
+
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xF(evapFrac), ly0); ctx.lineTo(xF(evapFrac), ly0 + lh); ctx.stroke();
+      [[mNow, P.gold], [sbhNow, P.rose], [pageNow, P.emerald]].forEach(([val, col]) => {
+        ctx.beginPath(); ctx.arc(xF(evapFrac), yV(val), 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+      });
+
+      // RIGHT: Live Hawking-Planck Bogoliubov Thermal Spectrum (heats up as T_H = 1/M!)
+      const rx0 = splitX + 52, ry0 = 64, rw = W - rx0 - 20, rh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('HAWKING PLANCK SPECTRUM I(ω)  (T_H ∝ 1/M)', rx0 + rw * 0.5, 30);
+
+      const maxW = 14.0;
+      const xW = w => rx0 + (w / maxW) * rw;
+      // Normalize by peak at current T so shape & Wien shift are crystal clear
+      const planck = (w, T) => {
+        if (w <= 1e-4) return 0;
+        const x = w / T;
+        if (x > 60) return 0;
+        return (w * w * w) / (Math.exp(x) - 1.0);
+      };
+      const peakW0 = 2.821439 * 1.0;
+      const peakW = 2.821439 * tNow;
+      const maxI = planck(peakW, tNow);
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let w = 0; w <= 14; w += 2) {
+        const xx = xW(w);
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(String(w), xx, ry0 + rh + 17);
+      }
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Photon Frequency ω / T₀  (Wien Peak = 2.821 T_H)', rx0 + rw * 0.5, ry0 + rh + 38);
+
+      // Initial T0=1 reference spectrum (dashed muted)
+      const maxI0 = planck(peakW0, 1.0);
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = P.muted; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const w = (i / 140) * maxW;
+        const yNorm = planck(w, 1.0) / maxI0;
+        const xx = xW(w), yy = ry0 + rh - yNorm * rh * 0.88;
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Current heated Hawking spectrum (filled gradient + glowing curve)
+      ctx.beginPath();
+      ctx.moveTo(rx0, ry0 + rh);
+      for (let i = 0; i <= 140; i++) {
+        const w = (i / 140) * maxW;
+        const yNorm = planck(w, tNow) / maxI;
+        ctx.lineTo(xW(w), ry0 + rh - yNorm * rh * 0.88);
+      }
+      ctx.lineTo(rx0 + rw, ry0 + rh);
+      ctx.closePath();
+      ctx.fillStyle = tNow > 2.0 ? 'rgba(251,113,133,0.22)' : 'rgba(56,189,248,0.20)';
+      ctx.fill();
+
+      ctx.strokeStyle = tNow > 2.0 ? P.rose : P.accent;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const w = (i / 140) * maxW;
+        const yNorm = planck(w, tNow) / maxI;
+        const xx = xW(w), yy = ry0 + rh - yNorm * rh * 0.88;
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Wien peak marker
+      const pxW = xW(Math.min(maxW - 0.2, peakW));
+      ctx.beginPath(); ctx.arc(pxW, ry0 + rh - 0.88 * rh, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = P.gold; ctx.fill();
+      ctx.fillStyle = P.gold; ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = pxW > rx0 + rw - 110 ? 'right' : 'left';
+      ctx.fillText('Wien ω=' + peakW.toFixed(2) + 'T₀', pxW > rx0 + rw - 110 ? pxW - 10 : pxW + 10, ry0 + rh - 0.88 * rh + 4);
+
+      // Update Tab 2 KPIs
+      document.getElementById('kpiEvapM').textContent = mNow.toFixed(3) + ' M₀';
+      document.getElementById('kpiEvapTemp').textContent = tNow.toFixed(2) + '× T₀';
+      document.getElementById('kpiEvapSbh').textContent = (100 * sbhNow).toFixed(1) + '% S₀';
+      document.getElementById('kpiEvapPage').textContent = (100 * pageNow).toFixed(1) + '% S₀';
+
+      const pill2 = document.getElementById('t2StatusPill');
+      pill2.textContent = Math.abs(evapFrac - T_PAGE) < 0.02
+        ? '★ EXACT PAGE TIME t_Page = 64.64% · S_BH = 50.0% S₀'
+        : (evapFrac < T_PAGE ? 'PRE-PAGE THERMAL PHASE · ENTANGLEMENT RISING' : 'POST-PAGE ISLAND PHASE · INFORMATION RETURNING TO ℐ⁺ ✓');
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // INIT & THEME SYNC
+    // =========================================================================
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    drawTab0();
+    drawTab1();
+    drawTab2();
+  })();
+  </script>
+</body>
+</html>

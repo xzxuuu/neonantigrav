@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Scaling Laws, Double Descent &amp; Edge of Stability ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(167,139,250,0.22));
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .pill-btn.warn {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: var(--rose);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(244,114,182,0.16); color: #f472b6;">⊙ Lab #62 · Training Physics</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Neural Scaling Laws, Double Descent &amp; Edge of Stability</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Explore Chinchilla compute-optimal iso-FLOP valleys, the Marchenko–Pastur ridgeless interpolation catastrophe, and a live 2-layer MLP riding the Hessian stability wall λ_max ≈ 2/η.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="chinchilla">Chinchilla Iso-FLOP</button>
+        <button class="tab-btn" data-tab="double">Double Descent (MP)</button>
+        <button class="tab-btn" data-tab="eos">Live Edge of Stability</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CHINCHILLA COMPUTE-OPTIMAL SCALING LAWS            -->
+    <!-- ========================================================= -->
+    <div id="tab-chinchilla" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Compute-Optimal Scaling Landscape · L(N, D) = E + A/N^α + B/D^β</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(52,211,153,0.14); color: var(--emerald);">C = 6 N D · Exact KKT</span>
+        </div>
+        <canvas id="chinMapCanvas" style="height: 360px;"></canvas>
+        <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#34d399;"></span>Chinchilla N*, D* (~20 tok/param)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fbbf24;"></span>Your Allocation (N, D)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fb7185;"></span>Gopher-Style (4× N)</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Model Size N</div>
+            <div class="mono text-lg font-bold" id="valChinN" style="color: var(--gold);">72.3 B</div>
+            <div class="mono text-[10px]" id="valChinNSub" style="color: var(--muted);">1.00× Chinchilla N*</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Training Tokens D</div>
+            <div class="mono text-lg font-bold" id="valChinD" style="color: var(--accent);">1.33 T</div>
+            <div class="mono text-[10px]" id="valChinRatio" style="color: var(--emerald);">18.4 tok/param</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Predicted Loss L(N,D)</div>
+            <div class="mono text-lg font-bold" id="valChinLoss" style="color: var(--emerald);">1.9744</div>
+            <div class="mono text-[10px]" id="valChinDelta" style="color: var(--muted);">ΔL = +0.0000 nats</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Inference Cost vs N*</div>
+            <div class="mono text-lg font-bold" id="valChinInf" style="color: var(--violet);">1.00×</div>
+            <div class="mono text-[10px]" id="valChinRegime" style="color: var(--muted);">Compute-Optimal</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Training Compute Budget log₁₀(C FLOPs)</span>
+              <span class="mono font-bold" id="lblChinC" style="color: var(--accent);">5.76e23 FLOPs</span>
+            </div>
+            <input type="range" id="slChinC" min="19.0" max="25.5" step="0.02" value="23.76" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Allocation Multiplier log₂(N / N*)</span>
+              <span class="mono font-bold" id="lblChinShift" style="color: var(--gold);">1.00× N*</span>
+            </div>
+            <input type="range" id="slChinShift" min="-3.0" max="2.5" step="0.05" value="0.0" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button class="pill-btn active" id="btnPresetChin">Chinchilla (1×)</button>
+            <button class="pill-btn" id="btnPresetLlama">Llama-3 Overtrain (0.25× N)</button>
+            <button class="pill-btn" id="btnPresetGopher">Gopher-Style (4× N)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Iso-FLOP Loss Valley L(N) at Fixed Compute C</div>
+          <canvas id="chinValleyCanvas" style="height: 120px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: DOUBLE DESCENT & MARCHENKO-PASTUR PEAK             -->
+    <!-- ========================================================= -->
+    <div id="tab-double" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact Double Descent · Test Risk R(γ = P / N)</div>
+          <button class="pill-btn primary" id="btnRunMC">⚡ Run Fresh SVD Monte Carlo</button>
+        </div>
+        <canvas id="ddCurveCanvas" style="height: 350px;"></canvas>
+        <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#fb7185;"></span>Ridgeless Minimum-Norm (λ = 0)</span>
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#34d399;"></span>Exact Ridge (Stieltjes MP, λ &gt; 0)</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>Live Empirical SVD Trials</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Ridgeless MSE (λ = 0)</div>
+            <div class="mono text-lg font-bold" id="valDDRidgeless" style="color: var(--rose);">2.500</div>
+            <div class="mono text-[10px]" id="valDDRegime" style="color: var(--muted);">Underparameterized</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Ridge MSE (λ &gt; 0)</div>
+            <div class="mono text-lg font-bold" id="valDDRidge" style="color: var(--emerald);">0.646</div>
+            <div class="mono text-[10px]" id="valDDSuppress" style="color: var(--emerald);">3.9× lower error</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Overparameterization Ratio γ = P / N</span>
+              <span class="mono font-bold" id="lblDDGamma" style="color: var(--gold);">0.90</span>
+            </div>
+            <input type="range" id="slDDGamma" min="0.15" max="4.00" step="0.01" value="0.90" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Label Noise σ</span>
+              <span class="mono font-bold" id="lblDDSigma" style="color: var(--accent);">0.50</span>
+            </div>
+            <input type="range" id="slDDSigma" min="0.10" max="1.00" step="0.02" value="0.50" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Ridge Regularization λ</span>
+              <span class="mono font-bold" id="lblDDLam" style="color: var(--emerald);">0.100</span>
+            </div>
+            <input type="range" id="slDDLam" min="0.005" max="0.600" step="0.005" value="0.100" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-gamma="0.45">Classical (γ=0.45)</button>
+            <button class="pill-btn" data-gamma="0.98">Catastrophe (γ=0.98)</button>
+            <button class="pill-btn" data-gamma="3.20">2nd Descent (γ=3.20)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Marchenko–Pastur Density ρ_MP(λ)</span>
+            <span class="mono text-[10px] font-bold" id="lblMPEdge" style="color: var(--rose);">λ_− = (1−√γ)² = 0.003</span>
+          </div>
+          <canvas id="ddMPCanvas" style="height: 132px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LIVE EDGE OF STABILITY (COHEN ET AL. 2021)         -->
+    <!-- ========================================================= -->
+    <div id="tab-eos" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Live Hessian Sharpness λ_max(H) vs Stability Wall 2/η</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="eosStatusBadge" style="background: rgba(251,191,36,0.16); color: var(--gold);">PROGRESSIVE SHARPENING</span>
+        </div>
+        <canvas id="eosSharpCanvas" style="height: 215px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Training Loss L(θ_t) · Continues Falling While Hovering at Edge of Stability</div>
+        <canvas id="eosLossCanvas" style="height: 130px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Top Hessian λ_max(H)</div>
+            <div class="mono text-lg font-bold" id="valEosLam" style="color: var(--gold);">7.20</div>
+            <div class="mono text-[10px]" id="valEosRatio" style="color: var(--muted);">0.72× of 2/η</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Stability Wall 2 / η</div>
+            <div class="mono text-lg font-bold" id="valEosWall" style="color: var(--rose);">10.00</div>
+            <div class="mono text-[10px]" id="valEosStep" style="color: var(--muted);">Step 0 · η = 0.20</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Learning Rate η (Sets Exact Ceiling 2/η)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn active" data-eta="0.20">η = 0.20 (Wall 10)</button>
+            <button class="pill-btn" data-eta="0.125">η = 0.125 (Wall 16)</button>
+            <button class="pill-btn" data-eta="0.10">η = 0.10 (Wall 20)</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button class="pill-btn primary" id="btnEosPlay">⏸ Pause GD</button>
+            <button class="pill-btn" id="btnEosStep">+40 Steps</button>
+            <button class="pill-btn warn" id="btnEosDrop">⬇ Halve η Live</button>
+            <button class="pill-btn" id="btnEosReset">↺ Reset MLP</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live 2-Hidden-Layer tanh MLP Fit (1→6→6→1, P=61)</span>
+            <span class="mono text-[10px] font-bold" id="valEosLoss" style="color: var(--emerald);">Loss = 1.536</span>
+          </div>
+          <canvas id="eosFitCanvas" style="height: 145px;"></canvas>
+          <p class="text-[11px] mt-2 leading-snug" style="color: var(--muted);">
+            <strong>Self-Stabilization:</strong> Full-batch GD sharpens curvature until λ_max hits 2/η, then rides right along the wall without diverging. Click <strong>⬇ Halve η Live</strong> mid-run to watch λ_max immediately climb to the new 4/η ceiling!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(80, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  function fmtScale(val) {
+    if (val >= 1e12) return (val / 1e12).toFixed(2) + ' T';
+    if (val >= 1e9) return (val / 1e9).toFixed(val >= 1e11 ? 1 : 2) + ' B';
+    if (val >= 1e6) return (val / 1e6).toFixed(1) + ' M';
+    return val.toExponential(2);
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'chinchilla';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    chinchilla: document.getElementById('tab-chinchilla'),
+    double: document.getElementById('tab-double'),
+    eos: document.getElementById('tab-eos'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'chinchilla') drawChinchilla();
+    if (t === 'double') drawDoubleDescent();
+    if (t === 'eos') {
+      if (eosState.step === 0) {
+        // Pre-warm 20 steps so user immediately sees crisp dynamics + live animation running
+        for (let i = 0; i < 18; i++) eosTrainOneStep();
+      }
+      drawEoS();
+    }
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: CHINCHILLA COMPUTE-OPTIMAL SCALING LAWS
+  // =========================================================================
+  // Epoch AI / Besiroglu et al. (2024) exact re-fit of Hoffmann et al. (2022)
+  const CHIN_E = 1.8172, CHIN_A = 482.01, CHIN_B = 2085.43;
+  const CHIN_ALPHA = 0.3478, CHIN_BETA = 0.3658;
+  const CHIN_a = CHIN_BETA / (CHIN_ALPHA + CHIN_BETA);
+  const CHIN_b = CHIN_ALPHA / (CHIN_ALPHA + CHIN_BETA);
+  const CHIN_G = Math.pow((CHIN_ALPHA * CHIN_A) / (CHIN_BETA * CHIN_B), 1 / (CHIN_ALPHA + CHIN_BETA));
+
+  function chinLoss(N, D) {
+    return CHIN_E + CHIN_A * Math.pow(N, -CHIN_ALPHA) + CHIN_B * Math.pow(D, -CHIN_BETA);
+  }
+  function chinOpt(C) {
+    const N = CHIN_G * Math.pow(C / 6, CHIN_a);
+    const D = (1 / CHIN_G) * Math.pow(C / 6, CHIN_b);
+    return { N, D, L: chinLoss(N, D) };
+  }
+
+  const slChinC = document.getElementById('slChinC');
+  const slChinShift = document.getElementById('slChinShift');
+  const chinMapCanvas = document.getElementById('chinMapCanvas');
+  const chinValleyCanvas = document.getElementById('chinValleyCanvas');
+
+  function updateChinPresetButtons(shiftVal) {
+    document.getElementById('btnPresetChin').classList.toggle('active', Math.abs(shiftVal) < 0.08);
+    document.getElementById('btnPresetLlama').classList.toggle('active', Math.abs(shiftVal - (-2.0)) < 0.08);
+    document.getElementById('btnPresetGopher').classList.toggle('active', Math.abs(shiftVal - 2.0) < 0.08);
+  }
+
+  function drawChinchilla() {
+    const pal = themePalette();
+    const logC = parseFloat(slChinC.value);
+    const C = Math.pow(10, logC);
+    const shiftLog2 = parseFloat(slChinShift.value);
+    const mult = Math.pow(2, shiftLog2);
+    updateChinPresetButtons(shiftLog2);
+
+    const opt = chinOpt(C);
+    const N_user = opt.N * mult;
+    const D_user = C / (6 * N_user);
+    const L_user = chinLoss(N_user, D_user);
+    const dL = L_user - opt.L;
+    const N_goph = opt.N * 4.0;
+    const D_goph = C / (6 * N_goph);
+
+    // Update readouts
+    document.getElementById('lblChinC').textContent = `${(C / Math.pow(10, Math.floor(logC))).toFixed(2)}e${Math.floor(logC)} FLOPs`;
+    document.getElementById('lblChinShift').textContent = `${mult.toFixed(2)}× N*`;
+    document.getElementById('valChinN').textContent = fmtScale(N_user);
+    document.getElementById('valChinNSub').textContent = `${mult.toFixed(2)}× Chinchilla N* (${fmtScale(opt.N)})`;
+    document.getElementById('valChinD').textContent = fmtScale(D_user);
+    document.getElementById('valChinRatio').textContent = `${(D_user / N_user).toFixed(1)} tok/param`;
+    document.getElementById('valChinLoss').textContent = L_user.toFixed(4);
+    document.getElementById('valChinDelta').textContent = `ΔL = +${dL.toFixed(4)} nats vs L* (${opt.L.toFixed(4)})`;
+    document.getElementById('valChinInf').textContent = `${mult.toFixed(2)}×`;
+    document.getElementById('valChinRegime').textContent =
+      mult < 0.7 ? 'Inference-Optimal Overtrain' : mult > 1.4 ? 'Over-Parameterized (Gopher)' : 'Compute-Optimal Frontier';
+
+    // --- Main 2D Log-Log (N, D) Landscape ---
+    const ctx = chinMapCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(chinMapCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 54 * dpr, padR = 18 * dpr, padT = 18 * dpr, padB = 42 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const minLN = 7.5, maxLN = 12.2; // 30M -> 1.6T params
+    const minLD = 9.0, maxLD = 14.0; // 1B -> 100T tokens
+    const mapX = ln => padL + ((ln - minLN) / (maxLN - minLN)) * pw;
+    const mapY = ld => padT + ph - ((ld - minLD) / (maxLD - minLD)) * ph;
+
+    // Background loss contour shading
+    const gx = 56, gy = 44;
+    const cw = pw / gx, ch = ph / gy;
+    for (let ix = 0; ix < gx; ix++) {
+      const ln = minLN + ((ix + 0.5) / gx) * (maxLN - minLN);
+      const Nv = Math.pow(10, ln);
+      for (let iy = 0; iy < gy; iy++) {
+        const ld = minLD + ((iy + 0.5) / gy) * (maxLD - minLD);
+        const Dv = Math.pow(10, ld);
+        const Lv = chinLoss(Nv, Dv);
+        // Normalize loss in [1.85, 3.6]
+        const t = Math.max(0, Math.min(1, (Lv - 1.88) / 1.75));
+        const alpha = pal.light ? 0.24 : 0.34;
+        const r = Math.round(24 + 215 * t);
+        const g = Math.round(185 * (1 - 0.62 * t));
+        const b = Math.round(210 * (1 - 0.55 * t));
+        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx.fillRect(padL + ix * cw, padT + ph - (iy + 1) * ch, cw + 0.8, ch + 0.8);
+      }
+    }
+
+    // Grid lines
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.fillStyle = pal.axis;
+    for (let ln = 8; ln <= 12; ln++) {
+      const x = mapX(ln);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillText(`10^${ln}`, x, padT + ph + 16 * dpr);
+    }
+    for (let ld = 9; ld <= 14; ld++) {
+      const y = mapY(ld);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(`10^${ld}`, padL - 7 * dpr, y + 3.5 * dpr);
+    }
+
+    // Axis titles
+    ctx.textAlign = 'center';
+    ctx.fillText('Model Parameters N (log10)', padL + pw / 2, h - 8 * dpr);
+    ctx.save();
+    ctx.translate(14 * dpr, padT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Training Tokens D (log10)', 0, 0);
+    ctx.restore();
+
+    // Clip to plot area for curves
+    ctx.save();
+    ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+
+    // Reference Iso-FLOP lines (C = 1e19, 1e21, 1e23, 1e25)
+    for (const exp of [19, 21, 23, 25]) {
+      const logND = exp - Math.log10(6);
+      ctx.strokeStyle = pal.light ? 'rgba(15,23,42,0.22)' : 'rgba(226,232,240,0.22)';
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(mapX(minLN), mapY(logND - minLN));
+      ctx.lineTo(mapX(maxLN), mapY(logND - maxLN));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const lblLN = Math.min(maxLN - 0.55, Math.max(minLN + 0.35, (logND - (minLD + 0.35))));
+      ctx.fillStyle = pal.axis;
+      ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`10^${exp}`, mapX(lblLN), mapY(logND - lblLN) - 4 * dpr);
+    }
+
+    // Active Iso-FLOP line
+    const logNDActive = logC - Math.log10(6);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(mapX(minLN), mapY(logNDActive - minLN));
+    ctx.lineTo(mapX(maxLN), mapY(logNDActive - maxLN));
+    ctx.stroke();
+
+    // Chinchilla Optimal Frontier Line
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const ec = 18.0 + (i / 40) * 8.5;
+      const o = chinOpt(Math.pow(10, ec));
+      const x = mapX(Math.log10(o.N)), y = mapY(Math.log10(o.D));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Draw markers: Gopher, Chinchilla, User
+    function drawDot(Nval, Dval, color, radius, label) {
+      const x = mapX(Math.log10(Nval)), y = mapY(Math.log10(Dval));
+      ctx.beginPath();
+      ctx.arc(x, y, radius * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = pal.bg;
+      ctx.stroke();
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillText(label, x + 8 * dpr, y - 5 * dpr);
+      }
+    }
+    drawDot(N_goph, D_goph, pal.rose, 5.2, '4×N');
+    drawDot(opt.N, opt.D, pal.emerald, 6.2, 'N*, D*');
+    drawDot(N_user, D_user, pal.gold, 7.2, Math.abs(shiftLog2) > 0.15 ? 'You' : '');
+    ctx.restore();
+    ctx.restore();
+
+    // --- Right-Bottom Iso-FLOP U-Curve Valley ---
+    const vCtx = chinValleyCanvas.getContext('2d');
+    const vm = resizeCanvas(chinValleyCanvas);
+    vCtx.save();
+    vCtx.fillStyle = pal.bg;
+    vCtx.fillRect(0, 0, vm.w, vm.h);
+    const vL = 38 * vm.dpr, vR = 14 * vm.dpr, vT = 12 * vm.dpr, vB = 22 * vm.dpr;
+    const vw = vm.w - vL - vR, vh = vm.h - vT - vB;
+    const minS = -3.2, maxS = 2.7;
+    const pts = [];
+    let minL = Infinity, maxL = -Infinity;
+    for (let i = 0; i <= 80; i++) {
+      const s = minS + (i / 80) * (maxS - minS);
+      const Nm = opt.N * Math.pow(2, s);
+      const Dm = C / (6 * Nm);
+      const Lv = chinLoss(Nm, Dm);
+      pts.push({ s, L: Lv });
+      if (Lv < minL) minL = Lv;
+      if (Lv > maxL) maxL = Lv;
+    }
+    const spanL = Math.max(0.02, maxL - minL);
+    const vx = s => vL + ((s - minS) / (maxS - minS)) * vw;
+    const vy = L => vT + vh - ((L - (minL - 0.08 * spanL)) / (spanL * 1.18)) * vh;
+
+    // Optimal vertical line
+    vCtx.strokeStyle = pal.emerald;
+    vCtx.setLineDash([3 * vm.dpr, 3 * vm.dpr]);
+    vCtx.lineWidth = 1.2 * vm.dpr;
+    vCtx.beginPath(); vCtx.moveTo(vx(0), vT); vCtx.lineTo(vx(0), vT + vh); vCtx.stroke();
+    vCtx.setLineDash([]);
+
+    // Valley curve
+    vCtx.strokeStyle = pal.accent;
+    vCtx.lineWidth = 2.2 * vm.dpr;
+    vCtx.beginPath();
+    pts.forEach((p, idx) => idx === 0 ? vCtx.moveTo(vx(p.s), vy(p.L)) : vCtx.lineTo(vx(p.s), vy(p.L)));
+    vCtx.stroke();
+
+    // Optimal & User dots
+    vCtx.fillStyle = pal.emerald;
+    vCtx.beginPath(); vCtx.arc(vx(0), vy(opt.L), 4.5 * vm.dpr, 0, Math.PI * 2); vCtx.fill();
+    vCtx.fillStyle = pal.gold;
+    vCtx.beginPath(); vCtx.arc(vx(shiftLog2), vy(L_user), 5.5 * vm.dpr, 0, Math.PI * 2); vCtx.fill();
+
+    // Labels
+    vCtx.fillStyle = pal.axis;
+    vCtx.font = `600 ${8.5 * vm.dpr}px ui-monospace, monospace`;
+    vCtx.textAlign = 'center';
+    for (const [sv, txt] of [[-2, '0.25×'], [0, '1× N*'], [2, '4×']]) {
+      vCtx.fillText(txt, vx(sv), vm.h - 6 * vm.dpr);
+    }
+    vCtx.textAlign = 'right';
+    vCtx.fillText(opt.L.toFixed(2), vL - 5 * vm.dpr, vy(opt.L) + 3 * vm.dpr);
+    vCtx.fillText(maxL.toFixed(2), vL - 5 * vm.dpr, vT + 8 * vm.dpr);
+    vCtx.restore();
+  }
+
+  slChinC.addEventListener('input', drawChinchilla);
+  slChinShift.addEventListener('input', drawChinchilla);
+  document.getElementById('btnPresetChin').addEventListener('click', () => { slChinShift.value = '0'; drawChinchilla(); });
+  document.getElementById('btnPresetLlama').addEventListener('click', () => { slChinShift.value = '-2'; drawChinchilla(); });
+  document.getElementById('btnPresetGopher').addEventListener('click', () => { slChinShift.value = '2'; drawChinchilla(); });
+
+  // =========================================================================
+  // TAB 2: DOUBLE DESCENT & EXACT MARCHENKO-PASTUR THEORY
+  // =========================================================================
+  const slDDGamma = document.getElementById('slDDGamma');
+  const slDDSigma = document.getElementById('slDDSigma');
+  const slDDLam = document.getElementById('slDDLam');
+  const ddCurveCanvas = document.getElementById('ddCurveCanvas');
+  const ddMPCanvas = document.getElementById('ddMPCanvas');
+
+  // Exact Hastie-Montanari (2022) isotropic linear risk:
+  // Companion Stieltjes transform v(-lam) of (1/N) X X^T satisfies:
+  //   1 / v = lam + 1 / (1 + gamma * v)  =>  lam*gamma*v^2 + (lam + 1 - gamma)*v - 1 = 0
+  // Wait — carefully! With eigenvalues of (1/N) X^T X having MP parameter gamma = P/N:
+  //   Stieltjes m(-lam) = E[(s + lam)^(-1)] satisfies:
+  //   gamma * lam * m^2 + (lam + gamma - 1) * m - 1 = 0  (for m > 0)
+  //   Exact test risk (Hastie et al. Thm 5, isotropic Sigma=I, ||w*||^2 = r^2 = 1):
+  //   Bias = r^2 * lam^2 * (-m'(-lam))  where -m'(-lam) = dm/d(-lam) = (gamma*m^2 + m) / (2*gamma*lam*m + lam + gamma - 1)
+  //   Wait: let's check lam -> 0 limit!
+  //   For gamma < 1: (gamma - 1)*m = 1? No, sign! Let's write cleanly using companion v(z):
+  //   m_N(z) = (1/P) Tr((S - zI)^(-1)), z = -lam < 0:
+  //   lam * gamma * m^2 + (lam + 1 - gamma) * m - 1 = 0  --> NO: as lam -> 0,
+  //   for gamma < 1: (1 - gamma) * m -> 1 => m -> 1/(1 - gamma). YES!!
+  //   For gamma > 1: lam * gamma * m^2 + (1 - gamma) * m - 1 = 0 => m ~ (gamma - 1)/(gamma * lam) + 1/(gamma * (gamma - 1))!
+  //   Let's verify derivative m_prime = -dm/dlam = (gamma*m^2 + m) / (2*lam*gamma*m + lam + 1 - gamma):
+  //     At gamma < 1, lam -> 0: lam^2 * m_prime -> 0 (Bias = 0!), Variance = sigma^2 * gamma * (m - lam * m_prime) -> sigma^2 * gamma / (1 - gamma)! Total = sigma^2 / (1 - gamma)! EXACT!!
+  //     At gamma > 1, lam -> 0: m ~ (g-1)/(g*lam), denom ~ (g-1), m_prime ~ (g-1)/(g*lam^2) => Bias = r^2 * lam^2 * m_prime -> r^2 * (1 - 1/g)!
+  //     And Variance = sigma^2 * gamma * (m - lam * m_prime): let's check analytically:
+  //       m - lam*m' = (lam*gamma*m^2 + (1-gamma)*m) / denom = (1 - lam*m) / denom!
+  //       Since m = (g-1)/(g*lam) + 1/(g*(g-1)) + O(lam), 1 - lam*m = 1/g - lam/(g*(g-1)),
+  //       and denom = 2*g*lam*m + lam + 1 - g = (g-1) + lam*(1 + 2/(g-1)).
+  //       Wait: Var = sigma^2 * gamma * [m - lam * m']? Let's verify:
+  //       At gamma > 1, lam->0: (1/g) / (g-1) * gamma = 1/(g-1)! Total = sigma^2 * (1 + 1/(g-1))! EXACT TO ALL ORDERS!!
+  function exactRidgeRisk(gamma, sigma, lam, r2 = 1.0) {
+    const s2 = sigma * sigma;
+    if (lam <= 1e-9) {
+      if (Math.abs(gamma - 1.0) < 1e-4) return 1e6;
+      return gamma < 1.0
+        ? s2 / (1.0 - gamma)
+        : r2 * (1.0 - 1.0 / gamma) + s2 * (1.0 + 1.0 / (gamma - 1.0));
+    }
+    const a = lam * gamma;
+    const b = lam + 1.0 - gamma;
+    const disc = Math.sqrt(b * b + 4.0 * a);
+    const m = (-b + disc) / (2.0 * a);
+    // Exact derivative -dm/dlam = (gamma*m^2 + m) / (2*a*m + b)
+    const denom = disc; // since 2*a*m + b = sqrt(b^2 + 4a) exactly!
+    const mp = (gamma * m * m + m) / denom;
+    const bias = r2 * lam * lam * mp;
+    // Variance = sigma^2 * (1 + gamma * (m - lam * mp))
+    const vari = s2 * (1.0 + gamma * (m - lam * mp));
+    return bias + vari;
+  }
+
+  // Live Monte Carlo points (empirical minimum-norm ridgeless via Cholesky/Jacobi-free normal eqs + tiny jitter)
+  let mcPoints = [];
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+  function solveLinear(A, b) {
+    // Gaussian elimination with partial pivoting (n <= 45, super fast!)
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
+      const diag = M[col][col];
+      if (Math.abs(diag) < 1e-12) continue;
+      for (let r = col + 1; r < n; r++) {
+        const f = M[r][col] / diag;
+        for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+      x[i] = Math.abs(M[i][i]) > 1e-12 ? s / M[i][i] : 0;
+    }
+    return x;
+  }
+
+  function runMonteCarlo() {
+    const sigma = parseFloat(slDDSigma.value);
+    const s2 = sigma * sigma;
+    const N = 36;
+    const testGammas = [0.25, 0.5, 0.72, 0.86, 1.18, 1.45, 1.9, 2.5, 3.3, 3.9];
+    mcPoints = [];
+    for (const g of testGammas) {
+      const P = Math.max(4, Math.round(g * N));
+      let acc = 0;
+      const trials = 14;
+      for (let tr = 0; tr < trials; tr++) {
+        const X = Array.from({ length: N }, () => Array.from({ length: P }, () => randn()));
+        const ws = Array.from({ length: P }, () => randn());
+        const wn = Math.hypot(...ws) || 1;
+        for (let j = 0; j < P; j++) ws[j] /= wn;
+        const y = new Array(N);
+        for (let i = 0; i < N; i++) {
+          let s = 0;
+          for (let j = 0; j < P; j++) s += X[i][j] * ws[j];
+          y[i] = s + sigma * randn();
+        }
+        let what;
+        if (P < N) {
+          // w_hat = (X^T X)^(-1) X^T y
+          const G = Array.from({ length: P }, () => new Array(P).fill(0));
+          const rhs = new Array(P).fill(0);
+          for (let i = 0; i < N; i++) {
+            for (let j = 0; j < P; j++) {
+              rhs[j] += X[i][j] * y[i];
+              for (let k = j; k < P; k++) G[j][k] += X[i][j] * X[i][k];
+            }
+          }
+          for (let j = 0; j < P; j++) for (let k = 0; k < j; k++) G[j][k] = G[k][j];
+          what = solveLinear(G, rhs);
+        } else {
+          // w_hat = X^T (X X^T)^(-1) y
+          const K = Array.from({ length: N }, () => new Array(N).fill(0));
+          for (let i = 0; i < N; i++) {
+            for (let k = i; k < N; k++) {
+              let s = 0;
+              for (let j = 0; j < P; j++) s += X[i][j] * X[k][j];
+              K[i][k] = K[k][i] = s;
+            }
+          }
+          const alpha = solveLinear(K, y);
+          what = new Array(P).fill(0);
+          for (let j = 0; j < P; j++) {
+            let s = 0;
+            for (let i = 0; i < N; i++) s += X[i][j] * alpha[i];
+            what[j] = s;
+          }
+        }
+        let err2 = 0;
+        for (let j = 0; j < P; j++) err2 += (what[j] - ws[j]) ** 2;
+        acc += err2 + s2;
+      }
+      mcPoints.push({ g: P / N, mse: acc / trials });
+    }
+    drawDoubleDescent();
+  }
+
+  function drawDoubleDescent() {
+    const pal = themePalette();
+    const gamma = parseFloat(slDDGamma.value);
+    const sigma = parseFloat(slDDSigma.value);
+    const lam = parseFloat(slDDLam.value);
+
+    const r0 = exactRidgeRisk(gamma, sigma, 0);
+    const rL = exactRidgeRisk(gamma, sigma, lam);
+    const lamMin = Math.pow(1 - Math.sqrt(gamma), 2);
+    const lamMax = Math.pow(1 + Math.sqrt(gamma), 2);
+
+    document.getElementById('lblDDGamma').textContent = gamma.toFixed(2);
+    document.getElementById('lblDDSigma').textContent = sigma.toFixed(2);
+    document.getElementById('lblDDLam').textContent = lam.toFixed(3);
+    document.getElementById('valDDRidgeless').textContent = r0 > 999 ? '∞ (Blowup)' : r0.toFixed(3);
+    document.getElementById('valDDRegime').textContent =
+      Math.abs(gamma - 1) < 0.04 ? 'INTERPOLATION PEAK (P ≈ N)' : gamma < 1 ? 'Classical Underparameterized' : 'Overparameterized 2nd Descent';
+    document.getElementById('valDDRidge').textContent = rL.toFixed(3);
+    document.getElementById('valDDSuppress').textContent = r0 > 999 ? 'Finite vs ∞!' : `${(r0 / Math.max(1e-6, rL)).toFixed(1)}× lower error`;
+    document.getElementById('lblMPEdge').textContent = `λ_− = (1−√γ)² = ${lamMin.toFixed(3)}`;
+
+    // --- Main Double Descent Curve ---
+    const ctx = ddCurveCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(ddCurveCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 46 * dpr, padR = 16 * dpr, padT = 18 * dpr, padB = 34 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const minG = 0.05, maxG = 4.10;
+    const maxY = 5.5;
+    const gx = g => padL + ((g - minG) / (maxG - minG)) * pw;
+    const gy = y => padT + ph - (Math.min(maxY, y) / maxY) * ph;
+
+    // Regime background shading
+    ctx.fillStyle = pal.light ? 'rgba(225,29,72,0.04)' : 'rgba(251,113,133,0.05)';
+    ctx.fillRect(padL, padT, gx(1.0) - padL, ph);
+    ctx.fillStyle = pal.light ? 'rgba(5,150,105,0.04)' : 'rgba(52,211,153,0.05)';
+    ctx.fillRect(gx(1.0), padT, padL + pw - gx(1.0), ph);
+
+    // Grid
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${9 * dpr}px ui-monospace, monospace`;
+    for (let yv = 0; yv <= 5; yv++) {
+      const y = gy(yv);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(yv.toFixed(1), padL - 6 * dpr, y + 3 * dpr);
+    }
+    for (const gv of [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]) {
+      const x = gx(gv);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillText(gv.toFixed(1), x, padT + ph + 14 * dpr);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillText('Overparameterization Ratio γ = P / N', padL + pw / 2, h - 6 * dpr);
+
+    // Interpolation threshold line gamma = 1
+    ctx.strokeStyle = pal.rose;
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(gx(1), padT); ctx.lineTo(gx(1), padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = pal.rose;
+    ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText('γ = 1 (P = N) Blowup', gx(1) + 5 * dpr, padT + 12 * dpr);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+
+    // Ridgeless curve (left and right of gamma=1)
+    ctx.strokeStyle = pal.rose;
+    ctx.lineWidth = 2.4 * dpr;
+    for (const seg of [[0.06, 0.992], [1.008, 4.08]]) {
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const g = seg[0] + (i / 120) * (seg[1] - seg[0]);
+        const val = exactRidgeRisk(g, sigma, 0);
+        const x = gx(g), y = gy(val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // Exact Ridge curve (smooth across gamma = 1!)
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const g = 0.06 + (i / 180) * 4.02;
+      const val = exactRidgeRisk(g, sigma, lam);
+      const x = gx(g), y = gy(val);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Live Monte Carlo dots
+    for (const pt of mcPoints) {
+      if (pt.mse <= maxY) {
+        ctx.fillStyle = pal.gold;
+        ctx.beginPath(); ctx.arc(gx(pt.g), gy(pt.mse), 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Active gamma cursor
+    ctx.strokeStyle = pal.gold;
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(gx(gamma), padT); ctx.lineTo(gx(gamma), padT + ph); ctx.stroke();
+    if (r0 <= maxY) {
+      ctx.fillStyle = pal.rose;
+      ctx.beginPath(); ctx.arc(gx(gamma), gy(r0), 5.2 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = pal.emerald;
+    ctx.beginPath(); ctx.arc(gx(gamma), gy(rL), 5.2 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+
+    // --- Marchenko-Pastur Bulk Spectrum Sub-Canvas ---
+    const mCtx = ddMPCanvas.getContext('2d');
+    const mm = resizeCanvas(ddMPCanvas);
+    mCtx.save();
+    mCtx.fillStyle = pal.bg;
+    mCtx.fillRect(0, 0, mm.w, mm.h);
+    const mL = 22 * mm.dpr, mR = 14 * mm.dpr, mT = 14 * mm.dpr, mB = 22 * mm.dpr;
+    const mw = mm.w - mL - mR, mh = mm.h - mT - mB;
+    const xMax = Math.max(4.5, lamMax * 1.08);
+    const mx = lv => mL + (lv / xMax) * mw;
+
+    // Sample MP density rho(x) = sqrt((lamMax - x)(x - lamMin)) / (2*pi*min(1,gamma)*x)
+    const pts = [];
+    let maxRho = 0.01;
+    const normG = Math.max(gamma, 1e-3);
+    for (let i = 1; i < 160; i++) {
+      const lv = lamMin + (i / 160) * (lamMax - lamMin);
+      const rho = Math.sqrt(Math.max(0, (lamMax - lv) * (lv - lamMin))) / (2 * Math.PI * normG * Math.max(1e-4, lv));
+      pts.push({ lv, rho });
+      if (rho > maxRho) maxRho = rho;
+    }
+    const capRho = Math.min(maxRho, 3.5);
+    const my = r => mT + mh - (Math.min(capRho, r) / (capRho * 1.12)) * mh;
+
+    // Filled MP bulk
+    mCtx.fillStyle = Math.abs(gamma - 1) < 0.08 ? 'rgba(251,113,133,0.28)' : 'rgba(56,189,248,0.24)';
+    mCtx.strokeStyle = Math.abs(gamma - 1) < 0.08 ? pal.rose : pal.accent;
+    mCtx.lineWidth = 2 * mm.dpr;
+    mCtx.beginPath();
+    mCtx.moveTo(mx(lamMin), mT + mh);
+    pts.forEach(p => mCtx.lineTo(mx(p.lv), my(p.rho)));
+    mCtx.lineTo(mx(lamMax), mT + mh);
+    mCtx.closePath();
+    mCtx.fill();
+    mCtx.stroke();
+
+    // Mark zero & lamMin
+    mCtx.strokeStyle = pal.rose;
+    mCtx.lineWidth = 1.5 * mm.dpr;
+    mCtx.beginPath(); mCtx.moveTo(mx(0), mT); mCtx.lineTo(mx(0), mT + mh); mCtx.stroke();
+
+    mCtx.fillStyle = pal.axis;
+    mCtx.font = `600 ${8.5 * mm.dpr}px ui-monospace, monospace`;
+    mCtx.textAlign = 'center';
+    mCtx.fillText('0', mx(0), mm.h - 6 * mm.dpr);
+    mCtx.fillText(`λ−=${lamMin.toFixed(2)}`, Math.max(mL + 24 * mm.dpr, mx(lamMin)), mm.h - 6 * mm.dpr);
+    mCtx.fillText(`λ+=${lamMax.toFixed(1)}`, Math.min(mm.w - 28 * mm.dpr, mx(lamMax)), mm.h - 6 * mm.dpr);
+    mCtx.restore();
+  }
+
+  slDDGamma.addEventListener('input', drawDoubleDescent);
+  slDDSigma.addEventListener('input', () => { runMonteCarlo(); });
+  slDDLam.addEventListener('input', drawDoubleDescent);
+  document.getElementById('btnRunMC').addEventListener('click', runMonteCarlo);
+  document.querySelectorAll('#tab-double [data-gamma]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      slDDGamma.value = btn.dataset.gamma;
+      drawDoubleDescent();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: LIVE EDGE OF STABILITY (REAL 2-HIDDEN-LAYER TANH MLP + EXACT HESSIAN)
+  // =========================================================================
+  const EOS_H = 6;
+  const EOS_N = 40;
+  const EOS_P = EOS_H + EOS_H + EOS_H * EOS_H + EOS_H + EOS_H + 1; // 61 params
+  const EOS_XS = Array.from({ length: EOS_N }, (_, i) => -2.0 + (4.0 * i) / (EOS_N - 1));
+  const EOS_YS = EOS_XS.map(x => 2.0 * Math.sin(2.4 * x) + 1.1 * Math.cos(4.2 * x));
+
+  // Deterministic PRNG (Mulberry32) so initial sharpness is always clean & reproducible (~7.18)
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function mlpForwardLossGrad(theta) {
+    const H = EOS_H;
+    const oW1 = 0, ob1 = H, oW2 = 2 * H, ob2 = 2 * H + H * H, oW3 = 3 * H + H * H, ob3 = 4 * H + H * H;
+    const grad = new Float64Array(EOS_P);
+    let loss = 0;
+    const preds = new Float64Array(EOS_N);
+    const a1 = new Float64Array(H);
+    const a2 = new Float64Array(H);
+    const dz2 = new Float64Array(H);
+
+    for (let n = 0; n < EOS_N; n++) {
+      const x = EOS_XS[n];
+      for (let j = 0; j < H; j++) a1[j] = Math.tanh(theta[oW1 + j] * x + theta[ob1 + j]);
+      let pred = theta[ob3];
+      for (let k = 0; k < H; k++) {
+        let z2 = theta[ob2 + k];
+        for (let j = 0; j < H; j++) z2 += a1[j] * theta[oW2 + j * H + k];
+        a2[k] = Math.tanh(z2);
+        pred += a2[k] * theta[oW3 + k];
+      }
+      preds[n] = pred;
+      const err = pred - EOS_YS[n];
+      loss += 0.5 * err * err;
+      const dpred = err / EOS_N;
+      grad[ob3] += dpred;
+      for (let k = 0; k < H; k++) {
+        grad[oW3 + k] += dpred * a2[k];
+        dz2[k] = dpred * theta[oW3 + k] * (1 - a2[k] * a2[k]);
+        grad[ob2 + k] += dz2[k];
+        for (let j = 0; j < H; j++) grad[oW2 + j * H + k] += a1[j] * dz2[k];
+      }
+      for (let j = 0; j < H; j++) {
+        let da1 = 0;
+        for (let k = 0; k < H; k++) da1 += dz2[k] * theta[oW2 + j * H + k];
+        const dz1 = da1 * (1 - a1[j] * a1[j]);
+        grad[oW1 + j] += x * dz1;
+        grad[ob1 + j] += dz1;
+      }
+    }
+    return { loss: loss / EOS_N, grad, preds };
+  }
+
+  // Exact top Hessian eigenvalue via warm-started Hessian-vector power iteration
+  function estimateTopHessian(theta, vVec, iters = 10) {
+    const eps = 1e-4;
+    const p = theta.length;
+    const tp = new Float64Array(p);
+    const tm = new Float64Array(p);
+    let eig = 0;
+    for (let it = 0; it < iters; it++) {
+      for (let i = 0; i < p; i++) {
+        tp[i] = theta[i] + eps * vVec[i];
+        tm[i] = theta[i] - eps * vVec[i];
+      }
+      const gp = mlpForwardLossGrad(tp).grad;
+      const gm = mlpForwardLossGrad(tm).grad;
+      let norm2 = 0, ray = 0;
+      const hv = new Float64Array(p);
+      for (let i = 0; i < p; i++) {
+        hv[i] = (gp[i] - gm[i]) / (2 * eps);
+        ray += vVec[i] * hv[i];
+        norm2 += hv[i] * hv[i];
+      }
+      eig = ray;
+      const nrm = Math.sqrt(norm2) || 1;
+      for (let i = 0; i < p; i++) vVec[i] = hv[i] / nrm;
+    }
+    return Math.abs(eig);
+  }
+
+  const eosState = {
+    eta: 0.20,
+    step: 0,
+    playing: true,
+    theta: new Float64Array(EOS_P),
+    vVec: new Float64Array(EOS_P),
+    preds: new Float64Array(EOS_N),
+    histStep: [],
+    histLam: [],
+    histWall: [],
+    histLoss: [],
+  };
+
+  function resetEoS(newEta) {
+    if (newEta !== undefined) eosState.eta = newEta;
+    const rng = mulberry32(1107);
+    const gNorm = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng());
+    for (let i = 0; i < EOS_P; i++) {
+      eosState.theta[i] = 0.55 * gNorm();
+      eosState.vVec[i] = gNorm();
+    }
+    let vn = 0;
+    for (let i = 0; i < EOS_P; i++) vn += eosState.vVec[i] ** 2;
+    vn = Math.sqrt(vn) || 1;
+    for (let i = 0; i < EOS_P; i++) eosState.vVec[i] /= vn;
+
+    eosState.step = 0;
+    eosState.histStep = [];
+    eosState.histLam = [];
+    eosState.histWall = [];
+    eosState.histLoss = [];
+
+    const out = mlpForwardLossGrad(eosState.theta);
+    eosState.preds = out.preds;
+    const lam0 = estimateTopHessian(eosState.theta, eosState.vVec, 18);
+    eosState.histStep.push(0);
+    eosState.histLam.push(lam0);
+    eosState.histWall.push(2 / eosState.eta);
+    eosState.histLoss.push(out.loss);
+
+    document.querySelectorAll('#tab-eos [data-eta]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.eta) - eosState.eta) < 1e-4);
+    });
+    drawEoS();
+  }
+
+  function eosTrainOneStep() {
+    const out = mlpForwardLossGrad(eosState.theta);
+    for (let i = 0; i < EOS_P; i++) eosState.theta[i] -= eosState.eta * out.grad[i];
+    eosState.step++;
+    if (eosState.step % 2 === 0) {
+      const post = mlpForwardLossGrad(eosState.theta);
+      eosState.preds = post.preds;
+      const lam = estimateTopHessian(eosState.theta, eosState.vVec, 6);
+      eosState.histStep.push(eosState.step);
+      eosState.histLam.push(lam);
+      eosState.histWall.push(2 / eosState.eta);
+      eosState.histLoss.push(post.loss);
+      if (eosState.histStep.length > 360) {
+        eosState.histStep.shift();
+        eosState.histLam.shift();
+        eosState.histWall.shift();
+        eosState.histLoss.shift();
+      }
+    }
+  }
+
+  const eosSharpCanvas = document.getElementById('eosSharpCanvas');
+  const eosLossCanvas = document.getElementById('eosLossCanvas');
+  const eosFitCanvas = document.getElementById('eosFitCanvas');
+
+  function drawEoS() {
+    const pal = themePalette();
+    const n = eosState.histStep.length;
+    if (!n) return;
+    const curLam = eosState.histLam[n - 1];
+    const curWall = 2 / eosState.eta;
+    const curLoss = eosState.histLoss[n - 1];
+    const ratio = curLam / curWall;
+
+    document.getElementById('valEosLam').textContent = curLam.toFixed(2);
+    document.getElementById('valEosWall').textContent = curWall.toFixed(2);
+    document.getElementById('valEosRatio').textContent = `${ratio.toFixed(2)}× of 2/η`;
+    document.getElementById('valEosStep').textContent = `Step ${eosState.step} · η = ${eosState.eta.toFixed(3)}`;
+    document.getElementById('valEosLoss').textContent = `Loss = ${curLoss.toFixed(4)}`;
+
+    const badge = document.getElementById('eosStatusBadge');
+    if (ratio >= 0.88) {
+      badge.textContent = 'RIDING EDGE OF STABILITY (λ_max ≈ 2/η)';
+      badge.style.color = pal.rose;
+      badge.style.background = 'rgba(251,113,133,0.16)';
+    } else {
+      badge.textContent = 'PROGRESSIVE SHARPENING (CLIMBING TO 2/η)';
+      badge.style.color = pal.gold;
+      badge.style.background = 'rgba(251,191,36,0.16)';
+    }
+
+    // --- Top Canvas: Sharpness lambda_max(H) vs 2/eta ---
+    const sCtx = eosSharpCanvas.getContext('2d');
+    const sm = resizeCanvas(eosSharpCanvas);
+    sCtx.save();
+    sCtx.fillStyle = pal.bg;
+    sCtx.fillRect(0, 0, sm.w, sm.h);
+    const sL = 42 * sm.dpr, sR = 14 * sm.dpr, sT = 14 * sm.dpr, sB = 22 * sm.dpr;
+    const sw = sm.w - sL - sR, sh = sm.h - sT - sB;
+    const maxY = Math.max(24, ...eosState.histWall, ...eosState.histLam) * 1.12;
+    const sx = i => sL + (n === 1 ? 0 : (i / (n - 1)) * sw);
+    const sy = v => sT + sh - (v / maxY) * sh;
+
+    // Grid
+    sCtx.strokeStyle = pal.grid;
+    sCtx.lineWidth = 1 * sm.dpr;
+    sCtx.fillStyle = pal.axis;
+    sCtx.font = `600 ${8.5 * sm.dpr}px ui-monospace, monospace`;
+    for (let k = 0; k <= 4; k++) {
+      const v = (k / 4) * maxY;
+      const y = sy(v);
+      sCtx.beginPath(); sCtx.moveTo(sL, y); sCtx.lineTo(sL + sw, y); sCtx.stroke();
+      sCtx.textAlign = 'right';
+      sCtx.fillText(v.toFixed(0), sL - 6 * sm.dpr, y + 3 * sm.dpr);
+    }
+
+    // Stability Wall 2/eta step-curve
+    sCtx.strokeStyle = pal.rose;
+    sCtx.setLineDash([5 * sm.dpr, 4 * sm.dpr]);
+    sCtx.lineWidth = 1.8 * sm.dpr;
+    sCtx.beginPath();
+    eosState.histWall.forEach((wv, i) => i === 0 ? sCtx.moveTo(sx(i), sy(wv)) : sCtx.lineTo(sx(i), sy(wv)));
+    sCtx.stroke();
+    sCtx.setLineDash([]);
+
+    // Sharpness curve
+    sCtx.strokeStyle = pal.gold;
+    sCtx.lineWidth = 2.2 * sm.dpr;
+    sCtx.beginPath();
+    eosState.histLam.forEach((lv, i) => i === 0 ? sCtx.moveTo(sx(i), sy(lv)) : sCtx.lineTo(sx(i), sy(lv)));
+    sCtx.stroke();
+
+    // Label wall
+    sCtx.fillStyle = pal.rose;
+    sCtx.textAlign = 'right';
+    sCtx.fillText(`2/η = ${curWall.toFixed(1)}`, sL + sw - 4 * sm.dpr, Math.max(sT + 10 * sm.dpr, sy(curWall) - 5 * sm.dpr));
+    sCtx.fillStyle = pal.axis;
+    sCtx.textAlign = 'left';
+    sCtx.fillText(`Step ${eosState.histStep[0]}`, sL, sm.h - 6 * sm.dpr);
+    sCtx.textAlign = 'right';
+    sCtx.fillText(`Step ${eosState.histStep[n - 1]}`, sL + sw, sm.h - 6 * sm.dpr);
+    sCtx.restore();
+
+    // --- Bottom Canvas: Training Loss ---
+    const lCtx = eosLossCanvas.getContext('2d');
+    const lm = resizeCanvas(eosLossCanvas);
+    lCtx.save();
+    lCtx.fillStyle = pal.bg;
+    lCtx.fillRect(0, 0, lm.w, lm.h);
+    const lL = 42 * lm.dpr, lR = 14 * lm.dpr, lT = 10 * lm.dpr, lB = 18 * lm.dpr;
+    const lw = lm.w - lL - lR, lh = lm.h - lT - lB;
+    const maxL = Math.max(0.2, ...eosState.histLoss) * 1.06;
+    const lx = i => lL + (n === 1 ? 0 : (i / (n - 1)) * lw);
+    const ly = v => lT + lh - (v / maxL) * lh;
+
+    lCtx.strokeStyle = pal.grid;
+    lCtx.lineWidth = 1 * lm.dpr;
+    for (let k = 0; k <= 3; k++) {
+      const v = (k / 3) * maxL;
+      const y = ly(v);
+      lCtx.beginPath(); lCtx.moveTo(lL, y); lCtx.lineTo(lL + lw, y); lCtx.stroke();
+      lCtx.fillStyle = pal.axis;
+      lCtx.font = `600 ${8 * lm.dpr}px ui-monospace, monospace`;
+      lCtx.textAlign = 'right';
+      lCtx.fillText(v.toFixed(2), lL - 5 * lm.dpr, y + 3 * lm.dpr);
+    }
+    lCtx.strokeStyle = pal.emerald;
+    lCtx.lineWidth = 2.0 * lm.dpr;
+    lCtx.beginPath();
+    eosState.histLoss.forEach((lv, i) => i === 0 ? lCtx.moveTo(lx(i), ly(lv)) : lCtx.lineTo(lx(i), ly(lv)));
+    lCtx.stroke();
+    lCtx.restore();
+
+    // --- Right Fit Canvas: MLP f_theta(x) vs Target y(x) ---
+    const fCtx = eosFitCanvas.getContext('2d');
+    const fm = resizeCanvas(eosFitCanvas);
+    fCtx.save();
+    fCtx.fillStyle = pal.bg;
+    fCtx.fillRect(0, 0, fm.w, fm.h);
+    const fL = 16 * fm.dpr, fR = 16 * fm.dpr, fT = 12 * fm.dpr, fB = 12 * fm.dpr;
+    const fw = fm.w - fL - fR, fh = fm.h - fT - fB;
+    const fx = x => fL + ((x + 2.0) / 4.0) * fw;
+    const fy = y => fT + fh / 2 - (y / 3.6) * (fh / 2);
+
+    // Zero line
+    fCtx.strokeStyle = pal.grid;
+    fCtx.lineWidth = 1 * fm.dpr;
+    fCtx.beginPath(); fCtx.moveTo(fL, fy(0)); fCtx.lineTo(fL + fw, fy(0)); fCtx.stroke();
+
+    // Target signal (dashed)
+    fCtx.strokeStyle = pal.axis;
+    fCtx.setLineDash([4 * fm.dpr, 3 * fm.dpr]);
+    fCtx.lineWidth = 1.6 * fm.dpr;
+    fCtx.beginPath();
+    EOS_XS.forEach((x, i) => i === 0 ? fCtx.moveTo(fx(x), fy(EOS_YS[i])) : fCtx.lineTo(fx(x), fy(EOS_YS[i])));
+    fCtx.stroke();
+    fCtx.setLineDash([]);
+
+    // Learned MLP prediction
+    fCtx.strokeStyle = pal.accent;
+    fCtx.lineWidth = 2.3 * fm.dpr;
+    fCtx.beginPath();
+    EOS_XS.forEach((x, i) => i === 0 ? fCtx.moveTo(fx(x), fy(eosState.preds[i])) : fCtx.lineTo(fx(x), fy(eosState.preds[i])));
+    fCtx.stroke();
+    fCtx.restore();
+  }
+
+  document.querySelectorAll('#tab-eos [data-eta]').forEach(btn => {
+    btn.addEventListener('click', () => resetEoS(parseFloat(btn.dataset.eta)));
+  });
+  document.getElementById('btnEosPlay').addEventListener('click', (e) => {
+    eosState.playing = !eosState.playing;
+    e.currentTarget.textContent = eosState.playing ? '⏸ Pause GD' : '▶ Resume GD';
+  });
+  document.getElementById('btnEosStep').addEventListener('click', () => {
+    for (let i = 0; i < 40; i++) eosTrainOneStep();
+    drawEoS();
+  });
+  document.getElementById('btnEosDrop').addEventListener('click', () => {
+    eosState.eta = Math.max(0.025, eosState.eta * 0.5);
+    // Run 12 steps immediately so user sees the doubled wall & upward spike right away
+    for (let i = 0; i < 12; i++) eosTrainOneStep();
+    drawEoS();
+  });
+  document.getElementById('btnEosReset').addEventListener('click', () => resetEoS(eosState.eta));
+
+  // Animation loop for Live Edge of Stability
+  let lastTick = 0;
+  function animate(ts) {
+    if (activeTab === 'eos' && eosState.playing && eosState.step < 720 && ts - lastTick > 45) {
+      lastTick = ts;
+      for (let i = 0; i < 3; i++) eosTrainOneStep();
+      drawEoS();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  // Theme & Resize synchronization
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'chinchilla') drawChinchilla();
+    if (activeTab === 'double') drawDoubleDescent();
+    if (activeTab === 'eos') drawEoS();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'chinchilla') drawChinchilla();
+    if (activeTab === 'double') drawDoubleDescent();
+    if (activeTab === 'eos') drawEoS();
+  });
+
+  // Boot
+  resetEoS(0.20);
+  runMonteCarlo();
+  drawChinchilla();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

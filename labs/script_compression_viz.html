@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compression of Scripts: Egyptian → Aleph (א), Vowels, Spaces &amp; BPE ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(56,189,248,0.22));
+      color: var(--text);
+      border-color: var(--gold);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(251, 191, 36, 0.20);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #d97706, #0284c7);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+    .tok-chip {
+      display: inline-block;
+      padding: 2px 5px;
+      margin: 2px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(251,191,36,0.16); color: #fbbf24;">⊙ Lab #64 · Script Information Theory</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Compression of Scripts: Egyptian → Aleph (א), Vowels, Spaces &amp; BPE</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Trace 5,000 years of Shannon compression: from Egyptian multimodal signs &amp; acrophonic Aleph (א) to why Semitic abjads omit vowels, how spaces &amp; capitalization slash parsing entropy, and how LLM BPE walks the same curve.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="aleph">Egyptian → Aleph (א) &amp; Abjads</button>
+        <button class="tab-btn" data-tab="spaces">Scriptio Continua &amp; Case</button>
+        <button class="tab-btn" data-tab="bpe">Live BPE Rate-Distortion</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: EGYPTIAN -> ALEPH (א) & ABJAD VOWEL ENTROPY        -->
+    <!-- ========================================================= -->
+    <div id="tab-aleph" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <!-- Left: Morphing Aleph Canvas + Abjad Entropy Chart -->
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">The 5,000-Year Lineage of Aleph (א) · Acrophony &amp; Geometric Rotation</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="alephStageBadge" style="background: rgba(251,191,36,0.15); color: var(--gold);">Stage 3 / 5 · Hebrew א</span>
+        </div>
+        <canvas id="alephMorphCanvas" style="height: 210px;"></canvas>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span style="color: var(--muted);">Historical Compression Continuum (3200 BCE → 2026 CE)</span>
+            <span class="mono font-bold" id="lblMorphEra" style="color: var(--accent);">Hebrew Abjad · א (Glottal ⊙)</span>
+          </div>
+          <input type="range" id="slAlephMorph" min="0" max="4" step="0.02" value="2.0" />
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-morph="0">3200 BCE Egyptian Ox</button>
+            <button class="pill-btn" data-morph="1">1050 BCE Phoenician 𐤀</button>
+            <button class="pill-btn active" data-morph="2">Hebrew Aleph א</button>
+            <button class="pill-btn" data-morph="3">800 BCE Greek Α (Vowel!)</button>
+            <button class="pill-btn" data-morph="4">Latin A → LLM Vector</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">Exact Conditional Entropy H(Word | Consonants) — Why Semitic Abjads Work &amp; Greek Needed Vowels</div>
+          <canvas id="abjadChartCanvas" style="height: 145px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Abjad Vowel Stripper & Info Metrics -->
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Lexical Info Retained</div>
+            <div class="mono text-lg font-bold" id="valAbjadRet" style="color: var(--emerald);">90.4%</div>
+            <div class="mono text-[10px]" id="valAbjadComp" style="color: var(--muted);">40.2% shorter script</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Residual Ambiguity H(W|C)</div>
+            <div class="mono text-lg font-bold" id="valAbjadH" style="color: var(--gold);">0.661 bits</div>
+            <div class="mono text-[10px]" id="valAbjadSkel" style="color: var(--muted);">85 / 121 unique skeletons</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-1.5">
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Inspect Language Channel</span>
+            <button class="pill-btn primary" id="btnToggleVowels">Strip Vowels: ON (Abjad)</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="abjadLangBtns">
+            <button class="pill-btn active" data-lang="hebrew">Hebrew (Abjad)</button>
+            <button class="pill-btn" data-lang="greek">Ancient Greek</button>
+            <button class="pill-btn" data-lang="latin">Classical Latin</button>
+            <button class="pill-btn" data-lang="english">English</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 flex flex-col gap-2">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="abjadDemoTitle">Hebrew Tri-Consonantal Roots (Context-Recoverable Compression)</div>
+          <div id="abjadSamples" class="space-y-1.5 text-xs"></div>
+          <p class="text-[11px] mt-auto pt-2 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);" id="abjadExplain">
+            In Hebrew, 3 consonants carry ~90% of lexical mutual information; vowels encode grammatical templates (binyanim) easily predicted from syntax. In English, stripping vowels collapses 11 unrelated words onto <span class="mono">bt</span>!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SCRIPTIO CONTINUA, WORD SPACES & CAPITALIZATION    -->
+    <!-- ========================================================= -->
+    <div id="tab-spaces" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact DP Segmentation Lattice · Scriptio Continua vs Word Spaces</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="segWaysBadge" style="background: rgba(251,113,133,0.16); color: var(--rose);">29,286 Valid Parses (14.84 bits)</span>
+        </div>
+
+        <div class="subcard p-3">
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Live Rendered Manuscript Surface</div>
+          <div id="manuscriptDisplay" class="mono text-sm md:text-base tracking-widest leading-relaxed break-all font-bold" style="color: var(--gold);">
+            TOBEORNOTTOBETHATISTHEQUESTION
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">Cumulative Segmentation Entropy log₂(# Valid Parses) Across Character Index i</div>
+          <canvas id="segLatticeCanvas" style="height: 225px;"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Valid Dictionary Parses</div>
+            <div class="mono text-lg font-bold" id="valSegWays" style="color: var(--rose);">29,286</div>
+            <div class="mono text-[10px]" id="valSegBits" style="color: var(--muted);">14.84 bits ambiguity</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Case Homograph Entropy</div>
+            <div class="mono text-lg font-bold" id="valCaseBits" style="color: var(--gold);">1.00 bit</div>
+            <div class="mono text-[10px]" id="valCaseNote" style="color: var(--muted);">Monocameral (All-Caps)</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Toggle Medieval Parsing Innovations</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" id="btnToggleSpaces">Word Spaces (7th c.): OFF</button>
+            <button class="pill-btn" id="btnToggleCase">Carolingian Case (800 CE): OFF</button>
+          </div>
+          <div class="text-[10px] uppercase tracking-wider pt-1" style="color: var(--muted);">Manuscript Passage</div>
+          <div class="flex flex-wrap gap-1.5" id="segPresetBtns">
+            <button class="pill-btn active" data-seg="hamlet">Hamlet (Shakespeare)</button>
+            <button class="pill-btn" data-seg="sonnet">Sonnet 18 (May / may)</button>
+            <button class="pill-btn" data-seg="latin">Classical Latin (SPQR)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--emerald);">Viterbi MAP Optimal Decode</div>
+          <div id="viterbiDecode" class="mono text-xs p-2 rounded-md" style="background: var(--bg); color: var(--emerald);"></div>
+          <div class="font-bold uppercase text-[10px] tracking-wider pt-1" style="color: var(--rose);">Competing Ambiguous Parses &amp; 1-Bit Case Traps</div>
+          <div id="falseParses" class="space-y-1 mono text-[11px]" style="color: var(--muted);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LIVE BYTE-PAIR ENCODING (BPE) RATE-DISTORTION      -->
+    <!-- ========================================================= -->
+    <div id="tab-bpe" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Real BPE Rate–Distortion Curve · Alphabet → Morphemes → Logograms</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="bpeRegimeBadge" style="background: rgba(56,189,248,0.16); color: var(--accent);">Morpheme / Syllabary Regime</span>
+        </div>
+        <canvas id="bpeCurveCanvas" style="height: 240px;"></canvas>
+        <div class="subcard p-2.5">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live Color-Coded BPE Token Stream (First 45 Tokens)</span>
+            <span class="mono text-[10px]" id="lblLastMerge" style="color: var(--gold);">Latest merge: —</span>
+          </div>
+          <div id="bpeTokenRibbon" class="mono leading-relaxed min-h-[78px] max-h-[115px] overflow-y-auto p-1.5 rounded-md" style="background: var(--bg);"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Sequence Length L</div>
+            <div class="mono text-lg font-bold" id="valBpeLen" style="color: var(--accent);">432</div>
+            <div class="mono text-[10px]" id="valBpeComp" style="color: var(--emerald);">1.77× shorter vs chars</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Fertility (Tok / Word)</div>
+            <div class="mono text-lg font-bold" id="valBpeFert" style="color: var(--gold);">2.77</div>
+            <div class="mono text-[10px]" id="valBpeVocab" style="color: var(--muted);">Vocab |V| = 69</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Token Entropy H(T)</div>
+            <div class="mono text-lg font-bold" id="valBpeHtok" style="color: var(--violet);">5.82 bits</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">Bits per symbol</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Net Rate (Bits / Char)</div>
+            <div class="mono text-lg font-bold" id="valBpeBpc" style="color: var(--emerald);">3.30 bpc</div>
+            <div class="mono text-[10px]" id="valBpeDrop" style="color: var(--muted);">−16.8% entropy rate</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">BPE Merges (m = 0 Alphabet → 150 Logograms)</span>
+              <span class="mono font-bold" id="lblBpeM" style="color: var(--gold);">m = 45</span>
+            </div>
+            <input type="range" id="slBpeM" min="0" max="150" step="1" value="45" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-bm="0">Alphabet (m=0)</button>
+            <button class="pill-btn active" data-bm="45">Morphemes (m=45)</button>
+            <button class="pill-btn" data-bm="150">Logograms (m=150)</button>
+          </div>
+          <div class="text-[10px] uppercase tracking-wider pt-1" style="color: var(--muted);">Corpus Script (Cross-Lingual Fertility Test)</div>
+          <div class="flex flex-wrap gap-1.5" id="bpeScriptBtns">
+            <button class="pill-btn active" data-script="shakespeare">Shakespeare (EN)</button>
+            <button class="pill-btn" data-script="hebrew">Hebrew Abjad (עב)</button>
+            <button class="pill-btn" data-script="latin">Virgil (Latin)</button>
+            <button class="pill-btn" data-script="greek">Homer (Greek)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
+          <strong>Universal Writing Continuum:</strong> Notice how unvoweled <strong>Hebrew</strong> starts with lower character-per-word fertility than English or Latin — and as BPE merges rise, every script moves along the same Shannon trade-off from small-alphabet sequences toward Egyptian-style whole-word logograms!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'aleph';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    aleph: document.getElementById('tab-aleph'),
+    spaces: document.getElementById('tab-spaces'),
+    bpe: document.getElementById('tab-bpe'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'aleph') { drawAlephMorph(); drawAbjadChart(); }
+    if (t === 'spaces') drawSpacesTab();
+    if (t === 'bpe') drawBPETab();
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: EGYPTIAN -> ALEPH (א) MORPH & ABJAD CONDITIONAL ENTROPY
+  // =========================================================================
+  // 3 geometric strokes (each stroke = array of 5 [x, y] points in [-1, 1]) that smoothly morph:
+  // Stage 0: Egyptian Ox Head (𓃾) — horns + snout V + brow crossbar
+  // Stage 1: Phoenician Alep (𐤀) — rotated ox-head facing left (< with vertical crossbar)
+  // Stage 2: Hebrew Aleph (א) — diagonal Vav (\) + upper-right Yod + lower-left Yod
+  // Stage 3: Greek Alpha (Α) — upright A-frame + crossbar
+  // Stage 4: Latin A -> Embedded Vector Coordinates on S^(d-1)
+  const ALEPH_STAGES = [
+    {
+      name: 'Egyptian Hieroglyph · 𓃾 (Ox / ʾalp)',
+      badge: 'Stage 1 / 5 · |V| ≈ 800 signs',
+      desc: 'Logogram + Phonogram + Determinative (~9.6 bits/sign)',
+      strokes: [
+        [[-0.70, -0.78], [-0.52, -0.25], [-0.28, 0.28], [-0.08, 0.72], [0.00, 0.78]],
+        [[0.70, -0.78], [0.52, -0.25], [0.28, 0.28], [0.08, 0.72], [0.00, 0.78]],
+        [[-0.50, -0.18], [-0.25, -0.24], [0.00, -0.26], [0.25, -0.24], [0.50, -0.18]],
+      ],
+    },
+    {
+      name: 'Phoenician Abjad · 𐤀 (Acrophonic ʾ)',
+      badge: 'Stage 2 / 5 · |V| = 22 consonants',
+      desc: 'Rotated 90°! Keeps ONLY initial glottal consonant (~4.1 bits/char)',
+      strokes: [
+        [[0.62, -0.68], [0.26, -0.45], [-0.10, -0.22], [-0.46, 0.00], [-0.72, 0.16]],
+        [[0.62, 0.68], [0.26, 0.45], [-0.10, 0.22], [-0.46, 0.00], [-0.72, -0.16]],
+        [[0.22, -0.78], [0.22, -0.39], [0.22, 0.00], [0.22, 0.39], [0.22, 0.78]],
+      ],
+    },
+    {
+      name: 'Hebrew Abjad · א (Aleph · ⊙ Glottal Aperture)',
+      badge: 'Stage 3 / 5 · |V| = 22 + 3-root code',
+      desc: 'Diagonal Vav (ו=6) linking two mirrored Yods (י=10, י=10 → 26)',
+      strokes: [
+        [[-0.58, -0.68], [-0.29, -0.34], [0.00, 0.00], [0.29, 0.34], [0.58, 0.68]],
+        [[0.54, -0.68], [0.52, -0.45], [0.44, -0.22], [0.30, -0.06], [0.14, 0.06]],
+        [[-0.14, -0.06], [-0.30, 0.08], [-0.44, 0.28], [-0.52, 0.50], [-0.54, 0.68]],
+      ],
+    },
+    {
+      name: 'Greek Alphabet · Α (First Dedicated Vowel!)',
+      badge: 'Stage 4 / 5 · |V| = 24 (Cons + Vowels)',
+      desc: 'Repurposed unused Semitic guttural א into open vowel /a/!',
+      strokes: [
+        [[0.00, -0.75], [-0.16, -0.38], [-0.32, 0.00], [-0.48, 0.38], [-0.64, 0.75]],
+        [[0.00, -0.75], [0.16, -0.38], [0.32, 0.00], [0.48, 0.38], [0.64, 0.75]],
+        [[-0.36, 0.16], [-0.18, 0.16], [0.00, 0.16], [0.18, 0.16], [0.36, 0.16]],
+      ],
+    },
+    {
+      name: 'Latin A → LLM Embedding Vector on S^(d−1)',
+      badge: 'Stage 5 / 5 · |V| = 128k BPE tokens',
+      desc: 'Bicameral A/a → subword token ID → dense point on unit hypersphere ⊙',
+      strokes: [
+        [[0.00, -0.75], [-0.15, -0.38], [-0.30, 0.00], [-0.45, 0.38], [-0.60, 0.75]],
+        [[0.00, -0.75], [0.15, -0.38], [0.30, 0.00], [0.45, 0.38], [0.60, 0.75]],
+        [[-0.34, 0.18], [-0.17, 0.18], [0.00, 0.18], [0.17, 0.18], [0.34, 0.18]],
+      ],
+    },
+  ];
+
+  // Exact verified stats from proofs/script_compression_lab.py
+  const ABJAD_DATA = {
+    hebrew: {
+      label: 'Hebrew (Abjad)',
+      retained: 90.44,
+      comp: 40.2,
+      hWC: 0.661,
+      skels: '85 / 121 unique skeletons',
+      title: 'Hebrew Tri-Consonantal Roots (Context-Recoverable Abjad)',
+      explain: 'Hebrew roots pack ~90.4% of lexical identity into 3 consonants while cutting length 40.2%. Even classic collisions like ספר (sefer/sofer/safar) are grammatical template variants resolved cleanly by syntax.',
+      samples: [
+        { full: 'shalom · shalem · hishlim · mushlam', skel: 'shlm · hshlm · mshlm', heb: 'שָׁלוֹם / מֻשְׁלָם → שלם', tag: 'Root ש-ל-ם (Peace/Whole)' },
+        { full: 'katav · mikhtav · ktovet · hikhtiv', skel: 'ktv · mkhtv · ktvt · hkhtv', heb: 'כָּתַב / מִכְתָּב → כתב', tag: 'Root כ-ת-ב (Write)' },
+        { full: 'sefer · safar · sofer · mispar', skel: 'sfr · mspr', heb: 'סֵפֶר / סוֹפֵר / מִסְפָּר → ספר', tag: 'Context resolves 4 forms' },
+        { full: 'zakhar · zikaron · mazkir · tizkoret', skel: 'zkhr · zkrn · mzkr · tzkrt', heb: 'זָכַר / זִכָּרוֹן → זכר', tag: 'Root ז-כ-ר (Memory)' },
+      ],
+    },
+    greek: {
+      label: 'Ancient Greek',
+      retained: 78.82,
+      comp: 45.0,
+      hWC: 1.424,
+      skels: '49 / 106 unique skeletons',
+      title: 'Ancient Greek Ablaut & Inflection (Forced the Invention of Vowels!)',
+      explain: 'Greek encodes tense, case, and core lexical roots in vowels (λέγω vs λόγος, ἔρως vs ἔρις). Stripping vowels raises ambiguity 2.15× over Hebrew — forcing Greeks (~800 BCE) to turn א ה ח י ע into Α Ε Η Ι Ο!',
+      samples: [
+        { full: 'eros (love) · eris (strife) · oros (mountain) · ora (hour)', skel: 'rs · r', heb: 'ἔρως / ἔρις / ὄρος → ρς', tag: '6 words collapse!' },
+        { full: 'lego (speak) · logos (word) · logou · logoi', skel: 'lg · lgs', heb: 'λέγω / λόγος → λγ', tag: 'Ablaut erased' },
+        { full: 'pater (father) · petra (rock) · patri · petros', skel: 'ptr · ptrs', heb: 'πατήρ / πέτρα → πτρ', tag: 'Father = Rock!' },
+        { full: 'theos (god) · thea (goddess) · theoi · theia', skel: 'ths · th', heb: 'θεός / θεά → θ', tag: 'Gender/case lost' },
+      ],
+    },
+    latin: {
+      label: 'Classical Latin',
+      retained: 58.35,
+      comp: 46.8,
+      hWC: 2.857,
+      skels: '18 / 116 unique skeletons',
+      title: 'Classical Latin Case Endings (4.3× Higher Ambiguity Without Vowels)',
+      explain: 'Latin relies heavily on vowel-bearing inflections and short roots. Dropping vowels collapses 11 distinct words (sea, delay, wall, die, admire) onto a single 2-letter skeleton mr!',
+      samples: [
+        { full: 'mare · mari · mora · mori · mura · muri · mera · miro', skel: 'mr', heb: 'sea / delay / die / wall → mr', tag: '11 words → mr!' },
+        { full: 'malus · mali · malo · mola · mula · milo', skel: 'ml · mls', heb: 'evil / mill / mule → ml', tag: '10 words collapse!' },
+        { full: 'fero · fera · foro · furo · faro', skel: 'fr', heb: 'carry / beast / forum / rage → fr', tag: '10 words → fr!' },
+        { full: 'vita · vota · veto · viti · voto', skel: 'vt', heb: 'life / vows / forbid → vt', tag: '10 words → vt!' },
+      ],
+    },
+    english: {
+      label: 'English',
+      retained: 55.41,
+      comp: 43.3,
+      hWC: 3.136,
+      skels: '16 / 131 unique skeletons',
+      title: 'English Monosyllabic Vowels (4.7× Higher Ambiguity — Abjad Failure!)',
+      explain: 'English packs massive lexical contrast into vowel quality (14+ vowel phonemes!). Dropping vowels destroys 44.6% of lexical information (3.136 bits/word lost), smashing 11 everyday words onto bt.',
+      samples: [
+        { full: 'bat · bet · bit · bot · but · beat · bite · boat · boot · bait', skel: 'bt', heb: '11 distinct words → bt', tag: '3.46 bits lost!' },
+        { full: 'read · red · rid · rod · rude · raid · ride · road · reed', skel: 'rd', heb: '11 distinct words → rd', tag: 'Massive collision' },
+        { full: 'far · fir · for · fur · fair · fear · fire · four · fare', skel: 'fr', heb: '11 distinct words → fr', tag: 'Unreadable abjad' },
+        { full: 'man · men · mean · mine · moan · moon · main · mane', skel: 'mn', heb: '9 distinct words → mn', tag: 'Vowel-critical' },
+      ],
+    },
+  };
+
+  let abjadLang = 'hebrew';
+  let stripVowelsOn = true;
+  const slAlephMorph = document.getElementById('slAlephMorph');
+  const alephMorphCanvas = document.getElementById('alephMorphCanvas');
+  const abjadChartCanvas = document.getElementById('abjadChartCanvas');
+
+  function drawAlephMorph() {
+    const pal = themePalette();
+    const v = parseFloat(slAlephMorph.value);
+    const idx = Math.min(3, Math.floor(v));
+    const frac = v - idx;
+    const s0 = ALEPH_STAGES[idx];
+    const s1 = ALEPH_STAGES[idx + 1];
+    const nearest = ALEPH_STAGES[Math.round(v)];
+
+    document.getElementById('lblMorphEra').textContent = nearest.name;
+    document.getElementById('alephStageBadge').textContent = nearest.badge;
+    document.querySelectorAll('#tab-aleph [data-morph]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.morph) - Math.round(v)) < 0.1);
+    });
+
+    const ctx = alephMorphCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(alephMorphCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle circular circumpunct backdrop
+    const cx = w * 0.27, cy = h * 0.50;
+    const rad = Math.min(w * 0.20, h * 0.40);
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
+
+    // If near Stage 4 (LLM vector), draw glowing S^(d-1) embedding rays around A!
+    if (v > 3.2) {
+      const aAlpha = Math.min(1, (v - 3.2) / 0.8);
+      for (let k = 0; k < 12; k++) {
+        const ang = (k / 12) * Math.PI * 2 + 0.2;
+        ctx.strokeStyle = `rgba(56,189,248,${0.25 * aAlpha})`;
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * rad * 0.96, cy + Math.sin(ang) * rad * 0.96);
+        ctx.stroke();
+      }
+    }
+
+    // Morph the 3 strokes cleanly!
+    const strokeColors = [pal.gold, pal.accent, pal.emerald];
+    for (let st = 0; st < 3; st++) {
+      ctx.strokeStyle = strokeColors[st];
+      ctx.lineWidth = 4.2 * dpr;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let p = 0; p < 5; p++) {
+        const px = lerp(s0.strokes[st][p][0], s1.strokes[st][p][0], frac);
+        const py = lerp(s0.strokes[st][p][1], s1.strokes[st][p][1], frac);
+        const sx = cx + px * rad * 0.78;
+        const sy = cy + py * rad * 0.78;
+        if (p === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+    }
+
+    // Right side of canvas: Historical Compression Timeline + Stage Telemetry
+    const rx = w * 0.49;
+    const maxTxtW = w * 0.48;
+    ctx.fillStyle = pal.gold;
+    ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(nearest.name, rx, h * 0.24, maxTxtW);
+
+    ctx.fillStyle = pal.text;
+    ctx.font = `500 ${9.5 * dpr}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText(nearest.desc, rx, h * 0.37, maxTxtW);
+
+    // Draw the 5-glyph milestone strip
+    const glyphs = ['𓃾', '𐤀', 'א', 'Α', 'A→e'];
+    const labels = ['3200 BCE', '1050 BCE', 'Abjad', '800 BCE', '2026 LLM'];
+    const stripW = w * 0.45;
+    const stepX = stripW / (glyphs.length - 1);
+    const barY = h * 0.64;
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath(); ctx.moveTo(rx, barY); ctx.lineTo(rx + stripW, barY); ctx.stroke();
+
+    // Progress fill
+    ctx.strokeStyle = pal.gold;
+    ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath(); ctx.moveTo(rx, barY); ctx.lineTo(rx + (v / 4) * stripW, barY); ctx.stroke();
+
+    glyphs.forEach((g, i) => {
+      const gx = rx + i * stepX;
+      const active = Math.abs(v - i) < 0.5;
+      ctx.fillStyle = active ? pal.gold : pal.bg;
+      ctx.strokeStyle = active ? pal.gold : pal.axis;
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath(); ctx.arc(gx, barY, (active ? 6.5 : 4.5) * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = active ? pal.gold : pal.text;
+      ctx.font = `700 ${(active ? 15 : 12) * dpr}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(g, gx, barY - 12 * dpr);
+
+      ctx.fillStyle = pal.axis;
+      ctx.font = `600 ${8.2 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(labels[i], gx, barY + 18 * dpr);
+    });
+    ctx.restore();
+  }
+
+  function drawAbjadChart() {
+    const pal = themePalette();
+    const d = ABJAD_DATA[abjadLang];
+    document.getElementById('valAbjadRet').textContent = `${d.retained.toFixed(1)}%`;
+    document.getElementById('valAbjadRet').style.color = d.retained > 85 ? pal.emerald : d.retained > 70 ? pal.gold : pal.rose;
+    document.getElementById('valAbjadComp').textContent = `${d.comp.toFixed(1)}% shorter without vowels`;
+    document.getElementById('valAbjadH').textContent = `${d.hWC.toFixed(3)} bits`;
+    document.getElementById('valAbjadH').style.color = d.hWC < 1.0 ? pal.emerald : d.hWC < 2.0 ? pal.gold : pal.rose;
+    document.getElementById('valAbjadSkel').textContent = d.skels;
+    document.getElementById('abjadDemoTitle').textContent = d.title;
+    document.getElementById('abjadExplain').textContent = d.explain;
+
+    const sampEl = document.getElementById('abjadSamples');
+    sampEl.innerHTML = '';
+    d.samples.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'p-2 rounded-lg flex flex-col gap-0.5';
+      row.style.background = 'var(--bg)';
+      row.style.border = '1px solid var(--border)';
+      const top = document.createElement('div');
+      top.className = 'flex justify-between items-center gap-2';
+      const mainTxt = document.createElement('span');
+      mainTxt.className = 'mono font-bold text-[11px]';
+      mainTxt.style.color = stripVowelsOn ? pal.gold : pal.accent;
+      mainTxt.textContent = stripVowelsOn ? `Skeleton: ${s.skel}` : s.full;
+      const badge = document.createElement('span');
+      badge.className = 'mono text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap';
+      badge.style.background = abjadLang === 'hebrew' ? 'rgba(52,211,153,0.14)' : 'rgba(251,113,133,0.14)';
+      badge.style.color = abjadLang === 'hebrew' ? pal.emerald : pal.rose;
+      badge.textContent = s.tag;
+      top.appendChild(mainTxt);
+      top.appendChild(badge);
+      const sub = document.createElement('div');
+      sub.className = 'text-[10.5px]';
+      sub.style.color = 'var(--muted)';
+      sub.textContent = stripVowelsOn ? `${s.heb}  (${s.full})` : s.heb;
+      row.appendChild(top);
+      row.appendChild(sub);
+      sampEl.appendChild(row);
+    });
+
+    // Draw Bar Chart comparing all 4 languages
+    const ctx = abjadChartCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(abjadChartCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const keys = ['hebrew', 'greek', 'latin', 'english'];
+    const padL = 96 * dpr, padR = 54 * dpr, padT = 14 * dpr, padB = 14 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const rowH = ph / keys.length;
+
+    keys.forEach((k, i) => {
+      const item = ABJAD_DATA[k];
+      const y = padT + i * rowH;
+      const isSel = k === abjadLang;
+      const barW = (item.retained / 100) * pw;
+      const col = k === 'hebrew' ? pal.emerald : k === 'greek' ? pal.gold : pal.rose;
+
+      if (isSel) {
+        ctx.fillStyle = pal.light ? 'rgba(2,132,199,0.08)' : 'rgba(56,189,248,0.09)';
+        ctx.fillRect(4 * dpr, y + 1 * dpr, w - 8 * dpr, rowH - 2 * dpr);
+      }
+
+      ctx.fillStyle = isSel ? pal.text : pal.axis;
+      ctx.font = `${isSel ? 700 : 600} ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText(item.label, padL - 8 * dpr, y + rowH * 0.62);
+
+      // Track + bar
+      ctx.fillStyle = pal.grid;
+      ctx.fillRect(padL, y + rowH * 0.24, pw, rowH * 0.52);
+      ctx.fillStyle = col;
+      ctx.fillRect(padL, y + rowH * 0.24, barW, rowH * 0.52);
+
+      ctx.fillStyle = col;
+      ctx.textAlign = 'left';
+      ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(`${item.retained.toFixed(1)}%`, padL + barW + 6 * dpr, y + rowH * 0.62);
+    });
+    ctx.restore();
+  }
+
+  slAlephMorph.addEventListener('input', drawAlephMorph);
+  document.querySelectorAll('#tab-aleph [data-morph]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      slAlephMorph.value = btn.dataset.morph;
+      drawAlephMorph();
+    });
+  });
+  document.querySelectorAll('#abjadLangBtns [data-lang]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      abjadLang = btn.dataset.lang;
+      document.querySelectorAll('#abjadLangBtns [data-lang]').forEach(b => b.classList.toggle('active', b === btn));
+      drawAbjadChart();
+    });
+  });
+  document.getElementById('btnToggleVowels').addEventListener('click', (e) => {
+    stripVowelsOn = !stripVowelsOn;
+    e.currentTarget.textContent = stripVowelsOn ? 'Strip Vowels: ON (Abjad)' : 'Strip Vowels: OFF (Full)';
+    drawAbjadChart();
+  });
+
+  // =========================================================================
+  // TAB 2: SCRIPTIO CONTINUA, WORD SPACES & CAROLINGIAN CAPITALIZATION
+  // =========================================================================
+  const SEG_LEX = {
+    to: 0.09, be: 0.06, or: 0.05, not: 0.05, that: 0.05, is: 0.07, the: 0.11,
+    question: 0.02, at: 0.04, hat: 0.01, he: 0.05, no: 0.03, on: 0.04, quest: 0.012,
+    ion: 0.008, born: 0.015, otto: 0.005, bet: 0.012, orb: 0.008, t: 0.002, o: 0.004,
+    n: 0.001, s: 0.002, h: 0.001, e: 0.002, est: 0.005, st: 0.002, it: 0.05, this: 0.04,
+    shall: 0.03, i: 0.06, compare: 0.02, thee: 0.025, a: 0.07, summers: 0.015, day: 0.04,
+    may: 0.03, rough: 0.015, winds: 0.015, shake: 0.015, buds: 0.01, of: 0.08,
+    sh: 0.002, all: 0.04, com: 0.008, pare: 0.008, are: 0.05, sum: 0.015, mer: 0.005,
+    da: 0.004, y: 0.002, wind: 0.02, in: 0.07, ha: 0.006, ke: 0.003, bud: 0.01, ma: 0.005, ay: 0.005,
+    senatus: 0.04, populus: 0.04, que: 0.05, romanus: 0.04, arma: 0.03, virum: 0.03, cano: 0.03,
+    se: 0.03, natus: 0.02, po: 0.005, pulus: 0.01, us: 0.015, roma: 0.03, manus: 0.02,
+    nu: 0.004, ar: 0.005, ma: 0.005, vir: 0.03, um: 0.008, can: 0.015, no: 0.02,
+    en: 0.008, at: 0.03, a: 0.05, r: 0.002, o: 0.004, s: 0.003, u: 0.003,
+  };
+
+  const SEG_PRESETS = {
+    hamlet: {
+      cased: 'To be, or not to be, that is the question',
+      plain: 'to be or not to be that is the question',
+      traps: [
+        'to born otto bet hat is the quest ion',
+        'to be orb not to bet hat is the quest ion',
+        'Case trap: Will / will (proper noun vs auxiliary verb = 1.00 bit)',
+      ],
+    },
+    sonnet: {
+      cased: 'Rough winds do shake the darling buds of May',
+      plain: 'rough winds shake the buds of may',
+      traps: [
+        'rough wind s ha ke the bud s of ma y',
+        'Case trap: May (month) vs may (modal verb) = 1.00 bit resolved by M!',
+        'Case trap: Polish (nationality) vs polish (verb) = 1.00 bit!',
+      ],
+    },
+    latin: {
+      cased: 'Senatus Populusque Romanus · Arma virumque cano',
+      plain: 'senatus populus que romanus arma virum que cano',
+      traps: [
+        'se natus populus que roma nu s ar ma vir um que can o',
+        'Classical Roman inscriptions had NO spaces & NO lowercase!',
+        'Insular monks (7th c.) + Alcuin (800 CE) enabled silent reading.',
+      ],
+    },
+  };
+
+  let segPresetKey = 'hamlet';
+  let spacesOn = false;
+  let caseOn = false;
+  const segLatticeCanvas = document.getElementById('segLatticeCanvas');
+
+  function runExactSegDP(spaceless) {
+    const n = spaceless.length;
+    const ways = new Array(n + 1).fill(0);
+    ways[0] = 1;
+    const best = new Array(n + 1).fill(-1e18);
+    best[0] = 0;
+    const back = new Array(n + 1).fill(-1);
+    for (let i = 1; i <= n; i++) {
+      for (let L = 1; L <= Math.min(i, 10); L++) {
+        const sub = spaceless.slice(i - L, i);
+        if (SEG_LEX[sub] !== undefined) {
+          ways[i] += ways[i - L];
+          const cand = best[i - L] + Math.log(SEG_LEX[sub]);
+          if (cand > best[i]) { best[i] = cand; back[i] = i - L; }
+        }
+      }
+      if (ways[i] === 0 && i > 0) {
+        // Fallback single-char transition so DP never stalls
+        ways[i] = ways[i - 1];
+        best[i] = best[i - 1] - 10;
+        back[i] = i - 1;
+      }
+    }
+    const toks = [];
+    let cur = n;
+    while (cur > 0 && back[cur] >= 0) {
+      toks.push(spaceless.slice(back[cur], cur));
+      cur = back[cur];
+    }
+    toks.reverse();
+    return { ways, total: ways[n], vit: toks.join(' ') };
+  }
+
+  function drawSpacesTab() {
+    const pal = themePalette();
+    const p = SEG_PRESETS[segPresetKey];
+    const spaceless = p.plain.replace(/\s+/g, '');
+    const dp = runExactSegDP(spaceless);
+
+    // Update buttons
+    const btnSp = document.getElementById('btnToggleSpaces');
+    const btnCs = document.getElementById('btnToggleCase');
+    btnSp.textContent = spacesOn ? 'Word Spaces (7th c.): ON ✓' : 'Word Spaces (7th c.): OFF';
+    btnSp.classList.toggle('active', spacesOn);
+    btnCs.textContent = caseOn ? 'Carolingian Case (800 CE): ON ✓' : 'Carolingian Case (800 CE): OFF';
+    btnCs.classList.toggle('active', caseOn);
+
+    // Render manuscript display
+    let disp;
+    if (!spacesOn && !caseOn) disp = spaceless.toUpperCase();
+    else if (spacesOn && !caseOn) disp = p.plain.toUpperCase();
+    else if (!spacesOn && caseOn) disp = p.cased.replace(/[^A-Za-z]/g, '');
+    else disp = p.cased;
+    document.getElementById('manuscriptDisplay').textContent = disp;
+
+    const effWays = spacesOn ? 1 : dp.total;
+    const effBits = spacesOn ? 0.0 : Math.log2(Math.max(1, dp.total));
+    document.getElementById('valSegWays').textContent = effWays.toLocaleString();
+    document.getElementById('valSegWays').style.color = spacesOn ? pal.emerald : pal.rose;
+    document.getElementById('valSegBits').textContent = `${effBits.toFixed(2)} bits ambiguity`;
+    document.getElementById('segWaysBadge').textContent = spacesOn
+      ? '1 Unique Parse (0.00 bits!)'
+      : `${dp.total.toLocaleString()} Valid Parses (${effBits.toFixed(2)} bits)`;
+    document.getElementById('segWaysBadge').style.color = spacesOn ? pal.emerald : pal.rose;
+    document.getElementById('segWaysBadge').style.background = spacesOn ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
+
+    document.getElementById('valCaseBits').textContent = caseOn ? '0.00 bits' : '1.00 bit';
+    document.getElementById('valCaseBits').style.color = caseOn ? pal.emerald : pal.gold;
+    document.getElementById('valCaseNote').textContent = caseOn ? 'Bicameral 1-Bit NER Gate ✓' : 'Monocameral (All-Caps)';
+
+    document.getElementById('viterbiDecode').textContent = dp.vit;
+    const fp = document.getElementById('falseParses');
+    fp.innerHTML = '';
+    p.traps.forEach(tr => {
+      const div = document.createElement('div');
+      div.textContent = '• ' + tr;
+      fp.appendChild(div);
+    });
+
+    // Plot log2(ways[i]) growth across string
+    const ctx = segLatticeCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(segLatticeCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const padL = 42 * dpr, padR = 16 * dpr, padT = 16 * dpr, padB = 26 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const n = spaceless.length;
+    const logW = dp.ways.map(v => Math.log2(Math.max(1, v)));
+    const maxB = Math.max(6, Math.ceil(logW[n] * 1.12));
+    const sx = i => padL + (i / n) * pw;
+    const sy = b => padT + ph - (b / maxB) * ph;
+
+    // Grid
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    for (let k = 0; k <= 4; k++) {
+      const bv = (k / 4) * maxB;
+      ctx.beginPath(); ctx.moveTo(padL, sy(bv)); ctx.lineTo(padL + pw, sy(bv)); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(`${bv.toFixed(0)}b`, padL - 6 * dpr, sy(bv) + 3 * dpr);
+    }
+
+    // Spaceless curve (always shown as ghost or active)
+    ctx.strokeStyle = spacesOn ? 'rgba(251,113,133,0.35)' : pal.rose;
+    ctx.lineWidth = (spacesOn ? 1.5 : 2.5) * dpr;
+    ctx.setLineDash(spacesOn ? [4 * dpr, 4 * dpr] : []);
+    ctx.beginPath();
+    logW.forEach((bv, i) => i === 0 ? ctx.moveTo(sx(i), sy(bv)) : ctx.lineTo(sx(i), sy(bv)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Spaced zero-entropy flat line
+    ctx.strokeStyle = spacesOn ? pal.emerald : 'rgba(52,211,153,0.45)';
+    ctx.lineWidth = (spacesOn ? 2.6 : 1.5) * dpr;
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(0)); ctx.lineTo(sx(n), sy(0)); ctx.stroke();
+
+    // Character ticks
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    const step = Math.max(1, Math.floor(n / 18));
+    for (let i = 0; i < n; i += step) {
+      ctx.fillText(spaceless[i].toUpperCase(), sx(i + 0.5), h - 8 * dpr);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pal.rose;
+    ctx.fillText(`Spaceless: ${logW[n].toFixed(1)} bits`, padL + 8 * dpr, padT + 12 * dpr);
+    ctx.fillStyle = pal.emerald;
+    ctx.fillText('With Word Spaces: 0.0 bits', padL + 8 * dpr, padT + 26 * dpr);
+    ctx.restore();
+  }
+
+  document.getElementById('btnToggleSpaces').addEventListener('click', () => { spacesOn = !spacesOn; drawSpacesTab(); });
+  document.getElementById('btnToggleCase').addEventListener('click', () => { caseOn = !caseOn; drawSpacesTab(); });
+  document.querySelectorAll('#segPresetBtns [data-seg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      segPresetKey = btn.dataset.seg;
+      document.querySelectorAll('#segPresetBtns [data-seg]').forEach(b => b.classList.toggle('active', b === btn));
+      drawSpacesTab();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: LIVE IN-BROWSER BPE RATE-DISTORTION ENGINE
+  // =========================================================================
+  const BPE_CORPORA = {
+    shakespeare:
+      'to be or not to be that is the question whether tis nobler in the mind to suffer ' +
+      'the slings and arrows of outrageous fortune or to take arms against a sea of troubles ' +
+      'and by opposing end them to die to sleep no more and by a sleep to say we end ' +
+      'the heartache and the thousand natural shocks that flesh is heir to tis a consummation ' +
+      'devoutly to be wished to die to sleep to sleep perchance to dream ay theres the rub ' +
+      'shall i compare thee to a summers day thou art more lovely and more temperate ' +
+      'rough winds do shake the darling buds of may and summers lease hath all too short a date',
+    hebrew:
+      'בראשית ברא אלהים את השמים ואת הארץ והארץ היתה תהו ובהו וחשך על פני תהום ' +
+      'ורוח אלהים מרחפת על פני המים ויאמר אלהים יהי אור ויהי אור וירא אלהים את האור כי טוב ' +
+      'ויבדל אלהים בין האור ובין החשך ויקרא אלהים לאור יום ולחשך קרא לילה ויהי ערב ויהי בקר יום אחד ' +
+      'ויאמר אלהים יהי רקיע בתוך המים ויהי מבדיל בין מים למים ויעש אלהים את הרקיע ' +
+      'ויבדל בין המים אשר מתחת לרקיע ובין המים אשר מעל לרקיע ויהי כן ויקרא אלהים לרקיע שמים',
+    latin:
+      'arma virumque cano troiae qui primus ab oris italiam fato profugus laviniaque venit ' +
+      'litora multum ille et terris iactatus et alto vi superum saevae memorem iunonis ob iram ' +
+      'multa quoque et bello passus dum conderet urbem inferretque deos latio genus unde latinum ' +
+      'albanique patres atque altae moenia romae musa mihi causas memora quo numine laeso ' +
+      'quidve dolens regina deum tot volvere casus insignem pietate virum tot adire labores',
+    greek:
+      'μηνιν αειδε θεα πηληιαδεω αχιληος ουλομενην η μυρι αχαιοις αλγε εθηκε ' +
+      'πολλας δ ιφθιμους ψυχας αιδι προιαψεν ηρωων αυτους δε ελωρια τευχε κυνεσσιν ' +
+      'οιωνοισι τε πασι διος δ ετελειετο βουλη εξ ου δη τα πρωτα διαστητην ερισαντε ' +
+      'ατρειδης τε αναξ ανδρων και διος αχιλλευς τις τ αρ σφωε θεων εριδι ξυνεηκε μαχεσθαι ' +
+      'λητους και διος υιος ο γαρ βασιληι χολωθεις νουσον ανα στρατον ωρσε κακην ολεκοντο δε λαοι',
+  };
+
+  function calcEntropyMap(seq) {
+    const counts = new Map();
+    for (const t of seq) counts.set(t, (counts.get(t) || 0) + 1);
+    const n = seq.length;
+    let H = 0;
+    for (const c of counts.values()) {
+      const p = c / n;
+      H -= p * Math.log2(p);
+    }
+    return H;
+  }
+
+  // Precompute full 150-merge BPE trajectory for any corpus (fast < 12ms!)
+  const bpeCache = {};
+  function getBPETrajectory(key) {
+    if (bpeCache[key]) return bpeCache[key];
+    const text = BPE_CORPORA[key];
+    let seq = [...text.replace(/\s+/g, '_')];
+    const nChars = seq.length;
+    const nWords = text.trim().split(/\s+/).length;
+    const vocab = new Set(seq);
+    const hist = [];
+
+    function snap(m, mergeLabel) {
+      const H = calcEntropyMap(seq);
+      const L = seq.length;
+      return {
+        m,
+        vocab: vocab.size,
+        len: L,
+        H,
+        bpc: (L * H) / nChars,
+        fert: L / nWords,
+        mergeLabel,
+        preview: seq.slice(0, 48),
+      };
+    }
+
+    hist.push(snap(0, 'Raw Characters (Alphabet)'));
+    for (let m = 1; m <= 150; m++) {
+      const pairCounts = new Map();
+      let bestKey = null, bestC = 1, bestA = '', bestB = '';
+      for (let i = 0; i < seq.length - 1; i++) {
+        const k = seq[i] + '\u0001' + seq[i + 1];
+        const c = (pairCounts.get(k) || 0) + 1;
+        pairCounts.set(k, c);
+        if (c > bestC) {
+          bestC = c; bestKey = k; bestA = seq[i]; bestB = seq[i + 1];
+        }
+      }
+      if (!bestKey) {
+        const last = hist[hist.length - 1];
+        hist.push({ ...last, m });
+        continue;
+      }
+      const merged = bestA + bestB;
+      vocab.add(merged);
+      const next = [];
+      for (let i = 0; i < seq.length; i++) {
+        if (i < seq.length - 1 && seq[i] === bestA && seq[i + 1] === bestB) {
+          next.push(merged);
+          i++;
+        } else {
+          next.push(seq[i]);
+        }
+      }
+      seq = next;
+      hist.push(snap(m, `"${bestA}" + "${bestB}" → "${merged}" (${bestC}×)`));
+    }
+    bpeCache[key] = { hist, nChars, nWords };
+    return bpeCache[key];
+  }
+
+  let bpeScript = 'shakespeare';
+  const slBpeM = document.getElementById('slBpeM');
+  const bpeCurveCanvas = document.getElementById('bpeCurveCanvas');
+
+  function drawBPETab() {
+    const pal = themePalette();
+    const m = parseInt(slBpeM.value, 10);
+    const { hist } = getBPETrajectory(bpeScript);
+    const cur = hist[Math.min(m, hist.length - 1)];
+    const base = hist[0];
+
+    document.getElementById('lblBpeM').textContent = `m = ${m}`;
+    document.getElementById('valBpeLen').textContent = cur.len;
+    document.getElementById('valBpeComp').textContent = `${(base.len / cur.len).toFixed(2)}× shorter vs chars`;
+    document.getElementById('valBpeFert').textContent = cur.fert.toFixed(2);
+    document.getElementById('valBpeVocab').textContent = `Vocab |V| = ${cur.vocab}`;
+    document.getElementById('valBpeHtok').textContent = `${cur.H.toFixed(2)} bits`;
+    document.getElementById('valBpeBpc').textContent = `${cur.bpc.toFixed(2)} bpc`;
+    const dropPct = 100 * (1 - cur.bpc / base.bpc);
+    document.getElementById('valBpeDrop').textContent = `−${dropPct.toFixed(1)}% entropy rate`;
+    document.getElementById('lblLastMerge').textContent = cur.mergeLabel;
+
+    const regime = m < 15 ? 'Pure Alphabet Regime' : m < 85 ? 'Morpheme / Syllabary Regime' : 'Egyptian-Style Logogram Regime';
+    document.getElementById('bpeRegimeBadge').textContent = regime;
+    document.querySelectorAll('#tab-bpe [data-bm]').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.bm, 10) === m);
+    });
+
+    // Token Ribbon
+    const rib = document.getElementById('bpeTokenRibbon');
+    rib.innerHTML = '';
+    rib.dir = bpeScript === 'hebrew' ? 'rtl' : 'ltr';
+    const chipCols = [
+      'rgba(56,189,248,0.18)',
+      'rgba(251,191,36,0.18)',
+      'rgba(52,211,153,0.18)',
+      'rgba(167,139,250,0.18)',
+      'rgba(251,113,133,0.18)',
+    ];
+    cur.preview.forEach((tok, idx) => {
+      const sp = document.createElement('span');
+      sp.className = 'tok-chip';
+      sp.style.background = chipCols[idx % chipCols.length];
+      sp.textContent = tok;
+      rib.appendChild(sp);
+    });
+
+    // Rate-Distortion Curve Canvas
+    const ctx = bpeCurveCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(bpeCurveCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const padL = 42 * dpr, padR = 42 * dpr, padT = 16 * dpr, padB = 26 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const maxM = hist.length - 1;
+    const maxL = base.len * 1.05;
+    const maxBpc = base.bpc * 1.15;
+    const sx = i => padL + (i / maxM) * pw;
+    const syL = L => padT + ph - (L / maxL) * ph;
+    const syB = b => padT + ph - (b / maxBpc) * ph;
+
+    // Grid
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    for (let k = 0; k <= 4; k++) {
+      const y = padT + (k / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    }
+
+    // Sequence Length L(m) curve (cyan)
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    hist.forEach((pt, i) => i === 0 ? ctx.moveTo(sx(i), syL(pt.len)) : ctx.lineTo(sx(i), syL(pt.len)));
+    ctx.stroke();
+
+    // Bits/Char curve (emerald)
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath();
+    hist.forEach((pt, i) => i === 0 ? ctx.moveTo(sx(i), syB(pt.bpc)) : ctx.lineTo(sx(i), syB(pt.bpc)));
+    ctx.stroke();
+
+    // Active cursor
+    ctx.strokeStyle = pal.gold;
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(sx(m), padT); ctx.lineTo(sx(m), padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath(); ctx.arc(sx(m), syL(cur.len), 5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.emerald;
+    ctx.beginPath(); ctx.arc(sx(m), syB(cur.bpc), 5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Axis labels
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.fillStyle = pal.accent;
+    ctx.textAlign = 'right';
+    ctx.fillText(`${base.len}`, padL - 5 * dpr, syL(base.len) + 3 * dpr);
+    ctx.fillText('Len L', padL - 5 * dpr, padT + ph);
+    ctx.fillStyle = pal.emerald;
+    ctx.textAlign = 'left';
+    ctx.fillText(`${base.bpc.toFixed(1)}b`, padL + pw + 5 * dpr, syB(base.bpc) + 3 * dpr);
+    ctx.fillText('bpc', padL + pw + 5 * dpr, padT + ph);
+
+    ctx.fillStyle = pal.axis;
+    ctx.textAlign = 'center';
+    ctx.fillText('m=0 (Alphabet)', padL + 42 * dpr, h - 7 * dpr);
+    ctx.fillText('m=75 (Morphemes)', padL + pw / 2, h - 7 * dpr);
+    ctx.fillText('m=150 (Logograms)', padL + pw - 48 * dpr, h - 7 * dpr);
+    ctx.restore();
+  }
+
+  slBpeM.addEventListener('input', drawBPETab);
+  document.querySelectorAll('#tab-bpe [data-bm]').forEach(btn => {
+    btn.addEventListener('click', () => { slBpeM.value = btn.dataset.bm; drawBPETab(); });
+  });
+  document.querySelectorAll('#bpeScriptBtns [data-script]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bpeScript = btn.dataset.script;
+      document.querySelectorAll('#bpeScriptBtns [data-script]').forEach(b => b.classList.toggle('active', b === btn));
+      drawBPETab();
+    });
+  });
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'aleph') { drawAlephMorph(); drawAbjadChart(); }
+    if (activeTab === 'spaces') drawSpacesTab();
+    if (activeTab === 'bpe') drawBPETab();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'aleph') { drawAlephMorph(); drawAbjadChart(); }
+    if (activeTab === 'spaces') drawSpacesTab();
+    if (activeTab === 'bpe') drawBPETab();
+  });
+
+  // Boot
+  drawAlephMorph();
+  drawAbjadChart();
+})();
+</script>
+</body>
+</html>

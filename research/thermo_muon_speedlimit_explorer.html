@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #21 — The Thermodynamic Speed Limit of Learning &amp; Triple-⊙ Polar Optimization</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 18% 0%, #101b36 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 28px; font-weight: 700;
+    background: linear-gradient(90deg, #f8fafc, #38bdf8 55%, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 980px; margin: 0 0 20px 0; font-size: 14.5px; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 14px 12px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 21px; font-weight: 700; color: var(--emerald);
+  }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-val.rose { color: var(--rose); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.pill {
+    background: #142038; color: var(--dim); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { border-color: var(--cyan); color: #fff; }
+  button.pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: #e0f2fe; }
+  input[type=range] { accent-color: var(--cyan); width: 115px; cursor: pointer; }
+  canvas {
+    width: 100%; height: 295px; display: block;
+    background: #080e1c; border: 1px solid #17233b; border-radius: 10px;
+  }
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .banner {
+    background: linear-gradient(90deg, rgba(56,189,248,0.10), rgba(52,211,153,0.10));
+    border: 1px solid rgba(56,189,248,0.32); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 18px; font-size: 13.5px; color: #dbeafe;
+  }
+  .banner strong { color: #fff; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--cyan); font-weight: 600; background: #0b1222; }
+  tr.hi td { background: rgba(52, 211, 153, 0.08); color: #ecfdf5; font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .footer {
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #21 · INFORMATION GEOMETRY × POLAR OPTIMIZATION × TRIPLE-⊙</div>
+  <h1>The Thermodynamic Speed Limit of Learning &amp; Triple-⊙ Polar Optimization</h1>
+  <p class="subtitle">
+    Proving the exact Circumpunct duality in optimization: 5-step quintic Newton–Schulz polar orthogonalization
+    (<code>Muon: G ↦ UV<sup>T</sup></code>) is literally 1-line Welch Isotropy <code>S<sub>2</sub></code> applied in
+    <strong>gradient space</strong>. Across non-associative Moufang grokking and real <code>enwik8</code> Wikipedia LMs,
+    polar gradient isotropy accelerates grokking <strong>2.41×</strong>, lifts Fisher–Rao geodesic efficiency
+    <code>η<sub>FR</sub> = d<sub>FR</sub> / L<sub>FR</sub></code> by <strong>+13.8 pts</strong>, rescues Llama-3's
+    Layer-2 rank collapse <strong>4.04×</strong>, and crowns the <strong>Triple-⊙ stack</strong>
+    (<code>Cartan-SO(4) + Pure-⊙ + Muon</code>) at <strong>2.4589 bpb</strong> at 8× OOD context.
+  </p>
+
+  <div class="banner" id="theoremBanner">
+    <strong>Exact Cauchy–Schwarz Thermodynamic Speed Limit:</strong>
+    <code>A<sub>FR</sub> · K ≥ L<sub>FR</sub>² ≥ d<sub>FR</sub>(p<sub>0</sub>, p<sub>T</sub>)²</code>
+    with <code>d<sub>FR</sub>(p,q) = 2 arccos(∑√(p<sub>i</sub>q<sub>i</sub>))</code> — verified <strong>100%</strong> across all 24 grokking seeds &amp; 8 Wikipedia runs.
+    <strong>Polar–Welch Identity:</strong> <code>arg max<sub>‖X‖<sub>F</sub>=c</sub> S<sub>2</sub>(X) = (c/√r) U V<sup>T</sup></code>.
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid">
+    <!-- CANVAS 1: Interactive Newton-Schulz Polar Singular Value Equalizer -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Live Quintic Newton–Schulz Polar Equalizer (S<sub>2</sub> in Gradient Space)</div>
+          <div class="card-sub" id="nsSub">Loading Module 1 polar trajectory…</div>
+        </div>
+        <div class="controls">
+          <span class="mono" style="font-size:12px;color:var(--cyan)" id="nsStepLbl">k = 5</span>
+          <input type="range" id="nsSlider" min="0" max="6" step="1" value="5" aria-label="Newton-Schulz step" />
+          <button class="pill" id="btnNsAnim">▶ Sweep</button>
+        </div>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#38bdf8"></span>Normalized Singular Values σ<sub>i</sub> / mean(σ)</span>
+        <span><span class="dot" style="background:#34d399"></span>Exact Polar Ceiling (σ = 1.0)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>S<sub>2</sub>(X<sub>k</sub>) / ln(32)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 2: Moufang M32 Grokking Soliton & Automatic ETF S2 Lock-in -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. Moufang M<sub>32</sub> Fisher–Rao Velocity Soliton &amp; Automatic S<sub>2</sub>(E) Lock-In</div>
+          <div class="card-sub">Seed 42 trace (2,200 steps): All-Muon fires test generalization 2.41× earlier with zero explicit S<sub>2</sub> loss</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c2="both">Overlay Both</button>
+          <button class="pill" data-c2="All-Muon">All-Muon</button>
+          <button class="pill" data-c2="All-AdamW">All-AdamW</button>
+        </div>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Muon Test Acc &amp; v<sub>FR</sub><sup>te</sup></span>
+        <span><span class="dot" style="background:#a78bfa"></span>AdamW Test Acc &amp; v<sub>FR</sub><sup>te</sup></span>
+        <span><span class="dot" style="background:#fbbf24"></span>Embedding S<sub>2</sub>(E) → ln(31)=3.434</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 3: Optimizer Thermodynamic Speed-Limit Audit (Z31 & M32, 3 Seeds) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Grokking Thermodynamic Speed Limit (Z<sub>31</sub> &amp; Non-Associative M<sub>32</sub>, 3 Seeds)</div>
+          <div class="card-sub">Full-batch grokking: Muon eliminates memorization meander → +13.8 pts higher η<sub>FR</sub> on M<sub>32</sub></div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c3="M32">Moufang M<sub>32</sub></button>
+          <button class="pill" data-c3="Z31">Cyclic Z<sub>31</sub></button>
+        </div>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Test Accuracy (%)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Geodesic Efficiency η<sub>FR</sub> = d/L (%)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>S<sub>2</sub>(E) / Ceiling (%)</span>
+      </div>
+    </div>
+
+    <!-- CANVAS 4: Real enwik8 Wikipedia — 8x Extrapolation & 4.04x Rank Rescue -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. Real enwik8 Wikipedia (4L, MPS, 2 Seeds): 8× OOD &amp; 4.04× Rank Rescue</div>
+          <div class="card-sub">Muon rescues Llama-3 rank (8.7→35.3) at T=128, but Triple-⊙ wins BOTH T=128 &amp; 8× OOD (2.72× lower PPL)</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" data-c4="extrap">8× OOD (128→1024)</button>
+          <button class="pill" data-c4="curve">Training + Rank</button>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#34d399"></span>Triple-⊙ (SO4+Muon)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Cartan-SO(4)+AdamW</span>
+        <span><span class="dot" style="background:#fbbf24"></span>Llama-3+Muon</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3+AdamW</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFIED TELEMETRY TABLE -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Verified Real enwik8 Wikipedia Telemetry (4L Pos-Free, d=128, 400 Steps, 2 Seeds, Apple Silicon MPS)</div>
+        <div class="card-sub">Exact validation bits-per-byte (bpb), Fisher–Rao manifold displacement d<sub>FR</sub> &amp; path length L<sub>FR</sub>, Layer-2 effective rank, and MPS wall time</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="enwikTable">
+        <thead>
+          <tr>
+            <th>Architecture × Optimizer</th>
+            <th>KV Cache</th>
+            <th>T=128 bpb</th>
+            <th>T=1,024 (8×)</th>
+            <th>Δ<sub>8×</sub></th>
+            <th>d<sub>FR</sub></th>
+            <th>L<sub>FR</sub></th>
+            <th>η<sub>FR</sub></th>
+            <th>Layer-2 Rank</th>
+            <th>Wall (s)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Data source: <code>research/thermo_muon_speedlimit_data.json</code> · Script: <code>research/thermo_muon_speedlimit_discovery.py</code></span>
+    <span id="metaFooter">Loading telemetry…</span>
+  </div>
+</div>
+
+<script>
+(async function() {
+  const res = await fetch('thermo_muon_speedlimit_data.json');
+  const D = await res.json();
+  const H = D.headline;
+
+  // 1. KPI Strip
+  const kpis = [
+    { val: `${H.m32_muon_t95_speedup}×`, cls: '', lbl: 'Faster M₃₂ Grokking (T₉₅: 667 vs 1,607)' },
+    { val: `${H.m32_muon_eta_fr_pct.toFixed(1)}%`, cls: 'cyan', lbl: `M₃₂ Geodesic η_FR (+${(H.m32_muon_eta_fr_pct - H.m32_adam_eta_fr_pct).toFixed(1)} pts)` },
+    { val: `${(D.module3_enwik8_thermo['Llama-3 + Muon'].mean_layer2_rank / D.module3_enwik8_thermo['Llama-3 + AdamW'].mean_layer2_rank).toFixed(2)}×`, cls: 'amber', lbl: 'Llama-3 L2 Rank Rescue (8.7 → 35.3)' },
+    { val: `${H.enwik8_triple_odot_128.toFixed(4)}`, cls: '', lbl: 'Triple-⊙ T=128 bpb (beats Llama-3+Muon)' },
+    { val: `${H.enwik8_triple_odot_1024.toFixed(4)}`, cls: 'violet', lbl: `Triple-⊙ 8× OOD (${H.enwik8_8x_ppl_advantage_vs_llama3_muon}× lower PPL)` },
+    { val: `${D.module1_polar_theory.bench_128x341.speedup}×`, cls: 'cyan', lbl: `NS-5 vs SVD Speed (+${H.enwik8_so4_muon_overhead_pct}% SO4 wall)` },
+  ];
+  document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
+    <div class="kpi">
+      <div class="kpi-val ${k.cls}">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('metaFooter').textContent =
+    `Device: ${D.device.toUpperCase()} · Total Verified Compute: ${D.total_wall_s}s · Discovery #21`;
+
+  // Populate enwik8 table
+  const order = [
+    'Llama-3 + AdamW',
+    'Llama-3 + Muon',
+    'Cartan-SO(4) + AdamW',
+    'Triple-Odot (Cartan-SO(4) + Muon)',
+  ];
+  const tb = document.querySelector('#enwikTable tbody');
+  tb.innerHTML = order.map(k => {
+    const r = D.module3_enwik8_thermo[k];
+    const isWin = k.startsWith('Triple');
+    const kv = r.arch === 'so4' ? '0% KV' : '100% KV';
+    return `<tr class="${isWin ? 'hi' : ''}">
+      <td>${k.replace('Triple-Odot', 'Triple-⊙')}</td>
+      <td>${kv}</td>
+      <td>${r.mean_extrap_bpb['128'].toFixed(4)} ± ${r.std_128.toFixed(4)}</td>
+      <td>${r.mean_extrap_bpb['1024'].toFixed(4)}</td>
+      <td>${r.delta_8x >= 0 ? '+' : ''}${r.delta_8x.toFixed(4)}</td>
+      <td>${r.mean_d_fr.toFixed(3)}</td>
+      <td>${r.mean_L_fr.toFixed(3)}</td>
+      <td>${r.mean_eta_fr_pct.toFixed(2)}%</td>
+      <td>${r.mean_layer2_rank.toFixed(2)}</td>
+      <td>${r.mean_wall_s.toFixed(1)}</td>
+    </tr>`;
+  }).join('');
+
+  function setupCanvas(id) {
+    const c = document.getElementById(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    c.width = Math.round(rect.width * dpr);
+    c.height = Math.round(rect.height * dpr);
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: rect.width, H: rect.height };
+  }
+
+  // ---------- CANVAS 1: Interactive Newton-Schulz Polar Equalizer ----------
+  let nsK = 5;
+  function drawC1() {
+    const { ctx, W, H } = setupCanvas('c1');
+    const tr = D.module1_polar_theory.trajectory;
+    const cur = tr[nsK];
+    document.getElementById('nsStepLbl').textContent = `k = ${nsK}`;
+    document.getElementById('nsSub').textContent =
+      `S₂ = ${cur.s2.toFixed(4)} / ${D.module1_polar_theory.s2_ceiling.toFixed(4)} (${cur.s2_ratio_pct}%) · κ = ${cur.kappa.toFixed(2)} · cos(X, UVᵀ) = ${cur.cos_to_exact_polar.toFixed(5)}`;
+
+    const pad = { l: 48, r: 22, t: 24, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    ctx.clearRect(0, 0, W, H);
+
+    const maxY = 6.8;
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 1, 2, 4, 6].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / maxY);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(yv.toFixed(0), pad.l - 7, y + 4);
+    });
+
+    // Target polar line sigma = 1.0
+    const yOne = pad.t + ph * (1 - 1.0 / maxY);
+    ctx.strokeStyle = '#34d399'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOne); ctx.lineTo(W - pad.r, yOne); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw 32 singular value bars
+    const svs = cur.sv_all;
+    const bw = pw / svs.length;
+    svs.forEach((v, i) => {
+      const h = Math.min(v, maxY) / maxY * ph;
+      const x = pad.l + i * bw + 1.5;
+      const y = pad.t + ph - h;
+      const grad = ctx.createLinearGradient(0, y, 0, pad.t + ph);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, 'rgba(56,189,248,0.22)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, Math.max(2, bw - 3), h);
+    });
+
+    // Inset mini-chart: S2 ratio across k = 0..6
+    const iw = 192, ih = 84;
+    const ix = W - pad.r - iw - 6, iy = pad.t + 6;
+    ctx.fillStyle = 'rgba(10,16,30,0.92)';
+    ctx.strokeStyle = '#25385b'; ctx.lineWidth = 1;
+    ctx.fillRect(ix, iy, iw, ih); ctx.strokeRect(ix, iy, iw, ih);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('S₂ / ln(32) across k=0..6', ix + 10, iy + 15);
+    ctx.beginPath();
+    tr.forEach((pt, idx) => {
+      const px = ix + 12 + (idx / 6) * (iw - 24);
+      const py = iy + ih - 12 - (pt.s2_ratio_pct / 100) * (ih - 32);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+    const cx = ix + 12 + (nsK / 6) * (iw - 24);
+    const cy = iy + ih - 12 - (cur.s2_ratio_pct / 100) * (ih - 32);
+    ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Singular Value Index i = 1 … 32 (initial κ = 1,000)', pad.l + pw / 2, H - 10);
+  }
+
+  document.getElementById('nsSlider').addEventListener('input', e => { nsK = +e.target.value; drawC1(); });
+  let animTimer = null;
+  document.getElementById('btnNsAnim').addEventListener('click', () => {
+    if (animTimer) { clearInterval(animTimer); animTimer = null; return; }
+    nsK = 0;
+    document.getElementById('nsSlider').value = 0;
+    drawC1();
+    animTimer = setInterval(() => {
+      nsK = (nsK + 1) % 7;
+      document.getElementById('nsSlider').value = nsK;
+      drawC1();
+      if (nsK === 6) { clearInterval(animTimer); animTimer = null; }
+    }, 450);
+  });
+
+  // ---------- CANVAS 2: Moufang M32 Soliton & Automatic S2(E) ----------
+  let c2Mode = 'both';
+  function drawC2() {
+    const { ctx, W, H } = setupCanvas('c2');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 48, r: 52, t: 22, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const trM = D.module2_grokking_speed_limit.soliton_traces_M32['All-Muon'];
+    const trA = D.module2_grokking_speed_limit.soliton_traces_M32['All-AdamW'];
+    const maxStep = 2200;
+
+    // Grid
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(f => {
+      const y = pad.t + ph * (1 - f);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`${Math.round(f * 100)}%`, pad.l - 7, y + 4);
+    });
+    // Right axis ticks for v_FR_te (0..30 mrad/step)
+    [0, 10, 20, 30].forEach(v => {
+      const y = pad.t + ph * (1 - v / 30);
+      ctx.fillStyle = '#64748b'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`${v}`, W - pad.r + 6, y + 4);
+    });
+
+    function plotTrace(tr, col, showFill) {
+      // Test Fisher-Rao velocity v_FR_te (filled area, scaled to 30 mrad/step)
+      if (showFill) {
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t + ph);
+        tr.forEach(pt => {
+          const x = pad.l + (pt.step / maxStep) * pw;
+          const y = pad.t + ph * (1 - Math.min(pt.v_fr_te, 30) / 30);
+          ctx.lineTo(x, y);
+        });
+        ctx.lineTo(pad.l + pw, pad.t + ph);
+        ctx.closePath();
+        ctx.fillStyle = col === '#34d399' ? 'rgba(52,211,153,0.16)' : 'rgba(167,139,250,0.14)';
+        ctx.fill();
+      }
+      // Test accuracy curve
+      ctx.beginPath();
+      tr.forEach((pt, i) => {
+        const x = pad.l + (pt.step / maxStep) * pw;
+        const y = pad.t + ph * (1 - pt.te_acc);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+
+      // Embedding S2(E) normalized to ln(31)=3.434 (dashed gold)
+      ctx.beginPath();
+      tr.forEach((pt, i) => {
+        const x = pad.l + (pt.step / maxStep) * pw;
+        const y = pad.t + ph * (1 - Math.min(pt.s2_e / 3.434, 1.0));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = col === '#34d399' ? '#fbbf24' : 'rgba(251,191,36,0.45)';
+      ctx.setLineDash([4, 3]); ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    if (c2Mode === 'both' || c2Mode === 'All-AdamW') plotTrace(trA, '#a78bfa', true);
+    if (c2Mode === 'both' || c2Mode === 'All-Muon') plotTrace(trM, '#34d399', true);
+
+    // Annotate T95 markers cleanly above the 100% grid line
+    const xT95M = pad.l + (620 / maxStep) * pw;
+    const xT95A = pad.l + (1640 / maxStep) * pw;
+    ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    if (c2Mode !== 'All-AdamW') {
+      ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xT95M, pad.t); ctx.lineTo(xT95M, pad.t + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399'; ctx.fillText('Muon T₉₅', xT95M, pad.t - 6);
+    }
+    if (c2Mode !== 'All-Muon') {
+      ctx.strokeStyle = 'rgba(167,139,250,0.5)'; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xT95A, pad.t); ctx.lineTo(xT95A, pad.t + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#a78bfa'; ctx.fillText('AdamW T₉₅', xT95A, pad.t - 6);
+    }
+
+    // X ticks
+    ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    [0, 500, 1000, 1500, 2000].forEach(s => {
+      ctx.fillText(String(s), pad.l + (s / maxStep) * pw, H - 14);
+    });
+    ctx.fillStyle = '#64748b'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText('v_FR (mrad/st)', W - 4, pad.t - 6);
+  }
+
+  document.querySelectorAll('[data-c2]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c2]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      c2Mode = btn.dataset.c2;
+      drawC2();
+    });
+  });
+
+  // ---------- CANVAS 3: Optimizer Speed-Limit Comparison (M32 & Z31) ----------
+  let c3Alg = 'M32';
+  function drawC3() {
+    const { ctx, W, H } = setupCanvas('c3');
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 48, r: 22, t: 24, b: 44 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const modes = ['SGD+Mom', 'All-AdamW', 'Split-Odot', 'All-Muon'];
+    const data = D.module2_grokking_speed_limit[c3Alg];
+    const ceil = c3Alg === 'M32' ? Math.log(31) : Math.log(30);
+
+    ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+    [0, 25, 50, 75, 100].forEach(yv => {
+      const y = pad.t + ph * (1 - yv / 100);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(`${yv}%`, pad.l - 7, y + 4);
+    });
+
+    const gw = pw / modes.length;
+    const bw = Math.min(26, (gw - 26) / 3);
+    modes.forEach((m, i) => {
+      const r = data[m];
+      const vals = [
+        { v: r.mean_acc * 100, c: '#34d399' },
+        { v: r.mean_eta_fr_pct, c: '#38bdf8' },
+        { v: Math.min(100, (r.mean_s2_e / ceil) * 100), c: '#fbbf24' },
+      ];
+      const cx = pad.l + i * gw + gw / 2;
+      vals.forEach((item, j) => {
+        const bx = cx + (j - 1.5) * (bw + 3);
+        const bh = (item.v / 100) * ph;
+        const by = pad.t + ph - bh;
+        ctx.fillStyle = item.c;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(item.v.toFixed(0), bx + bw / 2, by - 4);
+      });
+      ctx.fillStyle = m === 'All-Muon' ? '#34d399' : '#cbd5e1';
+      ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(m.replace('Split-Odot', 'Split-⊙'), cx, H - 22);
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(r.mean_t95 ? `T₉₅=${Math.round(r.mean_t95)}` : `${r.n_grok}/3 grok`, cx, H - 8);
+    });
+  }
+
+  document.querySelectorAll('[data-c3]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c3]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      c3Alg = btn.dataset.c3;
+      drawC3();
+    });
+  });
+
+  // ---------- CANVAS 4: Real enwik8 Wikipedia (8x OOD vs Training + Rank) ----------
+  let c4Mode = 'extrap';
+  function drawC4() {
+    const { ctx, W, H } = setupCanvas('c4');
+    ctx.clearRect(0, 0, W, H);
+    const items = [
+      { key: 'Llama-3 + AdamW', col: '#fb7185', short: 'L3+AdamW' },
+      { key: 'Llama-3 + Muon', col: '#fbbf24', short: 'L3+Muon' },
+      { key: 'Cartan-SO(4) + AdamW', col: '#38bdf8', short: 'SO4+AdamW' },
+      { key: 'Triple-Odot (Cartan-SO(4) + Muon)', col: '#34d399', short: 'Triple-⊙' },
+    ];
+
+    if (c4Mode === 'extrap') {
+      const pad = { l: 50, r: 78, t: 22, b: 36 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const lens = ['128', '256', '512', '1024'];
+      const minY = 2.2, maxY = 4.2;
+
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [2.4, 2.8, 3.2, 3.6, 4.0].forEach(yv => {
+        const y = pad.t + ph * (1 - (yv - minY) / (maxY - minY));
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), pad.l - 7, y + 4);
+      });
+
+      items.forEach(it => {
+        const r = D.module3_enwik8_thermo[it.key];
+        ctx.beginPath();
+        lens.forEach((L, i) => {
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (r.mean_extrap_bpb[L] - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = it.col; ctx.lineWidth = it.short === 'Triple-⊙' ? 3 : 2.2; ctx.stroke();
+        lens.forEach((L, i) => {
+          const x = pad.l + (i / 3) * pw;
+          const y = pad.t + ph * (1 - (r.mean_extrap_bpb[L] - minY) / (maxY - minY));
+          ctx.fillStyle = it.col; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        });
+        const yEnd = pad.t + ph * (1 - (r.mean_extrap_bpb['1024'] - minY) / (maxY - minY));
+        const off = it.short === 'L3+AdamW' ? -8 : it.short === 'L3+Muon' ? 10 : 4;
+        ctx.fillStyle = it.col; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`${r.mean_extrap_bpb['1024'].toFixed(2)}`, W - pad.r + 8, yEnd + off);
+      });
+
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      lens.forEach((L, i) => {
+        ctx.fillText(`T=${L}`, pad.l + (i / 3) * pw, H - 14);
+      });
+    } else {
+      // Split panel: left = val_bpb curve (0..400), right = Layer-2 effective rank bars
+      const splitX = Math.round(W * 0.62);
+      const pad = { l: 46, r: 16, t: 22, b: 36 };
+      const pw = splitX - pad.l - 14, ph = H - pad.t - pad.b;
+      const minY = 2.3, maxY = 5.6;
+
+      ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;
+      [2.5, 3.5, 4.5, 5.5].forEach(yv => {
+        const y = pad.t + ph * (1 - (yv - minY) / (maxY - minY));
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), pad.l - 6, y + 4);
+      });
+
+      items.forEach(it => {
+        const cv = D.module3_enwik8_thermo[it.key].curve_seed42;
+        ctx.beginPath();
+        cv.forEach((pt, i) => {
+          const x = pad.l + (pt.step / 400) * pw;
+          const v = Math.min(maxY, pt.val_bpb);
+          const y = pad.t + ph * (1 - (v - minY) / (maxY - minY));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = it.col; ctx.lineWidth = it.short === 'Triple-⊙' ? 2.8 : 2; ctx.stroke();
+      });
+
+      ctx.fillStyle = '#8ea0bf'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      [0, 120, 240, 400].forEach(s => ctx.fillText(String(s), pad.l + (s / 400) * pw, H - 14));
+
+      // Right: Layer-2 effective rank bars
+      const rx = splitX + 18, rw = W - rx - 14;
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Layer-2 Eff. Rank', rx + rw / 2, pad.t - 6);
+      const bw = Math.min(28, (rw - 16) / 4);
+      const gap = (rw - bw * 4) / 5;
+      items.forEach((it, i) => {
+        const rk = D.module3_enwik8_thermo[it.key].mean_layer2_rank;
+        const bx = rx + gap + i * (bw + gap);
+        const bh = (rk / 42) * ph;
+        const by = pad.t + ph - bh;
+        ctx.fillStyle = it.col;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(rk.toFixed(1), bx + bw / 2, by - 5);
+        ctx.fillStyle = '#8ea0bf'; ctx.font = '9px ui-monospace, monospace';
+        ctx.fillText(['L3-A', 'L3-M', 'SO-A', '3⊙'][i], bx + bw / 2, H - 14);
+      });
+    }
+  }
+
+  document.querySelectorAll('[data-c4]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-c4]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      c4Mode = btn.dataset.c4;
+      drawC4();
+    });
+  });
+
+  function redrawAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
+  redrawAll();
+  window.addEventListener('resize', redrawAll);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <span class="font-mono text-[var(--muted-foreground)]">Live lab: Connes–Moscovici W_λ (no primes) &amp; Hyperbolic Attention</span>
+      <div class="flex items-center gap-1.5">
+        <button id="btnDisk" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition">Learned ⊙ Disk</button>
+        <button id="btnLoss" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition">Loss Curves</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Connes Prolate vs Zeta -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Connes Prolate 2√(−Eₙ) vs. Zeta γₙ</span>
+          <span class="font-mono text-[var(--muted-foreground)]">r = 0.99897</span>
+        </div>
+        <canvas id="prolateCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+
+      <!-- Right: Self-organized Poincare Disk OR Loss Curves -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Learned Hyperbolic Keys (Noise → ⊙)</span>
+          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">77.4% vs 29.0% dot</span>
+        </div>
+        <canvas id="rightCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span id="footInfo">Depth radii on ℍ²: [0.32, 0.89, 1.83, 2.72, 3.22] (emerged unsupervised)</span>
+      <span>root ⊙ → rim ○</span>
+    </div>
+  </div>
+
+  <script>
+    const ZETA_20 = [14.13, 21.02, 25.01, 30.42, 32.94, 37.59, 40.92, 43.33, 48.01, 49.77, 52.97, 56.45, 59.35, 60.83, 65.11, 67.08, 69.55, 72.07, 75.7, 77.14];
+    const PROLATE_SQRT2 = [16.54, 22.48, 28.98, 33.3, 38.62, 42.37, 47.16, 50.6, 55.08, 58.34, 62.62, 65.74, 69.89, 72.92, 76.96, 79.92, 83.89, 86.8, 90.72, 93.58];
+    const PROLATE_1 = [9.73, 15.69, 19.63, 23.96, 27.24, 31.06, 34.05, 37.6, 40.42, 43.82, 46.52, 49.82, 52.45, 55.66, 58.23, 61.36, 63.87, 66.93, 69.39, 72.39];
+
+    const POINCARE_GEO = [
+      [0.1178, 0.1024],
+      [0.0438, -0.33], [-0.0437, 0.4972],
+      [0.4381, -0.5957], [-0.3186, -0.4742], [-0.5392, 0.5484], [0.1989, 0.7544],
+      [0.8808, -0.3486], [0.2006, -0.9173], [-0.2643, -0.553], [-0.8511, -0.3282],
+      [-0.4227, -0.4635], [-0.5263, 0.6238], [0.0198, 0.9093], [0.5656, 0.7417],
+      [0.9234, -0.0167], [0.7613, -0.5596], [-0.0074, -0.9355], [0.3615, -0.8671],
+      [0.4612, -0.7193], [-0.9654, 0.0173], [-0.7907, -0.4616], [-0.9211, -0.2368],
+      [-0.4846, -0.5364], [-0.8908, 0.3205], [-0.3906, 0.8554], [-0.4454, -0.5341],
+      [0.1532, 0.9284], [-0.166, 0.9222], [0.4294, 0.8447], [0.7682, 0.5138]
+    ];
+
+    const LOSS = {
+      steps: [0, 18, 36, 54, 72, 90, 108, 126, 144, 162, 180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378, 396, 414, 432, 450, 468, 486, 504, 522, 540, 558, 576, 594, 612, 630, 648, 666, 684, 702, 720, 738, 756, 774, 792, 810, 828, 846, 864, 882],
+      euc_dot: [4.1386, 2.948, 2.3823, 2.1385, 2.0274, 1.9883, 1.964, 1.9466, 1.9328, 1.9213, 1.9116, 1.9033, 1.8962, 1.8899, 1.8842, 1.879, 1.8742, 1.8698, 1.8659, 1.8624, 1.8589, 1.8558, 1.8529, 1.8502, 1.8475, 1.845, 1.8427, 1.8405, 1.8384, 1.8363, 1.8347, 1.8326, 1.8307, 1.829, 1.8282, 1.8259, 1.8244, 1.8229, 1.8215, 1.8202, 1.8189, 1.8175, 1.8163, 1.8153, 1.8139, 1.8128, 1.8117, 1.8107, 1.8098, 1.809],
+      lor_h2: [4.1625, 3.2865, 2.6882, 2.2745, 2.0507, 1.9328, 1.8684, 1.8246, 1.7918, 1.7665, 1.7463, 1.7298, 1.7159, 1.7038, 1.6935, 1.6847, 1.6771, 1.6703, 1.6643, 1.6588, 1.6539, 1.6495, 1.6455, 1.6418, 1.6385, 1.6354, 1.6325, 1.6299, 1.6273, 1.6251, 1.6228, 1.6207, 1.6188, 1.6169, 1.6152, 1.6133, 1.6117, 1.6102, 1.6084, 1.6069, 1.6053, 1.6037, 1.6021, 1.6006, 1.5989, 1.5974, 1.5958, 1.5943, 1.5931, 1.5916],
+      geo_h2: [4.1725, 3.0736, 2.4714, 2.1763, 2.0174, 1.9186, 1.8562, 1.809, 1.7777, 1.7531, 1.7335, 1.7173, 1.7026, 1.6869, 1.6732, 1.6614, 1.6511, 1.6419, 1.6338, 1.6267, 1.6204, 1.6149, 1.6099, 1.6054, 1.6014, 1.5976, 1.5942, 1.591, 1.5881, 1.5853, 1.5827, 1.5802, 1.5779, 1.5757, 1.5736, 1.5716, 1.5696, 1.5678, 1.566, 1.5643, 1.5627, 1.5611, 1.5596, 1.5582, 1.5568, 1.5554, 1.5541, 1.5528, 1.5516, 1.5504],
+      euc_dist: [4.2525, 2.7967, 2.1353, 1.87, 1.7465, 1.6612, 1.5962, 1.5354, 1.5051, 1.4845, 1.4656, 1.4503, 1.4374, 1.4263, 1.4169, 1.4087, 1.4017, 1.3962, 1.3904, 1.3859, 1.382, 1.3781, 1.3758, 1.3721, 1.3698, 1.3673, 1.3654, 1.363, 1.3622, 1.3595, 1.3585, 1.357, 1.3557, 1.3543, 1.3528, 1.3516, 1.3557, 1.3499, 1.3488, 1.3479, 1.3479, 1.3463, 1.3454, 1.3456, 1.3476, 1.3437, 1.3427, 1.342, 1.3457, 1.3411],
+      floor: 1.1398
+    };
+
+    let rightMode = 'disk';
+    const prolateCanvas = document.getElementById('prolateCanvas');
+    const rightCanvas = document.getElementById('rightCanvas');
+    const btnDisk = document.getElementById('btnDisk');
+    const btnLoss = document.getElementById('btnLoss');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightSub = document.getElementById('rightSub');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawProlate() {
+      const { ctx, w, h } = prep(prolateCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xm = (n) => padL + ((n - 1) / 19) * pw;
+      const ym = (val) => padT + ph - (val / 100) * ph;
+
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [25, 50, 75]) {
+        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
+      }
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Shaded band between lambda=1 and lambda=sqrt(2)
+      ctx.save();
+      ctx.fillStyle = c.c2; ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const px = xm(i + 1), py = ym(PROLATE_SQRT2[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = 19; i >= 0; i--) {
+        ctx.lineTo(xm(i + 1), ym(PROLATE_1[i]));
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      const line = (arr, color, width, dash = []) => {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+        ctx.beginPath();
+        arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(i + 1), ym(v)) : ctx.lineTo(xm(i + 1), ym(v)));
+        ctx.stroke(); ctx.restore();
+      };
+      line(PROLATE_SQRT2, c.c2, 1.5, [4, 3]);
+      line(PROLATE_1, c.c5, 1.5, [4, 3]);
+      line(ZETA_20, c.c3, 2.0);
+
+      // Points on zeta zeros
+      ctx.fillStyle = c.c3;
+      for (let i = 0; i < 20; i++) {
+        ctx.beginPath(); ctx.arc(xm(i + 1), ym(ZETA_20[i]), 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('75', 10, ym(75) + 3);
+      ctx.fillText('50', 10, ym(50) + 3);
+      ctx.fillText('25', 10, ym(25) + 3);
+      ctx.fillText('n=1', padL, h - 8);
+      ctx.fillText('n=20', w - 38, h - 8);
+
+      ctx.fillStyle = c.c2; ctx.fillText('W_{√2}', padL + 8, padT + 10);
+      ctx.fillStyle = c.c3; ctx.fillText('● Zeta γₙ', padL + 58, padT + 10);
+      ctx.fillStyle = c.c5; ctx.fillText('W₁', padL + 122, padT + 10);
+    }
+
+    function drawDisk() {
+      const { ctx, w, h } = prep(rightCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.42;
+      const toPx = ([x, y]) => [cx + x * R, cy - y * R];
+
+      // Concentric hyperbolic depth rings
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const fr of [0.33, 0.66]) {
+        ctx.beginPath(); ctx.arc(cx, cy, R * fr, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Unit horizon ○
+      ctx.strokeStyle = c.c3; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      // Edges from parent to child for active hierarchy nodes 0..30
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.1;
+      for (let i = 1; i < POINCARE_GEO.length; i++) {
+        const p = Math.floor((i - 1) / 2);
+        const [x1, y1] = toPx(POINCARE_GEO[p]);
+        const [x2, y2] = toPx(POINCARE_GEO[i]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+
+      // Nodes colored by depth
+      const depthColors = [c.c3, c.c4, c.c1, c.c5, c.c2];
+      for (let i = POINCARE_GEO.length - 1; i >= 0; i--) {
+        const d = Math.floor(Math.log2(i + 1));
+        const [px, py] = toPx(POINCARE_GEO[i]);
+        const rad = i === 0 ? 6 : (d === 1 ? 4.8 : (d === 2 ? 4 : 3.2));
+        ctx.fillStyle = depthColors[d];
+        ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+        if (i === 0) {
+          ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4; ctx.stroke();
+        }
+      }
+
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = c.fg;
+      const [rx, ry] = toPx(POINCARE_GEO[0]);
+      ctx.fillText('⊙ root', rx + 8, ry + 3);
+      ctx.fillStyle = c.muted;
+      ctx.fillText('depth 0→4', 8, 16);
+      ctx.fillText('horizon ○', w - 62, h - 8);
+    }
+
+    function drawLoss() {
+      const { ctx, w, h } = prep(rightCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xm = (s) => padL + (s / 882) * pw;
+      const ym = (v) => padT + ph - ((v - 1.0) / 3.3) * ph;
+
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [1.5, 2.5, 3.5]) {
+        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
+      }
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Entropy floor
+      ctx.save(); ctx.strokeStyle = c.muted; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, ym(LOSS.floor)); ctx.lineTo(w - padR, ym(LOSS.floor)); ctx.stroke();
+      ctx.restore();
+
+      const line = (arr, color, width) => {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath();
+        arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(LOSS.steps[i]), ym(v)) : ctx.lineTo(xm(LOSS.steps[i]), ym(v)));
+        ctx.stroke(); ctx.restore();
+      };
+      line(LOSS.euc_dot, c.c4, 1.8);
+      line(LOSS.lor_h2, c.c5, 1.6);
+      line(LOSS.geo_h2, c.c1, 2.0);
+      line(LOSS.euc_dist, c.c2, 1.6);
+
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('entropy floor (1.14)', padL + 6, ym(LOSS.floor) - 4);
+      ctx.fillText('step 0', padL, h - 8);
+      ctx.fillText('step 900', w - 54, h - 8);
+      ctx.fillStyle = c.c4; ctx.fillText('Euc Dot (29%)', w - 98, padT + 12);
+      ctx.fillStyle = c.c1; ctx.fillText('Geo ℍ² (77%)', w - 98, padT + 25);
+      ctx.fillStyle = c.c2; ctx.fillText('Euc Dist (84%)', w - 98, padT + 38);
+    }
+
+    function drawAll() {
+      drawProlate();
+      if (rightMode === 'disk') drawDisk(); else drawLoss();
+    }
+
+    btnDisk.addEventListener('click', () => {
+      rightMode = 'disk';
+      btnDisk.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition';
+      btnLoss.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition';
+      rightTitle.textContent = 'Learned Hyperbolic Keys (Noise → ⊙)';
+      rightSub.textContent = '77.4% vs 29.0% dot';
+      drawAll();
+    });
+    btnLoss.addEventListener('click', () => {
+      rightMode = 'loss';
+      btnLoss.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-xs transition';
+      btnDisk.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs transition';
+      rightTitle.textContent = 'Cross-Entropy Loss (900 Adam Steps)';
+      rightSub.textContent = 'floor = 1.1398';
+      drawAll();
+    });
+
+    window.addEventListener('resize', drawAll);
+    window.addEventListener('themechange', drawAll);
+    drawAll();
+  </script>
+</body>
+</html>

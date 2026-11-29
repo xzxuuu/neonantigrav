@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Top Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-1.5 font-mono">
+        <button data-solid="pent" class="solid-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pentagon (5→2D)</button>
+        <button data-solid="oct" class="solid-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Octahedron (6→3D)</button>
+        <button data-solid="ico" class="solid-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Icosahedron (12→3D)</button>
+      </div>
+      <div class="flex items-center gap-1.5 font-mono">
+        <button id="fieldBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Score Field: On</button>
+        <button id="reseedBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Diffuse Noise → ⊙</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Emergent Platonic Polytopes in Neural Superposition -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Emergent Neural Superposition Weights W</span>
+          <span id="angleReadout" class="font-mono text-[var(--muted-foreground)]">62.06° vs 63.43° ideal</span>
+        </div>
+        <canvas id="solidCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 280px;"></canvas>
+      </div>
+
+      <!-- Right: Live Reverse-Time Score-Based Diffusion Ex Nihilo -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Exact Score-Based Diffusion (Void → ⊙)</span>
+          <span id="diffReadout" class="font-mono text-[var(--muted-foreground)]">t = 3.20 (Noise)</span>
+        </div>
+        <canvas id="diffCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Drag left to rotate 3D weights · trained purely on ReLU(WᵀWx+b) MSE</span>
+      <span>Right: dx = [½x + ½∇log p_t(x)] dt</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. REAL TRAINED WEIGHT VECTORS FROM PYTHON SUPERPOSITION
+    // ========================================================
+    const SOLIDS = {
+      pent: {
+        d: 2, label: '71.25° vs 72.00° ideal (φ)',
+        edgeThresh: 1.55,
+        vecs: [[0.8647,-0.7284,0],[0.9562,0.6106,0],[-0.2498,1.0873,0],[-1.1272,0.0846,0],[-0.4092,-1.0402,0]]
+      },
+      oct: {
+        d: 3, label: '89.70° ± 0.06° vs 90.00° ideal',
+        edgeThresh: 1.65,
+        vecs: [[0.6086,0.1661,0.7785],[0.6614,-0.6272,-0.3884],[0.4235,0.7628,-0.4988],[-0.4188,-0.7539,0.4954],[-0.6832,0.6377,0.4029],[-0.628,-0.163,-0.7907]]
+      },
+      ico: {
+        d: 3, label: '62.06° vs 63.43° ideal (arccos 1/√5)',
+        edgeThresh: 1.48,
+        vecs: [[-0.7536,-0.3659,0.7698],[1.0595,-0.4348,0.0098],[-0.1083,1.1221,-0.2121],[-1.0838,0.4515,-0.0336],[0.2903,-0.7174,-0.866],[-0.8184,-0.689,-0.4099],[0.8158,0.6938,0.3962],[-0.4604,0.2506,-1.0614],[0.4044,-0.2194,1.0481],[0.7344,0.4306,-0.7963],[-0.2766,0.721,0.8724],[0.0802,-1.1067,0.2662]]
+      }
+    };
+
+    let curSolid = 'ico';
+    let rotY = 0.5, rotX = 0.32, dragging3D = false, lastX = 0, lastY = 0;
+
+    // ========================================================
+    // 2. EXACT ANALYTICAL SCORE-BASED DIFFUSION (VOID -> ⊙)
+    // ========================================================
+    const ANCHORS = [{ x: 0, y: 0, w: 0.24 }];
+    const K_RING = 32;
+    for (let k = 0; k < K_RING; k++) {
+      const th = (k / K_RING) * Math.PI * 2;
+      ANCHORS.push({ x: Math.cos(th), y: Math.sin(th), w: 0.76 / K_RING });
+    }
+    const T_MAX = 3.2;
+    const SIGMA0_SQ = 0.0018;
+    const N_PART = 240;
+    let particles = [];
+    let diffT = T_MAX;
+    let showField = true;
+
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function resetDiffusion() {
+      diffT = T_MAX;
+      particles = [];
+      for (let i = 0; i < N_PART; i++) {
+        particles.push({ x: randn(), y: randn() });
+      }
+    }
+
+    function exactScore(x, y, t) {
+      const alpha = Math.exp(-0.5 * t);
+      const varT = Math.max(SIGMA0_SQ, 1.0 - Math.exp(-t) + SIGMA0_SQ * Math.exp(-t));
+      const inv2Var = 0.5 / varT;
+      // Log-sum-exp stabilization for exact numerical stability down to t -> 0
+      let maxLog = -1e9;
+      const logs = new Float64Array(ANCHORS.length);
+      for (let j = 0; j < ANCHORS.length; j++) {
+        const dx = x - alpha * ANCHORS[j].x;
+        const dy = y - alpha * ANCHORS[j].y;
+        const lg = Math.log(ANCHORS[j].w) - (dx * dx + dy * dy) * inv2Var;
+        logs[j] = lg;
+        if (lg > maxLog) maxLog = lg;
+      }
+      let sumW = 0, sx = 0, sy = 0;
+      for (let j = 0; j < ANCHORS.length; j++) {
+        const wj = Math.exp(logs[j] - maxLog);
+        sumW += wj;
+        sx += wj * (-(x - alpha * ANCHORS[j].x) / varT);
+        sy += wj * (-(y - alpha * ANCHORS[j].y) / varT);
+      }
+      return [sx / sumW, sy / sumW];
+    }
+
+    function stepDiffusion(dt) {
+      if (diffT <= 0.02) return;
+      const h = Math.min(dt, diffT - 0.02);
+      // Reverse Probability Flow ODE: x(t - h) = x(t) + h * [0.5 * x + 0.5 * score(x, t)]
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const [sx, sy] = exactScore(p.x, p.y, diffT);
+        p.x += h * (0.5 * p.x + 0.5 * sx);
+        p.y += h * (0.5 * p.y + 0.5 * sy);
+      }
+      diffT -= h;
+    }
+
+    const solidCanvas = document.getElementById('solidCanvas');
+    const diffCanvas = document.getElementById('diffCanvas');
+    const angleReadout = document.getElementById('angleReadout');
+    const diffReadout = document.getElementById('diffReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawSolid() {
+      const { ctx, w, h } = prep(solidCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.34;
+      const S = SOLIDS[curSolid];
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+      // Transform vertices
+      const pts = S.vecs.map(([x, y, z]) => {
+        if (S.d === 2) return { x, y, z: 0, px: cx + x * scale, py: cy - y * scale, depth: 0 };
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+        const persp = 3.2 / (3.2 - z2 * 0.45);
+        return { x, y, z, px: cx + x1 * scale * persp, py: cy - y2 * scale * persp, depth: z2 };
+      });
+
+      // Reference sphere/circle
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, scale * 1.12, 0, Math.PI * 2); ctx.stroke();
+
+      // Draw polyhedral edges between nearest-neighbor weight vectors
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const d3 = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y, pts[i].z - pts[j].z);
+          if (d3 < S.edgeThresh) {
+            const avgZ = 0.5 * (pts[i].depth + pts[j].depth);
+            ctx.save();
+            ctx.strokeStyle = c.c1;
+            ctx.globalAlpha = S.d === 2 ? 0.78 : Math.max(0.22, Math.min(0.95, 0.55 + avgZ * 0.35));
+            ctx.lineWidth = S.d === 2 ? 2.0 : (1.1 + Math.max(0, avgZ) * 0.9);
+            ctx.beginPath(); ctx.moveTo(pts[i].px, pts[i].py); ctx.lineTo(pts[j].px, pts[j].py); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // Draw rays from origin 0 to each feature weight vector W_i
+      ctx.save();
+      ctx.strokeStyle = c.axis; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      for (const p of pts) {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.px, p.py); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Origin dot
+      ctx.fillStyle = c.muted; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+
+      // Draw vertices sorted back-to-front
+      pts.map((p, idx) => ({ ...p, idx })).sort((a, b) => a.depth - b.depth).forEach((p) => {
+        const rad = S.d === 2 ? 5.5 : Math.max(3.2, 4.8 + p.depth * 1.4);
+        ctx.fillStyle = c.c3;
+        ctx.beginPath(); ctx.arc(p.px, p.py, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.fg; ctx.lineWidth = 1.1; ctx.stroke();
+      });
+
+      angleReadout.textContent = S.label;
+    }
+
+    function drawDiffusion() {
+      const { ctx, w, h } = prep(diffCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.33;
+      const toPx = (x, y) => [cx + x * scale, cy - y * scale];
+
+      // Ghost target circle ○
+      ctx.save();
+      ctx.strokeStyle = c.grid; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, scale, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // Optional live Stein score vector field ∇log p_t(x)
+      if (showField) {
+        ctx.save();
+        ctx.strokeStyle = c.c2; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+        const gridN = 9;
+        for (let gx = -gridN / 2; gx <= gridN / 2; gx++) {
+          for (let gy = -gridN / 2; gy <= gridN / 2; gy++) {
+            const x = (gx / (gridN / 2)) * 1.45;
+            const y = (gy / (gridN / 2)) * 1.45;
+            const [sx, sy] = exactScore(x, y, diffT);
+            const mag = Math.hypot(sx, sy);
+            const len = Math.min(12, 3 + Math.log1p(mag) * 4.5);
+            if (mag > 0.02) {
+              const [px, py] = toPx(x, y);
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + (sx / mag) * len, py - (sy / mag) * len);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Draw diffusing particles colored by whether they condense into center • or ring ○
+      for (const p of particles) {
+        const [px, py] = toPx(p.x, p.y);
+        if (px < -5 || px > w + 5 || py < -5 || py > h + 5) continue;
+        const r = Math.hypot(p.x, p.y);
+        ctx.fillStyle = r < 0.45 ? c.c3 : c.c1;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(px, py, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const phase = diffT > 2.2 ? 'Isotropic Noise' : (diffT > 0.7 ? 'Symmetry Breaking' : '⊙ Crystallized');
+      diffReadout.textContent = `t = ${diffT.toFixed(2)} (${phase})`;
+    }
+
+    // Interactions
+    document.querySelectorAll('.solid-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curSolid = btn.dataset.solid;
+        document.querySelectorAll('.solid-btn').forEach((b) => {
+          const on = b.dataset.solid === curSolid;
+          b.className = on
+            ? 'solid-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'solid-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        drawSolid();
+      });
+    });
+
+    solidCanvas.addEventListener('pointerdown', (e) => {
+      dragging3D = true; lastX = e.clientX; lastY = e.clientY;
+      solidCanvas.setPointerCapture(e.pointerId);
+    });
+    solidCanvas.addEventListener('pointermove', (e) => {
+      if (!dragging3D) return;
+      rotY += (e.clientX - lastX) * 0.012;
+      rotX += (e.clientY - lastY) * 0.012;
+      lastX = e.clientX; lastY = e.clientY;
+      drawSolid();
+    });
+    solidCanvas.addEventListener('pointerup', () => { dragging3D = false; });
+
+    document.getElementById('fieldBtn').addEventListener('click', (e) => {
+      showField = !showField;
+      e.target.textContent = showField ? 'Score Field: On' : 'Score Field: Off';
+      drawDiffusion();
+    });
+    document.getElementById('reseedBtn').addEventListener('click', () => { resetDiffusion(); drawDiffusion(); });
+
+    window.addEventListener('resize', () => { drawSolid(); drawDiffusion(); });
+    window.addEventListener('themechange', () => { drawSolid(); drawDiffusion(); });
+
+    resetDiffusion();
+    let pauseTimer = 0;
+    function tick() {
+      if (!dragging3D && SOLIDS[curSolid].d === 3) rotY += 0.008;
+      if (diffT > 0.02) {
+        stepDiffusion(0.022);
+        pauseTimer = 0;
+      } else {
+        pauseTimer++;
+        if (pauseTimer > 110) resetDiffusion();
+      }
+      drawSolid();
+      drawDiffusion();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KdV Solitons &amp; The 1955 FPUT Recurrence Paradox</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: LIVE KdV SOLITON COLLISIONS -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">KdV Solitons · Elastic Collision &amp; Fission</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">uₜ + 6uuₓ + uₓₓₓ = 0 · Dashed = free-flight (Hirota shift)</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn2Sol" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">2-Soliton</button>
+          <button id="btnCos" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Cos→Train</button>
+          <button id="btnResetKdv" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">↻</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="kdvCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate" id="kdvHint">Tall c₁=2.0 overtakes c₂=0.65</div>
+        <div id="kdvStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: 1955 FPUT-ALPHA RECURRENCE PARADOX -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">1955 FPUT-α Chain · Modal Recurrence</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Mode 1 bleeds to 6% — then snaps back to 99.1% instead of heat</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnFputReset" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Reset</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="fputCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">α=<span id="alphaVal">0.25</span></span>
+        <input id="alphaSlider" type="range" min="0.00" max="0.34" step="0.01" value="0.25" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="fputStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: EXACT INTEGRATING-FACTOR PSEUDO-SPECTRAL RK4 KdV SOLVER
+  // =========================================================================
+  const NK = 128;
+  const LK = 40.0;
+  const dxK = LK / NK;
+  const kArr = new Float64Array(NK);
+  const dealias = new Uint8Array(NK);
+  for (let i = 0; i < NK; i++) {
+    const m = i < NK / 2 ? i : i - NK;
+    kArr[i] = (2 * Math.PI * m) / LK;
+    dealias[i] = Math.abs(m) < (NK / 3) ? 1 : 0;
+  }
+
+  function fft(re, im, inv) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (inv ? 2 : -2) * Math.PI / len;
+      const wR0 = Math.cos(ang), wI0 = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1, wI = 0;
+        const half = len >> 1;
+        for (let j = 0; j < half; j++) {
+          const uR = re[i + j], uI = im[i + j];
+          const vR = re[i + j + half] * wR - im[i + j + half] * wI;
+          const vI = re[i + j + half] * wI + im[i + j + half] * wR;
+          re[i + j] = uR + vR; im[i + j] = uI + vI;
+          re[i + j + half] = uR - vR; im[i + j + half] = uI - vI;
+          const nR = wR * wR0 - wI * wI0;
+          wI = wR * wI0 + wI * wR0;
+          wR = nR;
+        }
+      }
+    }
+    if (inv) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  let kdvMode = '2sol';
+  let kdvDisp = 1.0; // dispersion coeff in u_t + 6uu_x + disp*u_xxx = 0
+  let dtK = 0.014;
+  let kdvT = 0;
+  let uHatR = new Float64Array(NK), uHatI = new Float64Array(NK);
+  let uPhys = new Float64Array(NK);
+  let EHalfR = new Float64Array(NK), EHalfI = new Float64Array(NK);
+  let EFullR = new Float64Array(NK), EFullI = new Float64Array(NK);
+
+  // Scratch buffers for RK4
+  const tmpR = new Float64Array(NK), tmpI = new Float64Array(NK);
+  const k1R = new Float64Array(NK), k1I = new Float64Array(NK);
+  const k2R = new Float64Array(NK), k2I = new Float64Array(NK);
+  const k3R = new Float64Array(NK), k3I = new Float64Array(NK);
+  const k4R = new Float64Array(NK), k4I = new Float64Array(NK);
+
+  function buildExpFactors() {
+    for (let i = 0; i < NK; i++) {
+      const ph = kdvDisp * kArr[i] * kArr[i] * kArr[i] * dtK;
+      EHalfR[i] = Math.cos(0.5 * ph); EHalfI[i] = Math.sin(0.5 * ph);
+      EFullR[i] = Math.cos(ph);       EFullI[i] = Math.sin(ph);
+    }
+  }
+
+  function sech2(z) {
+    const c = Math.cosh(Math.max(-30, Math.min(30, z)));
+    return 1 / (c * c);
+  }
+
+  let I2_init = 1;
+  function initKdV(mode) {
+    kdvMode = mode;
+    kdvT = 0;
+    if (mode === '2sol') {
+      kdvDisp = 1.0;
+      dtK = 0.015;
+      for (let i = 0; i < NK; i++) {
+        const x = i * dxK;
+        let d1 = ((x - 8.0 + 0.5 * LK) % LK + LK) % LK - 0.5 * LK;
+        let d2 = ((x - 19.0 + 0.5 * LK) % LK + LK) % LK - 0.5 * LK;
+        uPhys[i] = 0.5 * 2.0 * sech2(0.5 * Math.sqrt(2.0) * d1)
+                 + 0.5 * 0.65 * sech2(0.5 * Math.sqrt(0.65) * d2);
+      }
+    } else {
+      // Zabusky-Kruskal cosine fission into a rank-ordered train of solitons!
+      kdvDisp = 0.22;
+      dtK = 0.012;
+      for (let i = 0; i < NK; i++) {
+        const x = i * dxK;
+        uPhys[i] = 0.42 * (1 + Math.cos((2 * Math.PI * x) / LK));
+      }
+    }
+    buildExpFactors();
+    I2_init = 0;
+    for (let i = 0; i < NK; i++) {
+      uHatR[i] = uPhys[i];
+      uHatI[i] = 0;
+      I2_init += uPhys[i] * uPhys[i] * dxK;
+    }
+    fft(uHatR, uHatI, false);
+    updateKdVUI();
+  }
+
+  function evalNL(inR, inI, outR, outI) {
+    for (let i = 0; i < NK; i++) { tmpR[i] = inR[i]; tmpI[i] = inI[i]; }
+    fft(tmpR, tmpI, true);
+    for (let i = 0; i < NK; i++) { tmpR[i] = tmpR[i] * tmpR[i]; tmpI[i] = 0; }
+    fft(tmpR, tmpI, false);
+    // -3 i k * fft(u^2) * dealias
+    for (let i = 0; i < NK; i++) {
+      if (dealias[i]) {
+        const fac = -3 * kArr[i];
+        // i * (a + ib) = -b + ia => (-3k)*i*(a+ib) = 3k*b - i*3k*a
+        outR[i] = -fac * tmpI[i];
+        outI[i] = fac * tmpR[i];
+      } else {
+        outR[i] = 0;
+        outI[i] = 0;
+      }
+    }
+  }
+
+  function stepKdV(nSteps) {
+    const r2 = new Float64Array(NK), i2 = new Float64Array(NK);
+    for (let s = 0; s < nSteps; s++) {
+      evalNL(uHatR, uHatI, k1R, k1I);
+
+      for (let i = 0; i < NK; i++) {
+        const ar = uHatR[i] + 0.5 * dtK * k1R[i];
+        const ai = uHatI[i] + 0.5 * dtK * k1I[i];
+        r2[i] = EHalfR[i] * ar - EHalfI[i] * ai;
+        i2[i] = EHalfR[i] * ai + EHalfI[i] * ar;
+      }
+      evalNL(r2, i2, k2R, k2I);
+
+      for (let i = 0; i < NK; i++) {
+        const hr = EHalfR[i] * uHatR[i] - EHalfI[i] * uHatI[i];
+        const hi = EHalfR[i] * uHatI[i] + EHalfI[i] * uHatR[i];
+        r2[i] = hr + 0.5 * dtK * k2R[i];
+        i2[i] = hi + 0.5 * dtK * k2I[i];
+      }
+      evalNL(r2, i2, k3R, k3I);
+
+      for (let i = 0; i < NK; i++) {
+        const fr = EFullR[i] * uHatR[i] - EFullI[i] * uHatI[i];
+        const fi = EFullR[i] * uHatI[i] + EFullI[i] * uHatR[i];
+        const k3eR = EHalfR[i] * k3R[i] - EHalfI[i] * k3I[i];
+        const k3eI = EHalfR[i] * k3I[i] + EHalfI[i] * k3R[i];
+        r2[i] = fr + dtK * k3eR;
+        i2[i] = fi + dtK * k3eI;
+      }
+      evalNL(r2, i2, k4R, k4I);
+
+      for (let i = 0; i < NK; i++) {
+        const fr = EFullR[i] * uHatR[i] - EFullI[i] * uHatI[i];
+        const fi = EFullR[i] * uHatI[i] + EFullI[i] * uHatR[i];
+        const t1r = EFullR[i] * k1R[i] - EFullI[i] * k1I[i];
+        const t1i = EFullR[i] * k1I[i] + EFullI[i] * k1R[i];
+        const s23r = k2R[i] + k3R[i], s23i = k2I[i] + k3I[i];
+        const t23r = 2 * (EHalfR[i] * s23r - EHalfI[i] * s23i);
+        const t23i = 2 * (EHalfR[i] * s23i + EHalfI[i] * s23r);
+        uHatR[i] = fr + (dtK / 6) * (t1r + t23r + k4R[i]);
+        uHatI[i] = fi + (dtK / 6) * (t1i + t23i + k4I[i]);
+      }
+      kdvT += dtK;
+    }
+
+    for (let i = 0; i < NK; i++) { tmpR[i] = uHatR[i]; tmpI[i] = uHatI[i]; }
+    fft(tmpR, tmpI, true);
+    for (let i = 0; i < NK; i++) uPhys[i] = tmpR[i];
+  }
+
+  const kdvCanvas = document.getElementById('kdvCanvas');
+  const kctx = kdvCanvas.getContext('2d');
+  const btn2Sol = document.getElementById('btn2Sol');
+  const btnCos = document.getElementById('btnCos');
+  const btnResetKdv = document.getElementById('btnResetKdv');
+  const kdvHint = document.getElementById('kdvHint');
+  const kdvStat = document.getElementById('kdvStat');
+
+  function updateKdVUI() {
+    styleBtn(btn2Sol, kdvMode === '2sol');
+    styleBtn(btnCos, kdvMode === 'cos');
+    styleBtn(btnResetKdv, false);
+    kdvHint.textContent = kdvMode === '2sol'
+      ? 'Tall c₁=2.0 passes cleanly through c₂=0.65'
+      : '1965 Zabusky–Kruskal cosine → soliton train';
+  }
+
+  function drawKdV() {
+    const { w, h, dpr } = resizeCanvas(kdvCanvas);
+    const t = theme();
+    kctx.save();
+    kctx.fillStyle = t.canvasBg;
+    kctx.fillRect(0, 0, w, h);
+
+    const padX = 10 * dpr, padTop = 18 * dpr, padBot = 18 * dpr;
+    const plotW = w - padX * 2;
+    const baseY = h - padBot;
+    const scaleY = (baseY - padTop) / 1.38;
+
+    // Baseline u = 0
+    kctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.25)';
+    kctx.lineWidth = 1 * dpr;
+    kctx.beginPath();
+    kctx.moveTo(padX, baseY);
+    kctx.lineTo(w - padX, baseY);
+    kctx.stroke();
+
+    // In 2-Soliton mode, show unperturbed free-flight dashed vertical ticks to make the Hirota phase shift unmistakable!
+    if (kdvMode === '2sol') {
+      const x1Free = ((8.0 + 2.0 * kdvT) % LK + LK) % LK;
+      const x2Free = ((19.0 + 0.65 * kdvT) % LK + LK) % LK;
+      kctx.save();
+      kctx.setLineDash([3 * dpr, 3 * dpr]);
+      kctx.strokeStyle = 'rgba(251,191,36,0.45)';
+      kctx.lineWidth = 1.1 * dpr;
+      const sx1 = padX + (x1Free / LK) * plotW;
+      kctx.beginPath(); kctx.moveTo(sx1, padTop); kctx.lineTo(sx1, baseY); kctx.stroke();
+
+      kctx.strokeStyle = 'rgba(56,189,248,0.45)';
+      const sx2 = padX + (x2Free / LK) * plotW;
+      kctx.beginPath(); kctx.moveTo(sx2, padTop + 40 * dpr); kctx.lineTo(sx2, baseY); kctx.stroke();
+      kctx.restore();
+    }
+
+    // Filled wave profile
+    const grad = kctx.createLinearGradient(0, padTop, 0, baseY);
+    grad.addColorStop(0, t.isDark ? 'rgba(251,191,36,0.48)' : 'rgba(217,119,6,0.40)');
+    grad.addColorStop(0.55, t.isDark ? 'rgba(56,189,248,0.34)' : 'rgba(2,132,199,0.28)');
+    grad.addColorStop(1, 'rgba(56,189,248,0.02)');
+
+    let I2 = 0;
+    kctx.beginPath();
+    kctx.moveTo(padX, baseY);
+    for (let i = 0; i <= NK; i++) {
+      const idx = i % NK;
+      const uVal = uPhys[idx];
+      if (i < NK) I2 += uVal * uVal * dxK;
+      const px = padX + (i / NK) * plotW;
+      const py = baseY - uVal * scaleY;
+      kctx.lineTo(px, py);
+    }
+    kctx.lineTo(padX + plotW, baseY);
+    kctx.closePath();
+    kctx.fillStyle = grad;
+    kctx.fill();
+
+    // Crisp wave ridge
+    kctx.strokeStyle = t.isDark ? '#38bdf8' : '#0284c7';
+    kctx.lineWidth = 2.0 * dpr;
+    kctx.beginPath();
+    for (let i = 0; i <= NK; i++) {
+      const idx = i % NK;
+      const px = padX + (i / NK) * plotW;
+      const py = baseY - uPhys[idx] * scaleY;
+      if (i === 0) kctx.moveTo(px, py); else kctx.lineTo(px, py);
+    }
+    kctx.stroke();
+
+    kctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    kctx.fillStyle = t.muted;
+    kctx.fillText(`t = ${kdvT.toFixed(1)}`, 8 * dpr, 13 * dpr);
+    kctx.textAlign = 'right';
+    kctx.fillStyle = '#34d399';
+    const driftPct = Math.abs(I2 - I2_init) / Math.max(1e-9, I2_init) * 100;
+    kctx.fillText(`I₂ conserved (Δ${driftPct.toFixed(3)}%)`, w - 8 * dpr, 13 * dpr);
+    kctx.textAlign = 'left';
+
+    kdvStat.textContent = `I₂=${I2.toFixed(2)}`;
+    kctx.restore();
+  }
+
+  btn2Sol.addEventListener('click', () => initKdV('2sol'));
+  btnCos.addEventListener('click', () => initKdV('cos'));
+  btnResetKdv.addEventListener('click', () => initKdV(kdvMode));
+
+  // =========================================================================
+  // RIGHT PANEL: 1955 FPUT-ALPHA 16-MASS CHAIN (VELOCITY VERLET)
+  // =========================================================================
+  const NF = 16;
+  let alphaF = 0.25;
+  const ampF = 3.0;
+  const dtF = 0.05;
+
+  const qF = new Float64Array(NF);
+  const pF = new Float64Array(NF);
+  const aF = new Float64Array(NF);
+
+  // Precompute DST-I normal mode basis S[m][j] & frequencies omega[m] for modes 1..4
+  const S4 = [];
+  const om4 = [];
+  for (let m = 1; m <= 4; m++) {
+    const row = new Float64Array(NF);
+    const fac = Math.sqrt(2 / (NF + 1));
+    for (let j = 0; j < NF; j++) row[j] = fac * Math.sin((Math.PI * m * (j + 1)) / (NF + 1));
+    S4.push(row);
+    om4.push(2 * Math.sin((0.5 * Math.PI * m) / (NF + 1)));
+  }
+
+  let fputT = 0;
+  let fputE0 = 1;
+  let history = []; // {t, e1, e2, e3, e4}
+  const MAX_T_HIST = 1450;
+
+  function computeFputAccel() {
+    for (let j = 0; j < NF; j++) {
+      const qL = j > 0 ? qF[j - 1] : 0;
+      const qR = j + 1 < NF ? qF[j + 1] : 0;
+      const dR = qR - qF[j];
+      const dL = qF[j] - qL;
+      aF[j] = (dR - dL) + alphaF * (dR * dR - dL * dL);
+    }
+  }
+
+  function computeModeFracs() {
+    const es = [0, 0, 0, 0];
+    for (let m = 0; m < 4; m++) {
+      let Q = 0, P = 0;
+      const row = S4[m];
+      for (let j = 0; j < NF; j++) { Q += row[j] * qF[j]; P += row[j] * pF[j]; }
+      es[m] = 0.5 * (P * P + (om4[m] * Q) * (om4[m] * Q));
+    }
+    return es.map(e => Math.min(1.05, e / Math.max(1e-9, fputE0)));
+  }
+
+  function resetFPUT() {
+    for (let j = 0; j < NF; j++) {
+      qF[j] = ampF * Math.sin((Math.PI * (j + 1)) / (NF + 1));
+      pF[j] = 0;
+    }
+    computeFputAccel();
+    // Initial linear Mode-1 energy
+    let Q0 = 0;
+    for (let j = 0; j < NF; j++) Q0 += S4[0][j] * qF[j];
+    fputE0 = 0.5 * (om4[0] * Q0) * (om4[0] * Q0);
+    fputT = 0;
+    history = [{ t: 0, m: [1, 0, 0, 0] }];
+    updateFputUI();
+  }
+
+  function stepFPUT(substeps) {
+    for (let s = 0; s < substeps; s++) {
+      for (let j = 0; j < NF; j++) pF[j] += 0.5 * dtF * aF[j];
+      for (let j = 0; j < NF; j++) qF[j] += dtF * pF[j];
+      computeFputAccel();
+      for (let j = 0; j < NF; j++) pF[j] += 0.5 * dtF * aF[j];
+      fputT += dtF;
+    }
+    const fracs = computeModeFracs();
+    history.push({ t: fputT, m: fracs });
+    if (fputT > MAX_T_HIST) {
+      // Trim rolling window gently or restart cleanly after second cycle
+      if (history.length > 360) history.shift();
+    }
+  }
+
+  const fputCanvas = document.getElementById('fputCanvas');
+  const fctx = fputCanvas.getContext('2d');
+  const alphaSlider = document.getElementById('alphaSlider');
+  const alphaVal = document.getElementById('alphaVal');
+  const fputStat = document.getElementById('fputStat');
+  const btnFputReset = document.getElementById('btnFputReset');
+
+  function updateFputUI() {
+    alphaVal.textContent = alphaF.toFixed(2);
+    styleBtn(btnFputReset, false);
+  }
+
+  function drawFPUT() {
+    const { w, h, dpr } = resizeCanvas(fputCanvas);
+    const t = theme();
+    fctx.save();
+    fctx.fillStyle = t.canvasBg;
+    fctx.fillRect(0, 0, w, h);
+
+    // Top 27%: Live vibrating 16-mass FPUT lattice
+    const padX = 12 * dpr;
+    const strMidY = h * 0.16;
+    const strAmp = h * 0.095;
+    const plotW = w - padX * 2;
+
+    fctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+    fctx.lineWidth = 1 * dpr;
+    fctx.beginPath();
+    fctx.moveTo(padX, strMidY);
+    fctx.lineTo(w - padX, strMidY);
+    fctx.stroke();
+
+    // Spring chain curve
+    fctx.strokeStyle = t.isDark ? '#fbbf24' : '#d97706';
+    fctx.lineWidth = 1.6 * dpr;
+    fctx.beginPath();
+    fctx.moveTo(padX, strMidY);
+    for (let j = 0; j < NF; j++) {
+      const px = padX + ((j + 1) / (NF + 1)) * plotW;
+      const py = strMidY - (qF[j] / 3.6) * strAmp;
+      fctx.lineTo(px, py);
+    }
+    fctx.lineTo(w - padX, strMidY);
+    fctx.stroke();
+
+    fctx.fillStyle = t.isDark ? '#fde68a' : '#b45309';
+    for (let j = 0; j < NF; j++) {
+      const px = padX + ((j + 1) / (NF + 1)) * plotW;
+      const py = strMidY - (qF[j] / 3.6) * strAmp;
+      fctx.beginPath();
+      fctx.arc(px, py, 2.2 * dpr, 0, Math.PI * 2);
+      fctx.fill();
+    }
+
+    // Bottom 68%: Modal Energy History E_1(t) .. E_4(t)
+    const plotTop = h * 0.34;
+    const plotBot = h - 16 * dpr;
+    const plotH = plotBot - plotTop;
+
+    // Reference 100% & 0% lines
+    fctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+    fctx.lineWidth = 1 * dpr;
+    fctx.beginPath();
+    fctx.moveTo(padX, plotTop); fctx.lineTo(w - padX, plotTop);
+    fctx.moveTo(padX, plotBot); fctx.lineTo(w - padX, plotBot);
+    fctx.stroke();
+
+    const tMin = history.length > 0 ? history[0].t : 0;
+    const tSpan = Math.max(MAX_T_HIST, fputT - tMin);
+    const modeCols = ['#fbbf24', '#38bdf8', '#a78bfa', '#34d399'];
+
+    for (let m = 3; m >= 0; m--) {
+      fctx.strokeStyle = modeCols[m];
+      fctx.lineWidth = (m === 0 ? 2.1 : 1.35) * dpr;
+      fctx.beginPath();
+      for (let i = 0; i < history.length; i++) {
+        const pt = history[i];
+        const px = padX + ((pt.t - tMin) / tSpan) * plotW;
+        const py = plotBot - Math.max(0, Math.min(1.04, pt.m[m])) * plotH;
+        if (i === 0) fctx.moveTo(px, py); else fctx.lineTo(px, py);
+      }
+      fctx.stroke();
+    }
+
+    // Legend & live Mode-1 readout
+    fctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    fctx.fillStyle = '#fbbf24'; fctx.fillText('— E₁', padX, plotTop - 4 * dpr);
+    fctx.fillStyle = '#38bdf8'; fctx.fillText('— E₂', padX + 34 * dpr, plotTop - 4 * dpr);
+    fctx.fillStyle = '#a78bfa'; fctx.fillText('— E₃', padX + 68 * dpr, plotTop - 4 * dpr);
+    fctx.fillStyle = '#34d399'; fctx.fillText('— E₄', padX + 102 * dpr, plotTop - 4 * dpr);
+
+    const last = history[history.length - 1];
+    const e1Pct = Math.round(last.m[0] * 100);
+    fputStat.textContent = `E₁=${e1Pct}% · t=${Math.round(fputT)}`;
+    fctx.restore();
+  }
+
+  alphaSlider.addEventListener('input', () => {
+    alphaF = parseFloat(alphaSlider.value);
+    resetFPUT();
+  });
+  btnFputReset.addEventListener('click', resetFPUT);
+
+  // ---------- Boot & animation ----------
+  initKdV('2sol');
+  resetFPUT();
+
+  function tick() {
+    stepKdV(3);
+    drawKdV();
+
+    stepFPUT(80); // 4.0 time units/frame -> full 1112 recurrence in ~4.5 seconds!
+    drawFPUT();
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawKdV();
+    drawFPUT();
+  });
+  window.addEventListener('themechange', () => {
+    updateKdVUI();
+    updateFputUI();
+    drawKdV();
+    drawFPUT();
+  });
+})();
+</script>
+</body>
+</html>

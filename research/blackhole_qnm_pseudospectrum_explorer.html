@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery #14 · Black Hole QNM Pseudospectra, Overtone Instability &amp; Horizon Echoes ⊙</title>
+<style>
+:root, [data-theme="dark"] {
+  --bg: #070b14; --panel: #0e1628; --card: #121c33; --border: #1f3052;
+  --text: #e6eefb; --muted: #93a6c4; --accent: #38bdf8; --gold: #fbbf24;
+  --emerald: #34d399; --violet: #c084fc; --rose: #fb7185; --grid: #192642;
+}
+[data-theme="light"] {
+  --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --gold: #d97706;
+  --emerald: #059669; --violet: #7c3aed; --rose: #e11d48; --grid: #e2e8f0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 18px 22px 36px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+.hero {
+  background: linear-gradient(135deg, rgba(251,113,133,0.12), rgba(192,132,252,0.10) 52%, rgba(251,191,36,0.10));
+  border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 16px;
+}
+.eyebrow {
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rose);
+  font-weight: 700; margin-bottom: 6px;
+}
+h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.015em; }
+.sub { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; max-width: 990px; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.kpi .val { font-size: 17px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.kpi .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+.tab {
+  background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 9px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.tab.active { background: rgba(251,113,133,0.16); color: var(--text); border-color: var(--rose); }
+.pane { display: none; }
+.pane.active { display: block; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.card h2 { margin: 0 0 4px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card .cap { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+canvas { width: 100%; height: 305px; display: block; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+.stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.stat-box {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  font-size: 12px; color: var(--muted);
+}
+.stat-box > strong { display: block; font-size: 13px; margin-bottom: 3px; color: var(--text); }
+.pill-row { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.pill {
+  background: var(--card); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.pill.active { background: rgba(251,113,133,0.18); color: var(--text); border-color: var(--rose); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+th, td { padding: 6.5px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+td.num, th.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+.verdict {
+  margin-top: 12px; padding: 12px 15px; border-radius: 10px;
+  border-left: 3px solid var(--rose); background: rgba(251,113,133,0.08); font-size: 12.8px;
+}
+@media (max-width: 900px) { .kpis, .stats4, .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">NEONANTIGRAV RESEARCH DISCOVERY #14 · LAB #21 × #25 × #52 × #56 × #94 × #98 · RELATIVITY CONSTELLATION ⊙</div>
+    <h1>Black Hole Ringdown Pseudospectra, QNM Overtone Instability &amp; Horizon Echoes</h1>
+    <p class="sub">
+      Anchoring the <b>Relativity</b> constellation via exact minimal-gauge <b>hyperboloidal Chebyshev discretization</b> of the Schwarzschild ℓ=2 Regge–Wheeler operator (<b>6.17×10⁻⁹ match to Leaver 1985</b>) and <b>1+1D time-domain wave evolution</b>. Proves an exponential <b>10¹⁰× condition-number blow-up</b> that lets <b>10⁻⁸ bumps shatter overtones (1.66M× more sensitive than n=0)</b>—yet causality protects the prompt gravitational-wave ringdown at <b>100.000% overlap</b> until late-time echoes arrive!
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="val" style="color:var(--emerald)">6.17e−09</div><div class="lbl">Exact Leaver Mω₀ = 0.37367 − 0.08896i</div></div>
+      <div class="kpi"><div class="val" style="color:var(--rose)">10²·⁶ → 10¹²·⁵</div><div class="lbl">Energy Condition κ_n Blow-Up (n=0→3)</div></div>
+      <div class="kpi"><div class="val" style="color:var(--gold)">1,660,971×</div><div class="lbl">Overtone n=2 vs n=0 Sensitivity @ ε=10⁻⁸</div></div>
+      <div class="kpi"><div class="val" style="color:var(--accent)">100.000%</div><div class="lbl">Prompt Ringdown Overlap Even @ ε=10⁻²!</div></div>
+      <div class="kpi"><div class="val" style="color:var(--violet)">SNR 57.8</div><div class="lbl">95% Detection Bar for Weak ECO (R=0.08)</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="t1">1. Energy-Norm Pseudospectrum &amp; Migration</button>
+    <button class="tab" data-tab="t2">2. 1+1D Time-Domain Ringdown &amp; Echoes</button>
+    <button class="tab" data-tab="t3">3. GW150914 vs ET SNR Cliff &amp; κ_n Ladder</button>
+    <button class="tab" data-tab="t4">4. Complete Relativity Audit &amp; Synthesis</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <div id="t1" class="pane active">
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          <span>Energy-Norm ε-Pseudospectrum σ_ε(L)</span>
+          <span class="pill-row" id="psPills">
+            <button class="pill active" data-p="none">Unperturbed</button>
+            <button class="pill" data-p="1e-06">ε=10⁻⁶</button>
+            <button class="pill" data-p="1e-04">ε=10⁻⁴</button>
+            <button class="pill" data-p="1e-02">ε=10⁻²</button>
+          </span>
+        </h2>
+        <p class="cap" id="psCap">Hyperboloidal Schwarzschild ℓ=2 pseudospectrum heatmap (log₁₀ ε contours) + exact QNMs: toggle ε to watch overtones scatter!</p>
+        <canvas id="cvPseudo"></canvas>
+      </div>
+      <div class="card">
+        <h2>Flea-on-the-Elephant Overtone Migration |Δω_n(ε)|</h2>
+        <p class="cap">Far-zone environmental ripple (σ₀=0.25, r=8M): fundamental n=0 shifts linearly O(ε), while overtones n=2,3 explode by 10⁵–10⁶×!</p>
+        <canvas id="cvMigrate"></canvas>
+      </div>
+    </div>
+    <div class="stats4">
+      <div class="stat-box"><strong style="color:var(--emerald)">Fundamental n=0 Is Rock-Solid</strong>Matches Leaver to <b>6.17×10⁻⁹</b> with modest κ₀ = 446; shifts strictly linearly (Δω₀ = 2.7×10⁻⁹ at ε=10⁻⁸).</div>
+      <div class="stat-box"><strong style="color:var(--rose)">Exponential Non-Normality</strong>Energy condition numbers explode from <b>446 (n=0) → 1.07×10⁸ (n=1) → 1.14×10¹² (n=2)</b>, opening vast pseudospectral contours.</div>
+      <div class="stat-box"><strong style="color:var(--gold)">1.66M× Overtone Sensitivity</strong>At ε=10⁻⁸, n=2 migrates <b>1,660,971×</b> farther than n=0; at ε=10⁻⁶ it jumps by 0.027 into a new pseudospectral branch!</div>
+      <div class="stat-box"><strong style="color:var(--accent)">Causality Rescues Time Domain</strong>Despite total overtone destruction in ω-space, the prompt time-domain ringdown remains <b>100.000%</b> invariant (Tab 2)!</div>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div id="t2" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          <span>1+1D Regge–Wheeler Ringdown h(t)</span>
+          <span class="pill-row" id="wavePills">
+            <button class="pill active" data-w="eco_R65">ECO R=0.65</button>
+            <button class="pill" data-w="eco_R25">ECO R=0.25</button>
+            <button class="pill" data-w="eco_R08">ECO R=0.08</button>
+            <button class="pill" data-w="dirty_1e2">Dirty ε=10⁻²</button>
+          </span>
+        </h2>
+        <p class="cap" id="waveCap">Pure Schwarzschild (cyan dashed) vs Horizonless ECO R=0.65 (rose): 100.000% identical prompt ringdown + sharp delayed echoes!</p>
+        <canvas id="cvWave"></canvas>
+      </div>
+      <div class="card">
+        <h2>Log-Envelope log₁₀|h(t)| — Leaver Decay vs Echo Pulses</h2>
+        <p class="cap">PDE ringdown fit Mω₀ = 0.37284 − 0.08991i (0.22% of Leaver) + exact linear-in-R echo bursts rising above Schwarzschild tail</p>
+        <canvas id="cvLogWave"></canvas>
+      </div>
+    </div>
+    <div class="stats4">
+      <div class="stat-box"><strong style="color:var(--emerald)">Exact PDE Ringdown Verification</strong>1+1D leapfrog evolution directly yields <b>Mω₀ = 0.37284 − 0.08991i</b> vs Leaver's 0.37367 − 0.08896i (0.22% accuracy).</div>
+      <div class="stat-box"><strong style="color:var(--accent)">100.000% Prompt Overlap</strong>Because causality forbids reflections before t = 2Δr_* ≈ 60M, ALL dirty-BH and ECO waveforms match pure Schwarzschild promptly!</div>
+      <div class="stat-box"><strong style="color:var(--rose)">Exact Robin Membrane Scaling</strong>Quantum-horizon echo amplitude scales linearly with reflectivity R: <b>0.0505 (R=0.08) → 0.1568 (0.25) → 0.4078 (0.65)</b>.</div>
+      <div class="stat-box"><strong style="color:var(--gold)">Dirty-BH Echo Is Tiny (2×10⁻³)</strong>Even an ε=10⁻² bump that wrecks frequency overtones produces only a <b>0.2%</b> late-time echo—invisible to LIGO!</div>
+    </div>
+  </div>
+
+  <!-- TAB 3 -->
+  <div id="t3" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>Matched-Filter Detection AUROC vs Ringdown SNR</h2>
+        <p class="cap">GW150914 (SNR≈10) vs LIGO O5 (25) vs Einstein Telescope / LISA (100): exact crossover where weak echoes become detectable</p>
+        <canvas id="cvSnr"></canvas>
+      </div>
+      <div class="card">
+        <h2>Exponential Energy-Norm Condition Ladder (log₁₀ κ_n)</h2>
+        <p class="cap">Non-normal eigenvector overlap blows up ~5 orders of magnitude per overtone—explaining spectral instability &amp; float64 drift!</p>
+        <canvas id="cvKappa"></canvas>
+      </div>
+    </div>
+    <div class="stats4">
+      <div class="stat-box"><strong style="color:var(--rose)">Strong ECO (R=0.65)</strong>Already detectable at GW150914 (<b>98.9% AUROC @ SNR=10</b>; SNR_95 = 7.2)—strongly constrained by LIGO!</div>
+      <div class="stat-box"><strong style="color:var(--gold)">Moderate ECO (R=0.25)</strong>Borderline at GW150914 (<b>81.2% @ SNR=10</b>), decisively crossed by LIGO O5 (<b>SNR_95 = 18.6</b>).</div>
+      <div class="stat-box"><strong style="color:var(--accent)">Weak Quantum ECO (R=0.08)</strong>Near-blind at GW150914 (<b>61.2%</b>), requires 3rd-gen detectors (<b>SNR_95 = 57.8 → 99.8% @ ET SNR=100</b>).</div>
+      <div class="stat-box"><strong style="color:var(--emerald)">Dirty BH Bump (ε=10⁻²)</strong>Needs <b>SNR_95 = 1,441</b> (AUROC = 50.5% @ GW150914, 54.5% @ ET)—proving time-domain ringdowns resist spectral instability!</div>
+    </div>
+  </div>
+
+  <!-- TAB 4 -->
+  <div id="t4" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>Exact Hyperboloidal QNMs vs Leaver (1985) &amp; κ_n Audit</h2>
+        <p class="cap">Minimal-gauge Schwarzschild ℓ=2, s=2 (N=96 Chebyshev-Lobatto, Clenshaw-Curtis energy norm)</p>
+        <table id="tblQnm"></table>
+        <table id="tblSnr" style="margin-top:12px;"></table>
+      </div>
+      <div class="card">
+        <h2>Flea-on-the-Elephant Migration Table (ε = 10⁻⁸ → 10⁻²)</h2>
+        <p class="cap">Distance |Δω_n| from unperturbed Schwarzschild QNM to nearest perturbed eigenvalue</p>
+        <table id="tblMig"></table>
+      </div>
+    </div>
+    <div class="verdict">
+      <strong>Unified Relativity Synthesis (Discovery #14 · Spectral–Topological Decoupling in General Relativity):</strong><br/>
+      1. <b>Frequency-Domain Overtone Instability:</b> The non-normal energy-norm pseudospectrum of a Schwarzschild black hole drives an exponential condition-number explosion (<b>κ₀ = 446 → κ₁ = 1.07×10⁸ → κ₂ = 1.14×10¹²</b>), causing tiny 10⁻⁸ environmental bumps to destabilize overtones <b>1,660,971×</b> more strongly than the fundamental mode.<br/>
+      2. <b>Time-Domain Causal Stability:</b> Causality decouples time-domain ringdowns from frequency-domain overtone instability—even an ε=10⁻² bump leaves the prompt waveform <b>100.000%</b> unchanged and needs <b>SNR = 1,441</b> to detect, whereas genuine near-horizon reflective ECO membranes produce linear-in-R echoes crossing the 95% threshold at <b>SNR = 7.2 (R=0.65), 18.6 (R=0.25), and 57.8 (R=0.08, Einstein Telescope / LISA)</b>.
+    </div>
+  </div>
+</div>
+
+<script>
+let D = null;
+let activePert = 'none';
+let activeWave = 'eco_R65';
+
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(id){
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const r = c.getBoundingClientRect();
+  const w = Math.max(320, r.width || 520), h = Math.max(240, r.height || 305);
+  c.width = Math.round(w*dpr); c.height = Math.round(h*dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawPseudo(){
+  const { ctx, w, h } = setupCanvas('cvPseudo');
+  const pg = D.module1_pseudospectrum.pseudospectrum_grid;
+  const re = pg.re, im = pg.im, grid = pg.log10_eps;
+  const pL=48, pR=20, pT=24, pB=36;
+  const xMin = re[0], xMax = re[re.length-1], yMin = im[0], yMax = im[im.length-1];
+  const sx = x => pL + (x-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  // Smooth cell heatmap of log10(sigma_min) from -5 (deep rose/gold) to 0 (dark bg)
+  const cw = (w-pL-pR)/(re.length-1), ch = (h-pT-pB)/(im.length-1);
+  for(let iy=0; iy<im.length; iy++){
+    for(let ix=0; ix<re.length; ix++){
+      const v = grid[iy][ix]; // roughly -4.5 .. 0
+      const t = Math.max(0, Math.min(1, (-v) / 4.2));
+      const rCol = Math.round(14 + t * 225);
+      const gCol = Math.round(22 + Math.pow(t, 1.5) * 95);
+      const bCol = Math.round(45 + Math.sin(t * Math.PI) * 165);
+      ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${0.18 + 0.72*t})`;
+      ctx.fillRect(sx(re[ix]) - cw*0.52, sy(im[iy]) - ch*0.52, cw*1.08, ch*1.08);
+    }
+  }
+
+  // Axes & grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1;
+  [-0.6,-0.3,0,0.3,0.6].forEach(x=>{
+    ctx.beginPath(); ctx.moveTo(sx(x), pT); ctx.lineTo(sx(x), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(x.toFixed(1), sx(x), h-pB+14);
+  });
+  [-0.8,-0.6,-0.4,-0.2,0].forEach(y=>{
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(y.toFixed(1)+'i', pL-5, sy(y)+3);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Re(Mω)  ·  Brighter glow = exponentially smaller ε-pseudospectrum', (pL+w-pR)/2, h-5);
+
+  // Unperturbed Schwarzschild QNMs (white hollow circles)
+  D.module1_pseudospectrum.unperturbed_spectrum.forEach(z=>{
+    if(z.re < xMin || z.re > xMax || z.im < yMin || z.im > yMax) return;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(sx(z.re), sy(z.im), 3.3, 0, Math.PI*2); ctx.stroke();
+  });
+
+  // Exact Leaver n=0,1,2 markers on right branch
+  D.module1_pseudospectrum.overtone_audit.slice(0,3).forEach(m=>{
+    const px = sx(m.re_leaver), py = sy(m.im_leaver);
+    ctx.fillStyle = css('--emerald');
+    ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font='700 9.5px ui-monospace,monospace'; ctx.textAlign='left';
+    ctx.fillText('n='+m.n, px+6, py+3);
+  });
+
+  // Perturbed cloud overlay!
+  if(activePert !== 'none'){
+    const cloud = D.module2_flea_perturbation.perturbed_clouds[activePert] || [];
+    cloud.forEach(z=>{
+      if(z.re < xMin || z.re > xMax || z.im < yMin || z.im > yMax) return;
+      ctx.fillStyle = css('--gold');
+      ctx.beginPath(); ctx.arc(sx(z.re), sy(z.im), 2.8, 0, Math.PI*2); ctx.fill();
+    });
+    document.getElementById('psCap').textContent = `Overlay ε = ${activePert} (gold dots): Fundamental n=0 stays pinned while overtones scatter into Nariai/pseudospectral arcs!`;
+  } else {
+    document.getElementById('psCap').textContent = 'Hyperboloidal Schwarzschild ℓ=2 pseudospectrum heatmap (log₁₀ ε contours) + exact Leaver QNMs (emerald): toggle ε to watch overtones scatter!';
+  }
+}
+
+function drawMigrate(){
+  const { ctx, w, h } = setupCanvas('cvMigrate');
+  const rows = D.module2_flea_perturbation.migration;
+  const pL=52, pR=20, pT=28, pB=38;
+  const xMin=-8.2, xMax=-1.8, yMin=-9.2, yMax=-0.3;
+  const sx = lx => pL + (lx-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = ly => h - pB - (ly-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  [-8,-6,-4,-2].forEach(ly=>{
+    ctx.beginPath(); ctx.moveTo(pL, sy(ly)); ctx.lineTo(w-pR, sy(ly)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText('10^'+ly, pL-6, sy(ly)+3);
+  });
+  [-8,-6,-4,-2].forEach(lx=>{
+    ctx.beginPath(); ctx.moveTo(sx(lx), pT); ctx.lineTo(sx(lx), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText('10^'+lx, sx(lx), h-pB+14);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Perturbation Amplitude ε (log₁₀)', (pL+w-pR)/2, h-6);
+
+  const series = [
+    ['shift_n0', css('--emerald'), 'n=0 Fundamental (linear O(ε))'],
+    ['shift_n1', css('--accent'), 'n=1 Overtone'],
+    ['shift_n2', css('--gold'), 'n=2 (1.66M×!)'],
+    ['shift_n3', css('--rose'), 'n=3 Overtone'],
+  ];
+  series.forEach(([k, col, lbl], idx)=>{
+    ctx.strokeStyle=col; ctx.lineWidth=2.3;
+    ctx.beginPath();
+    rows.forEach((p,i)=>{
+      const x=sx(p.log10_eps), y=sy(Math.log10(Math.max(p[k], 1e-10)));
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    rows.forEach(p=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(sx(p.log10_eps), sy(Math.log10(Math.max(p[k], 1e-10))), 3.2, 0, Math.PI*2); ctx.fill(); });
+    const row = Math.floor(idx/2), ci = idx%2;
+    ctx.fillStyle=col; ctx.fillRect(pL+4+ci*185, 6+row*12, 10, 3);
+    ctx.fillStyle=css('--text'); ctx.font='9.8px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(lbl, pL+17+ci*185, 11+row*12);
+  });
+}
+
+function drawWave(){
+  const { ctx, w, h } = setupCanvas('cvWave');
+  const wf = D.module3_4_timedomain_and_snr.waveforms;
+  const t = wf.t_minus_tpeak_M, h0 = wf.pure_schwarzschild, h1 = wf[activeWave];
+  const pL=48, pR=18, pT=26, pB=38;
+  const xMin = t[0], xMax = t[t.length-1];
+  const maxA = Math.max(...h0.map(Math.abs)) * 1.12;
+  const sx = x => pL + (x-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y+maxA)/(2*maxA)*(h-pT-pB);
+
+  // Shaded prompt vs echo zones
+  ctx.fillStyle = 'rgba(56,189,248,0.06)';
+  ctx.fillRect(sx(0), pT, sx(42)-sx(0), h-pT-pB);
+  ctx.fillStyle = 'rgba(251,113,133,0.06)';
+  ctx.fillRect(sx(52), pT, sx(125)-sx(52), h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  [-0.5,0,0.5].forEach(y=>{
+    ctx.beginPath(); ctx.moveTo(pL, sy(y*maxA)); ctx.lineTo(w-pR, sy(y*maxA)); ctx.stroke();
+  });
+  [0,30,60,90,120].forEach(x=>{
+    ctx.beginPath(); ctx.moveTo(sx(x), pT); ctx.lineTo(sx(x), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(x+'M', sx(x), h-pB+14);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Time After Ringdown Peak (t − t_peak) / M', (pL+w-pR)/2, h-6);
+
+  // Alternate waveform
+  ctx.strokeStyle = css('--rose'); ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  t.forEach((tv,i)=>{ const x=sx(tv), y=sy(h1[i]); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+
+  // Pure Schwarzschild dashed overlay
+  ctx.save(); ctx.setLineDash([4,3]); ctx.strokeStyle = css('--accent'); ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  t.forEach((tv,i)=>{ const x=sx(tv), y=sy(h0[i]); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke(); ctx.restore();
+
+  ctx.fillStyle=css('--accent'); ctx.font='10px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Prompt Ringdown (100.0% Match)', (sx(0)+sx(42))/2, pT+13);
+  ctx.fillStyle=css('--rose');
+  ctx.fillText('Causal Echo Window', (sx(52)+sx(125))/2, pT+13);
+
+  const lblMap = { eco_R65:'ECO R=0.65 (Echo/Prompt=0.408)', eco_R25:'ECO R=0.25 (Echo/Prompt=0.157)', eco_R08:'ECO R=0.08 (Echo/Prompt=0.051)', dirty_1e2:'Dirty BH ε=10⁻² (Echo=0.002 — overlaps pure!)' };
+  document.getElementById('waveCap').textContent = `Pure Schwarzschild (cyan dashed) vs ${lblMap[activeWave]} (rose)`;
+}
+
+function drawLogWave(){
+  const { ctx, w, h } = setupCanvas('cvLogWave');
+  const wf = D.module3_4_timedomain_and_snr.waveforms;
+  const t = wf.t_minus_tpeak_M;
+  const pL=48, pR=18, pT=26, pB=38;
+  const xMin = 0, xMax = t[t.length-1], yMin = -6.0, yMax = 0.2;
+  const sx = x => pL + (x-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  [-6,-5,-4,-3,-2,-1,0].forEach(ly=>{
+    ctx.beginPath(); ctx.moveTo(pL, sy(ly)); ctx.lineTo(w-pR, sy(ly)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText('10^'+ly, pL-6, sy(ly)+3);
+  });
+  [0,30,60,90,120].forEach(x=>{
+    ctx.beginPath(); ctx.moveTo(sx(x), pT); ctx.lineTo(sx(x), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(x+'M', sx(x), h-pB+14);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Time (t − t_peak) / M  ·  Log₁₀|h(t)| Envelope', (pL+w-pR)/2, h-6);
+
+  const series = [
+    ['eco_R65', css('--rose'), 'ECO R=0.65'],
+    ['eco_R08', css('--gold'), 'ECO R=0.08'],
+    ['dirty_1e2', css('--violet'), 'Dirty ε=10⁻²'],
+    ['pure_schwarzschild', css('--accent'), 'Pure Schwarzschild'],
+  ];
+  series.forEach(([k, col, lbl], idx)=>{
+    const arr = wf[k];
+    ctx.strokeStyle=col; ctx.lineWidth=1.8;
+    ctx.beginPath();
+    let started = false;
+    t.forEach((tv,i)=>{
+      if(tv < 0) return;
+      const lv = Math.max(yMin, Math.log10(Math.max(Math.abs(arr[i]), 1e-7)));
+      const x=sx(tv), y=sy(lv);
+      if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.fillStyle=col; ctx.fillRect(pL+4+idx*112, 8, 9, 3);
+    ctx.fillStyle=css('--text'); ctx.font='9.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(lbl, pL+16+idx*112, 13);
+  });
+}
+
+function drawSnr(){
+  const { ctx, w, h } = setupCanvas('cvSnr');
+  const snrData = D.module3_4_timedomain_and_snr.snr_detectability;
+  const pL=48, pR=20, pT=28, pB=38;
+  const xMin = Math.log10(4.5), xMax = Math.log10(180);
+  const yMin = 0.48, yMax = 1.03;
+  const sx = s => pL + (Math.log10(s)-xMin)/(xMax-xMin)*(w-pL-pR);
+  const sy = y => h - pB - (y-yMin)/(yMax-yMin)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  [0.5,0.6,0.7,0.8,0.9,1.0].forEach(y=>{
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText(Math.round(y*100)+'%', pL-6, sy(y)+3);
+  });
+  [5,10,25,50,100,160].forEach(s=>{
+    ctx.beginPath(); ctx.moveTo(sx(s), pT); ctx.lineTo(sx(s), h-pB); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(String(s), sx(s), h-pB+14);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Ringdown Signal-to-Noise Ratio (log scale)', (pL+w-pR)/2, h-6);
+
+  // 95% threshold line
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#ffffff';
+  ctx.beginPath(); ctx.moveTo(pL, sy(0.95)); ctx.lineTo(w-pR, sy(0.95)); ctx.stroke(); ctx.restore();
+  ctx.fillStyle='#ffffff'; ctx.font='9.5px ui-monospace,monospace'; ctx.textAlign='right';
+  ctx.fillText('95% Detection Bar', w-pR-4, sy(0.95)+12);
+
+  // Detector vertical milestones
+  [[10,'GW150914',css('--gold')], [25,'O5',css('--accent')], [100,'ET / LISA',css('--emerald')]].forEach(([s, lbl, col])=>{
+    ctx.save(); ctx.setLineDash([3,4]); ctx.strokeStyle=col; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(sx(s), pT+14); ctx.lineTo(sx(s), h-pB); ctx.stroke(); ctx.restore();
+    ctx.fillStyle=col; ctx.font='9.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText(lbl, sx(s), pT+10);
+  });
+
+  const series = [
+    ['eco_R65', css('--rose'), 'ECO R=0.65'],
+    ['eco_R25', css('--gold'), 'ECO R=0.25'],
+    ['eco_R08', css('--accent'), 'ECO R=0.08'],
+    ['dirty_1e2', css('--emerald'), 'Dirty ε=10⁻²'],
+  ];
+  series.forEach(([k, col, lbl], idx)=>{
+    const arr = snrData.curves[k];
+    ctx.strokeStyle=col; ctx.lineWidth=2.3;
+    ctx.beginPath();
+    arr.forEach((p,i)=>{ const x=sx(p.snr), y=sy(p.auroc_theory); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+    arr.forEach(p=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(sx(p.snr), sy(p.auroc_mc), 3.0, 0, Math.PI*2); ctx.fill(); });
+    ctx.fillStyle=col; ctx.fillRect(pL+4+idx*112, 8, 9, 3);
+    ctx.fillStyle=css('--text'); ctx.font='9.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(lbl, pL+16+idx*112, 13);
+  });
+}
+
+function drawKappa(){
+  const { ctx, w, h } = setupCanvas('cvKappa');
+  const aud = D.module1_pseudospectrum.overtone_audit;
+  const pL=50, pR=20, pT=28, pB=42;
+  const yMax = 14.0;
+  const sy = y => h - pB - (y/yMax)*(h-pT-pB);
+
+  ctx.strokeStyle = css('--grid');
+  for(let y=0; y<=14; y+=2){
+    ctx.beginPath(); ctx.moveTo(pL, sy(y)); ctx.lineTo(w-pR, sy(y)); ctx.stroke();
+    ctx.fillStyle=css('--muted'); ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText('10^'+y, pL-6, sy(y)+3);
+  }
+  const cols = [css('--emerald'), css('--accent'), css('--gold'), css('--rose')];
+  const slot = (w-pL-pR)/aud.length;
+  const bw = Math.min(68, slot*0.56);
+  aud.forEach((m,i)=>{
+    const cx = pL + slot*(i+0.5), yTop = sy(m.log10_kappa);
+    ctx.fillStyle = cols[i];
+    ctx.fillRect(cx-bw/2, yTop, bw, sy(0)-yTop);
+    ctx.fillStyle=css('--text'); ctx.font='700 10.5px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText('10^'+m.log10_kappa.toFixed(2), cx, yTop-6);
+    ctx.fillStyle=css('--muted'); ctx.font='10.5px sans-serif';
+    ctx.fillText(i===0 ? 'n=0 (Fund.)' : 'n='+i+' Overtone', cx, h-pB+16);
+  });
+  ctx.fillStyle=css('--muted'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Energy-Norm Eigenvector Condition Number κ_n = ‖u_n‖_E ‖v_n‖_E / |⟨v_n,u_n⟩_E|', pL, 14);
+}
+
+function buildTables(){
+  const aud = D.module1_pseudospectrum.overtone_audit;
+  document.getElementById('tblQnm').innerHTML =
+    `<thead><tr><th>Mode</th><th class="num">Computed Mω</th><th class="num">Leaver Mω</th><th class="num">Err</th><th class="num">log₁₀ κ_n</th></tr></thead><tbody>` +
+    aud.map(m => `<tr><td>n = ${m.n}</td><td class="num">${m.re_comp.toFixed(6)}${m.im_comp.toFixed(6)}i</td><td class="num">${m.re_leaver.toFixed(6)}${m.im_leaver.toFixed(6)}i</td><td class="num">${m.abs_err.toExponential(1)}</td><td class="num"><b>${m.log10_kappa.toFixed(2)}</b></td></tr>`).join('') + `</tbody>`;
+
+  const ths = D.module3_4_timedomain_and_snr.snr_detectability.thresholds;
+  document.getElementById('tblSnr').innerHTML =
+    `<thead><tr><th>Waveform Model</th><th class="num">‖Δh‖/‖h‖</th><th class="num">GW150914</th><th class="num">ET (100)</th><th class="num">SNR_95</th></tr></thead><tbody>` +
+    ths.map(t => `<tr><td>${t.label}</td><td class="num">${t.rel_waveform_diff.toFixed(4)}</td><td class="num">${(t.auroc_at_gw150914_snr10*100).toFixed(1)}%</td><td class="num">${(t.auroc_at_et_snr100*100).toFixed(1)}%</td><td class="num"><b>${t.snr_for_95pct_auroc.toFixed(1)}</b></td></tr>`).join('') + `</tbody>`;
+
+  const mig = D.module2_flea_perturbation.migration;
+  document.getElementById('tblMig').innerHTML =
+    `<thead><tr><th>Bump ε</th><th class="num">Δω₀</th><th class="num">Δω₁</th><th class="num">Δω₂</th><th class="num">Δω₃</th><th class="num">n2 / n0</th></tr></thead><tbody>` +
+    mig.map(r => `<tr><td>10^${r.log10_eps.toFixed(0)}</td><td class="num">${r.shift_n0.toExponential(2)}</td><td class="num">${r.shift_n1.toExponential(2)}</td><td class="num"><b>${r.shift_n2.toExponential(2)}</b></td><td class="num">${r.shift_n3.toExponential(2)}</td><td class="num"><b>${Math.round(r.ratio_n2_over_n0).toLocaleString()}×</b></td></tr>`).join('') + `</tbody>`;
+}
+
+function renderActive(){
+  const id = document.querySelector('.pane.active').id;
+  if(id === 't1'){ drawPseudo(); drawMigrate(); }
+  else if(id === 't2'){ drawWave(); drawLogWave(); }
+  else if(id === 't3'){ drawSnr(); drawKappa(); }
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    requestAnimationFrame(renderActive);
+  });
+});
+
+document.querySelectorAll('#psPills .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#psPills .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activePert = btn.dataset.p;
+    if(D) drawPseudo();
+  });
+});
+
+document.querySelectorAll('#wavePills .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#wavePills .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeWave = btn.dataset.w;
+    if(D) drawWave();
+  });
+});
+
+window.addEventListener('resize', () => { if(D) renderActive(); });
+window.addEventListener('message', e => {
+  if(e.data && e.data.type === 'neon-theme'){
+    document.documentElement.dataset.theme = e.data.theme;
+    if(D) requestAnimationFrame(renderActive);
+  }
+});
+const qp = new URLSearchParams(location.search);
+if(qp.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+
+fetch('blackhole_qnm_pseudospectrum_data.json')
+  .then(r => r.json())
+  .then(json => { D = json; buildTables(); renderActive(); })
+  .catch(err => console.error('Failed loading blackhole_qnm_pseudospectrum_data.json', err));
+</script>
+</body>
+</html>

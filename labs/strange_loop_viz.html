@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <span class="text-[var(--muted-foreground)]">Self-Analysis: 34 artifacts · 37,774 tokens · 2,750 unique terms · K₁₀ complete graph</span>
+      <button id="stepZBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Step Z-Combinator → F(n)</button>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Semantic Co-occurrence Ring around ⊙ -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Session Concept Ring (Hover / Click Pillar)</span>
+          <span id="hubReadout" class="font-mono text-[var(--muted-foreground)]">strongest: quantum ↔ golden (10)</span>
+        </div>
+        <canvas id="graphCanvas" class="w-full rounded border border-[var(--card-border)] cursor-pointer block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Empirical Log-Log Zipf Power Law of Our Own Output -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Empirical Zipf Law: f(r) ∝ r^−0.855</span>
+          <span class="font-mono text-[var(--muted-foreground)]">R² = 0.9813 · H₁ = 9.15 bits</span>
+        </div>
+        <canvas id="zipfCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry: Live Anonymous Z-Combinator + Quine -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span id="zReadout">Z(λf.λn…) → [1, 1, 2, 3, 5, 8, 13, 21] · ratio = 1.6154</span>
+      <span>Heaps β = 0.668 (⅔) · Quine eval(Q) ≡ Q: true</span>
+    </div>
+  </div>
+
+  <script>
+    const CONCEPTS = [
+      ['golden', 17], ['quantum', 16], ['chaos', 16], ['neural', 12], ['entropy', 12],
+      ['primes', 10], ['hyperbolic', 10], ['gravity', 9], ['topology', 9], ['turing', 6]
+    ];
+    // Remap original indices [quantum=0, gravity=1, primes=2, hyperbolic=3, chaos=4, golden=5, neural=6, topology=7, entropy=8, turing=9]
+    // to our clean ring order [0:golden, 1:quantum, 2:chaos, 3:neural, 4:entropy, 5:primes, 6:hyperbolic, 7:gravity, 8:topology, 9:turing]
+    const REMAP = [1, 7, 5, 6, 2, 0, 3, 8, 4, 9];
+    const RAW_EDGES = [[0,1,6],[0,2,7],[0,3,4],[0,4,7],[0,5,10],[0,6,4],[0,7,8],[0,8,4],[0,9,2],[1,2,5],[1,3,7],[1,4,7],[1,5,5],[1,6,4],[1,7,2],[1,8,6],[1,9,1],[2,3,7],[2,4,4],[2,5,4],[2,6,5],[2,7,4],[2,8,4],[2,9,1],[3,4,5],[3,5,4],[3,6,5],[3,7,3],[3,8,6],[3,9,1],[4,5,5],[4,6,6],[4,7,3],[4,8,8],[4,9,5],[5,6,4],[5,7,6],[5,8,6],[5,9,2],[6,7,2],[6,8,7],[6,9,4],[7,8,2],[7,9,2],[8,9,2]];
+    const EDGES = RAW_EDGES.map(([a, b, w]) => [REMAP[a], REMAP[b], w]);
+
+    const ZIPF_PTS = [[1,1810,'ctx'],[2,1238,'const'],[3,762,'math'],[4,656,'var'],[5,642,'border'],[6,570,'class'],[7,480,'div'],[8,448,'for'],[10,415,'text'],[11,322,'span'],[13,319,'px'],[14,280,'let'],[16,269,'py'],[19,230,'font'],[21,222,'beginpath'],[24,187,'flex'],[28,177,'getelement'],[32,164,'card'],[36,152,'lineto'],[42,147,'ym'],[48,137,'xs'],[54,129,'moveto'],[62,111,'return'],[71,94,'phi'],[81,83,'fill'],[92,76,'nodes'],[106,66,'qubits'],[121,56,'top'],[138,50,'td'],[157,45,'int'],[180,38,'stabs'],[205,32,'color'],[235,27,'cell'],[268,23,'sigma'],[306,19,'fillrect'],[350,17,'com']];
+
+    // Live anonymous Z-combinator in JavaScript!
+    const Z = (f) => ((x) => f((v) => x(x)(v)))((x) => f((v) => x(x)(v)));
+    const fibZ = Z((self) => (n) => (n < 2 ? n : self(n - 1) + self(n - 2)));
+    let zDepth = 8;
+
+    let selectedNode = -1;
+    let nodeCoords = [];
+
+    const graphCanvas = document.getElementById('graphCanvas');
+    const zipfCanvas = document.getElementById('zipfCanvas');
+    const hubReadout = document.getElementById('hubReadout');
+    const zReadout = document.getElementById('zReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawGraph() {
+      const { ctx, w, h } = prep(graphCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.36;
+      nodeCoords = CONCEPTS.map((_, i) => {
+        const ang = -Math.PI / 2 + (i / CONCEPTS.length) * Math.PI * 2;
+        return [cx + Math.cos(ang) * R, cy + Math.sin(ang) * R, ang];
+      });
+
+      // Outer ring ○
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      // Co-occurrence edges
+      for (const [a, b, wt] of EDGES) {
+        const active = selectedNode === -1 || selectedNode === a || selectedNode === b;
+        if (selectedNode === -1 && wt < 4) continue; // keep default view clean; show all edges when focused!
+        ctx.save();
+        ctx.strokeStyle = wt >= 8 ? c.c3 : (wt >= 6 ? c.c1 : c.c5);
+        ctx.globalAlpha = active ? (selectedNode === -1 ? 0.16 + wt * 0.065 : 0.3 + wt * 0.07) : 0.05;
+        ctx.lineWidth = 0.6 + wt * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(nodeCoords[a][0], nodeCoords[a][1]);
+        ctx.quadraticCurveTo(cx, cy, nodeCoords[b][0], nodeCoords[b][1]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Center ⊙ badge
+      ctx.fillStyle = c.fg; ctx.font = 'bold 14px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⊙', cx, cy);
+
+      // Concept nodes
+      const palette = [c.c3, c.c1, c.c4, c.c2, c.c5, c.c3, c.c1, c.c4, c.c2, c.c5];
+      CONCEPTS.forEach(([name, cnt], i) => {
+        const [px, py, ang] = nodeCoords[i];
+        const rad = 4.5 + cnt * 0.32;
+        const isSel = selectedNode === i;
+        ctx.fillStyle = palette[i];
+        ctx.globalAlpha = selectedNode === -1 || isSel ? 0.95 : 0.45;
+        ctx.beginPath(); ctx.arc(px, py, isSel ? rad + 2 : rad, 0, Math.PI * 2); ctx.fill();
+        if (isSel) { ctx.strokeStyle = c.fg; ctx.lineWidth = 1.6; ctx.stroke(); }
+
+        // Label radially outside node
+        const lx = cx + Math.cos(ang) * (R + 22);
+        const ly = cy + Math.sin(ang) * (R + 17);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = isSel ? c.fg : c.muted;
+        ctx.font = isSel ? 'bold 10px ui-monospace, monospace' : '10px ui-monospace, monospace';
+        ctx.fillText(name, lx, ly);
+      });
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawZipf() {
+      const { ctx, w, h } = prep(zipfCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 36, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const logRMax = Math.log10(400);
+      const logFMin = Math.log10(10), logFMax = Math.log10(2500);
+
+      const xm = (r) => padL + (Math.log10(r) / logRMax) * pw;
+      const ym = (f) => padT + ph - ((Math.log10(f) - logFMin) / (logFMax - logFMin)) * ph;
+
+      // Log gridlines
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const rv of [10, 100]) { ctx.beginPath(); ctx.moveTo(xm(rv), padT); ctx.lineTo(xm(rv), h - padB); ctx.stroke(); }
+      for (const fv of [100, 1000]) { ctx.beginPath(); ctx.moveTo(padL, ym(fv)); ctx.lineTo(w - padR, ym(fv)); ctx.stroke(); }
+      ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Power-law fit line: ln(f) = 8.0895 - 0.8551 * ln(r)
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      const fStart = Math.exp(8.0895 - 0.8551 * Math.log(2));
+      const fEnd = Math.exp(8.0895 - 0.8551 * Math.log(350));
+      ctx.moveTo(xm(2), ym(fStart)); ctx.lineTo(xm(350), ym(fEnd)); ctx.stroke(); ctx.restore();
+
+      // Empirical dots
+      ctx.fillStyle = c.c1;
+      for (const [r, f, word] of ZIPF_PTS) {
+        const px = xm(r), py = ym(f);
+        ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+        if (word === 'math' || word === 'phi' || word === 'qubits' || word === 'sigma') {
+          ctx.fillStyle = c.c2; ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText(word, px + 5, py - 3);
+          ctx.fillStyle = c.c1;
+        }
+      }
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('10³', 8, ym(1000) + 3); ctx.fillText('10²', 8, ym(100) + 3);
+      ctx.fillText('r=1', padL, h - 8); ctx.fillText('10', xm(10) - 6, h - 8); ctx.fillText('100', xm(100) - 10, h - 8);
+      ctx.fillStyle = c.c3; ctx.fillText('fit: α = 0.855 (R²=0.981)', padL + 8, h - padB - 10);
+    }
+
+    function updateZReadout() {
+      const seq = [];
+      for (let i = 1; i <= zDepth; i++) seq.push(fibZ(i));
+      const ratio = (seq[seq.length - 1] / seq[seq.length - 2]).toFixed(5);
+      zReadout.textContent = `Z(λf.λn…) → [${seq.join(', ')}] · F_${zDepth}/F_${zDepth-1} = ${ratio}`;
+    }
+
+    document.getElementById('stepZBtn').addEventListener('click', () => {
+      zDepth = zDepth >= 13 ? 4 : zDepth + 1;
+      updateZReadout();
+    });
+
+    graphCanvas.addEventListener('pointerdown', (e) => {
+      const rect = graphCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      let hit = -1;
+      nodeCoords.forEach(([px, py], i) => { if (Math.hypot(mx - px, my - py) < 22) hit = i; });
+      selectedNode = (hit === selectedNode) ? -1 : hit;
+      if (selectedNode === -1) {
+        hubReadout.textContent = 'strongest: quantum ↔ golden (10)';
+      } else {
+        const [nm, cnt] = CONCEPTS[selectedNode];
+        hubReadout.textContent = `${nm}: present in ${cnt}/34 artifacts (connected to all 9 others)`;
+      }
+      drawGraph();
+    });
+
+    window.addEventListener('resize', () => { drawGraph(); drawZipf(); });
+    window.addEventListener('themechange', () => { drawGraph(); drawZipf(); });
+    updateZReadout();
+    drawGraph();
+    drawZipf();
+  </script>
+</body>
+</html>

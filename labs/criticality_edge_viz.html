@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Top Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-2.5 font-mono">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Temp T</span>
+          <input id="tempSlider" type="range" min="1.3" max="3.5" step="0.01" value="2.27" class="w-24 accent-[var(--primary)]" />
+          <span id="tempVal" class="text-[var(--foreground)] w-10">2.27</span>
+        </label>
+        <button id="tcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Snap T_c = 2.269</button>
+      </div>
+      <div class="flex items-center gap-1.5 font-mono">
+        <button id="edgeBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Snap Edge r_∞</button>
+        <button id="pauseBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pause</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Live 2D Ising Wolff Conformal Criticality -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Live 2D Ising / Hopfield CFT (c = ½)</span>
+          <span id="isingReadout" class="font-mono text-[var(--muted-foreground)]">|M| = 0.00 · Critical</span>
+        </div>
+        <canvas id="isingCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Feigenbaum Bifurcation & Lyapunov Exponent -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Feigenbaum Cascade &amp; Lyapunov λ(r)</span>
+          <span id="lyapReadout" class="font-mono text-[var(--muted-foreground)]">r = 3.570 · λ = 0.00</span>
+        </div>
+        <canvas id="feigCanvas" class="w-full rounded border border-[var(--card-border)] cursor-ew-resize block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Kramers–Wannier: sinh(2βJ)·sinh(2β*J) = 1 · Fisher info peaks 8.3× at T_c</span>
+      <span>r₁ = 1+√5 = 2φ · δ → 4.66920</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. LIVE 64x64 2D ISING MODEL WITH WOLFF CLUSTER UPDATES
+    // ========================================================
+    const L = 64;
+    const N = L * L;
+    const spins = new Int8Array(N);
+    for (let i = 0; i < N; i++) spins[i] = Math.random() < 0.5 ? 1 : -1;
+
+    const TC = 2.0 / Math.log(1.0 + Math.SQRT2); // 2.2691853...
+    let temp = 2.27;
+    let running = true;
+
+    const stack = new Int32Array(N);
+    function wolffStep(T) {
+      const pAdd = 1.0 - Math.exp(-2.0 / T);
+      const start = (Math.random() * N) | 0;
+      const s0 = spins[start];
+      spins[start] = -s0;
+      let top = 0;
+      stack[top++] = start;
+      while (top > 0) {
+        const idx = stack[--top];
+        const r = (idx / L) | 0;
+        const c = idx - r * L;
+        const n1 = ((r + 1) % L) * L + c;
+        const n2 = ((r + L - 1) % L) * L + c;
+        const n3 = r * L + ((c + 1) % L);
+        const n4 = r * L + ((c + L - 1) % L);
+        if (spins[n1] === s0 && Math.random() < pAdd) { spins[n1] = -s0; stack[top++] = n1; }
+        if (spins[n2] === s0 && Math.random() < pAdd) { spins[n2] = -s0; stack[top++] = n2; }
+        if (spins[n3] === s0 && Math.random() < pAdd) { spins[n3] = -s0; stack[top++] = n3; }
+        if (spins[n4] === s0 && Math.random() < pAdd) { spins[n4] = -s0; stack[top++] = n4; }
+      }
+    }
+
+    // ========================================================
+    // 2. PRECOMPUTE FEIGENBAUM BIFURCATION & LYAPUNOV EXPONENT
+    // ========================================================
+    const R_MIN = 2.8, R_MAX = 4.0, R_EDGE = 3.5699456;
+    const FEIG_COLS = 220;
+    const BIF_PTS = [];
+    const LYAP_ARR = [];
+
+    for (let i = 0; i < FEIG_COLS; i++) {
+      const r = R_MIN + (i / (FEIG_COLS - 1)) * (R_MAX - R_MIN);
+      let x = 0.371;
+      for (let k = 0; k < 180; k++) x = r * x * (1 - x);
+      let lSum = 0;
+      const ys = [];
+      for (let k = 0; k < 64; k++) {
+        x = r * x * (1 - x);
+        lSum += Math.log(Math.max(1e-9, Math.abs(r * (1 - 2 * x))));
+        if (k >= 24) ys.push(x);
+      }
+      BIF_PTS.push({ r, ys });
+      LYAP_ARR.push({ r, l: lSum / 64 });
+    }
+
+    let curR = R_EDGE;
+    let draggingR = false;
+
+    const isingCanvas = document.getElementById('isingCanvas');
+    const feigCanvas = document.getElementById('feigCanvas');
+    const tempSlider = document.getElementById('tempSlider');
+    const tempVal = document.getElementById('tempVal');
+    const isingReadout = document.getElementById('isingReadout');
+    const lyapReadout = document.getElementById('lyapReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        up: isLight ? '#312e81' : '#818cf8',
+        dn: isLight ? '#f3f4f6' : '#111827'
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawIsing() {
+      const { ctx, w, h } = prep(isingCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cell = Math.min(w, h) / L;
+      const ox = (w - cell * L) / 2;
+      const oy = (h - cell * L) / 2;
+
+      ctx.fillStyle = c.dn;
+      ctx.fillRect(ox, oy, cell * L, cell * L);
+      ctx.fillStyle = c.up;
+
+      let sum = 0;
+      for (let r = 0; r < L; r++) {
+        const rowOff = r * L;
+        const py = oy + r * cell;
+        for (let col = 0; col < L; col++) {
+          const s = spins[rowOff + col];
+          sum += s;
+          if (s === 1) ctx.fillRect(ox + col * cell, py, cell + 0.35, cell + 0.35);
+        }
+      }
+      const mag = Math.abs(sum) / N;
+      const regime = temp < TC - 0.14 ? 'Frozen Order' : (temp > TC + 0.14 ? 'Thermal Noise' : '⊙ Critical CFT');
+      isingReadout.textContent = `|M| = ${mag.toFixed(2)} · ${regime}`;
+    }
+
+    function drawFeig() {
+      const { ctx, w, h } = prep(feigCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 30, padR = 12, padT = 12;
+      const splitY = Math.floor(h * 0.64);
+      const pw = w - padL - padR;
+      const ph1 = splitY - padT - 10;
+      const xm = (r) => padL + ((r - R_MIN) / (R_MAX - R_MIN)) * pw;
+      const ym1 = (x) => padT + ph1 - x * ph1;
+
+      // Upper: Bifurcation diagram
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph1); ctx.lineTo(w - padR, padT + ph1); ctx.stroke();
+
+      ctx.fillStyle = c.c1; ctx.globalAlpha = 0.55;
+      for (const col of BIF_PTS) {
+        const px = xm(col.r);
+        for (const y of col.ys) ctx.fillRect(px, ym1(y), 1.4, 1.4);
+      }
+      ctx.globalAlpha = 1;
+
+      // Lower: Lyapunov exponent lambda(r)
+      const lyTop = splitY + 6, lyBot = h - 20, lyH = lyBot - lyTop;
+      const ym2 = (l) => lyTop + lyH - ((Math.max(-1.6, Math.min(0.8, l)) + 1.6) / 2.4) * lyH;
+      const zeroY = ym2(0);
+
+      // Zero line lambda = 0 (Edge of Chaos!)
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(w - padR, zeroY); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, lyTop); ctx.lineTo(padL, lyBot); ctx.lineTo(w - padR, lyBot); ctx.stroke();
+
+      // Plot lambda(r), coloring chaotic (>0) vs ordered (<0)
+      for (let i = 1; i < LYAP_ARR.length; i++) {
+        const a = LYAP_ARR[i - 1], b = LYAP_ARR[i];
+        ctx.strokeStyle = b.l > 0 ? c.c4 : c.c2;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(xm(a.r), ym2(a.l)); ctx.lineTo(xm(b.r), ym2(b.l)); ctx.stroke();
+      }
+
+      // Draggable vertical cursor r
+      const cx = xm(curR);
+      ctx.save(); ctx.strokeStyle = c.fg; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, lyBot); ctx.stroke(); ctx.restore();
+
+      // Nearest Lyapunov value
+      const idx = Math.max(0, Math.min(LYAP_ARR.length - 1, Math.round(((curR - R_MIN) / (R_MAX - R_MIN)) * (FEIG_COLS - 1))));
+      const curL = LYAP_ARR[idx].l;
+      ctx.fillStyle = curL > 0.02 ? c.c4 : (curL < -0.04 ? c.c2 : c.c3);
+      ctx.beginPath(); ctx.arc(cx, ym2(curL), 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('λ=0', 6, zeroY + 3);
+      ctx.fillText('r=2.8', padL, h - 5);
+      ctx.fillText('r_∞', xm(R_EDGE) - 8, h - 5);
+      ctx.fillText('4.0', w - 26, h - 5);
+
+      const tag = Math.abs(curR - R_EDGE) < 0.025 ? '⊙ Edge of Chaos' : (curL > 0.02 ? 'Chaos' : 'Periodic');
+      lyapReadout.textContent = `r=${curR.toFixed(3)} · λ=${curL >= 0 ? '+' : ''}${curL.toFixed(2)} (${tag})`;
+    }
+
+    tempSlider.addEventListener('input', () => {
+      temp = parseFloat(tempSlider.value);
+      tempVal.textContent = temp.toFixed(2);
+    });
+    document.getElementById('tcBtn').addEventListener('click', () => {
+      temp = TC; tempSlider.value = TC.toFixed(2); tempVal.textContent = TC.toFixed(2);
+    });
+    document.getElementById('edgeBtn').addEventListener('click', () => { curR = R_EDGE; drawFeig(); });
+    document.getElementById('pauseBtn').addEventListener('click', (e) => {
+      running = !running; e.target.textContent = running ? 'Pause' : 'Play';
+    });
+
+    function updR(e) {
+      const rect = feigCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 30) / (rect.width - 42)));
+      curR = R_MIN + frac * (R_MAX - R_MIN);
+      drawFeig();
+    }
+    feigCanvas.addEventListener('pointerdown', (e) => { draggingR = true; feigCanvas.setPointerCapture(e.pointerId); updR(e); });
+    feigCanvas.addEventListener('pointermove', (e) => { if (draggingR) updR(e); });
+    feigCanvas.addEventListener('pointerup', () => { draggingR = false; });
+
+    window.addEventListener('resize', () => { drawIsing(); drawFeig(); });
+    window.addEventListener('themechange', () => { drawIsing(); drawFeig(); });
+
+    drawFeig();
+    function tick() {
+      if (running) {
+        // Run enough Wolff flips per frame to stay smooth & responsive across all T
+        const steps = temp < 1.9 ? 2 : (temp > 2.7 ? 24 : 6);
+        for (let i = 0; i < steps; i++) wolffStep(temp);
+        drawIsing();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

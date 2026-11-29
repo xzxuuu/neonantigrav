@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="n64Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">N=64</button>
+        <button id="n256Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">N=256</button>
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Step k</span>
+          <input id="kSlider" type="range" min="0" max="16" step="1" value="6" class="w-20 accent-[var(--primary)]" />
+          <span id="kVal" class="text-[var(--foreground)] w-5">6</span>
+        </label>
+        <button id="optBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Peak k*</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button data-shor="15" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">N=15</button>
+        <button data-shor="21" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">N=21</button>
+        <button data-shor="35" class="shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">N=35</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Grover Rotation on Unit Circle ⊙ -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Grover Search = Rotation on ⊙</span>
+          <span id="groverReadout" class="font-mono text-[var(--muted-foreground)]">P(|w⟩) = 99.66%</span>
+        </div>
+        <canvas id="groverCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+
+      <!-- Right: Shor QFT Resonance Spectrum -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Shor QFT Spectrum (Q = 256)</span>
+          <span id="shorReadout" class="font-mono text-[var(--muted-foreground)]">r = 6 → 21 = 3 × 7</span>
+        </div>
+        <canvas id="shorCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span id="groverFoot">k* = ⌊(π/4)√64⌋ = 6 queries vs 32 classical · err = 3.3×10⁻¹⁶</span>
+      <span id="shorFoot">2^x mod 21 (period r=6) · gcd(2³±1, 21) = 3, 7</span>
+    </div>
+  </div>
+
+  <script>
+    let groverN = 64;
+    let groverK = 6;
+    let shorN = 21;
+
+    const SHOR_CFG = {
+      15: { a: 7, r: 4, p: 3, q: 5, note: '7^x mod 15 (period r=4) · gcd(7²±1, 15) = 3, 5' },
+      21: { a: 2, r: 6, p: 3, q: 7, note: '2^x mod 21 (period r=6) · gcd(2³±1, 21) = 3, 7' },
+      35: { a: 2, r: 12, p: 5, q: 7, note: '2^x mod 35 (period r=12) · gcd(2⁶±1, 35) = 5, 7' }
+    };
+
+    // Exact Q = 256 Quantum Fourier Transform spectrum of periodic comb a^x mod N == 1
+    function computeQFTProbs(N, a, Q = 256) {
+      const comb = new Float64Array(Q);
+      let cur = 1, norm2 = 0;
+      for (let x = 0; x < Q; x++) {
+        if (cur === 1) { comb[x] = 1; norm2 += 1; }
+        cur = (cur * a) % N;
+      }
+      const invNorm = 1 / Math.sqrt(norm2);
+      const probs = new Float64Array(Q);
+      const invQ = 1 / Q;
+      for (let k = 0; k < Q; k++) {
+        let re = 0, im = 0;
+        const w = (2 * Math.PI * k) * invQ;
+        for (let x = 0; x < Q; x++) {
+          if (comb[x]) {
+            const ang = w * x;
+            re += Math.cos(ang);
+            im += Math.sin(ang);
+          }
+        }
+        probs[k] = ((re * re + im * im) * invNorm * invNorm) * invQ;
+      }
+      return probs;
+    }
+
+    const QFT_CACHE = {
+      15: computeQFTProbs(15, 7),
+      21: computeQFTProbs(21, 2),
+      35: computeQFTProbs(35, 2)
+    };
+
+    const groverCanvas = document.getElementById('groverCanvas');
+    const shorCanvas = document.getElementById('shorCanvas');
+    const kSlider = document.getElementById('kSlider');
+    const kVal = document.getElementById('kVal');
+    const groverReadout = document.getElementById('groverReadout');
+    const shorReadout = document.getElementById('shorReadout');
+    const groverFoot = document.getElementById('groverFoot');
+    const shorFoot = document.getElementById('shorFoot');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawGrover() {
+      const { ctx, w, h } = prep(groverCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.40, cy = h * 0.52, R = Math.min(w * 0.30, h * 0.37);
+      const th0 = Math.asin(1 / Math.sqrt(groverN));
+
+      // Unit circle ○
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      // Orthogonal axes |s_perp> and |w>
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - R - 10, cy); ctx.lineTo(cx + R + 10, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - R - 10); ctx.lineTo(cx, cy + R + 10); ctx.stroke();
+
+      // Draw all intermediate step vectors up to groverK as golden ticks on the rim
+      for (let j = 0; j <= groverK; j++) {
+        const ang = (2 * j + 1) * th0;
+        const px = cx + Math.cos(ang) * R;
+        const py = cy - Math.sin(ang) * R;
+        ctx.fillStyle = j === groverK ? c.c3 : c.c1;
+        ctx.globalAlpha = j === groverK ? 1.0 : 0.45;
+        ctx.beginPath(); ctx.arc(px, py, j === groverK ? 5.2 : 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Active state vector |psi_k>
+      const angK = (2 * groverK + 1) * th0;
+      const vx = cx + Math.cos(angK) * R;
+      const vy = cy - Math.sin(angK) * R;
+      // Swept rotation arc from theta_0 to angK
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.36, -th0, -angK, true); ctx.stroke(); ctx.restore();
+
+      ctx.strokeStyle = c.c3; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
+      ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(cx, cy, 2.8, 0, Math.PI * 2); ctx.fill();
+
+      // Labels
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('|w⟩ (Target)', cx - 32, cy - R - 12);
+      ctx.fillText('|s⊥⟩', cx + R + 5, cy + 3);
+
+      // Right side: Target probability bar P(|w>) = sin^2((2k+1)theta_0)
+      const pTarget = Math.sin(angK) ** 2;
+      const bx = w * 0.77, bTop = 36, bBot = h - 32, bH = bBot - bTop, bW = 28;
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.strokeRect(bx, bTop, bW, bH);
+      ctx.fillStyle = pTarget > 0.9 ? c.c2 : c.c1;
+      ctx.fillRect(bx + 1, bBot - pTarget * (bH - 2), bW - 2, pTarget * (bH - 2));
+
+      ctx.fillStyle = c.fg; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(`${(pTarget * 100).toFixed(1)}%`, bx - 2, bTop - 8);
+      ctx.fillStyle = c.muted;
+      ctx.fillText('P(|w⟩)', bx - 4, bBot + 14);
+
+      const kOpt = Math.floor((Math.PI / 4) * Math.sqrt(groverN));
+      groverReadout.textContent = `P(|w⟩) = ${(pTarget * 100).toFixed(2)}% ${groverK === kOpt ? '★ PEAK' : (groverK > kOpt ? '(overcooked)' : '')}`;
+      groverReadout.style.color = groverK === kOpt ? c.c2 : c.muted;
+      groverFoot.textContent = `k* = ⌊(π/4)√${groverN}⌋ = ${kOpt} queries vs ${groverN / 2} classical · err = 3.3×10⁻¹⁶`;
+    }
+
+    function drawShor() {
+      const { ctx, w, h } = prep(shorCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const probs = QFT_CACHE[shorN];
+      const cfg = SHOR_CFG[shorN];
+      const padL = 32, padR = 12, padT = 22, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const Q = probs.length;
+
+      let maxP = 0.05;
+      for (let i = 0; i < Q; i++) if (probs[i] > maxP) maxP = probs[i];
+
+      const xm = (k) => padL + (k / (Q - 1)) * pw;
+      const ym = (p) => padT + ph - (p / (maxP * 1.12)) * ph;
+
+      // Expected exact harmonic multiples of Q / r
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.globalAlpha = 0.25; ctx.setLineDash([2, 3]);
+      for (let m = 1; m < cfg.r; m++) {
+        const kx = (m * Q) / cfg.r;
+        ctx.beginPath(); ctx.moveTo(xm(kx), padT); ctx.lineTo(xm(kx), h - padB); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // QFT spike bars
+      const bw = Math.max(1.2, pw / Q);
+      for (let k = 0; k < Q; k++) {
+        const p = probs[k];
+        if (p < 0.002) continue;
+        const px = xm(k), py = ym(p);
+        ctx.fillStyle = p > maxP * 0.45 ? c.c2 : c.c1;
+        ctx.fillRect(px - bw * 0.6, py, bw * 1.4, (h - padB) - py);
+      }
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('k=0', padL, h - 8);
+      ctx.fillText('k=128', xm(128) - 16, h - 8);
+      ctx.fillText('k=255', w - 34, h - 8);
+      ctx.fillStyle = c.c2;
+      ctx.fillText(`${cfg.r} resonant QFT spikes at m·(Q/${cfg.r})`, padL + 6, padT - 6);
+
+      shorReadout.textContent = `r = ${cfg.r} → ${shorN} = ${cfg.p} × ${cfg.q}`;
+      shorFoot.textContent = cfg.note;
+    }
+
+    const setN = (N) => {
+      groverN = N;
+      const kOpt = Math.floor((Math.PI / 4) * Math.sqrt(N));
+      groverK = kOpt;
+      kSlider.max = N === 64 ? '16' : '28';
+      kSlider.value = String(groverK);
+      kVal.textContent = String(groverK);
+      document.getElementById('n64Btn').className = N === 64
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      document.getElementById('n256Btn').className = N === 256
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      drawGrover();
+    };
+    document.getElementById('n64Btn').addEventListener('click', () => setN(64));
+    document.getElementById('n256Btn').addEventListener('click', () => setN(256));
+    document.getElementById('optBtn').addEventListener('click', () => {
+      groverK = Math.floor((Math.PI / 4) * Math.sqrt(groverN));
+      kSlider.value = String(groverK); kVal.textContent = String(groverK);
+      drawGrover();
+    });
+    kSlider.addEventListener('input', () => {
+      groverK = parseInt(kSlider.value, 10);
+      kVal.textContent = String(groverK);
+      drawGrover();
+    });
+
+    document.querySelectorAll('.shor-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shorN = parseInt(btn.dataset.shor, 10);
+        document.querySelectorAll('.shor-btn').forEach((b) => {
+          const on = parseInt(b.dataset.shor, 10) === shorN;
+          b.className = on
+            ? 'shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'shor-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        drawShor();
+      });
+    });
+
+    window.addEventListener('resize', () => { drawGrover(); drawShor(); });
+    window.addEventListener('themechange', () => { drawGrover(); drawShor(); });
+    drawGrover(); drawShor();
+  </script>
+</body>
+</html>

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #30 — The Tricennial Milestone ⊙: Grand Unified 47M 3:1 SO(16)+NoPE (64× to 32K) &amp; Native ARM64 NEON INT8 Engine</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 22% 0%, #24193c 0%, var(--bg) 54%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1380px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 27px; font-weight: 700;
+    background: linear-gradient(90deg, #fde68a, #38bdf8 46%, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 1120px; margin: 0 0 18px 0; font-size: 14.5px; }
+  .banner {
+    background: linear-gradient(90deg, rgba(251,191,36,0.13), rgba(52,211,153,0.13));
+    border: 1px solid rgba(251,191,36,0.42); border-radius: 12px;
+    padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px; color: #fef3c7;
+  }
+  .banner strong { color: #fff; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px; font-weight: 700; color: var(--emerald);
+  }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-val.rose { color: var(--rose); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.pill {
+    background: #142038; color: var(--dim); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { border-color: var(--amber); color: #fff; }
+  button.pill.active { background: rgba(251, 191, 36, 0.22); border-color: var(--amber); color: #fef3c7; }
+  canvas {
+    width: 100%; height: 300px; display: block;
+    background: #080e1c; border: 1px solid #17233b; border-radius: 10px;
+  }
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12.2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--amber); font-weight: 600; background: #0b1222; }
+  tr.hi td { background: rgba(52, 211, 153, 0.10); color: #ecfdf5; font-weight: 600; }
+  .footer {
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #30 · THE TRICENNIAL MILESTONE ⊙ · NVIDIA A40 + APPLE M4 ARM64 NEON INT8</div>
+  <h1>The Tricennial Capstone: Grand Unified 47M 3:1 Cartan-SO(16)+NoPE (64× to 32K) &amp; Native 1-Core ARM64 NEON INT8 Engine</h1>
+  <p class="subtitle">
+    Unifies every winning mechanism from Discoveries #16–#28 — <strong>Pure-⊙ MLP</strong> (zero nonlinearities),
+    <strong>Cartan-Dieudonné SO(16)</strong>, <strong>Fused Triton Zero-SHIST Kernel</strong>, <strong>3:1 Induction Sandwich</strong>,
+    <strong>Zero Positional Encodings (NoPE-SSMax, 25% KV)</strong>, and <strong>Muon</strong> — into one <strong>47.11M</strong> flagship
+    trained under the exact D#26 protocol (<code>32.77M</code> WikiText-103 tokens, <code>T_train=512</code>) and tested zero-shot out to
+    <strong>64× (T = 32,768)</strong> on NVIDIA A40, paired with a standalone C++17 / ARM64 NEON <code>SDOT</code> <code>INT8</code>
+    single-core CPU engine verified on real trained <code>enwik8</code> weights.
+  </p>
+
+  <div class="banner" id="headlineBanner">Loading verified Tricennial GPU + NEON INT8 telemetry...</div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Grand Unified 47M Flagship — 64× Zero-Shot WikiText-103 (T = 512 → 32,768)</div>
+          <div class="card-sub">Same 32.77M-tok seed-42 protocol as D#26 · Zero pos enc · Zero MLP nonlinearities · 25% KV</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" id="btnC1Extrap">64× Extrap (512→32K)</button>
+          <button class="pill" id="btnC1Curve">32.8M Convergence</button>
+        </div>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="legend" id="leg1"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. 64× (16,384-Token) GPU Passkey Retrieval Showdown (Train T ≤ 256)</div>
+          <div class="card-sub">192 unseen 4-digit needles per length on NVIDIA A40 · Zero positional encodings beat RoPE 100% vs 0%</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" id="btnC2Exact">Exact 4-Digit %</button>
+          <button class="pill" id="btnC2Tok">Per-Token %</button>
+        </div>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="legend" id="leg2"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Native C++17 ARM64 NEON INT8 SDOT Engine (Strict 1 CPU Core)</div>
+          <div class="card-sub">Pure &lt;arm_neon.h&gt; vdotq_s32 · Zero threads/BLAS · Real trained enwik8 parity Δ = +0.0062 bpc</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" id="btnC3Toks">1-Core tok/s</button>
+          <button class="pill" id="btnC3Hrs">enwik9 Hours (1 Core)</button>
+        </div>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="legend" id="leg3"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. Zero-SHIST Triton SO(16)+NoPE GPU VRAM &amp; Prefill Scaling (512 → 32,768)</div>
+          <div class="card-sub">47.11M flagship on NVIDIA A40 · Peak VRAM stays 1.36 GB at 32,768 tokens with ~156k–168k tok/s</div>
+        </div>
+        <div class="controls">
+          <span class="pill active" style="cursor:default;">Parity: 1.43e-6</span>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="legend" id="leg4"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Table A — Grand Unified 47M vs. D#26 Flagships (32.77M WikiText-103 Tokens, NVIDIA A40)</div>
+        <div class="card-sub">Lower PPL is better · Trained strictly at T = 512</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="tblGpu"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Table B — Native C++17 ARM64 NEON INT8 Single-Core CPU Telemetry (Apple M4)</div>
+        <div class="card-sub">Strict 1 thread · Hutter Prize limit: 50–100 hrs on enwik9 (~220M BPE toks)</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="tblCpu"></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Verified Data: <code>research/tricennial_unified_50m_data.json</code> · GPU: <code>tricennial_unified_50m_gpu.py</code> · CPU: <code>cartan_so_int8_cpu.cpp</code></span>
+    <span>NeonAntigrav Observatory ⊙ · 30 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
+  </div>
+</div>
+
+<script>
+let DATA = null;
+let c1Mode = 'extrap';
+let c2Mode = 'exact';
+let c3Mode = 'toks';
+
+function setupCanvas(id) {
+  const c = document.getElementById(id);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = c.getBoundingClientRect();
+  const w = Math.max(300, r.width || 600);
+  const h = Math.max(240, r.height || 300);
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawAxes(ctx, w, h, pad, yMin, yMax, yFmt, xLabels, xTitle) {
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  ctx.strokeStyle = '#192742'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#8ea0bf'; ctx.font = '11px ui-monospace, monospace';
+  const nY = 5;
+  for (let i = 0; i <= nY; i++) {
+    const f = i / nY;
+    const y = pad.t + ph * (1 - f);
+    const v = yMin + (yMax - yMin) * f;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(yFmt(v), pad.l - 7, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  xLabels.forEach((lbl, i) => {
+    const x = pad.l + (xLabels.length > 1 ? (i / (xLabels.length - 1)) * pw : pw / 2);
+    ctx.fillText(lbl, x, h - pad.b + 7);
+  });
+  if (xTitle) {
+    ctx.fillStyle = '#64748b'; ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillText(xTitle, pad.l + pw / 2, h - 14);
+  }
+}
+
+function drawC1() {
+  const { ctx, w, h } = setupCanvas('c1');
+  const fg = DATA.module1_grand_unified_47m;
+  const ref = DATA.d26_reference_33m_a40;
+  const pad = { l: 54, r: 44, t: 22, b: 44 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (c1Mode === 'extrap') {
+    const lens = ['512', '1024', '2048', '4096', '8192', '16384', '32768'];
+    const lbls = ['512 (1×)', '1K', '2K', '4K (8×)', '8K (16×)', '16K (32×)', '32K (64×)'];
+    const yMin = 45, yMax = 105;
+    drawAxes(ctx, w, h, pad, yMin, yMax, v => v.toFixed(0), lbls, 'Zero-Shot Context Length T (Trained Strictly at T = 512)');
+
+    // Shade 32x-64x frontier zone
+    const x4 = pad.l + (4 / 6) * pw;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.06)';
+    ctx.fillRect(x4, pad.t, w - pad.r - x4, ph);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText('D#30 32×–64× FRONTIER →', w - pad.r - 6, pad.t + 12);
+
+    const series = [
+      { name: 'Tuned Llama-3-50M (100% KV, D#26)', color: '#fb7185', dash: [5, 4], map: ref.tuned_llama3_50m.extrap_ppl },
+      { name: '3:1 SO(16)+RoPE-47M (25% KV, D#26)', color: '#a78bfa', dash: [4, 3], map: ref.hyb_3to1_rope_47m.extrap_ppl },
+      { name: 'Pure SO(16)-46M (0% KV, D#26)', color: '#38bdf8', dash: [], map: ref.pure_so16_46m.extrap_ppl },
+      { name: 'Grand Unified 3:1 SO(16)+NoPE-SSMax-47M (D#30)', color: '#34d399', dash: [], w: 3, map: fg.extrap_ppl },
+    ];
+    series.forEach(s => {
+      ctx.save();
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.w || 2.2;
+      if (s.dash) ctx.setLineDash(s.dash);
+      ctx.beginPath();
+      let started = false;
+      lens.forEach((L, i) => {
+        if (s.map[L] === undefined) return;
+        const x = pad.l + (i / (lens.length - 1)) * pw;
+        const y = pad.t + ph * (1 - (s.map[L] - yMin) / (yMax - yMin));
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      lens.forEach((L, i) => {
+        if (s.map[L] === undefined) return;
+        const x = pad.l + (i / (lens.length - 1)) * pw;
+        const y = pad.t + ph * (1 - (s.map[L] - yMin) / (yMax - yMin));
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(x, y, s.w ? 4.3 : 3.4, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    });
+    // Value callouts
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.fillStyle = '#fb7185'; ctx.textAlign = 'center';
+    ctx.fillText('96.49', pad.l + (4 / 6) * pw, pad.t + ph * (1 - (96.49 - yMin) / (yMax - yMin)) - 10);
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'right';
+    ctx.fillText('53.38 @ 32K!', w - pad.r - 2, pad.t + ph * (1 - (53.38 - yMin) / (yMax - yMin)) - 22);
+    ctx.fillText('52.92', pad.l + (4 / 6) * pw + 18, pad.t + ph * (1 - (52.92 - yMin) / (yMax - yMin)) + 16);
+
+    document.getElementById('leg1').innerHTML = series.map(s => `<span><span class="dot" style="background:${s.color}"></span>${s.name}</span>`).join('');
+  } else {
+    const xTicks = ['6.55M', '13.11M', '19.66M', '26.21M', '32.77M'];
+    const yMin = 50, yMax = 175;
+    drawAxes(ctx, w, h, pad, yMin, yMax, v => v.toFixed(0), xTicks, 'WikiText-103 GPT-2 Training Tokens (T = 512 Val PPL)');
+    const series = [
+      { name: 'Tuned Llama-3-50M', color: '#fb7185', pts: ref.tuned_llama3_50m.curve },
+      { name: '3:1 SO(16)+RoPE-47M', color: '#a78bfa', pts: ref.hyb_3to1_rope_47m.curve },
+      { name: 'Pure SO(16)-46M', color: '#38bdf8', pts: ref.pure_so16_46m.curve },
+      { name: 'Grand Unified 3:1 SO(16)+NoPE-SSMax-47M', color: '#34d399', w: 3, pts: fg.curve },
+    ];
+    series.forEach(s => {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.w || 2.2;
+      ctx.beginPath();
+      s.pts.forEach((p, i) => {
+        const x = pad.l + (i / (s.pts.length - 1)) * pw;
+        const y = pad.t + ph * (1 - (p.val_ppl - yMin) / (yMax - yMin));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      s.pts.forEach((p, i) => {
+        const x = pad.l + (i / (s.pts.length - 1)) * pw;
+        const y = pad.t + ph * (1 - (p.val_ppl - yMin) / (yMax - yMin));
+        ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+    document.getElementById('leg1').innerHTML = series.map(s => `<span><span class="dot" style="background:${s.color}"></span>${s.name}</span>`).join('');
+  }
+}
+
+function drawC2() {
+  const { ctx, w, h } = setupCanvas('c2');
+  const pk = DATA.module2_passkey_64x_gpu;
+  const pad = { l: 50, r: 44, t: 22, b: 44 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const lens = ['256', '512', '1024', '2048', '4096', '8192', '16384'];
+  const lbls = ['256 (1×)', '512', '1K', '2K', '4K (16×)', '8K (32×)', '16K (64×)'];
+  const yMax = 114;
+  drawAxes(ctx, w, h, pad, 0, yMax, v => Math.min(100, v).toFixed(0) + '%', lbls, 'Zero-Shot Needle Haystack Length T (Trained Strictly T ≤ 256)');
+
+  const field = c2Mode === 'exact' ? 'exact_acc' : 'tok_acc';
+  const series = [
+    { key: 'Llama-3 (RoPE + SwiGLU, 100% KV)', color: '#fb7185', dash: [5, 4], w: 2.4 },
+    { key: '3:1 Cartan-SO(16) + NoPE-SSMax (25%)', color: '#38bdf8', dash: [4, 3], w: 2.3 },
+    { key: '3:1 Cartan-SO(16) + NoPE (25% KV)', color: '#34d399', dash: [], w: 3.1 },
+  ];
+  series.forEach(s => {
+    const map = pk[s.key][field];
+    ctx.save();
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.w;
+    if (s.dash.length) ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    lens.forEach((L, i) => {
+      const x = pad.l + (i / (lens.length - 1)) * pw;
+      const y = pad.t + ph * (1 - map[L] / yMax);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    lens.forEach((L, i) => {
+      const x = pad.l + (i / (lens.length - 1)) * pw;
+      const y = pad.t + ph * (1 - map[L] / yMax);
+      ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  });
+
+  const vNoPE = pk['3:1 Cartan-SO(16) + NoPE (25% KV)'][field]['16384'];
+  const vSS = pk['3:1 Cartan-SO(16) + NoPE-SSMax (25%)'][field]['16384'];
+  const vL3 = pk['Llama-3 (RoPE + SwiGLU, 100% KV)'][field]['16384'];
+  ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'right';
+  ctx.fillStyle = '#34d399';
+  ctx.fillText(`${vNoPE.toFixed(1)}% @ 16K (64×)!`, w - pad.r - 2, pad.t + ph * (1 - vNoPE / yMax) - 12);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`${vSS.toFixed(1)}%`, w - pad.r - 2, pad.t + ph * (1 - vSS / yMax) + 17);
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`${vL3.toFixed(1)}% (Collapsed)`, w - pad.r - 2, pad.t + ph * (1 - vL3 / yMax) - 14);
+
+  document.getElementById('leg2').innerHTML = series.map(s => `<span><span class="dot" style="background:${s.color}"></span>${s.key}</span>`).join('');
+}
+
+function drawC3() {
+  const { ctx, w, h } = setupCanvas('c3');
+  const neon = DATA.module3_neon_int8_cpu;
+  const m256 = neon.models['Pure SO(16) (d=256, 6L, D#27 Benchmark)'];
+  const m160 = neon.models['Pure SO(16) (d=160, 4L, Hutter 770K)'];
+  const tr = neon.trained_enwik8_so16_parity;
+
+  const items = [
+    { lbl: 'Llama-3 8K\n(PyTorch 1c)', toks: neon.llama3_8k_1core_ref_tok_s, hrs: neon.llama3_8k_1core_ref_hrs, color: '#fb7185' },
+    { lbl: 'SO(16) 6L\nPyTorch FP32', toks: m256.pytorch_fp32_tok_s, hrs: m256.pytorch_enwik9_hrs, color: '#94a3b8' },
+    { lbl: 'SO(16) 6L\nC++ FP32', toks: m256.cpp_fp32_tok_s, hrs: m256.cpp_fp32_enwik9_hrs, color: '#a78bfa' },
+    { lbl: 'SO(16) 6L\nNEON INT8', toks: m256.cpp_int8_tok_s, hrs: m256.cpp_int8_enwik9_hrs, color: '#38bdf8' },
+    { lbl: 'SO(16) 4L\n+Softmax INT8', toks: tr.cpp_int8_stream_tok_s, hrs: tr.cpp_int8_enwik9_hrs_with_softmax, color: '#fbbf24' },
+    { lbl: 'SO(16) 4L\nNEON INT8', toks: m160.cpp_int8_tok_s, hrs: m160.cpp_int8_enwik9_hrs, color: '#34d399' },
+  ];
+
+  const pad = { l: 64, r: 20, t: 24, b: 48 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (c3Mode === 'toks') {
+    const yMax = 84000;
+    drawAxes(ctx, w, h, pad, 0, yMax, v => (v / 1000).toFixed(0) + 'k', [], '');
+    const bw = pw / items.length * 0.58;
+    items.forEach((it, i) => {
+      const cx = pad.l + (i + 0.5) * (pw / items.length);
+      const bh = (it.toks / yMax) * ph;
+      const y = pad.t + ph - bh;
+      ctx.fillStyle = it.color;
+      ctx.fillRect(cx - bw / 2, y, bw, bh);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(it.toks >= 1000 ? (it.toks / 1000).toFixed(1) + 'k' : it.toks.toFixed(0), cx, y - 7);
+      const lines = it.lbl.split('\n');
+      ctx.fillStyle = '#94a3b8'; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(lines[0], cx, h - pad.b + 12);
+      ctx.fillText(lines[1], cx, h - pad.b + 25);
+    });
+    document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#38bdf8"></span>d=256, 6L: 21,788 tok/s (66.1× vs Llama-3 8K)</span><span><span class="dot" style="background:#34d399"></span>d=160, 4L: 75,658 tok/s (60,263 tok/s incl. softmax!)</span>`;
+  } else {
+    const yMax = 200;
+    drawAxes(ctx, w, h, pad, 0, yMax, v => v.toFixed(0) + 'h', [], '');
+    // Hutter Prize 50h target line
+    const y50 = pad.t + ph * (1 - 50 / yMax);
+    ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y50); ctx.lineTo(w - pad.r, y50); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText('Hutter Prize 50h CPU Limit', w - pad.r - 4, y50 - 6);
+    ctx.restore();
+    const bw = pw / items.length * 0.58;
+    items.forEach((it, i) => {
+      const cx = pad.l + (i + 0.5) * (pw / items.length);
+      const bh = Math.max(3, (it.hrs / yMax) * ph);
+      const y = pad.t + ph - bh;
+      ctx.fillStyle = it.color;
+      ctx.fillRect(cx - bw / 2, y, bw, bh);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(it.hrs.toFixed(it.hrs < 10 ? 2 : 1) + 'h', cx, y - 7);
+      const lines = it.lbl.split('\n');
+      ctx.fillStyle = '#94a3b8'; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(lines[0], cx, h - pad.b + 12);
+      ctx.fillText(lines[1], cx, h - pad.b + 25);
+    });
+    document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#fb7185"></span>Llama-3 8K: 185.5h (3.7× OVER limit)</span><span><span class="dot" style="background:#38bdf8"></span>C++ NEON INT8 6L: 2.80h</span><span><span class="dot" style="background:#fbbf24"></span>Trained 4L + Softmax: 1.01h!</span>`;
+  }
+}
+
+function drawC4() {
+  const { ctx, w, h } = setupCanvas('c4');
+  const vp = DATA.module1_grand_unified_47m.vram_profile;
+  const lens = ['512', '2048', '8192', '16384', '32768'];
+  const lbls = ['512', '2K', '8K (16×)', '16K (32×)', '32K (64×)'];
+  const pad = { l: 60, r: 72, t: 22, b: 44 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  const vMax = 1600;
+  drawAxes(ctx, w, h, pad, 0, vMax, v => v.toFixed(0) + ' MB', lbls, 'Context Length T (Grand Unified 47.11M Flagship on NVIDIA A40)');
+
+  // Right axis for prefill tok/s (0..200k)
+  ctx.fillStyle = '#38bdf8'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const f = i / 4;
+    const y = pad.t + ph * (1 - f);
+    ctx.fillText((f * 200).toFixed(0) + 'k/s', w - pad.r + 22, y);
+  }
+
+  // Bars for peak VRAM (MB)
+  const bw = pw / lens.length * 0.36;
+  lens.forEach((L, i) => {
+    const cx = pad.l + (i / (lens.length - 1)) * pw;
+    const mb = vp[L].peak_mb;
+    const bh = (mb / vMax) * ph;
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.32)';
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 1.5;
+    ctx.fillRect(cx - bw / 2, pad.t + ph - bh, bw, bh);
+    ctx.strokeRect(cx - bw / 2, pad.t + ph - bh, bw, bh);
+    ctx.fillStyle = '#ede9fe'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(mb.toFixed(0) + 'MB', cx, pad.t + ph - bh - 7);
+  });
+
+  // Line for prefill tok/s
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  lens.forEach((L, i) => {
+    const x = pad.l + (i / (lens.length - 1)) * pw;
+    const y = pad.t + ph * (1 - vp[L].prefill_tok_s / 200000);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  lens.forEach((L, i) => {
+    const x = pad.l + (i / (lens.length - 1)) * pw;
+    const y = pad.t + ph * (1 - vp[L].prefill_tok_s / 200000);
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+    const dy = (L === '32768' || L === '512') ? 16 : -10;
+    ctx.fillText((vp[L].prefill_tok_s / 1000).toFixed(0) + 'k', x, y + dy);
+  });
+
+  document.getElementById('leg4').innerHTML = `
+    <span><span class="dot" style="background:#a78bfa"></span>Peak GPU VRAM (MB, left axis) — only 1,389 MB @ 32K!</span>
+    <span><span class="dot" style="background:#38bdf8"></span>Prefill Throughput (tok/s, right axis) — flat 156k–168k tok/s!</span>
+  `;
+}
+
+function renderTables() {
+  const fg = DATA.module1_grand_unified_47m;
+  const ref = DATA.d26_reference_33m_a40;
+  const rowsGpu = [
+    { name: 'Tuned Llama-3-50M (RoPE, D#26)', p: '50.64M', kv: '100%', pos: 'RoPE', p512: ref.tuned_llama3_50m.extrap_ppl['512'], p4k: ref.tuned_llama3_50m.extrap_ppl['4096'], p8k: ref.tuned_llama3_50m.extrap_ppl['8192'], p16k: '—', p32k: '—', hi: false },
+    { name: 'Pure Cartan-SO(16)-46M (D#26)', p: '45.93M', kv: '0%', pos: 'None', p512: ref.pure_so16_46m.extrap_ppl['512'], p4k: ref.pure_so16_46m.extrap_ppl['4096'], p8k: ref.pure_so16_46m.extrap_ppl['8192'], p16k: '—', p32k: '—', hi: false },
+    { name: '3:1 Cartan-SO(16)+RoPE-47M (D#26)', p: '47.11M', kv: '25%', pos: 'RoPE', p512: ref.hyb_3to1_rope_47m.extrap_ppl['512'], p4k: ref.hyb_3to1_rope_47m.extrap_ppl['4096'], p8k: ref.hyb_3to1_rope_47m.extrap_ppl['8192'], p16k: '—', p32k: '—', hi: false },
+    { name: 'Grand Unified 3:1 SO(16)+NoPE-47M (D#30)', p: '47.11M', kv: '25%', pos: 'None (SSMax)', p512: fg.extrap_ppl['512'], p4k: fg.extrap_ppl['4096'], p8k: fg.extrap_ppl['8192'], p16k: fg.extrap_ppl['16384'], p32k: fg.extrap_ppl['32768'], hi: true },
+  ];
+  document.getElementById('tblGpu').innerHTML = `
+    <thead><tr><th>Model (32.77M WT-103 Toks)</th><th>Params</th><th>KV</th><th>Pos</th><th>512</th><th>4K</th><th>8K</th><th>16K (32×)</th><th>32K (64×)</th></tr></thead>
+    <tbody>${rowsGpu.map(r => `<tr class="${r.hi ? 'hi' : ''}"><td>${r.name}</td><td>${r.p}</td><td>${r.kv}</td><td>${r.pos}</td><td>${r.p512}</td><td>${r.p4k}</td><td>${r.p8k}</td><td>${r.p16k}</td><td>${r.p32k}</td></tr>`).join('')}</tbody>
+  `;
+
+  const neon = DATA.module3_neon_int8_cpu;
+  const tr = neon.trained_enwik8_so16_parity;
+  const rowsCpu = Object.values(neon.models).map(m => ({
+    name: m.label.replace(', D#27 Benchmark', '').replace(', Hutter 770K', ''),
+    state: m.state_kb.toFixed(1) + ' KB',
+    pt: m.pytorch_fp32_tok_s.toFixed(0),
+    fp32: m.cpp_fp32_tok_s.toFixed(0),
+    i8: m.cpp_int8_tok_s.toFixed(0),
+    hrs: m.cpp_int8_enwik9_hrs.toFixed(2) + ' h',
+    sp: m.speedup_int8_vs_pytorch.toFixed(1) + '×',
+    hi: m.kind === 'so16',
+  }));
+  rowsCpu.push({
+    name: 'Trained enwik8 SO(16) 4L (+Softmax)',
+    state: '8.0 KB',
+    pt: tr.pytorch_fp32_stream_tok_s.toFixed(0),
+    fp32: tr.cpp_fp32_stream_tok_s.toFixed(0),
+    i8: tr.cpp_int8_stream_tok_s.toFixed(0),
+    hrs: tr.cpp_int8_enwik9_hrs_with_softmax.toFixed(2) + ' h',
+    sp: tr.speedup_stream_vs_pytorch.toFixed(1) + '×',
+    hi: true,
+  });
+  document.getElementById('tblCpu').innerHTML = `
+    <thead><tr><th>1-Core Apple M4 Engine</th><th>State</th><th>PyTorch</th><th>C++ FP32</th><th>NEON INT8</th><th>enwik9</th><th>vs PT</th></tr></thead>
+    <tbody>${rowsCpu.map(r => `<tr class="${r.hi ? 'hi' : ''}"><td>${r.name}</td><td>${r.state}</td><td>${r.pt}</td><td>${r.fp32}</td><td>${r.i8}</td><td>${r.hrs}</td><td>${r.sp}</td></tr>`).join('')}</tbody>
+  `;
+}
+
+function renderAll() {
+  const h = DATA.headline;
+  document.getElementById('headlineBanner').innerHTML = `
+    <strong>TRICENNIAL CAPSTONE VERIFIED (NVIDIA A40 + Apple M4 ARM64 NEON):</strong>
+    Our single <strong>47.11M</strong> Grand Unified <strong>3:1 Cartan-SO(16) + NoPE-SSMax</strong> (zero positional encodings, zero MLP nonlinearities, 25% KV)
+    extrapolates <strong>64× zero-shot</strong> on real WikiText-103 from <strong>${h.unified_47m_512_ppl} PPL (512) → ${h.unified_47m_32k_ppl} PPL (32,768!)</strong>
+    in just <strong>${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GB VRAM</strong>; hits <strong>${h.passkey_64x_16k_nope_exact.toFixed(1)}% exact passkey at 16,384 (64×)</strong> vs. Llama-3's <strong>${h.passkey_64x_16k_llama3_exact.toFixed(1)}%</strong>;
+    and our native 1-core C++17 NEON <code>INT8 SDOT</code> engine runs <code>Pure SO(16)</code> at <strong>${h.neon_int8_d256_so16_tok_s.toLocaleString()} tok/s</strong> (<code>2.80 h</code> on <code>enwik9</code>) and <strong>${h.neon_int8_trained_enwik8_stream_tok_s.toLocaleString()} tok/s</strong> (<code>1.01 h</code> incl. softmax) on real trained <code>enwik8</code>!
+  `;
+  const kpis = [
+    { val: `${h.unified_47m_32k_ppl} PPL`, cls: '', lbl: '47M Unified @ 32,768 (64× OOD)' },
+    { val: `${h.unified_47m_vs_llama3_8k_ratio}×`, cls: 'cyan', lbl: 'Lower PPL vs Tuned Llama-3 @ 8K' },
+    { val: `${h.passkey_64x_16k_nope_exact.toFixed(1)}%`, cls: 'amber', lbl: 'Exact Passkey @ 16,384 (64×) vs 0%' },
+    { val: `${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GB`, cls: 'violet', lbl: 'Peak GPU VRAM @ 32,768 Tokens' },
+    { val: `${(h.neon_int8_d256_so16_tok_s / 1000).toFixed(1)}k/s`, cls: '', lbl: '1-Core NEON INT8 (6L, 2.80h enwik9)' },
+    { val: `${h.neon_int8_trained_enwik8_enwik9_hrs} h`, cls: 'cyan', lbl: 'Trained enwik8 (+Softmax, 60.3k/s)' },
+  ];
+  document.getElementById('kpiRow').innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`
+  ).join('');
+  drawC1(); drawC2(); drawC3(); drawC4(); renderTables();
+}
+
+document.getElementById('btnC1Extrap').onclick = e => { c1Mode = 'extrap'; e.target.classList.add('active'); document.getElementById('btnC1Curve').classList.remove('active'); drawC1(); };
+document.getElementById('btnC1Curve').onclick = e => { c1Mode = 'curve'; e.target.classList.add('active'); document.getElementById('btnC1Extrap').classList.remove('active'); drawC1(); };
+document.getElementById('btnC2Exact').onclick = e => { c2Mode = 'exact'; e.target.classList.add('active'); document.getElementById('btnC2Tok').classList.remove('active'); drawC2(); };
+document.getElementById('btnC2Tok').onclick = e => { c2Mode = 'tok'; e.target.classList.add('active'); document.getElementById('btnC2Exact').classList.remove('active'); drawC2(); };
+document.getElementById('btnC3Toks').onclick = e => { c3Mode = 'toks'; e.target.classList.add('active'); document.getElementById('btnC3Hrs').classList.remove('active'); drawC3(); };
+document.getElementById('btnC3Hrs').onclick = e => { c3Mode = 'hrs'; e.target.classList.add('active'); document.getElementById('btnC3Toks').classList.remove('active'); drawC3(); };
+
+window.addEventListener('resize', () => { if (DATA) { drawC1(); drawC2(); drawC3(); drawC4(); } });
+
+fetch('tricennial_unified_50m_data.json').then(r => r.json()).then(d => { DATA = d; renderAll(); });
+</script>
+</body>
+</html>

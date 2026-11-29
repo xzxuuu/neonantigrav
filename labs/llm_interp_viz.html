@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RoPE Spirals ⊙, Induction Heads & Sparse Autoencoders</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Mechanistic Interpretability · RoPE Clocks, Induction Heads &amp; SAEs</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">⟨R_m q, R_n k⟩ = qᵀ R_(n−m) k · θ_k = base^(−2k/d)</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Inside frontier LLMs: multi-frequency RoPE phase clocks encode relative distance, 2-layer Induction Heads copy unseen patterns, and SAEs disentangle polysemantic neurons!
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 flex-wrap shrink-0">
+        <button data-tab="rope" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">RoPE Clocks ⊙</button>
+        <button data-tab="induction" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Induction Head</button>
+        <button data-tab="sae" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Live SAE Disentangler</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ROPE MULTI-FREQUENCY PHASE CLOCKS & NTK SCALING -->
+    <div id="paneRope" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="ropeClockCanvas" class="w-full h-[265px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              8 Coupled 2D RoPE Subspaces (Fast Local → Slow Long-Context Clocks ⊙)
+            </span>
+            <span id="ropeKernelPill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style="color:#34d399;border-color:rgba(52,211,153,0.65)">
+              K(Δ) = +0.584
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="deltaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Relative Token Distance Δ = n − m (0 → 4,096 tokens)</label>
+              <span id="deltaVal" class="font-mono font-bold text-xs text-[var(--primary)]">Δ = 24 tokens</span>
+            </div>
+            <input id="deltaSlider" type="range" min="0" max="100" step="1" value="38" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button data-base="10000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10k (Classic 4K)</button>
+              <button data-base="500000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 500k (NTK 128K+)</button>
+              <button data-base="10000000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10M (1M Context)</button>
+            </div>
+            <button id="btnSpinRope" class="px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">▶ Sweep Δ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Long-Term Attention Kernel K(Δ) = (2/d) ∑ cos(Δ·θ_k)</span>
+            <span class="flex items-center gap-2">
+              <span style="color:#38bdf8">━ Active Base</span>
+              <span style="color:#fbbf24">┄ 10k Ref</span>
+            </span>
+          </div>
+          <canvas id="ropeCurveCanvas" class="w-full h-[215px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Why NTK Base Scaling unlocks 1M+ context:</strong> At base = 10k, slow clock hands wrap past 90° around Δ ≈ 2,000 tokens (K(Δ) turns negative!). Raising the base stretches low-frequency clocks while keeping fast local clocks crisp.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: 2-LAYER ATTENTION-ONLY INDUCTION HEAD CIRCUIT -->
+    <div id="paneInduction" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] p-2.5 bg-[var(--background)]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Prompt Sequence ([A][B] … [A] → Predict Next Token!)</span>
+            <span id="indTargetBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style="color:#34d399;border-color:rgba(52,211,153,0.65)">
+              Predicts [B] · 99.9%
+            </span>
+          </div>
+          <div id="tokenRibbon" class="flex items-center gap-1 flex-wrap font-mono text-xs"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2 bg-[var(--background)]">
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)] mb-1">Layer 1: Previous-Token Head (Δ = −1)</div>
+            <canvas id="attn1Canvas" class="w-full h-[185px] rounded"></canvas>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2 bg-[var(--background)]">
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)] mb-1">Layer 2: Induction Head (Matches prev=[A] → Copies [B])</div>
+            <canvas id="attn2Canvas" class="w-full h-[185px] rounded"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Next-Token P([B])</div>
+            <div id="valIndProb" class="text-lg font-mono font-bold" style="color:#34d399">99.9%</div>
+            <div id="valIndPred" class="text-[10px] font-mono text-[var(--muted-foreground)]">Top-1 = B ✓</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Attn Mass on [B]</div>
+            <div id="valIndAttn" class="text-lg font-mono font-bold" style="color:#fbbf24">99.9%</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">K-Composition Lock</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Causal Intervention (Mechanistic Ablation)</div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnAblate" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">Layer-1 Head: Active ✓</button>
+            <button id="btnNewSeq" class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">↺ Random Unseen Sequence</button>
+          </div>
+          <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">
+            Toggle <strong>Ablate Layer-1</strong> to sever K-composition: without the Previous-Token Head writing <span class="font-mono">[A]</span> into <span class="font-mono">[B]</span>'s key subspace, the Induction Head goes completely blind and copying collapses to random chance!
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Output Next-Token Probability Distribution</div>
+          <canvas id="indProbCanvas" class="w-full h-[105px] rounded"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: LIVE IN-BROWSER SPARSE AUTOENCODER (SAE) DISENTANGLER -->
+    <div id="paneSAE" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="saeCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              M = 8 True Sparse Features Crushed in d = 2 Polysemantic Neurons → H = 12 SAE
+            </span>
+            <span id="saeStatusPill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style="color:#34d399;border-color:rgba(52,211,153,0.65)">
+              8 / 8 RECOVERED (cos 0.999)
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnTrainSAE" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">⚡ Train Fresh Top-K SAE Live</button>
+            <button id="btnStepSAE" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">+10 Epochs</button>
+            <button id="btnResetSAE" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">↺ Untrained Random Init</button>
+          </div>
+          <span id="saeEpochLbl" class="text-[11px] font-mono text-[var(--muted-foreground)]">Epoch 60</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Features Recovered</div>
+            <div id="valSaeRec" class="text-base font-mono font-bold" style="color:#34d399">8 / 8</div>
+            <div id="valSaeCos" class="text-[10px] font-mono text-[var(--muted-foreground)]">Mean cos = 0.999</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Reconstruction R²</div>
+            <div id="valSaeR2" class="text-base font-mono font-bold" style="color:#fbbf24">0.998</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Top-K = 1 sparsity</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Feature Alignment Matrix |W_trueᵀ W_SAE| (Bright Diagonal = Monosemantic!)</div>
+          <canvas id="saeMatCanvas" class="w-full h-[180px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Breaking Superposition:</strong> 8 features packed into a 2D octagon make both raw neurons completely polysemantic. Training a Top-K Sparse Autoencoder with dead-latent resampling snaps the 12 SAE dictionary arrows straight onto all 8 hidden rays!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  // ---------------- TAB 1: ROPE PHASE CLOCKS ----------------
+  let ropeBase = 10000;
+  let ropeDelta = 24;
+  let spinRope = false;
+  const D_ROPE = 64;
+
+  const ropeClockCanvas = document.getElementById('ropeClockCanvas');
+  const ropeCurveCanvas = document.getElementById('ropeCurveCanvas');
+  const ropeKernelPill = document.getElementById('ropeKernelPill');
+  const deltaSlider = document.getElementById('deltaSlider');
+  const deltaVal = document.getElementById('deltaVal');
+  const baseBtns = [...document.querySelectorAll('.base-btn')];
+  const btnSpinRope = document.getElementById('btnSpinRope');
+
+  function sliderToDelta(v) { return v === 0 ? 0 : Math.round(Math.pow(4096, v / 100)); }
+  function deltaToSlider(d) { return d <= 0 ? 0 : Math.round(100 * Math.log(d) / Math.log(4096)); }
+
+  function ropeKernel(delta, base) {
+    const half = D_ROPE / 2;
+    let s = 0;
+    for (let k = 0; k < half; k++) {
+      const freq = Math.pow(base, -(2 * k) / D_ROPE);
+      s += Math.cos(delta * freq);
+    }
+    return s / half;
+  }
+
+  function drawRope() {
+    const kVal = ropeKernel(ropeDelta, ropeBase);
+    deltaVal.textContent = `Δ = ${ropeDelta.toLocaleString()} tokens`;
+    ropeKernelPill.textContent = `K(Δ) = ${kVal >= 0 ? '+' : ''}${kVal.toFixed(3)}`;
+    ropeKernelPill.style.color = kVal >= 0 ? '#34d399' : '#fb7185';
+    ropeKernelPill.style.borderColor = kVal >= 0 ? 'rgba(52,211,153,0.65)' : 'rgba(251,113,133,0.65)';
+
+    const isLight = document.documentElement.dataset.theme === 'light';
+
+    // 1. 8 RoPE Clock Dials (sampling 8 evenly spaced frequency bands across d=64)
+    const ctx = ropeClockCanvas.getContext('2d');
+    const { w, h, dpr } = resize(ropeClockCanvas);
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const cols = 4, rows = 2;
+    const padT = 36 * dpr, padB = 12 * dpr, padX = 16 * dpr;
+    const cw = (w - padX * 2) / cols, ch = (h - padT - padB) / rows;
+    const rad = Math.min(cw, ch) * 0.34;
+    const bandIdx = [0, 4, 8, 12, 16, 20, 25, 31];
+
+    bandIdx.forEach((k, bi) => {
+      const col = bi % cols, row = Math.floor(bi / cols);
+      const cx = padX + (col + 0.5) * cw;
+      const cy = padT + (row + 0.5) * ch;
+      const freq = Math.pow(ropeBase, -(2 * k) / D_ROPE);
+      const ang = ropeDelta * freq;
+      const align = Math.cos(ang);
+
+      // Clock ring ○
+      ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.35)' : 'rgba(148,163,184,0.28)';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+
+      // Reference Query hand (0 deg, dashed cyan)
+      ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rad, cy); ctx.stroke();
+
+      // Rotated Key hand at angle = Delta * freq_k
+      const kx = cx + rad * Math.cos(ang), ky = cy - rad * Math.sin(ang);
+      ctx.strokeStyle = align >= 0 ? '#34d399' : '#fb7185';
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(kx, ky); ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(cx, cy, 2.8 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = align >= 0 ? '#34d399' : '#fb7185';
+      ctx.beginPath(); ctx.arc(kx, ky, 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+      ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`band ${k} · cos=${align.toFixed(2)}`, cx, cy + rad + 12 * dpr);
+    });
+    ctx.restore();
+
+    // 2. Long-Term Decay Kernel Curve K(Delta) vs log(Delta)
+    const cCtx = ropeCurveCanvas.getContext('2d');
+    const cm = resize(ropeCurveCanvas);
+    cCtx.save();
+    cCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+
+    const pL = 28 * cm.dpr, pR = 14 * cm.dpr, pT = 14 * cm.dpr, pB = 22 * cm.dpr;
+    const pw = cm.w - pL - pR, ph = cm.h - pT - pB;
+    const gx = d => pL + (Math.log(1 + d) / Math.log(4097)) * pw;
+    const gy = v => pT + ph - ((v + 0.4) / 1.45) * ph;
+
+    // Zero line
+    cCtx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.22)';
+    cCtx.lineWidth = 1 * cm.dpr;
+    cCtx.beginPath(); cCtx.moveTo(pL, gy(0)); cCtx.lineTo(pL + pw, gy(0)); cCtx.stroke();
+
+    // Reference base=10k dashed gold
+    cCtx.setLineDash([4 * cm.dpr, 4 * cm.dpr]);
+    cCtx.strokeStyle = 'rgba(251,191,36,0.55)';
+    cCtx.lineWidth = 1.5 * cm.dpr;
+    cCtx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const d = Math.pow(4097, i / 120) - 1;
+      const y = gy(ropeKernel(d, 10000));
+      if (i === 0) cCtx.moveTo(gx(d), y); else cCtx.lineTo(gx(d), y);
+    }
+    cCtx.stroke();
+    cCtx.setLineDash([]);
+
+    // Active base curve (cyan)
+    cCtx.strokeStyle = '#38bdf8';
+    cCtx.lineWidth = 2.2 * cm.dpr;
+    cCtx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const d = Math.pow(4097, i / 120) - 1;
+      const y = gy(ropeKernel(d, ropeBase));
+      if (i === 0) cCtx.moveTo(gx(d), y); else cCtx.lineTo(gx(d), y);
+    }
+    cCtx.stroke();
+
+    // Current Delta marker
+    cCtx.fillStyle = '#34d399';
+    cCtx.beginPath(); cCtx.arc(gx(ropeDelta), gy(kVal), 5 * cm.dpr, 0, Math.PI * 2); cCtx.fill();
+
+    cCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    cCtx.font = `600 ${8.5 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'center';
+    for (const d of [0, 8, 64, 512, 4096]) cCtx.fillText(`Δ=${d}`, gx(d), pT + ph + 13 * cm.dpr);
+    cCtx.restore();
+  }
+
+  // ---------------- TAB 2: 2-LAYER INDUCTION HEAD CIRCUIT ----------------
+  const TOK_CHARS = ['A','B','C','D','E','F','G','H','J','K','M','N'];
+  const V_IND = TOK_CHARS.length;
+  const T_IND = 12;
+  let seq = [];
+  let idxA = 3, tokA = 0, tokB = 1;
+  let ablateL1 = false;
+
+  const tokenRibbon = document.getElementById('tokenRibbon');
+  const indTargetBadge = document.getElementById('indTargetBadge');
+  const attn1Canvas = document.getElementById('attn1Canvas');
+  const attn2Canvas = document.getElementById('attn2Canvas');
+  const indProbCanvas = document.getElementById('indProbCanvas');
+  const valIndProb = document.getElementById('valIndProb');
+  const valIndPred = document.getElementById('valIndPred');
+  const valIndAttn = document.getElementById('valIndAttn');
+  const btnAblate = document.getElementById('btnAblate');
+  const btnNewSeq = document.getElementById('btnNewSeq');
+
+  function makeInductionSeq() {
+    tokA = Math.floor(Math.random() * V_IND);
+    tokB = (tokA + 1 + Math.floor(Math.random() * (V_IND - 1))) % V_IND;
+    idxA = 2 + Math.floor(Math.random() * (T_IND - 6));
+    seq = [];
+    for (let t = 0; t < T_IND; t++) {
+      let c = Math.floor(Math.random() * V_IND);
+      while (c === tokA) c = Math.floor(Math.random() * V_IND);
+      seq.push(c);
+    }
+    seq[idxA] = tokA;
+    seq[idxA + 1] = tokB;
+    seq[T_IND - 1] = tokA;
+  }
+
+  function runAndDrawInduction() {
+    const n = T_IND;
+    // Layer 1: Previous-Token Head A1
+    const A1 = Array.from({ length: n }, () => new Float64Array(n));
+    for (let i = 0; i < n; i++) {
+      let maxL = -1e9;
+      const logits = new Float64Array(i + 1);
+      const tgt = Math.max(0, i - 1);
+      for (let j = 0; j <= i; j++) {
+        logits[j] = -10 * (j - tgt) * (j - tgt);
+        if (logits[j] > maxL) maxL = logits[j];
+      }
+      let sum = 0;
+      for (let j = 0; j <= i; j++) { logits[j] = Math.exp(logits[j] - maxL); sum += logits[j]; }
+      for (let j = 0; j <= i; j++) A1[i][j] = logits[j] / sum;
+    }
+
+    // Build prev-token subspace key K2[t] (zero if ablated!)
+    const K2 = Array.from({ length: n }, () => new Float64Array(V_IND));
+    if (!ablateL1) {
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j <= i; j++) K2[i][seq[j]] += A1[i][j];
+      }
+    }
+
+    // Layer 2: Induction Head A2
+    const A2 = Array.from({ length: n }, () => new Float64Array(n));
+    for (let i = 0; i < n; i++) {
+      let maxL = -1e9;
+      const logits = new Float64Array(i + 1);
+      for (let j = 0; j <= i; j++) {
+        logits[j] = j === 0 ? -20 : 10 * K2[j][seq[i]];
+        if (logits[j] > maxL) maxL = logits[j];
+      }
+      let sum = 0;
+      for (let j = 0; j <= i; j++) { logits[j] = Math.exp(logits[j] - maxL); sum += logits[j]; }
+      for (let j = 0; j <= i; j++) A2[i][j] = logits[j] / sum;
+    }
+
+    // Output distribution at final position n-1
+    const outVec = new Float64Array(V_IND);
+    for (let j = 0; j < n; j++) outVec[seq[j]] += A2[n - 1][j];
+    let maxO = -1e9;
+    for (let v = 0; v < V_IND; v++) if (10 * outVec[v] > maxO) maxO = 10 * outVec[v];
+    const probs = new Float64Array(V_IND);
+    let pSum = 0;
+    for (let v = 0; v < V_IND; v++) { probs[v] = Math.exp(10 * outVec[v] - maxO); pSum += probs[v]; }
+    for (let v = 0; v < V_IND; v++) probs[v] /= pSum;
+
+    let bestV = 0;
+    for (let v = 1; v < V_IND; v++) if (probs[v] > probs[bestV]) bestV = v;
+    const pB = probs[tokB];
+    const attnB = A2[n - 1][idxA + 1];
+
+    // Update Token Ribbon
+    tokenRibbon.innerHTML = '';
+    seq.forEach((tok, i) => {
+      const sp = document.createElement('span');
+      sp.className = 'px-1.5 py-0.5 rounded border';
+      if (i === idxA || i === n - 1) {
+        sp.style.borderColor = '#38bdf8'; sp.style.color = '#38bdf8'; sp.style.background = 'rgba(56,189,248,0.14)';
+      } else if (i === idxA + 1) {
+        sp.style.borderColor = '#34d399'; sp.style.color = '#34d399'; sp.style.background = 'rgba(52,211,153,0.16)';
+      } else {
+        sp.style.borderColor = 'var(--border)'; sp.style.color = 'var(--muted-foreground)';
+      }
+      sp.textContent = TOK_CHARS[tok];
+      tokenRibbon.appendChild(sp);
+    });
+    const arr = document.createElement('span');
+    arr.className = 'px-1 font-bold';
+    arr.style.color = '#fbbf24';
+    arr.textContent = `→ ${TOK_CHARS[bestV]}`;
+    tokenRibbon.appendChild(arr);
+
+    valIndProb.textContent = `${(100 * pB).toFixed(1)}%`;
+    valIndProb.style.color = pB > 0.5 ? '#34d399' : '#fb7185';
+    valIndPred.textContent = `Top-1 = ${TOK_CHARS[bestV]} ${bestV === tokB ? '✓' : '✗'}`;
+    valIndAttn.textContent = `${(100 * attnB).toFixed(1)}%`;
+    indTargetBadge.textContent = ablateL1 ? `ABLATED · P([${TOK_CHARS[tokB]}]) = ${(100*pB).toFixed(1)}%` : `Copies [${TOK_CHARS[tokB]}] · ${(100*pB).toFixed(1)}%`;
+    indTargetBadge.style.color = ablateL1 ? '#fb7185' : '#34d399';
+    indTargetBadge.style.borderColor = ablateL1 ? 'rgba(251,113,133,0.65)' : 'rgba(52,211,153,0.65)';
+
+    // Draw both attention heatmaps
+    const isLight = document.documentElement.dataset.theme === 'light';
+    function drawHeatmap(canvas, M, accentRgb) {
+      const ctx = canvas.getContext('2d');
+      const { w, h, dpr } = resize(canvas);
+      ctx.save();
+      ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+      ctx.fillRect(0, 0, w, h);
+      const padL = 20 * dpr, padT = 16 * dpr, padB = 8 * dpr, padR = 8 * dpr;
+      const cw = (w - padL - padR) / n, ch = (h - padT - padB) / n;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const val = j <= i ? M[i][j] : 0;
+          ctx.fillStyle = j > i
+            ? (isLight ? 'rgba(203,213,225,0.22)' : 'rgba(15,23,42,0.55)')
+            : `rgba(${accentRgb},${0.06 + val * 0.92})`;
+          ctx.fillRect(padL + j * cw + 0.5, padT + i * ch + 0.5, cw - 1, ch - 1);
+        }
+      }
+      ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+      ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      for (let i = 0; i < n; i++) {
+        ctx.fillText(TOK_CHARS[seq[i]], padL + (i + 0.5) * cw, padT - 4 * dpr);
+        ctx.fillText(TOK_CHARS[seq[i]], padL - 9 * dpr, padT + (i + 0.65) * ch);
+      }
+      ctx.restore();
+    }
+    drawHeatmap(attn1Canvas, ablateL1 ? A1.map(r => r.map(() => 0)) : A1, '56,189,248');
+    drawHeatmap(attn2Canvas, A2, '52,211,153');
+
+    // Output bar chart
+    const pCtx = indProbCanvas.getContext('2d');
+    const pm = resize(indProbCanvas);
+    pCtx.save();
+    pCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    pCtx.fillRect(0, 0, pm.w, pm.h);
+    const pL = 12 * pm.dpr, pR = 12 * pm.dpr, pT = 10 * pm.dpr, padBot = 18 * pm.dpr;
+    const pw = pm.w - pL - pR, ph = pm.h - pT - padBot;
+    const bw = pw / V_IND;
+    for (let v = 0; v < V_IND; v++) {
+      const bh = Math.max(2 * pm.dpr, probs[v] * ph);
+      pCtx.fillStyle = v === tokB ? '#34d399' : (isLight ? 'rgba(100,116,139,0.4)' : 'rgba(148,163,184,0.35)');
+      pCtx.fillRect(pL + v * bw + 2, pT + ph - bh, bw - 4, bh);
+      pCtx.fillStyle = v === tokB ? '#34d399' : (isLight ? '#475569' : '#94a3b8');
+      pCtx.font = `600 ${8.5 * pm.dpr}px ui-monospace, monospace`;
+      pCtx.textAlign = 'center';
+      pCtx.fillText(TOK_CHARS[v], pL + (v + 0.5) * bw, pm.h - 4 * pm.dpr);
+    }
+    pCtx.restore();
+  }
+
+  // ---------------- TAB 3: LIVE IN-BROWSER TOP-K SAE DISENTANGLER ----------------
+  // Visualizable exact 2D residual stream (d=2) packing M=8 true sparse concepts (4x overcomplete!) -> H=12 SAE atoms!
+  const M_SAE = 8, H_SAE = 12;
+  const W_TRUE = Array.from({ length: M_SAE }, (_, i) => [
+    Math.cos((2 * Math.PI * i) / M_SAE + 0.18),
+    Math.sin((2 * Math.PI * i) / M_SAE + 0.18),
+  ]);
+  let W_DEC = [];
+  let saeEpoch = 0;
+  let saeSamples = [];
+
+  const saeCanvas = document.getElementById('saeCanvas');
+  const saeMatCanvas = document.getElementById('saeMatCanvas');
+  const saeStatusPill = document.getElementById('saeStatusPill');
+  const saeEpochLbl = document.getElementById('saeEpochLbl');
+  const valSaeRec = document.getElementById('valSaeRec');
+  const valSaeCos = document.getElementById('valSaeCos');
+  const valSaeR2 = document.getElementById('valSaeR2');
+  const btnTrainSAE = document.getElementById('btnTrainSAE');
+  const btnStepSAE = document.getElementById('btnStepSAE');
+  const btnResetSAE = document.getElementById('btnResetSAE');
+
+  function initSAE() {
+    W_DEC = Array.from({ length: H_SAE }, () => {
+      const a = Math.random() * Math.PI * 2;
+      return [Math.cos(a), Math.sin(a)];
+    });
+    saeSamples = [];
+    for (let i = 0; i < 420; i++) {
+      const f = Math.floor(Math.random() * M_SAE);
+      const amp = 0.7 + Math.random() * 1.0;
+      saeSamples.push([W_TRUE[f][0] * amp, W_TRUE[f][1] * amp]);
+    }
+    saeEpoch = 0;
+  }
+
+  function trainSAEEpochs(nEp) {
+    for (let ep = 0; ep < nEp; ep++) {
+      const fires = new Int32Array(H_SAE);
+      const lr = 0.08 * Math.pow(0.97, saeEpoch);
+      for (const x of saeSamples) {
+        // Top-1 ReLU encoder using tied weights W_enc = W_dec^T
+        let bestJ = -1, bestAct = 0;
+        for (let j = 0; j < H_SAE; j++) {
+          const act = W_DEC[j][0] * x[0] + W_DEC[j][1] * x[1];
+          if (act > bestAct) { bestAct = act; bestJ = j; }
+        }
+        if (bestJ >= 0) {
+          fires[bestJ]++;
+          const ex = bestAct * W_DEC[bestJ][0] - x[0];
+          const ey = bestAct * W_DEC[bestJ][1] - x[1];
+          W_DEC[bestJ][0] -= lr * ex * bestAct;
+          W_DEC[bestJ][1] -= lr * ey * bestAct;
+          const nrm = Math.hypot(W_DEC[bestJ][0], W_DEC[bestJ][1]) || 1;
+          W_DEC[bestJ][0] /= nrm;
+          W_DEC[bestJ][1] /= nrm;
+        }
+      }
+      // Dead-latent resampling on highest reconstruction error sample!
+      if (saeEpoch < 40 && saeEpoch % 6 === 3) {
+        for (let j = 0; j < H_SAE; j++) {
+          if (fires[j] < 3) {
+            let worstE = -1, worstX = saeSamples[0];
+            for (const x of saeSamples) {
+              let bestAct = 0, bestJ = 0;
+              for (let k = 0; k < H_SAE; k++) {
+                const act = W_DEC[k][0] * x[0] + W_DEC[k][1] * x[1];
+                if (act > bestAct) { bestAct = act; bestJ = k; }
+              }
+              const e2 = (bestAct * W_DEC[bestJ][0] - x[0]) ** 2 + (bestAct * W_DEC[bestJ][1] - x[1]) ** 2;
+              if (e2 > worstE) { worstE = e2; worstX = x; }
+            }
+            const nrm = Math.hypot(worstX[0], worstX[1]) || 1;
+            W_DEC[j] = [worstX[0] / nrm, worstX[1] / nrm];
+          }
+        }
+      }
+      saeEpoch++;
+    }
+    drawSAE();
+  }
+
+  function drawSAE() {
+    // Evaluate R^2 and true-feature recovery
+    let sse = 0, sst = 0;
+    for (const x of saeSamples) {
+      let bestAct = 0, bestJ = 0;
+      for (let j = 0; j < H_SAE; j++) {
+        const act = W_DEC[j][0] * x[0] + W_DEC[j][1] * x[1];
+        if (act > bestAct) { bestAct = act; bestJ = j; }
+      }
+      sse += (bestAct * W_DEC[bestJ][0] - x[0]) ** 2 + (bestAct * W_DEC[bestJ][1] - x[1]) ** 2;
+      sst += x[0] * x[0] + x[1] * x[1];
+    }
+    const r2 = Math.max(0, 1 - sse / sst);
+
+    const bestMatch = [];
+    const bestAtomIdx = [];
+    for (let i = 0; i < M_SAE; i++) {
+      let mx = -1, mj = 0;
+      for (let j = 0; j < H_SAE; j++) {
+        const c = W_TRUE[i][0] * W_DEC[j][0] + W_TRUE[i][1] * W_DEC[j][1];
+        if (c > mx) { mx = c; mj = j; }
+      }
+      bestMatch.push(mx);
+      bestAtomIdx.push(mj);
+    }
+    const rec = bestMatch.filter(v => v > 0.96).length;
+    const meanCos = bestMatch.reduce((a, b) => a + b, 0) / M_SAE;
+
+    saeEpochLbl.textContent = `Epoch ${saeEpoch}`;
+    valSaeRec.textContent = `${rec} / ${M_SAE}`;
+    valSaeCos.textContent = `Mean cos = ${meanCos.toFixed(3)}`;
+    valSaeR2.textContent = r2.toFixed(3);
+    saeStatusPill.textContent = `${rec} / ${M_SAE} RECOVERED (cos ${meanCos.toFixed(3)})`;
+    saeStatusPill.style.color = rec === M_SAE ? '#34d399' : '#fbbf24';
+    saeStatusPill.style.borderColor = rec === M_SAE ? 'rgba(52,211,153,0.65)' : 'rgba(251,191,36,0.65)';
+
+    const isLight = document.documentElement.dataset.theme === 'light';
+
+    // 1. 2D Residual Space Plot: True Features (dashed cyan) vs Learned SAE Dictionary Atoms (solid gold)
+    const ctx = saeCanvas.getContext('2d');
+    const { w, h, dpr } = resize(saeCanvas);
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2 + 10 * dpr;
+    const R = Math.min(w, h) * 0.36;
+
+    // Polysemantic raw neuron axes (x1, x2)
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.18)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 1.25, cy); ctx.lineTo(cx + R * 1.25, cy);
+    ctx.moveTo(cx, cy - R * 1.1); ctx.lineTo(cx, cy + R * 1.1);
+    ctx.stroke();
+
+    // Unit circle ○
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // Sample activation cloud
+    ctx.fillStyle = isLight ? 'rgba(2,132,199,0.24)' : 'rgba(56,189,248,0.24)';
+    for (let i = 0; i < 160; i++) {
+      const p = saeSamples[i];
+      ctx.beginPath(); ctx.arc(cx + p[0] * R * 0.72, cy - p[1] * R * 0.72, 2 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // True ground-truth concept rays (cyan dashed)
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.0 * dpr;
+    W_TRUE.forEach(v => {
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + v[0] * R * 1.08, cy - v[1] * R * 1.08); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Learned SAE dictionary atoms (gold/emerald solid arrows)
+    W_DEC.forEach(v => {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + v[0] * R * 0.96, cy - v[1] * R * 0.96); ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(cx + v[0] * R * 0.96, cy - v[1] * R * 0.96, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    // 2. Monosemantic Alignment Matrix (ordered by best matching SAE atom!)
+    const mCtx = saeMatCanvas.getContext('2d');
+    const mm = resize(saeMatCanvas);
+    mCtx.save();
+    mCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    mCtx.fillRect(0, 0, mm.w, mm.h);
+    const pad = 16 * mm.dpr;
+    const cw = (mm.w - pad * 2) / M_SAE, ch = (mm.h - pad * 2) / M_SAE;
+    for (let i = 0; i < M_SAE; i++) {
+      for (let j = 0; j < M_SAE; j++) {
+        const atom = W_DEC[bestAtomIdx[j]];
+        const val = Math.max(0, W_TRUE[i][0] * atom[0] + W_TRUE[i][1] * atom[1]);
+        mCtx.fillStyle = i === j ? `rgba(52,211,153,${0.12 + val * 0.88})` : `rgba(56,189,248,${val * 0.45})`;
+        mCtx.fillRect(pad + j * cw + 1, pad + i * ch + 1, cw - 2, ch - 2);
+      }
+    }
+    mCtx.restore();
+  }
+
+  // ---------------- TABS & EVENTS ----------------
+  let activeTab = 'rope';
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const paneRope = document.getElementById('paneRope');
+  const paneInduction = document.getElementById('paneInduction');
+  const paneSAE = document.getElementById('paneSAE');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function updateButtons() {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    baseBtns.forEach(b => styleBtn(b, Number(b.dataset.base) === ropeBase));
+    styleBtn(btnAblate, !ablateL1);
+    btnAblate.textContent = ablateL1 ? 'Layer-1 Head: ABLATED ✗' : 'Layer-1 Head: Active ✓';
+    styleBtn(btnTrainSAE, true);
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    paneRope.classList.toggle('hidden', t !== 'rope');
+    paneInduction.classList.toggle('hidden', t !== 'induction');
+    paneSAE.classList.toggle('hidden', t !== 'sae');
+    if (t === 'rope') {
+      eqBadge.textContent = '⟨R_m q, R_n k⟩ = qᵀ R_(n−m) k · θ_k = base^(−2k/d)';
+      subDesc.textContent = 'Multi-frequency 2D RoPE phase clocks encode relative token offset Δ = n − m; raising the base extends long-context reach via NTK scaling.';
+      drawRope();
+    } else if (t === 'induction') {
+      eqBadge.textContent = 'Layer-1 Prev-Token Head ∘ Layer-2 Induction Head ([A][B]…[A] → [B])';
+      subDesc.textContent = 'Exact 2-layer K-composition circuit: ablating Layer 1 destroys in-context copying instantaneously!';
+      runAndDrawInduction();
+    } else {
+      eqBadge.textContent = 'Top-K Sparse Autoencoder · x̂ = W_dec TopK(W_enc x) · Dead-Latent Resampling';
+      subDesc.textContent = 'Watch a real Top-K Sparse Autoencoder trained live in-browser disentangle 8 superposed concepts out of 2 polysemantic residual neurons!';
+      drawSAE();
+    }
+    updateButtons();
+  }
+
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  baseBtns.forEach(b => b.addEventListener('click', () => {
+    ropeBase = Number(b.dataset.base);
+    updateButtons();
+    drawRope();
+  }));
+  deltaSlider.addEventListener('input', () => {
+    spinRope = false; btnSpinRope.textContent = '▶ Sweep Δ';
+    ropeDelta = sliderToDelta(Number(deltaSlider.value));
+    drawRope();
+  });
+  btnSpinRope.addEventListener('click', () => {
+    spinRope = !spinRope;
+    btnSpinRope.textContent = spinRope ? '⏸ Stop' : '▶ Sweep Δ';
+  });
+
+  btnAblate.addEventListener('click', () => { ablateL1 = !ablateL1; updateButtons(); runAndDrawInduction(); });
+  btnNewSeq.addEventListener('click', () => { makeInductionSeq(); runAndDrawInduction(); });
+
+  btnTrainSAE.addEventListener('click', () => { initSAE(); trainSAEEpochs(60); });
+  btnStepSAE.addEventListener('click', () => trainSAEEpochs(10));
+  btnResetSAE.addEventListener('click', () => { initSAE(); drawSAE(); });
+
+  let sweepPos = 38;
+  function animLoop() {
+    if (activeTab === 'rope' && spinRope) {
+      sweepPos = (sweepPos + 0.45) % 100;
+      deltaSlider.value = String(Math.round(sweepPos));
+      ropeDelta = sliderToDelta(sweepPos);
+      drawRope();
+    }
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => {
+    if (activeTab === 'rope') drawRope();
+    else if (activeTab === 'induction') runAndDrawInduction();
+    else drawSAE();
+  });
+  window.addEventListener('themechange', () => {
+    updateButtons();
+    if (activeTab === 'rope') drawRope();
+    else if (activeTab === 'induction') runAndDrawInduction();
+    else drawSAE();
+  });
+
+  makeInductionSeq();
+  initSAE();
+  trainSAEEpochs(60);
+  deltaSlider.value = String(deltaToSlider(ropeDelta));
+  switchTab('rope');
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

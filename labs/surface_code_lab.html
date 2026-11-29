@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="noiseBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-mono transition">Inject 2 Flips</button>
+        <button id="heavyBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-mono transition">Inject 5 Flips</button>
+        <button id="decodeBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-mono transition">Heal (MWPM)</button>
+        <button id="clearBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:opacity-80 font-mono transition">Reset</button>
+      </div>
+      <span id="logicalBadge" class="font-mono font-medium text-[var(--foreground)]">⊙ Logical State: INTACT</span>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Interactive 5x5 Rotated Surface Code -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">5×5 Rotated Surface Code (Click Qubits)</span>
+          <span id="defectCount" class="font-mono text-[var(--muted-foreground)]">0 flips · 0 defects</span>
+        </div>
+        <canvas id="gridCanvas" class="w-full rounded border border-[var(--card-border)] cursor-pointer block" style="height: 280px;"></canvas>
+      </div>
+
+      <!-- Right: Monte Carlo Phase Transition Threshold -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Monte Carlo Threshold (d = 3, 5, 7)</span>
+          <span class="font-mono text-[var(--muted-foreground)]">p_c ≈ 9.8%</span>
+        </div>
+        <canvas id="threshCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span id="statusLine">Click physical qubits to flip X · plaquettes glow at chain endpoints</span>
+      <span>At p=3%: 1.80% → 0.83% → 0.09% (20×)</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. Exact 5x5 Rotated Surface Code Geometry + Exact MWPM
+    // ========================================================
+    const D = 5;
+    const STABS = [];
+    for (let r = 0; r < D - 1; r++) {
+      for (let c = 0; c < D - 1; c++) {
+        if ((r + c) % 2 === 0) {
+          STABS.push({ kind: 'bulk', r: r + 0.5, c: c + 0.5, qubits: [[r, c], [r + 1, c], [r, c + 1], [r + 1, c + 1]] });
+        }
+      }
+    }
+    for (let c = 0; c < D - 1; c++) {
+      if ((-1 + c) % 2 === 0) STABS.push({ kind: 'top', r: -0.32, c: c + 0.5, qubits: [[0, c], [0, c + 1]] });
+    }
+    for (let c = 0; c < D - 1; c++) {
+      if ((D - 1 + c) % 2 === 0) STABS.push({ kind: 'bot', r: D - 0.68, c: c + 0.5, qubits: [[D - 1, c], [D - 1, c + 1]] });
+    }
+    const N_STABS = STABS.length; // 12
+    const LEFT = N_STABS, RIGHT = N_STABS + 1, N_NODES = N_STABS + 2;
+
+    // Build exact stabilizer adjacency graph where each edge stores the physical qubit [r,c]
+    const adj = Array.from({ length: N_NODES }, () => []);
+    const qToStabs = {};
+    for (let r = 0; r < D; r++) for (let c = 0; c < D; c++) qToStabs[`${r},${c}`] = [];
+    STABS.forEach((st, idx) => st.qubits.forEach(([r, c]) => qToStabs[`${r},${c}`].push(idx)));
+
+    for (let r = 0; r < D; r++) {
+      for (let c = 0; c < D; c++) {
+        const inc = qToStabs[`${r},${c}`];
+        const u = inc[0];
+        const v = inc.length === 2 ? inc[1] : (c === 0 ? LEFT : RIGHT);
+        adj[u].push({ to: v, q: [r, c] });
+        adj[v].push({ to: u, q: [r, c] });
+      }
+    }
+
+    // BFS shortest paths (distance + actual qubit chain!) between all pairs of nodes
+    const DIST = Array.from({ length: N_NODES }, () => Array(N_NODES).fill(99));
+    const PATH_Q = Array.from({ length: N_NODES }, () => Array(N_NODES).fill(null));
+    for (let s = 0; s < N_NODES; s++) {
+      DIST[s][s] = 0;
+      PATH_Q[s][s] = [];
+      const queue = [s];
+      for (let qi = 0; qi < queue.length; qi++) {
+        const u = queue[qi];
+        for (const e of adj[u]) {
+          if (DIST[s][e.to] > DIST[s][u] + 1) {
+            DIST[s][e.to] = DIST[s][u] + 1;
+            PATH_Q[s][e.to] = PATH_Q[s][u].concat([e.q]);
+            queue.push(e.to);
+          }
+        }
+      }
+    }
+
+    // State: 5x5 physical errors, 5x5 correction chain overlay, cumulative logical flip
+    let physErr = Array.from({ length: D }, () => Array(D).fill(0));
+    let corrChain = Array.from({ length: D }, () => Array(D).fill(0));
+    let decoded = false;
+    let logicalFlipped = false;
+
+    function getDefects() {
+      const defs = [];
+      STABS.forEach((st, idx) => {
+        let p = 0;
+        st.qubits.forEach(([r, c]) => { p ^= physErr[r][c]; });
+        if (p === 1) defs.push(idx);
+      });
+      return defs;
+    }
+
+    function runExactMWPM(defects) {
+      const k = defects.length;
+      if (k === 0) return [];
+      const bTarget = defects.map((u) => (DIST[u][LEFT] <= DIST[u][RIGHT] ? LEFT : RIGHT));
+      const bCost = defects.map((u, i) => DIST[u][bTarget[i]]);
+      const memo = new Map();
+      function solve(mask) {
+        if (mask === 0) return { cost: 0, pairs: [] };
+        if (memo.has(mask)) return memo.get(mask);
+        const lsb = mask & -mask;
+        const i = Math.clz32(lsb) ^ 31;
+        const rem = mask ^ lsb;
+        const r1 = solve(rem);
+        let best = { cost: bCost[i] + r1.cost, pairs: [[defects[i], bTarget[i]], ...r1.pairs] };
+        let m2 = rem;
+        while (m2) {
+          const lsb2 = m2 & -m2;
+          const j = Math.clz32(lsb2) ^ 31;
+          m2 ^= lsb2;
+          const cPair = DIST[defects[i]][defects[j]];
+          if (cPair < best.cost) {
+            const r2 = solve(rem ^ lsb2);
+            if (cPair + r2.cost < best.cost) {
+              best = { cost: cPair + r2.cost, pairs: [[defects[i], defects[j]], ...r2.pairs] };
+            }
+          }
+        }
+        memo.set(mask, best);
+        return best;
+      }
+      const { pairs } = solve((1 << k) - 1);
+      const qubits = [];
+      for (const [u, v] of pairs) {
+        for (const q of PATH_Q[u][v]) qubits.push(q);
+      }
+      return qubits;
+    }
+
+    // ========================================================
+    // 2. Monte Carlo Threshold Data (computed live in Python)
+    // ========================================================
+    const MC = {
+      ps: [0.015, 0.03, 0.045, 0.06, 0.075, 0.09, 0.105, 0.12, 0.14],
+      d3: [0.00257, 0.018, 0.036, 0.05143, 0.07429, 0.10257, 0.12829, 0.15514, 0.21543],
+      d5: [0.00167, 0.00833, 0.02167, 0.042, 0.07133, 0.09033, 0.14233, 0.16033, 0.22867],
+      d7: [0.0, 0.00091, 0.015, 0.02636, 0.05727, 0.09864, 0.15182, 0.205, 0.25455]
+    };
+
+    const gridCanvas = document.getElementById('gridCanvas');
+    const threshCanvas = document.getElementById('threshCanvas');
+    const defectCount = document.getElementById('defectCount');
+    const logicalBadge = document.getElementById('logicalBadge');
+    const statusLine = document.getElementById('statusLine');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.10)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        plaq: isLight ? 'rgba(99,102,241,0.10)' : 'rgba(99,102,241,0.16)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        err: v('--error', '#ef4444'),
+        ok: v('--success', '#10b981')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    let gridLayout = { ox: 0, oy: 0, step: 40 };
+
+    function drawGrid() {
+      const { ctx, w, h } = prep(gridCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const step = Math.min((w - 76) / (D - 1), (h - 72) / (D - 1));
+      const ox = (w - step * (D - 1)) / 2;
+      const oy = (h - step * (D - 1)) / 2;
+      gridLayout = { ox, oy, step };
+
+      const qPos = (r, col) => [ox + col * step, oy + r * step];
+      const defects = new Set(getDefects());
+
+      // Rough Left/Right boundaries
+      ctx.save();
+      ctx.strokeStyle = c.c3; ctx.globalAlpha = 0.45; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ox - 18, oy - 12); ctx.lineTo(ox - 18, oy + (D - 1) * step + 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox + (D - 1) * step + 18, oy - 12); ctx.lineTo(ox + (D - 1) * step + 18, oy + (D - 1) * step + 12); ctx.stroke();
+      ctx.restore();
+
+      // Draw Z-stabilizer plaquettes
+      STABS.forEach((st, idx) => {
+        const active = defects.has(idx);
+        ctx.save();
+        ctx.beginPath();
+        if (st.kind === 'bulk') {
+          const [x0, y0] = qPos(st.qubits[0][0], st.qubits[0][1]);
+          ctx.rect(x0, y0, step, step);
+        } else {
+          const [x1, y1] = qPos(st.qubits[0][0], st.qubits[0][1]);
+          const [x2, y2] = qPos(st.qubits[1][0], st.qubits[1][1]);
+          const mx = (x1 + x2) / 2, my = y1;
+          const dir = st.kind === 'top' ? -1 : 1;
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx, my + dir * step * 0.52, x2, y2);
+          ctx.closePath();
+        }
+        ctx.fillStyle = active ? c.c3 : c.plaq;
+        ctx.globalAlpha = active ? 0.36 : 1.0;
+        ctx.fill();
+        ctx.globalAlpha = active ? 0.9 : 0.35;
+        ctx.strokeStyle = active ? c.c3 : c.c1;
+        ctx.lineWidth = active ? 2 : 1;
+        ctx.stroke();
+
+        // Anyon defect dot at stabilizer center
+        const [sx, sy] = [ox + st.c * step, oy + st.r * step];
+        if (active) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = c.c3;
+          ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Lattice grid lines
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (let i = 0; i < D; i++) {
+        ctx.beginPath(); ctx.moveTo(...qPos(i, 0)); ctx.lineTo(...qPos(i, D - 1)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(...qPos(0, i)); ctx.lineTo(...qPos(D - 1, i)); ctx.stroke();
+      }
+
+      // Draw physical data qubits
+      let flipCount = 0;
+      for (let r = 0; r < D; r++) {
+        for (let col = 0; col < D; col++) {
+          const [px, py] = qPos(r, col);
+          const isErr = physErr[r][col] === 1;
+          const isCorr = corrChain[r][col] === 1;
+          if (isErr) flipCount++;
+
+          ctx.save();
+          if (isCorr) {
+            ctx.strokeStyle = c.ok; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.arc(px, py, 10.5, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = isErr ? c.err : (c.isLight ? '#ffffff' : '#1f2937');
+          ctx.strokeStyle = isErr ? c.err : c.axis;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          if (isErr) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 9px ui-monospace, monospace';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('X', px, py + 0.5);
+          }
+          ctx.restore();
+        }
+      }
+
+      // Boundary labels
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('L', ox - 29, oy + (D - 1) * step / 2 + 3);
+      ctx.fillText('R', ox + (D - 1) * step + 23, oy + (D - 1) * step / 2 + 3);
+
+      defectCount.textContent = `${flipCount} flips · ${defects.size} defects`;
+      if (decoded) {
+        if (logicalFlipped) {
+          logicalBadge.textContent = '✕ LOGICAL X FLIP (Chain Crossed L↔R)';
+          logicalBadge.style.color = c.err;
+        } else {
+          logicalBadge.textContent = '⊙ HEALED — Logical State INTACT';
+          logicalBadge.style.color = c.ok;
+        }
+      } else {
+        logicalBadge.textContent = defects.size > 0 ? '⚡ Syndromes Detected (Click Heal)' : '⊙ Logical State: INTACT';
+        logicalBadge.style.color = defects.size > 0 ? c.c3 : c.fg;
+      }
+    }
+
+    function drawThreshold() {
+      const { ctx, w, h } = prep(threshCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 38, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xMin = 0.01, xMax = 0.145, yMin = 0, yMax = 0.27;
+      const xm = (p) => padL + ((p - xMin) / (xMax - xMin)) * pw;
+      const ym = (e) => padT + ph - ((e - yMin) / (yMax - yMin)) * ph;
+
+      // Shaded below-threshold emergent order region (p < 0.098)
+      ctx.save();
+      ctx.fillStyle = c.c2; ctx.globalAlpha = 0.07;
+      ctx.fillRect(padL, padT, xm(0.098) - padL, ph);
+      ctx.restore();
+
+      // Grid
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [0.05, 0.10, 0.15, 0.20, 0.25]) {
+        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
+      }
+      // Threshold vertical line
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(xm(0.098), padT); ctx.lineTo(xm(0.098), h - padB); ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      const drawCurve = (ys, color, label, ly) => {
+        ctx.save();
+        ctx.strokeStyle = color; ctx.lineWidth = 2;
+        ctx.beginPath();
+        MC.ps.forEach((p, i) => i === 0 ? ctx.moveTo(xm(p), ym(ys[i])) : ctx.lineTo(xm(p), ym(ys[i])));
+        ctx.stroke();
+        ctx.fillStyle = color;
+        MC.ps.forEach((p, i) => {
+          ctx.beginPath(); ctx.arc(xm(p), ym(ys[i]), 2.8, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(label, padL + 8, ly);
+        ctx.restore();
+      };
+
+      drawCurve(MC.d3, c.c4, '● d=3 (9 qubits)', padT + 14);
+      drawCurve(MC.d5, c.c1, '● d=5 (25 qubits)', padT + 27);
+      drawCurve(MC.d7, c.c2, '● d=7 (49 qubits)', padT + 40);
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('25%', 8, ym(0.25) + 3);
+      ctx.fillText('15%', 8, ym(0.15) + 3);
+      ctx.fillText('5%', 13, ym(0.05) + 3);
+      ctx.fillText('p=2%', padL, h - 8);
+      ctx.fillText('p_c≈10%', xm(0.098) - 20, h - 8);
+      ctx.fillText('14%', w - 26, h - 8);
+      ctx.fillStyle = c.c2;
+      ctx.fillText('Emergent Order', padL + 8, h - padB - 8);
+      ctx.fillStyle = c.c4;
+      ctx.fillText('Chaos', xm(0.104), h - padB - 8);
+    }
+
+    function drawAll() { drawGrid(); drawThreshold(); }
+
+    gridCanvas.addEventListener('pointerdown', (e) => {
+      const rect = gridCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const { ox, oy, step } = gridLayout;
+      let bestR = -1, bestC = -1, bestD = 18;
+      for (let r = 0; r < D; r++) {
+        for (let col = 0; col < D; col++) {
+          const dist = Math.hypot(mx - (ox + col * step), my - (oy + r * step));
+          if (dist < bestD) { bestD = dist; bestR = r; bestC = col; }
+        }
+      }
+      if (bestR !== -1) {
+        physErr[bestR][bestC] ^= 1;
+        corrChain = Array.from({ length: D }, () => Array(D).fill(0));
+        decoded = false;
+        statusLine.textContent = `Toggled physical qubit (${bestR}, ${bestC}) — click Heal (MWPM) to decode`;
+        drawGrid();
+      }
+    });
+
+    function injectRandom(count) {
+      physErr = Array.from({ length: D }, () => Array(D).fill(0));
+      corrChain = Array.from({ length: D }, () => Array(D).fill(0));
+      decoded = false;
+      const all = [];
+      for (let r = 0; r < D; r++) for (let c = 0; c < D; c++) all.push([r, c]);
+      for (let i = 0; i < count; i++) {
+        const idx = Math.floor(Math.random() * all.length);
+        const [r, c] = all.splice(idx, 1)[0];
+        physErr[r][c] = 1;
+      }
+      statusLine.textContent = `Injected ${count} physical bit-flip errors — click Heal (MWPM) to test survival`;
+      drawGrid();
+    }
+
+    document.getElementById('noiseBtn').addEventListener('click', () => injectRandom(2));
+    document.getElementById('heavyBtn').addEventListener('click', () => injectRandom(5));
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      physErr = Array.from({ length: D }, () => Array(D).fill(0));
+      corrChain = Array.from({ length: D }, () => Array(D).fill(0));
+      decoded = false; logicalFlipped = false;
+      statusLine.textContent = 'Lattice reset — click qubits or inject noise';
+      drawGrid();
+    });
+    document.getElementById('decodeBtn').addEventListener('click', () => {
+      const defects = getDefects();
+      const rec = runExactMWPM(defects);
+      corrChain = Array.from({ length: D }, () => Array(D).fill(0));
+      rec.forEach(([r, c]) => { corrChain[r][c] ^= 1; });
+      // Compute residual parity across column c=0 (exact Logical Z check)
+      let parity = 0;
+      for (let r = 0; r < D; r++) parity ^= (physErr[r][0] ^ corrChain[r][0]);
+      logicalFlipped = (parity === 1);
+      decoded = true;
+      statusLine.textContent = logicalFlipped
+        ? `MWPM closed a non-trivial L↔R topological cycle (green rings) — logical error!`
+        : `MWPM closed all ${defects.length} defects into trivial loops (green rings) — bulk state survived!`;
+      drawGrid();
+    });
+
+    // Seed with an instructive 2-qubit chain on first load so the user sees syndromes immediately!
+    physErr[2][1] = 1;
+    physErr[2][2] = 1;
+    window.addEventListener('resize', drawAll);
+    window.addEventListener('themechange', drawAll);
+    drawAll();
+  </script>
+</body>
+</html>

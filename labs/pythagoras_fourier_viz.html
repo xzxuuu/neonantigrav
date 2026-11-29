@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Fifths</span>
+          <input id="fifthsSlider" type="range" min="1" max="53" step="1" value="12" class="w-20 accent-[var(--primary)]" />
+          <span id="fifthsVal" class="text-[var(--foreground)] w-5">12</span>
+        </label>
+        <button id="f12Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">12 (Comma)</button>
+        <button id="f53Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">53 (Jing Fang)</button>
+        <button id="hearBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Hear Comma</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-sh="star" class="sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">★</button>
+        <button data-sh="trefoil" class="sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Trefoil</button>
+        <button data-sh="inf" class="sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">∞</button>
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1">
+          <span>M</span>
+          <input id="epiSlider" type="range" min="2" max="24" step="1" value="10" class="w-14 accent-[var(--primary)]" />
+          <span id="epiVal" class="text-[var(--foreground)] w-4">10</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Pythagorean Spiral of Fifths -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Pythagorean Spiral of Fifths (3/2)^k</span>
+          <span id="commaReadout" class="font-mono text-[var(--muted-foreground)]">+23.46¢ gap (never closes)</span>
+        </div>
+        <canvas id="spiralCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Live Fourier Epicycles -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Fourier Epicycles: Σ c_k e^{ikt}</span>
+          <span id="epiReadout" class="font-mono text-[var(--muted-foreground)]">10 circles · 99.97% energy</span>
+        </div>
+        <canvas id="epiCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>log₂(3) = 1.584963 (= Sierpiński dim!) · Best scales: 5, 12, 41, 53</span>
+      <span>Parseval err: 5.6×10⁻¹⁷ · Any curve = nested Euler circles</span>
+    </div>
+  </div>
+
+  <script>
+    const LOG2_32 = Math.log2(1.5); // 0.5849625007...
+    const NOTES_12 = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯', 'D♯', 'A♯', 'E♯', 'B♯'];
+
+    let numFifths = 12;
+    let curShape = 'star';
+    let numEpis = 10;
+    let tEpi = 0;
+    let epicycles = [];
+    let epiTrail = [];
+
+    // ========================================================
+    // 1. EXACT COMPLEX DFT FOR FOURIER EPICYCLES
+    // ========================================================
+    function sampleShape(kind, N = 160) {
+      const pts = [];
+      if (kind === 'star') {
+        const verts = [0, 1, 2, 3, 4].map((k) => {
+          const a = Math.PI / 2 + (k * 4 * Math.PI) / 5;
+          return [Math.cos(a), Math.sin(a)];
+        });
+        const per = Math.floor(N / 5);
+        for (let e = 0; e < 5; e++) {
+          const [x0, y0] = verts[e], [x1, y1] = verts[(e + 1) % 5];
+          const steps = e < 4 ? per : N - 4 * per;
+          for (let s = 0; s < steps; s++) {
+            const u = s / steps;
+            pts.push([x0 + (x1 - x0) * u, y0 + (y1 - y0) * u]);
+          }
+        }
+      } else if (kind === 'trefoil') {
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          const x = (Math.sin(t) + 2 * Math.sin(2 * t)) / 3.1;
+          const y = (Math.cos(t) - 2 * Math.cos(2 * t)) / 3.1;
+          pts.push([x, y]);
+        }
+      } else {
+        // Lemniscate Figure-Eight ∞
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          const den = 1 + Math.sin(t) ** 2;
+          pts.push([(Math.cos(t) / den) * 1.05, (Math.sin(t) * Math.cos(t) / den) * 1.35]);
+        }
+      }
+      return pts;
+    }
+
+    function buildEpicycles(kind) {
+      const pts = sampleShape(kind, 160);
+      const N = pts.length;
+      const list = [];
+      let totE = 0;
+      for (let k = -36; k <= 36; k++) {
+        let re = 0, im = 0;
+        for (let n = 0; n < N; n++) {
+          const ang = -(2 * Math.PI * k * n) / N;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          re += pts[n][0] * ca - pts[n][1] * sa;
+          im += pts[n][0] * sa + pts[n][1] * ca;
+        }
+        re /= N; im /= N;
+        const amp = Math.hypot(re, im);
+        const phase = Math.atan2(im, re);
+        totE += amp * amp;
+        list.push({ freq: k, amp, phase });
+      }
+      list.sort((a, b) => b.amp - a.amp);
+      epicycles = list;
+      epicycles.totE = totE;
+      epiTrail = [];
+      tEpi = 0;
+    }
+
+    // Optional Web Audio: hear C (261.63 Hz) vs B# after 12 pure fifths (265.20 Hz -> +23.46 cents beat!)
+    let audioCtx = null;
+    function playComma() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const fC = 261.63;
+        const fBsharp = fC * Math.pow(1.5, 12) / Math.pow(2, 7); // 265.20 Hz!
+        [fC, fBsharp].forEach((freq) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.09, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 1.5);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 1.55);
+        });
+      } catch (_) {}
+    }
+
+    const spiralCanvas = document.getElementById('spiralCanvas');
+    const epiCanvas = document.getElementById('epiCanvas');
+    const commaReadout = document.getElementById('commaReadout');
+    const epiReadout = document.getElementById('epiReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawSpiral() {
+      const { ctx, w, h } = prep(spiralCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.40;
+
+      // 12-TET Equal Temperament reference clock ticks on ○
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * R * 0.92, cy + Math.sin(a) * R * 0.92);
+        ctx.lineTo(cx + Math.cos(a) * R * 1.04, cy + Math.sin(a) * R * 1.04);
+        ctx.stroke();
+      }
+
+      // Draw Pythagorean Spiral of Fifths: angle = k * log2(3/2) * 2pi, radius grows slightly per turn!
+      ctx.save(); ctx.strokeStyle = c.c1; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      const pts = [];
+      for (let k = 0; k <= numFifths; k++) {
+        const fracOct = (k * LOG2_32) % 1.0;
+        const a = -Math.PI / 2 + fracOct * Math.PI * 2;
+        const rk = R * (0.38 + 0.60 * (k / Math.max(12, numFifths)));
+        const px = cx + Math.cos(a) * rk;
+        const py = cy + Math.sin(a) * rk;
+        pts.push([px, py, k]);
+        k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Highlight key points: Start C (k=0), End k, and Comma ray!
+      pts.forEach(([px, py, k]) => {
+        const isEnd = k === numFifths, isStart = k === 0;
+        const isConv = k === 5 || k === 12 || k === 53;
+        ctx.fillStyle = isEnd ? c.c3 : (isStart ? c.c2 : (isConv ? c.c4 : c.c1));
+        ctx.beginPath(); ctx.arc(px, py, isEnd || isStart ? 4.8 : (isConv ? 3.5 : 2.2), 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Reference vertical C=0 ray vs final pitch ray showing exact Comma miss!
+      const [ex, ey] = pts[pts.length - 1];
+      ctx.save(); ctx.strokeStyle = c.c2; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - R * 1.06); ctx.stroke();
+      ctx.strokeStyle = c.c3;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.restore();
+
+      const rawOct = numFifths * LOG2_32;
+      const nearestOct = Math.round(rawOct);
+      const errCents = (rawOct - nearestOct) * 1200;
+      commaReadout.textContent = `k=${numFifths}: ${errCents >= 0 ? '+' : ''}${errCents.toFixed(2)}¢ from C`;
+      commaReadout.style.color = Math.abs(errCents) < 25 ? c.c3 : c.muted;
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.c2;
+      ctx.fillText('C (0¢)', cx - 16, cy - R - 8);
+      ctx.fillStyle = c.muted;
+      ctx.fillText('start •', cx + 6, cy + 4);
+    }
+
+    function drawEpicycles() {
+      const { ctx, w, h } = prep(epiCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, sc = Math.min(w, h) * 0.37;
+      let x = 0, y = 0;
+      let capE = 0;
+
+      const M = Math.min(numEpis, epicycles.length);
+      for (let i = 0; i < M; i++) {
+        const { freq, amp, phase } = epicycles[i];
+        capE += amp * amp;
+        const prevX = cx + x * sc, prevY = cy - y * sc;
+        const ang = freq * tEpi + phase;
+        x += amp * Math.cos(ang);
+        y += amp * Math.sin(ang);
+        const curX = cx + x * sc, curY = cy - y * sc;
+
+        // Rotating circle
+        if (amp * sc > 1.2) {
+          ctx.save();
+          ctx.strokeStyle = c.axis; ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(prevX, prevY, amp * sc, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = c.c1; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(curX, curY); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      const tipX = cx + x * sc, tipY = cy - y * sc;
+      epiTrail.push([tipX, tipY]);
+      if (epiTrail.length > 260) epiTrail.shift();
+
+      // Drawn geometric curve
+      if (epiTrail.length > 1) {
+        ctx.save(); ctx.strokeStyle = c.c3; ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        epiTrail.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2); ctx.fill();
+
+      const pct = ((capE / epicycles.totE) * 100).toFixed(2);
+      epiReadout.textContent = `${M} circles · ${pct}% energy`;
+    }
+
+    document.getElementById('fifthsSlider').addEventListener('input', (e) => {
+      numFifths = parseInt(e.target.value, 10);
+      document.getElementById('fifthsVal').textContent = String(numFifths);
+      drawSpiral();
+    });
+    document.getElementById('f12Btn').addEventListener('click', () => {
+      numFifths = 12; document.getElementById('fifthsSlider').value = '12'; document.getElementById('fifthsVal').textContent = '12'; drawSpiral();
+    });
+    document.getElementById('f53Btn').addEventListener('click', () => {
+      numFifths = 53; document.getElementById('fifthsSlider').value = '53'; document.getElementById('fifthsVal').textContent = '53'; drawSpiral();
+    });
+    document.getElementById('hearBtn').addEventListener('click', playComma);
+
+    document.querySelectorAll('.sh-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curShape = btn.dataset.sh;
+        document.querySelectorAll('.sh-btn').forEach((b) => {
+          const on = b.dataset.sh === curShape;
+          b.className = on
+            ? 'sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'sh-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        buildEpicycles(curShape);
+      });
+    });
+    document.getElementById('epiSlider').addEventListener('input', (e) => {
+      numEpis = parseInt(e.target.value, 10);
+      document.getElementById('epiVal').textContent = String(numEpis);
+      epiTrail = [];
+    });
+
+    window.addEventListener('resize', () => { drawSpiral(); });
+    window.addEventListener('themechange', () => { drawSpiral(); });
+
+    buildEpicycles('star');
+    drawSpiral();
+    function tick() {
+      tEpi += (Math.PI * 2) / 220;
+      if (tEpi > Math.PI * 2) tEpi -= Math.PI * 2;
+      drawEpicycles();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

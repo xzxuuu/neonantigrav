@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery #19 · Beating Llama-3 (RoPE+SwiGLU) &amp; 8× Zero-Shot Extrapolation</title>
+<style>
+  :root {
+    --bg: #060911;
+    --panel: #0e1424;
+    --panel2: #131c31;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --teal: #10b981;
+    --gold: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.light {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --teal: #059669;
+    --gold: #d97706;
+    --rose: #e11d48;
+    --violet: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 22px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .glyph {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 24px; font-weight: 700; color: var(--accent); border: 2px solid var(--accent);
+    background: radial-gradient(circle, rgba(56,189,248,0.22), transparent 70%);
+  }
+  h1 { margin: 0; font-size: 1.28rem; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn, button.btn {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); text-decoration: none;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  a.btn:hover, button.btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .banner {
+    background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(56,189,248,0.10));
+    border: 1px solid rgba(56,189,248,0.32); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .banner-eq { font-family: var(--mono); font-size: 0.90rem; font-weight: 700; color: var(--accent); }
+  .banner-sub { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .kpi .lbl { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 1.38rem; font-weight: 800; font-family: var(--mono); margin: 3px 0 2px; }
+  .kpi .note { font-size: 0.78rem; color: var(--muted); }
+  .ok { color: var(--teal); } .acc { color: var(--accent); } .gold { color: var(--gold); } .vio { color: var(--violet); } .bad { color: var(--rose); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 0.99rem; }
+  .tag {
+    font-family: var(--mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--accent);
+  }
+  .desc { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  canvas {
+    width: 100%; height: 285px; display: block; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); cursor: pointer; font-size: 0.77rem; font-weight: 600;
+  }
+  .pill.active { background: var(--accent); color: #031320; border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="glyph" aria-hidden="true">⊙</div>
+      <div>
+        <h1>Discovery #19 · Beating Llama-3 (RoPE+SwiGLU) &amp; 8× Zero-Shot Extrapolation</h1>
+        <div class="sub">Deep Convergence (4.92M enwik8 Bytes) · Monotonic T=128 → 1,024 Improvement (0% KV) · The +82.5 pt Induction-Sandwich Law</div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="../index.html">← 100-Lab Observatory</a>
+      <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div>
+      <div class="banner-eq">Pure Cartan-SO(4) (0% KV): T=128 → 2.1397 bpb · T=1,024 (8× OOD) → 2.1004 bpb (Δ = −0.0393!) &nbsp;|&nbsp; Llama-3 → 4.3719 (+1.923!)</div>
+      <div class="banner-sub" id="bannerMeta">Loading converged Apple Silicon MPS Llama-3 vs Cartan-SO(4) telemetry...</div>
+    </div>
+    <div class="tag" id="devBadge">MPS Verified</div>
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-hd">
+        <h2>1. Zero-Shot 8× Context Extrapolation on enwik8 (T = 128 → 1,024)</h2>
+        <span class="tag">4.83× Lower PPL @ 8× Length!</span>
+      </div>
+      <p class="desc">All 4-layer models trained ONLY at T=128 (800 steps = 4.92M Wikipedia bytes, zero absolute pos embeddings). Llama-3 explodes from 2.45 → 4.37 bpb at 8× length, while Pure Cartan-SO(4) monotonically IMPROVES (2.140 → 2.100 bpb) and 3:1 SO(4) beats Llama-3's T=128 score even at T=1,024!</p>
+      <div class="ctrl-row" id="p1Ctrl">
+        <button class="pill active" data-v="bpb">Val Bits-Per-Byte (bpb)</button>
+        <button class="pill" data-v="ppl">Byte Perplexity (2^bpb)</button>
+      </div>
+      <canvas id="c1"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>2. Deep Convergence Curves on Real Wikipedia (4.92M Bytes)</h2>
+        <span class="tag">Cartan-SO(4) Holds Lead All Way</span>
+      </div>
+      <p class="desc">Validation bpb across 800 steps (Cosine LR + RMSNorm). RoPE + Pure-⊙ (zero MLP activation!) beats Llama-3 SwiGLU by −0.144 bpb; 3:1 SO(4) (25% KV) beats Llama-3 by −0.263 bpb; Pure Cartan-SO(4) (0% KV) wins at 2.1397 ± 0.0057 bpb (−0.309 bpb).</p>
+      <canvas id="c2"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>3. The Induction-Sandwich Layer-Placement Law (MQAR, 3L, 2 Seeds)</h2>
+        <span class="tag">+82.54 pts · Zero Extra Params!</span>
+      </div>
+      <p class="desc">Placing a single RoPE Attention layer at Layer 0 ([RoPE, SO4, SO4]) fails MQAR (17.26%) because K-V pairs are not yet bound. Swapping L0 &amp; L1 to the Induction Sandwich [SO4, RoPE, SO4] rockets MQAR +82.54 pts to 99.80% ± 0.01%!</p>
+      <canvas id="c3"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>4. Interactive Context-Length Comparator (T = 128 → 1,024)</h2>
+        <span class="tag" id="lenBadge">Showing T = 1,024 (8× OOD)</span>
+      </div>
+      <p class="desc">Select any evaluation context length T to compare bpb and perplexity advantage vs. Llama-3 (RoPE+SwiGLU) across all 5 architectures.</p>
+      <div class="ctrl-row" id="p4Ctrl">
+        <button class="pill" data-l="128">T = 128 (1×)</button>
+        <button class="pill" data-l="256">T = 256 (2×)</button>
+        <button class="pill" data-l="512">T = 512 (4×)</button>
+        <button class="pill active" data-l="1024">T = 1,024 (8×)</button>
+      </div>
+      <canvas id="c4"></canvas>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <h2>5. Full Converged enwik8 &amp; 8× Zero-Shot Extrapolation Table (800 Steps, 4.92M Bytes)</h2>
+      <span class="tag">llama3_vs_cartan_so4_data.json</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture (All RMSNorm, Pos-Free)</th>
+            <th>KV-Cache</th>
+            <th>MLP Act.</th>
+            <th>T = 128 (Train)</th>
+            <th>T = 256 (2×)</th>
+            <th>T = 512 (4×)</th>
+            <th>T = 1,024 (8×)</th>
+            <th>8× Drift (Δbpb)</th>
+            <th>PPL Gain vs Llama-3 @ 8×</th>
+          </tr>
+        </thead>
+        <tbody id="convTable"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  let D = null;
+  let p1Mode = "bpb";
+  let selLen = "1024";
+
+  function cvVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  function prep(id){
+    const cv = document.getElementById(id);
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(r.width)), h = Math.max(220, Math.round(r.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function axes(ctx, pad, w, h, xl, yl){
+    const mut = cvVar("--muted"), gr = cvVar("--border");
+    ctx.strokeStyle = gr; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (h - pad.t - pad.b) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    }
+    ctx.strokeStyle = mut; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+    ctx.fillStyle = mut; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+    if (xl) ctx.fillText(xl, pad.l + (w - pad.l - pad.r)/2, h - 7);
+    if (yl) {
+      ctx.save(); ctx.translate(13, pad.t + (h - pad.t - pad.b)/2);
+      ctx.rotate(-Math.PI/2); ctx.fillText(yl, 0, 0); ctx.restore();
+    }
+  }
+
+  function renderKPIs(){
+    const e = D.enwik8_converged, mq = D.mqar_sandwich;
+    const l3 = e.llama3_rope.summary.mean_extrap, p4 = e.pure_so4.summary.mean_extrap, h3 = e.hyb_3to1_so4.summary.mean_extrap;
+    const pplRatio = Math.pow(2, l3["1024"] - p4["1024"]);
+    const items = [
+      {
+        lbl: "Pure Cartan-SO(4) @ 8× OOD (0% KV)",
+        val: `${p4["1024"].toFixed(4)} bpb`,
+        cls: "ok",
+        note: `Improves from ${p4["128"].toFixed(4)} (Δ=−0.0393!) · ${pplRatio.toFixed(2)}× lower PPL than Llama-3`
+      },
+      {
+        lbl: "3:1 SO(4) Sandwich (25% KV)",
+        val: `${h3["128"].toFixed(4)} → ${h3["1024"].toFixed(4)}`,
+        cls: "acc",
+        note: `Beats Llama-3's T=128 (${l3["128"].toFixed(3)}) even at 8× unseen length & 99.80% MQAR!`
+      },
+      {
+        lbl: "Induction-Sandwich Law (MQAR)",
+        val: `17.3% → 99.8%`,
+        cls: "vio",
+        note: `+82.54 pts purely by swapping [RoPE,SO4,SO4] → [SO4,RoPE,SO4] (0 extra params)`
+      },
+      {
+        lbl: "Llama-3 (RoPE+SwiGLU) 8× Explosion",
+        val: `+1.9231 bpb`,
+        cls: "bad",
+        note: `Degrades ${l3["128"].toFixed(3)} → ${l3["1024"].toFixed(3)} at T=1,024; RoPE+Pure-⊙ beats SwiGLU by −0.144`
+      }
+    ];
+    document.getElementById("kpiStrip").innerHTML = items.map(i => `
+      <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
+    document.getElementById("bannerMeta").textContent =
+      `Converged 800 steps (4.92M official enwik8 bytes) · Zero-shot T=128→1,024 · 2-seed MQAR Sandwich · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+    document.getElementById("devBadge").textContent = `${D.device.toUpperCase()} · ${D.elapsed_s}s`;
+  }
+
+  function drawP1(){
+    const { ctx, w, h } = prep("c1");
+    const pad = { l: 48, r: 42, t: 22, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    const lens = ["128", "256", "512", "1024"];
+    const xOf = i => pad.l + (i / 3) * pw;
+
+    const lines = [
+      { k: "pure_so4",      l: "Pure Cartan-SO(4) (0% KV · Δ=−0.039!)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_3to1_so4",  l: "3:1 SO(4) [S,RoPE,S,S] (25% KV)",       c: cvVar("--accent"), d: [] },
+      { k: "hyb_3to1_diag", l: "3:1 Diag [D,RoPE,D,D] (25% KV)",        c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_rope",   l: "Llama-3 RoPE+SwiGLU (100% KV)",         c: cvVar("--rose"), d: [] },
+      { k: "rope_odot",     l: "RoPE + Pure-⊙ (100% KV)",               c: cvVar("--violet"), d: [4,3] },
+    ];
+
+    const valOf = v => p1Mode === "bpb" ? v : Math.pow(2, v);
+    const yMin = p1Mode === "bpb" ? 2.0 : 3.5;
+    const yMax = p1Mode === "bpb" ? 4.65 : 23.0;
+    const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+
+    axes(ctx, pad, w, h, "Zero-Shot Evaluation Context Length T (Trained ONLY on T = 128!)",
+      p1Mode === "bpb" ? "Validation bpb (lower = better)" : "Byte Perplexity 2^bpb (lower = better)");
+
+    lines.forEach(ln => {
+      const ext = D.enwik8_converged[ln.k].summary.mean_extrap;
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.5; ctx.setLineDash(ln.d);
+      ctx.beginPath();
+      lens.forEach((L, i) => {
+        const x = xOf(i), y = yOf(valOf(ext[L]));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      lens.forEach((L, i) => {
+        ctx.beginPath(); ctx.arc(xOf(i), yOf(valOf(ext[L])), 4.2, 0, Math.PI*2);
+        ctx.fillStyle = ln.c; ctx.fill();
+      });
+    });
+
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    const yTicks = p1Mode === "bpb" ? [2.0, 2.5, 3.0, 3.5, 4.0, 4.5] : [4, 8, 12, 16, 20];
+    yTicks.forEach(v => ctx.fillText(p1Mode === "bpb" ? v.toFixed(1) : String(v), pad.l - 6, yOf(v) + 3));
+    ctx.textAlign = "center";
+    ["T=128 (1×)", "T=256 (2×)", "T=512 (4×)", "T=1,024 (8×)"].forEach((lb, i) => ctx.fillText(lb, xOf(i), h - 20));
+
+    const lx = pad.l + 10, ly = pad.t + 8;
+    ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+    ctx.fillRect(lx - 6, ly - 5, 240, lines.length * 15 + 8);
+    ctx.globalAlpha = 1;
+    lines.forEach((ln, i) => {
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.2; ctx.setLineDash(ln.d);
+      ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 15, ly + i*15 + 5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = fg; ctx.font = "9.5px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ln.l, lx + 20, ly + i*15 + 8);
+    });
+  }
+
+  function drawP2(){
+    const { ctx, w, h } = prep("c2");
+    const pad = { l: 48, r: 16, t: 22, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "Training Step (800 Steps = 4.92M Official Wikipedia Bytes)", "T=128 Validation bpb (lower = better)");
+
+    const lines = [
+      { k: "pure_so4",      l: "Pure Cartan-SO(4) (2.140)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_3to1_so4",  l: "3:1 SO(4) Sandwich (2.186)",c: cvVar("--accent"), d: [] },
+      { k: "hyb_3to1_diag", l: "3:1 Diag Hybrid (2.268)",   c: cvVar("--gold"), d: [5,3] },
+      { k: "rope_odot",     l: "RoPE + Pure-⊙ (2.305)",     c: cvVar("--violet"), d: [4,3] },
+      { k: "llama3_rope",   l: "Llama-3 SwiGLU (2.449)",    c: cvVar("--rose"), d: [] },
+    ];
+    const yMin = 2.05, yMax = 3.55;
+    const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+    lines.forEach(ln => {
+      const c = D.enwik8_converged[ln.k].curve || [];
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.4; ctx.setLineDash(ln.d);
+      ctx.beginPath();
+      c.forEach((pt, i) => {
+        const x = pad.l + ((pt.step - 160) / 640) * pw, y = yOf(pt.val_bpb);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      c.forEach(pt => {
+        ctx.beginPath(); ctx.arc(pad.l + ((pt.step - 160)/640)*pw, yOf(pt.val_bpb), 3.6, 0, Math.PI*2);
+        ctx.fillStyle = ln.c; ctx.fill();
+      });
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    [2.1, 2.4, 2.7, 3.0, 3.3].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
+    ctx.textAlign = "center";
+    [160, 320, 480, 640, 800].forEach(s => ctx.fillText(String(s), pad.l + ((s-160)/640)*pw, h - 20));
+
+    const lx = w - 196, ly = pad.t + 8;
+    ctx.fillStyle = cvVar("--panel"); ctx.globalAlpha = 0.9;
+    ctx.fillRect(lx - 7, ly - 5, 186, lines.length * 15 + 8);
+    ctx.globalAlpha = 1;
+    lines.forEach((ln, i) => {
+      ctx.strokeStyle = ln.c; ctx.lineWidth = 2.2; ctx.setLineDash(ln.d);
+      ctx.beginPath(); ctx.moveTo(lx, ly + i*15 + 5); ctx.lineTo(lx + 15, ly + i*15 + 5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = fg; ctx.font = "9.6px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ln.l, lx + 20, ly + i*15 + 8);
+    });
+  }
+
+  function drawP3(){
+    const { ctx, w, h } = prep("c3");
+    const pad = { l: 48, r: 16, t: 24, b: 46 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    axes(ctx, pad, w, h, "", "MQAR Associative Recall Accuracy (%, 2 Seeds)");
+
+    const bars = [
+      { k: "pos_L0",    l: "RoPE @ L0\n[R, S, S]",   c: cvVar("--rose") },
+      { k: "no_attn",   l: "0% KV\n[S, S, S]",       c: cvVar("--gold") },
+      { k: "pos_L1",    l: "Sandwich L1\n[S, R, S]", c: cvVar("--teal") },
+      { k: "pos_L2",    l: "RoPE @ L2\n[S, S, R]",   c: cvVar("--accent") },
+      { k: "full_rope", l: "Full Llama-3\n[R, R, R]",c: cvVar("--violet") },
+    ];
+    const bw = Math.min(54, pw / (bars.length * 1.6));
+    bars.forEach((b, i) => {
+      const s = D.mqar_sandwich[b.k].summary;
+      const cx = pad.l + pw * ((i + 0.5) / bars.length);
+      const bh = (s.mean_acc / 112) * ph;
+      ctx.fillStyle = b.c;
+      ctx.fillRect(cx - bw/2, pad.t + ph - bh, bw, bh);
+      ctx.fillStyle = fg; ctx.font = "bold 10.5px monospace"; ctx.textAlign = "center";
+      ctx.fillText(s.mean_acc.toFixed(1) + "%", cx, pad.t + ph - bh - 5);
+      ctx.fillStyle = mut; ctx.font = "9.6px sans-serif";
+      b.l.split("\n").forEach((ln, li) => ctx.fillText(ln, cx, h - 28 + li * 12));
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    [0, 25, 50, 75, 100].forEach(v => ctx.fillText(v + "%", pad.l - 6, pad.t + ph * (1 - v/112) + 3));
+  }
+
+  function drawP4(){
+    const { ctx, w, h } = prep("c4");
+    const pad = { l: 48, r: 16, t: 24, b: 46 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const fg = cvVar("--text"), mut = cvVar("--muted");
+    const mult = Number(selLen) / 128;
+    document.getElementById("lenBadge").textContent = `Showing T = ${Number(selLen).toLocaleString()} (${mult}× Length)`;
+
+    const items = [
+      { k: "pure_so4",      l: "Pure SO(4)\n0% KV",   c: cvVar("--teal") },
+      { k: "hyb_3to1_so4",  l: "3:1 SO(4)\n25% KV",   c: cvVar("--accent") },
+      { k: "hyb_3to1_diag", l: "3:1 Diag\n25% KV",    c: cvVar("--gold") },
+      { k: "llama3_rope",   l: "Llama-3\n100% KV",    c: cvVar("--rose") },
+      { k: "rope_odot",     l: "RoPE+⊙\n100% KV",     c: cvVar("--violet") },
+    ];
+    const vals = items.map(it => D.enwik8_converged[it.k].summary.mean_extrap[selLen]);
+    const yMin = 1.9, yMax = Math.max(2.7, Math.max(...vals) * 1.07);
+    axes(ctx, pad, w, h, "", `Validation bpb at T = ${selLen} (lower = better)`);
+    const l3v = D.enwik8_converged.llama3_rope.summary.mean_extrap[selLen];
+
+    const bw = Math.min(54, pw / (items.length * 1.6));
+    items.forEach((it, i) => {
+      const v = vals[i];
+      const cx = pad.l + pw * ((i + 0.5) / items.length);
+      const bh = ((v - yMin) / (yMax - yMin)) * ph;
+      ctx.fillStyle = it.c;
+      ctx.fillRect(cx - bw/2, pad.t + ph - bh, bw, bh);
+      ctx.fillStyle = fg; ctx.font = "bold 10.2px monospace"; ctx.textAlign = "center";
+      ctx.fillText(v.toFixed(3), cx, pad.t + ph - bh - 15);
+      const ratio = Math.pow(2, l3v - v);
+      ctx.fillStyle = ratio > 1.02 ? cvVar("--teal") : mut;
+      ctx.font = "bold 9px monospace";
+      ctx.fillText(it.k === "llama3_rope" ? "1.00×" : `${ratio.toFixed(2)}× PPL`, cx, pad.t + ph - bh - 4);
+      ctx.fillStyle = mut; ctx.font = "9.6px sans-serif";
+      it.l.split("\n").forEach((ln, li) => ctx.fillText(ln, cx, h - 28 + li * 12));
+    });
+    ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const v = yMin + (yMax - yMin) * (i / 4);
+      ctx.fillText(v.toFixed(1), pad.l - 6, pad.t + ph * (1 - i / 4) + 3);
+    }
+  }
+
+  function renderTable(){
+    const l3_1024 = D.enwik8_converged.llama3_rope.summary.mean_extrap["1024"];
+    document.getElementById("convTable").innerHTML = D.arch_order.map(k => {
+      const s = D.enwik8_converged[k].summary, ex = s.mean_extrap;
+      const gain = Math.pow(2, l3_1024 - ex["1024"]);
+      const dCls = s.drift_128_to_1024 < 0 ? "ok" : (s.drift_128_to_1024 > 1.0 ? "bad" : "gold");
+      return `<tr>
+        <td><strong>${s.label}</strong></td>
+        <td class="mono">${s.kv_cache}</td>
+        <td class="mono">${s.mlp === "pure_odot" ? "NONE (u⊙v)" : "SwiGLU"}</td>
+        <td class="mono"><strong>${ex["128"].toFixed(4)}</strong> ± ${s.std_128.toFixed(4)}</td>
+        <td class="mono">${ex["256"].toFixed(4)}</td>
+        <td class="mono">${ex["512"].toFixed(4)}</td>
+        <td class="mono ${k==='pure_so4'?'ok':''}"><strong>${ex["1024"].toFixed(4)}</strong></td>
+        <td class="mono ${dCls}"><strong>${s.drift_128_to_1024 >= 0 ? "+" : ""}${s.drift_128_to_1024.toFixed(4)}</strong></td>
+        <td class="mono ${gain > 1.5 ? 'ok' : ''}"><strong>${gain.toFixed(2)}×</strong></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderAll(){
+    if (!D) return;
+    renderKPIs(); drawP1(); drawP2(); drawP3(); drawP4(); renderTable();
+  }
+
+  document.getElementById("p1Ctrl").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    p1Mode = b.dataset.v;
+    document.querySelectorAll("#p1Ctrl .pill").forEach(x => x.classList.toggle("active", x === b));
+    drawP1();
+  });
+  document.getElementById("p4Ctrl").addEventListener("click", e => {
+    const b = e.target.closest("button[data-l]"); if (!b) return;
+    selLen = b.dataset.l;
+    document.querySelectorAll("#p4Ctrl .pill").forEach(x => x.classList.toggle("active", x === b));
+    drawP4();
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("light"); renderAll();
+  });
+  window.addEventListener("resize", renderAll);
+
+  fetch("llama3_vs_cartan_so4_data.json").then(r => r.json()).then(j => { D = j; renderAll(); });
+})();
+</script>
+</body>
+</html>

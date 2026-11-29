@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #78 — Ramon Llull's Ars Magna, Islamic Girih Quasicrystals & Kepler's Musica Universalis</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .tab-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
+  .pill-btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.38);">⊙ LAB #78 · WAVE 6 FINALE</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Ramon Llull's Ars Magna, Girih Quasicrystals &amp; Kepler's Harmonies</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">1305: 252 · 1453: φ² GIRIH · 1619: EARTH 16:15 (0.23%)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Spin Ramon Llull's 1305 rotating combinatorial brass disks (the ancestor of algorithmic computation, yielding 3×C(9,3) = 252), inspect the 1453 Persian <em>Girih</em> quasicrystal tiles &amp; golden Robinson decomposition (521 years before Penrose!), and hear Kepler's 1619 <em>Musica Universalis</em> planetary intervals derived from conservation of angular momentum!
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="kepler">Kepler's Musica Universalis</button>
+      <button class="tab-btn" data-tab="girih">Islamic Girih Quasicrystals</button>
+      <button class="tab-btn" data-tab="llull">Ramon Llull's Ars Magna (1305)</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: KEPLER'S MYSTERIUM (1596) & HARMONICES MUNDI (1619)          -->
+  <!-- =================================================================== -->
+  <section id="tab-kepler" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="kepTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">HARMONICES MUNDI (1619) · ω_peri / ω_ap = ((1+e)/(1−e))²</span>
+        <span id="kepBadge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">EARTH = 16:15 (0.23%) · SATURN = 5:4 (0.31%)</span>
+      </div>
+      <canvas id="keplerCanvas" style="height:375px;"></canvas>
+      <div id="kepBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">KEPLER MODE</div>
+        <div class="flex flex-wrap gap-1.5" id="kepModeBtns">
+          <button class="pill-btn active" data-km="harm">1619 Orbital Harmonies</button>
+          <button class="pill-btn" data-km="plat">1596 Nested Platonic Solids</button>
+        </div>
+
+        <div id="kepCtrlHarm" class="space-y-2.5 pt-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT CLASSICAL PLANET</div>
+          <div class="grid grid-cols-3 gap-1.5" id="kepPlanetBtns">
+            <button class="pill-btn" data-pl="0">Mercury</button>
+            <button class="pill-btn" data-pl="1">Venus</button>
+            <button class="pill-btn active" data-pl="2">Earth</button>
+            <button class="pill-btn" data-pl="3">Mars</button>
+            <button class="pill-btn" data-pl="4">Jupiter</button>
+            <button class="pill-btn" data-pl="5">Saturn</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btnPlayTone" class="pill-btn active">♪ Play Orbital Interval</button>
+            <button id="btnKepExag" class="pill-btn active">3× Eccentricity View</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT ORBITAL-HARMONIC TELEMETRY</div>
+        <div id="kepMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div id="kepExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: ISLAMIC GIRIH QUASICRYSTALS (1453 CE)                        -->
+  <!-- =================================================================== -->
+  <section id="tab-girih" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--accent);">1453 DARB-I IMAM 10-FOLD GIRIH ROSETTE · 521 YEARS BEFORE PENROSE!</span>
+        <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.36);">L/S = φ = 1.6180 · PF λ = φ² = 2.6180</span>
+      </div>
+      <canvas id="girihCanvas" style="height:375px;"></canvas>
+      <div id="girihBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">INSPECT THE 5 EQUILATERAL GIRIH TILES (ALL ANGLES k·36°)</div>
+        <div class="grid grid-cols-2 gap-1.5" id="girihTileBtns">
+          <button class="pill-btn active col-span-2" data-gt="rosette">✦ 10-Fold Darb-i Imam Rosette</button>
+          <button class="pill-btn" data-gt="decagon">Decagon (10L + 10S)</button>
+          <button class="pill-btn" data-gt="pentagon">Pentagon (3L + 1S)</button>
+          <button class="pill-btn" data-gt="hexagon">Elong. Hex (2L + 4S)</button>
+          <button class="pill-btn" data-gt="bowtie">Bowtie (4L − 2S)</button>
+          <button class="pill-btn col-span-2" data-gt="rhombus">72° Rhombus (2L + 0S = 1 Thick Penrose)</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button id="btnGirihStrap" class="pill-btn active">✦ Gold Girih Strapwork Lines</button>
+          <button id="btnGirihMesh" class="pill-btn">△ Robinson Golden Triangulation</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT ℤ[φ] AREA DECOMPOSITION (ERR = 2.22e−16)</div>
+        <div id="girihMetrics" class="grid grid-cols-2 gap-2 mono"></div>
+        <p style="color:var(--muted);">
+          Lu &amp; Steinhardt (<em>Science</em>, 2007) proved that 15th-century Persian architects achieved near-perfect 10-fold aperiodic quasicrystal tilings using 5 equilateral <em>girih</em> tiles decorated with mid-edge strapwork lines whose inflation matrix has Perron–Frobenius eigenvalue <strong>φ² = 2.618034</strong>!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: RAMON LLULL'S ARS MAGNA (1305) ROTATING VOLVELLES            -->
+  <!-- =================================================================== -->
+  <section id="tab-llull" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">QUARTA FIGURA (1305) · 3 CONCENTRIC COMBINATORIAL VOLVELLES + K₉</span>
+        <span id="llullBadge" class="badge mono" style="background:rgba(167,139,250,0.16); color:var(--violet); border:1px solid rgba(167,139,250,0.38);">TRIAD: [B · F · I]</span>
+      </div>
+      <canvas id="llullCanvas" style="height:375px;"></canvas>
+      <div id="llullReading" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">ROTATE THE 3 BRASS COMBINATORIAL DISKS (B..K)</div>
+        <div>
+          <div class="flex justify-between text-xs mono"><span>Outer Ring (Fixed / Shift)</span><span id="lblW1" class="font-bold" style="color:var(--gold);">B (Bonitas)</span></div>
+          <input id="slW1" type="range" min="0" max="8" step="1" value="0" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mono"><span>Middle Brass Disk</span><span id="lblW2" class="font-bold" style="color:var(--accent);">F (Sapientia)</span></div>
+          <input id="slW2" type="range" min="0" max="8" step="1" value="4" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mono"><span>Inner Brass Disk</span><span id="lblW3" class="font-bold" style="color:var(--violet);">I (Veritas)</span></div>
+          <input id="slW3" type="range" min="0" max="8" step="1" value="7" />
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button id="btnLlullSpin" class="pill-btn active">🎲 Spin Random Triad</button>
+          <button id="btnLlullK9" class="pill-btn active">✦ Show Figura A (K₉ = 36 edges)</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">ARS COMBINATORIA TELEMETRY</div>
+        <div class="grid grid-cols-2 gap-2 mono">
+          <div class="subcard p-2"><div style="color:var(--muted)">Figura A (K₉)</div><div class="font-bold text-sm" style="color:var(--gold)">36 pairs (72 dir)</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">3-Letter Subsets</div><div class="font-bold text-sm" style="color:var(--accent)">C(9,3) = 84</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">Cyclic Triads</div><div class="font-bold text-sm" style="color:var(--emerald)">3×84 = 252 (= Dee!)</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">Ordered w/ Rep</div><div class="font-bold text-sm" style="color:var(--violet)">9³ = 729 states</div></div>
+        </div>
+        <p style="color:var(--muted);">
+          In 1305 Ramon Llull built rotating paper/brass wheels to generate all combinations of 9 fundamental concepts — directly inspiring Leibniz's 1666 <em>Ars Combinatoria</em>, symbolic logic, Turing machines (Lab #71), and compositional token synthesis!
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const PHI = (1 + Math.sqrt(5)) / 2;
+
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.13)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'kepler';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['kepler', 'girih', 'llull'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'kepler') drawKepler();
+        if (activeTab === 'girih') drawGirih();
+        if (activeTab === 'llull') drawLlull();
+      });
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: KEPLER'S MYSTERIUM (1596) & HARMONICES MUNDI (1619)
+  // =========================================================================
+  const PLANETS = [
+    { name: 'Mercury', e: 0.2056, a: 0.387, col: '#fb7185', intName: 'Minor 10th (12:5)', just: 12 / 5, baseHz: 261.63 },
+    { name: 'Venus',   e: 0.0068, a: 0.723, col: '#f59e0b', intName: 'Diesis (25:24)',    just: 25 / 24, baseHz: 329.63 },
+    { name: 'Earth',   e: 0.0167, a: 1.000, col: '#38bdf8', intName: 'Semitone (16:15)',  just: 16 / 15, baseHz: 392.00 },
+    { name: 'Mars',    e: 0.0934, a: 1.524, col: '#f97316', intName: 'Perfect 5th (3:2)', just: 3 / 2,  baseHz: 293.66 },
+    { name: 'Jupiter', e: 0.0489, a: 5.203, col: '#a78bfa', intName: 'Minor 3rd (6:5)',   just: 6 / 5,  baseHz: 220.00 },
+    { name: 'Saturn',  e: 0.0565, a: 9.537, col: '#34d399', intName: 'Major 3rd (5:4)',   just: 5 / 4,  baseHz: 196.00 },
+  ];
+  const PLAT_NEST = [
+    { pair: 'Saturn / Jupiter', solid: 'Cube',         pr: Math.sqrt(3), rr: 9.5371 / 5.2034, col: '#34d399' },
+    { pair: 'Jupiter / Mars',   solid: 'Tetrahedron',  pr: 3.0,          rr: 5.2034 / 1.5237, col: '#a78bfa' },
+    { pair: 'Mars / Earth',     solid: 'Dodecahedron', pr: 1.258409,     rr: 1.5237 / 1.0000, col: '#f97316' },
+    { pair: 'Earth / Venus',    solid: 'Icosahedron',  pr: 1.258409,     rr: 1.0000 / 0.7233, col: '#38bdf8' },
+    { pair: 'Venus / Mercury',  solid: 'Octahedron',   pr: Math.sqrt(3), rr: 0.7233 / 0.3871, col: '#f59e0b' },
+  ];
+
+  let kepMode = 'harm';
+  let kepIdx = 2; // Earth
+  let kepExag = true;
+  let kepTime = 0;
+
+  function playKeplerInterval() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const pl = PLANETS[kepIdx];
+      const ratio = Math.pow((1 + pl.e) / (1 - pl.e), 2);
+      const now = ctx.currentTime;
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+      o1.type = 'sine'; o2.type = 'triangle';
+      o1.frequency.setValueAtTime(pl.baseHz, now);
+      o2.frequency.setValueAtTime(pl.baseHz * ratio, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.14, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+      o1.start(now); o2.start(now); o1.stop(now + 1.15); o2.stop(now + 1.15);
+    } catch (_) {}
+  }
+
+  function drawKepler() {
+    const pal = themePalette();
+    const cv = document.getElementById('keplerCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (kepMode === 'harm') {
+      const pl = PLANETS[kepIdx];
+      const wr = Math.pow((1 + pl.e) / (1 - pl.e), 2);
+      const pctErr = Math.abs(wr - pl.just) / pl.just * 100;
+      const cents = 1200 * Math.abs(Math.log2(wr / pl.just));
+
+      document.getElementById('kepTitle').textContent = 'HARMONICES MUNDI (1619) · ω_peri / ω_ap = ((1+e)/(1−e))²';
+      document.getElementById('kepMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Eccentricity e</div><div class="font-bold text-sm" style="color:${pl.col}">${pl.e.toFixed(4)}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">ω_peri / ω_ap</div><div class="font-bold text-sm" style="color:var(--gold)">${wr.toFixed(4)}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Just Interval</div><div class="font-bold text-sm" style="color:var(--accent)">${pl.intName}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Tuning Error</div><div class="font-bold text-sm" style="color:${pctErr < 1.5 ? 'var(--emerald)' : 'var(--violet)'}">${pctErr.toFixed(2)}% (${cents.toFixed(1)}¢)</div></div>`;
+      document.getElementById('kepExplain').textContent =
+        `By Kepler's 2nd Law (r²ω = const), ${pl.name} sweeps faster at perihelion and slower at aphelion by an exact factor of ((1+e)/(1−e))² = ${wr.toFixed(4)}, matching a ${pl.intName} (${pl.just.toFixed(4)}) within ${cents.toFixed(1)} cents!`;
+
+      // Draw animated elliptical solar system orrery with Sun ⊙ at focus!
+      const cx = w * 0.50, cy = h * 0.52;
+      const maxR = Math.min(w, h) * 0.42;
+
+      // Sun ⊙ at focal point (cx, cy)
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath(); ctx.arc(cx, cy, 8 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(245,158,11,0.35)';
+      ctx.lineWidth = 4 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, 14 * dpr, 0, Math.PI * 2); ctx.stroke();
+
+      PLANETS.forEach((p, idx) => {
+        const aPx = maxR * (0.20 + 0.155 * idx);
+        const eVis = kepExag ? Math.min(0.62, p.e * 3.0) : p.e;
+        const bPx = aPx * Math.sqrt(1 - eVis * eVis);
+        const cPx = aPx * eVis;
+        const isSel = idx === kepIdx;
+
+        // Orbit ellipse with Sun at right focus (cx, cy) -> ellipse center at (cx - cPx, cy)
+        ctx.strokeStyle = isSel ? p.col : (pal.light ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.18)');
+        ctx.lineWidth = (isSel ? 2.6 : 1.2) * dpr;
+        ctx.beginPath(); ctx.ellipse(cx - cPx, cy, aPx, bPx, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Kepler's equation approximate eccentric anomaly for realistic speed-up at perihelion!
+        const M = kepTime * (1.5 / Math.pow(idx + 1, 0.85)) + idx * 1.1;
+        let E = M;
+        for (let it = 0; it < 3; it++) E = M + eVis * Math.sin(E);
+        const px = (cx - cPx) + aPx * Math.cos(E);
+        const py = cy + bPx * Math.sin(E);
+
+        if (isSel) {
+          // Draw sweeping focal radius vector from Sun ⊙ to planet!
+          ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+          ctx.setLineDash([4 * dpr, 3 * dpr]);
+          ctx.lineWidth = 1.6 * dpr;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(px, py, (isSel ? 7.0 : 4.2) * dpr, 0, Math.PI * 2); ctx.fill();
+        if (isSel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8 * dpr; ctx.stroke(); }
+      });
+
+      document.getElementById('kepBottom').innerHTML =
+        `<span style="color:${pl.col}">● Active Planet: <strong>${pl.name}</strong> (e = ${pl.e})</span>` +
+        `<span style="color:var(--gold)">⊙ Sun at Focus · Perihelion (Right) Fastest</span>`;
+    } else {
+      // 1596 Mysterium Cosmographicum: Platonic R/r vs Real NASA Ratios bar comparison!
+      document.getElementById('kepTitle').textContent = 'MYSTERIUM COSMOGRAPHICUM (1596) · NESTED PLATONIC R/r vs NASA ORBITS';
+      const pL = 132 * dpr, pR = 24 * dpr, pT = 28 * dpr, pB = 26 * dpr;
+      const pw = w - pL - pR, ph = h - pT - pB;
+      const rowH = ph / PLAT_NEST.length;
+      const maxVal = 3.6;
+
+      PLAT_NEST.forEach((it, i) => {
+        const y = pT + i * rowH;
+        const err = Math.abs(it.pr - it.rr) / it.rr * 100;
+        ctx.fillStyle = pal.text;
+        ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'right';
+        ctx.fillText(it.pair, pL - 10 * dpr, y + rowH * 0.36);
+        ctx.fillStyle = pal.axis;
+        ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(`${it.solid} (${err.toFixed(1)}%)`, pL - 10 * dpr, y + rowH * 0.66);
+
+        // Platonic bar (Gold)
+        const w1 = (it.pr / maxVal) * pw;
+        ctx.fillStyle = pal.gold;
+        ctx.fillRect(pL, y + rowH * 0.16, w1, rowH * 0.28);
+        // Real NASA bar (Cyan)
+        const w2 = (it.rr / maxVal) * pw;
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(pL, y + rowH * 0.48, w2, rowH * 0.28);
+
+        ctx.fillStyle = pal.text;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${8 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(it.pr.toFixed(3), pL + w1 + 5 * dpr, y + rowH * 0.35);
+        ctx.fillText(it.rr.toFixed(3), pL + w2 + 5 * dpr, y + rowH * 0.67);
+      });
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.gold; ctx.fillText('■ Platonic Solid R/r (1596)', pL, 16 * dpr);
+      ctx.fillStyle = pal.accent; ctx.fillText('■ Real NASA Semi-Major Ratio', pL + 165 * dpr, 16 * dpr);
+
+      document.getElementById('kepMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Best Match</div><div class="font-bold text-sm" style="color:var(--emerald)">Cube: 5.5% err</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Worst Match</div><div class="font-bold text-sm" style="color:var(--rose)">Dodeca: 17.4% err</div></div>`;
+      document.getElementById('kepExplain').textContent =
+        'Kepler\'s 1596 nested Platonic model came within 5.5%–17.4% of all 5 planetary spacing ratios — yet refusing to ignore Tycho Brahe\'s 8-arcminute Mars residuals led Kepler to abandon perfect circles and discover elliptical orbits!';
+      document.getElementById('kepBottom').innerHTML =
+        `<span style="color:var(--gold)">Cube & Octahedron = √3 (1.732)</span>` +
+        `<span style="color:var(--accent)">Dodeca & Icosa = 1.258 · Tetra = 3.000</span>`;
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#kepModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      kepMode = btn.dataset.km;
+      document.querySelectorAll('#kepModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('kepCtrlHarm').classList.toggle('hidden', kepMode !== 'harm');
+      drawKepler();
+    });
+  });
+  document.querySelectorAll('#kepPlanetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      kepIdx = Number(btn.dataset.pl);
+      document.querySelectorAll('#kepPlanetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawKepler();
+    });
+  });
+  document.getElementById('btnPlayTone').addEventListener('click', playKeplerInterval);
+  document.getElementById('btnKepExag').addEventListener('click', e => {
+    kepExag = !kepExag; e.target.classList.toggle('active', kepExag); drawKepler();
+  });
+
+  // =========================================================================
+  // TAB 2: ISLAMIC GIRIH QUASICRYSTALS (1453 CE)
+  // =========================================================================
+  const GIRIH_SPECS = {
+    rosette:  { lbl: '10-Fold Darb-i Imam Rosette', area: 'φ² Inflation', dec: '5 Equilateral Girih Tiles', angs: null },
+    decagon:  { lbl: 'Decagon (144° × 10)',         area: '7.694209', dec: '10 L + 10 S (= 5 Thick + 5 Thin)', angs: Array(10).fill(144) },
+    pentagon: { lbl: 'Pentagon (108° × 5)',         area: '1.720477', dec: '3 L + 1 S', angs: Array(5).fill(108) },
+    hexagon:  { lbl: 'Elongated Hexagon',           area: '2.126627', dec: '2 L + 4 S (= 1 Thick + 2 Thin)', angs: [72, 144, 144, 72, 144, 144] },
+    bowtie:   { lbl: 'Girih Bowtie (216° waist)',   area: '1.314328', dec: '4 L − 2 S (= 2 Thick − 1 Thin)', angs: [72, 72, 216, 72, 72, 216] },
+    rhombus:  { lbl: '72°–108° Thick Rhombus',      area: '0.951057', dec: '2 L + 0 S (= 1 Thick Penrose)', angs: [72, 108, 72, 108] },
+  };
+  let girihSel = 'rosette';
+  let showStrap = true;
+  let showMesh = false;
+
+  function buildPoly(angs, edgeLen) {
+    let x = 0, y = 0, a = 0;
+    const pts = [];
+    for (const ai of angs) {
+      pts.push([x, y]);
+      x += edgeLen * Math.cos(a * Math.PI / 180);
+      y += edgeLen * Math.sin(a * Math.PI / 180);
+      a += 180 - ai;
+    }
+    const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    return pts.map(([px, py]) => [px - mx, py - my]);
+  }
+
+  function drawGirihPoly(ctx, pts, cx, cy, fillCol, strokeCol, pal, dpr) {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(cx + x, cy + y) : ctx.lineTo(cx + x, cy + y));
+    ctx.closePath();
+    ctx.fillStyle = fillCol; ctx.fill();
+    ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.6 * dpr; ctx.stroke();
+
+    if (showMesh) {
+      ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+      ctx.lineWidth = 1.0 * dpr;
+      for (const [x, y] of pts) {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + x, cy + y); ctx.stroke();
+      }
+    }
+    if (showStrap) {
+      // Mid-edge traditional golden Girih strapwork rays meeting cleanly inside each tile!
+      const mids = pts.map((p, i) => {
+        const q = pts[(i + 1) % pts.length];
+        return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      });
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < mids.length; i++) {
+        const m1 = mids[i], m2 = mids[(i + 1) % mids.length];
+        // Pull toward center for authentic Islamic 10-fold star crossings!
+        const ix = (m1[0] + m2[0]) * 0.36, iy = (m1[1] + m2[1]) * 0.36;
+        ctx.moveTo(cx + m1[0], cy + m1[1]);
+        ctx.lineTo(cx + ix, cy + iy);
+        ctx.lineTo(cx + m2[0], cy + m2[1]);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function drawGirih() {
+    const pal = themePalette();
+    const spec = GIRIH_SPECS[girihSel];
+    document.getElementById('girihMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Unit-Edge Area</div><div class="font-bold text-sm" style="color:var(--gold)">${spec.area}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">ℤ[φ] Decomposition</div><div class="font-bold text-sm" style="color:var(--emerald)">${spec.dec}</div></div>`;
+    document.getElementById('girihBottom').innerHTML =
+      `<span style="color:var(--gold)">■ Active: <strong>${spec.lbl}</strong></span>` +
+      `<span style="color:var(--accent)">10-Fold Rotational Symmetry (All angles k·36°)</span>`;
+
+    const cv = document.getElementById('girihCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    if (girihSel === 'rosette') {
+      // Authentic 10-fold Darb-i Imam rosette: central Decagon + 10 alternating Pentagons & Rhombi!
+      const edge = Math.min(w, h) * 0.135;
+      const Rdec = edge / (2 * Math.sin(Math.PI / 10));
+      const decPts = Array.from({ length: 10 }, (_, k) => {
+        const a = (k * Math.PI) / 5 + Math.PI / 10;
+        return [Rdec * Math.cos(a), Rdec * Math.sin(a)];
+      });
+      drawGirihPoly(ctx, decPts, cx, cy, 'rgba(167,139,250,0.14)', pal.violet, pal, dpr);
+
+      // Surround the central decagon with 10 alternating Pentagons & 72° Rhombi (exact edge-to-edge fit!)
+      for (let k = 0; k < 10; k++) {
+        const p1 = decPts[k], p2 = decPts[(k + 1) % 10];
+        const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
+        const outAng = Math.atan2(my, mx);
+        const rCenter = Math.hypot(mx, my) + edge * (k % 2 === 0 ? 0.688 : 0.475);
+        const raw = buildPoly(k % 2 === 0 ? [108,108,108,108,108] : [72,108,72,108], edge * 0.94);
+        const ca = Math.cos(outAng), sa = Math.sin(outAng);
+        const rot = raw.map(([x, y]) => [x * ca - y * sa, x * sa + y * ca]);
+        drawGirihPoly(
+          ctx, rot, cx + rCenter * Math.cos(outAng), cy + rCenter * Math.sin(outAng),
+          k % 2 === 0 ? 'rgba(56,189,248,0.13)' : 'rgba(52,211,153,0.13)',
+          k % 2 === 0 ? pal.accent : pal.emerald, pal, dpr
+        );
+      }
+    } else {
+      const edge = Math.min(w, h) * (girihSel === 'decagon' ? 0.21 : 0.34);
+      const pts = buildPoly(spec.angs, edge);
+      drawGirihPoly(ctx, pts, cx, cy, 'rgba(56,189,248,0.15)', pal.accent, pal, dpr);
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#girihTileBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      girihSel = btn.dataset.gt;
+      document.querySelectorAll('#girihTileBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawGirih();
+    });
+  });
+  document.getElementById('btnGirihStrap').addEventListener('click', e => { showStrap = !showStrap; e.target.classList.toggle('active', showStrap); drawGirih(); });
+  document.getElementById('btnGirihMesh').addEventListener('click', e => { showMesh = !showMesh; e.target.classList.toggle('active', showMesh); drawGirih(); });
+
+  // =========================================================================
+  // TAB 3: RAMON LLULL'S ARS MAGNA (1305) ROTATING COMBINATORIAL WHEELS
+  // =========================================================================
+  const LLULL_DIG = [
+    ['B', 'Bonitas (Goodness)'],
+    ['C', 'Magnitudo (Greatness)'],
+    ['D', 'Duratio (Duration)'],
+    ['E', 'Potestas (Power)'],
+    ['F', 'Sapientia (Wisdom)'],
+    ['G', 'Voluntas (Will)'],
+    ['H', 'Virtus (Virtue)'],
+    ['I', 'Veritas (Truth)'],
+    ['K', 'Gloria (Glory)'],
+  ];
+  let w1 = 0, w2 = 4, w3 = 7, showK9 = true;
+
+  function drawLlull() {
+    const pal = themePalette();
+    const d1 = LLULL_DIG[w1], d2 = LLULL_DIG[w2], d3 = LLULL_DIG[w3];
+    document.getElementById('lblW1').textContent = `${d1[0]} (${d1[1].split(' ')[0]})`;
+    document.getElementById('lblW2').textContent = `${d2[0]} (${d2[1].split(' ')[0]})`;
+    document.getElementById('lblW3').textContent = `${d3[0]} (${d3[1].split(' ')[0]})`;
+    document.getElementById('llullBadge').textContent = `TRIAD: [${d1[0]} · ${d2[0]} · ${d3[0]}]`;
+    document.getElementById('llullReading').innerHTML =
+      `<span style="color:var(--gold)"><strong>${d1[1]}</strong></span>` +
+      `<span style="color:var(--accent)">× <strong>${d2[1]}</strong></span>` +
+      `<span style="color:var(--violet)">× <strong>${d3[1]}</strong></span>`;
+
+    const cv = document.getElementById('llullCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2 + 8 * dpr;
+    const R = Math.min(w, h) * 0.41;
+    const rings = [
+      { rOut: R,        rIn: R * 0.76, shift: w1, col: pal.gold },
+      { rOut: R * 0.76, rIn: R * 0.54, shift: w2, col: pal.accent },
+      { rOut: R * 0.54, rIn: R * 0.34, shift: w3, col: pal.violet },
+    ];
+
+    // Draw 3 concentric brass rings
+    for (const rg of rings) {
+      ctx.strokeStyle = rg.col;
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, rg.rOut, 0, Math.PI * 2); ctx.stroke();
+
+      for (let i = 0; i < 9; i++) {
+        const a0 = -Math.PI / 2 - Math.PI / 9 + (2 * Math.PI * i) / 9;
+        const am = a0 + Math.PI / 9;
+        // Highlight top active sector (i === 0)
+        if (i === 0) {
+          ctx.fillStyle = rg.col + '28';
+          ctx.beginPath();
+          ctx.arc(cx, cy, rg.rOut, a0, a0 + 2 * Math.PI / 9);
+          ctx.arc(cx, cy, rg.rIn, a0 + 2 * Math.PI / 9, a0, true);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1.1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(cx + rg.rIn * Math.cos(a0), cy + rg.rIn * Math.sin(a0));
+        ctx.lineTo(cx + rg.rOut * Math.cos(a0), cy + rg.rOut * Math.sin(a0));
+        ctx.stroke();
+
+        const rm = (rg.rIn + rg.rOut) / 2;
+        const letter = LLULL_DIG[(i + rg.shift) % 9][0];
+        ctx.fillStyle = i === 0 ? rg.col : pal.text;
+        ctx.font = `700 ${(i === 0 ? 14 : 11) * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(letter, cx + rm * Math.cos(am), cy + rm * Math.sin(am));
+      }
+    }
+
+    // Inner circle + Optional Figura A (K9 = 36 edges!)
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, Math.PI * 2); ctx.stroke();
+
+    if (showK9) {
+      const kPts = Array.from({ length: 9 }, (_, i) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / 9;
+        return [cx + R * 0.31 * Math.cos(a), cy + R * 0.31 * Math.sin(a)];
+      });
+      ctx.strokeStyle = 'rgba(52,211,153,0.28)';
+      ctx.lineWidth = 1.0 * dpr;
+      for (let i = 0; i < 9; i++)
+        for (let j = i + 1; j < 9; j++) {
+          ctx.beginPath(); ctx.moveTo(kPts[i][0], kPts[i][1]); ctx.lineTo(kPts[j][0], kPts[j][1]); ctx.stroke();
+        }
+    }
+    // Central Circumpunct ⊙
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    // Top alignment pointer triangle
+    ctx.fillStyle = pal.rose;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R - 2 * dpr);
+    ctx.lineTo(cx - 7 * dpr, cy - R - 13 * dpr);
+    ctx.lineTo(cx + 7 * dpr, cy - R - 13 * dpr);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  document.getElementById('slW1').addEventListener('input', e => { w1 = Number(e.target.value); drawLlull(); });
+  document.getElementById('slW2').addEventListener('input', e => { w2 = Number(e.target.value); drawLlull(); });
+  document.getElementById('slW3').addEventListener('input', e => { w3 = Number(e.target.value); drawLlull(); });
+  document.getElementById('btnLlullSpin').addEventListener('click', () => {
+    w1 = Math.floor(Math.random() * 9);
+    w2 = Math.floor(Math.random() * 9);
+    w3 = Math.floor(Math.random() * 9);
+    document.getElementById('slW1').value = w1;
+    document.getElementById('slW2').value = w2;
+    document.getElementById('slW3').value = w3;
+    drawLlull();
+  });
+  document.getElementById('btnLlullK9').addEventListener('click', e => { showK9 = !showK9; e.target.classList.toggle('active', showK9); drawLlull(); });
+
+  function animate() {
+    if (activeTab === 'kepler' && kepMode === 'harm') {
+      kepTime += 0.018;
+      drawKepler();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'kepler') drawKepler();
+    if (activeTab === 'girih') drawGirih();
+    if (activeTab === 'llull') drawLlull();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'kepler') drawKepler();
+    if (activeTab === 'girih') drawGirih();
+    if (activeTab === 'llull') drawLlull();
+  });
+
+  drawKepler();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="mergeBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Vortex Merger (2→1 ⊙)</button>
+        <button id="dipBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dipole (+/−)</button>
+        <button id="quadBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">4-Vortex Star</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="chaBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Chaos Twins</button>
+        <button id="regBtn" class="p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Regular (T²)</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 2D Fluid Vortex Dynamics (Click to Drop Vortex) -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">2D Euler / Navier–Stokes Vortices (Click)</span>
+          <span id="vortReadout" class="font-mono text-[var(--muted-foreground)]">Inverse Cascade: 2 → 1 ⊙</span>
+        </div>
+        <canvas id="vortCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
+      </div>
+
+      <!-- Right: Twin Double Pendulum -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Twin Double Pendulums (Δθ₀ = 0.001 rad)</span>
+          <span id="dpReadout" class="font-mono text-[var(--muted-foreground)]">t = 0.0s · Δθ = 0.001</span>
+        </div>
+        <canvas id="dpCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>2D NS merger: center ω jumps 6× · 93% energy kept, 28% enstrophy shed</span>
+      <span>Double pendulum E drift: 10⁻⁹ · Chaos split at t ≈ 8.8s</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. 2D INCOMPRESSIBLE VORTEX DYNAMICS + 320 FLUID TRACERS
+    //    Velocity from Gaussian-core Lamb-Oseen vortices:
+    //    u_i = sum_j (Gamma_j / 2pi) * (-(y-y_j), (x-x_j)) / (r^2 + a^2)
+    // ========================================================
+    let vortices = [];
+    let tracers = [];
+    let vMode = 'merge';
+
+    function initVortices(mode) {
+      vMode = mode;
+      vortices = [];
+      tracers = [];
+      if (mode === 'merge') {
+        // Two same-sign vortex clusters (each made of 6 sub-vortices so they visibly spiral & merge into ONE ⊙!)
+        for (const cx of [-0.52, 0.52]) {
+          for (let k = 0; k < 7; k++) {
+            const r = k === 0 ? 0 : 0.16;
+            const a = (k / 6) * Math.PI * 2;
+            vortices.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), g: 0.24, c: cx < 0 ? 0 : 1 });
+          }
+        }
+        for (let i = 0; i < 320; i++) {
+          const left = i < 160;
+          const cx = left ? -0.52 : 0.52;
+          const r = Math.sqrt(Math.random()) * 0.42;
+          const a = Math.random() * Math.PI * 2;
+          tracers.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), col: left ? 0 : 1 });
+        }
+        document.getElementById('vortReadout').textContent = 'Inverse Cascade: 2 → 1 ⊙';
+      } else if (mode === 'dipole') {
+        vortices = [
+          { x: -1.1, y:  0.34, g:  1.65, c: 0 },
+          { x: -1.1, y: -0.34, g: -1.65, c: 2 }
+        ];
+        for (let i = 0; i < 300; i++) {
+          const top = i < 150;
+          const r = Math.sqrt(Math.random()) * 0.36;
+          const a = Math.random() * Math.PI * 2;
+          tracers.push({ x: -1.1 + r * Math.cos(a), y: (top ? 0.34 : -0.34) + r * Math.sin(a), col: top ? 0 : 2 });
+        }
+        document.getElementById('vortReadout').textContent = 'Self-Propelling Dipole (+/−)';
+      } else {
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+          vortices.push({ x: 0.72 * Math.cos(a), y: 0.72 * Math.sin(a), g: k % 2 === 0 ? 1.15 : 0.95, c: k % 2 });
+        }
+        for (let i = 0; i < 320; i++) {
+          const k = i % 4;
+          const a0 = (k / 4) * Math.PI * 2 + Math.PI / 4;
+          const r = Math.sqrt(Math.random()) * 0.34, a = Math.random() * Math.PI * 2;
+          tracers.push({ x: 0.72 * Math.cos(a0) + r * Math.cos(a), y: 0.72 * Math.sin(a0) + r * Math.sin(a), col: k % 2 });
+        }
+        document.getElementById('vortReadout').textContent = '4-Vortex Kelvin Dance';
+      }
+      document.querySelectorAll('.v-btn').forEach((b) => {
+        const on = (mode === 'merge' && b.id === 'mergeBtn') || (mode === 'dipole' && b.id === 'dipBtn') || (mode === 'quad' && b.id === 'quadBtn');
+        b.className = on
+          ? 'v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      });
+    }
+
+    function fluidVel(x, y, skipIdx = -1) {
+      let vx = 0, vy = 0;
+      const core2 = 0.055;
+      for (let j = 0; j < vortices.length; j++) {
+        if (j === skipIdx) continue;
+        const v = vortices[j];
+        const dx = x - v.x, dy = y - v.y;
+        const fac = v.g / (dx * dx + dy * dy + core2);
+        vx -= dy * fac;
+        vy += dx * fac;
+      }
+      return [vx, vy];
+    }
+
+    function stepFluid(dt) {
+      // Midpoint advection for vortices
+      const nv = vortices.map((v, i) => {
+        const [vx1, vy1] = fluidVel(v.x, v.y, i);
+        const [vx2, vy2] = fluidVel(v.x + 0.5 * dt * vx1, v.y + 0.5 * dt * vy1, i);
+        let nx = v.x + dt * vx2, ny = v.y + dt * vy2;
+        if (vMode === 'dipole' && nx > 1.95) nx -= 3.9;
+        return { ...v, x: nx, y: ny };
+      });
+      vortices = nv;
+      // Advect tracers
+      for (let i = 0; i < tracers.length; i++) {
+        const p = tracers[i];
+        const [vx1, vy1] = fluidVel(p.x, p.y);
+        const [vx2, vy2] = fluidVel(p.x + 0.5 * dt * vx1, p.y + 0.5 * dt * vy1);
+        p.x += dt * vx2; p.y += dt * vy2;
+        if (vMode === 'dipole' && p.x > 1.95) p.x -= 3.9;
+      }
+    }
+
+    // ========================================================
+    // 2. EXACT RK4 TWIN DOUBLE PENDULUM (m1=m2=l1=l2=1, g=9.81)
+    // ========================================================
+    const G_ACC = 9.81;
+    let dpA = null, dpB = null, dpT = 0, dpMode = 'chaos';
+
+    function initDP(mode) {
+      dpMode = mode;
+      dpT = 0;
+      if (mode === 'chaos') {
+        dpA = { t1: 2.25,  t2: 2.40, w1: 0, w2: 0, trail: [] };
+        dpB = { t1: 2.251, t2: 2.40, w1: 0, w2: 0, trail: [] };
+      } else {
+        dpA = { t1: 0.35,  t2: 0.35, w1: 0, w2: 0, trail: [] };
+        dpB = { t1: 0.351, t2: 0.35, w1: 0, w2: 0, trail: [] };
+      }
+      document.querySelectorAll('.p-btn').forEach((b) => {
+        const on = (mode === 'chaos' && b.id === 'chaBtn') || (mode === 'reg' && b.id === 'regBtn');
+        b.className = on
+          ? 'p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'p-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      });
+    }
+
+    function dpDeriv(t1, t2, w1, w2) {
+      const d = t1 - t2, cd = Math.cos(d), sd = Math.sin(d);
+      const den = 2 - cd * cd;
+      const a1 = (-G_ACC * (2 * Math.sin(t1) - Math.sin(t2) * cd) - sd * (w2 * w2 + w1 * w1 * cd)) / den;
+      const a2 = (sd * (2 * w1 * w1 + 2 * G_ACC * Math.cos(t1) + w2 * w2 * cd)) / den;
+      return [w1, w2, a1, a2];
+    }
+
+    function rk4DP(p, dt) {
+      const k1 = dpDeriv(p.t1, p.t2, p.w1, p.w2);
+      const k2 = dpDeriv(p.t1 + 0.5*dt*k1[0], p.t2 + 0.5*dt*k1[1], p.w1 + 0.5*dt*k1[2], p.w2 + 0.5*dt*k1[3]);
+      const k3 = dpDeriv(p.t1 + 0.5*dt*k2[0], p.t2 + 0.5*dt*k2[1], p.w1 + 0.5*dt*k2[2], p.w2 + 0.5*dt*k2[3]);
+      const k4 = dpDeriv(p.t1 + dt*k3[0], p.t2 + dt*k3[1], p.w1 + dt*k3[2], p.w2 + dt*k3[3]);
+      p.t1 += (dt / 6) * (k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
+      p.t2 += (dt / 6) * (k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+      p.w1 += (dt / 6) * (k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
+      p.w2 += (dt / 6) * (k1[3] + 2*k2[3] + 2*k3[3] + k4[3]);
+      const x2 = Math.sin(p.t1) + Math.sin(p.t2);
+      const y2 = Math.cos(p.t1) + Math.cos(p.t2);
+      p.trail.push([x2, y2]);
+      if (p.trail.length > 130) p.trail.shift();
+    }
+
+    const vortCanvas = document.getElementById('vortCanvas');
+    const dpCanvas = document.getElementById('dpCanvas');
+    const dpReadout = document.getElementById('dpReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawVortices() {
+      const { ctx, w, h } = prep(vortCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, sc = Math.min(w, h) * 0.28;
+      const toPx = (x, y) => [cx + x * sc, cy - y * sc];
+      const pal = [c.c1, c.c3, c.c4];
+
+      // Subtle reference ring ○
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, sc * 1.15, 0, Math.PI * 2); ctx.stroke();
+
+      // Advected fluid tracer filaments
+      for (const p of tracers) {
+        const [px, py] = toPx(p.x, p.y);
+        if (px < -4 || px > w + 4 || py < -4 || py > h + 4) continue;
+        ctx.fillStyle = pal[p.col];
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Vortex cores
+      for (const v of vortices) {
+        const [vx, vy] = toPx(v.x, v.y);
+        ctx.fillStyle = pal[v.c];
+        ctx.beginPath(); ctx.arc(vx, vy, vMode === 'merge' ? 2.8 : 4.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawDP() {
+      const { ctx, w, h } = prep(dpCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const ox = w / 2, oy = h * 0.44, L = Math.min(w, h) * 0.22;
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(ox, oy, L * 2, 0, Math.PI * 2); ctx.stroke();
+
+      const renderOne = (p, col, alpha) => {
+        if (p.trail.length > 1) {
+          ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = alpha * 0.55; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          p.trail.forEach(([x, y], i) => {
+            const px = ox + x * L, py = oy + y * L;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          });
+          ctx.stroke(); ctx.restore();
+        }
+        const x1 = ox + Math.sin(p.t1) * L, y1 = oy + Math.cos(p.t1) * L;
+        const x2 = x1 + Math.sin(p.t2) * L, y2 = y1 + Math.cos(p.t2) * L;
+        ctx.save();
+        ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = 2.1;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x1, y1, 4.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x2, y2, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      renderOne(dpA, c.c1, 0.92);
+      renderOne(dpB, c.c3, 0.85);
+      ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(ox, oy, 3.2, 0, Math.PI * 2); ctx.fill();
+
+      const sep = Math.hypot(dpA.t1 - dpB.t1, dpA.t2 - dpB.t2);
+      dpReadout.textContent = `t=${dpT.toFixed(1)}s · Δθ=${sep < 1 ? sep.toFixed(3) : sep.toFixed(1)} ${sep > 0.8 ? '⚡ SPLIT' : ''}`;
+      dpReadout.style.color = sep > 0.8 ? c.c3 : c.muted;
+    }
+
+    vortCanvas.addEventListener('pointerdown', (e) => {
+      const rect = vortCanvas.getBoundingClientRect();
+      const sc = Math.min(rect.width, rect.height) * 0.28;
+      const x = (e.clientX - rect.left - rect.width / 2) / sc;
+      const y = -(e.clientY - rect.top - rect.height / 2) / sc;
+      vortices.push({ x, y, g: 1.0, c: 1 });
+      for (let i = 0; i < 24; i++) {
+        const r = Math.sqrt(Math.random()) * 0.25, a = Math.random() * Math.PI * 2;
+        tracers.push({ x: x + r * Math.cos(a), y: y + r * Math.sin(a), col: 1 });
+      }
+      if (tracers.length > 480) tracers.splice(0, 24);
+    });
+
+    document.getElementById('mergeBtn').addEventListener('click', () => initVortices('merge'));
+    document.getElementById('dipBtn').addEventListener('click', () => initVortices('dipole'));
+    document.getElementById('quadBtn').addEventListener('click', () => initVortices('quad'));
+    document.getElementById('chaBtn').addEventListener('click', () => initDP('chaos'));
+    document.getElementById('regBtn').addEventListener('click', () => initDP('reg'));
+
+    window.addEventListener('resize', () => { drawVortices(); drawDP(); });
+    window.addEventListener('themechange', () => { drawVortices(); drawDP(); });
+
+    initVortices('merge');
+    initDP('chaos');
+    function tick() {
+      stepFluid(0.026);
+      for (let s = 0; s < 3; s++) { rk4DP(dpA, 0.006); rk4DP(dpB, 0.006); dpT += 0.006; }
+      drawVortices();
+      drawDP();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

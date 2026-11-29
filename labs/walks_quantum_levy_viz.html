@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quantum Walks &amp; Lévy Flight Superdiffusion</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: 1D HADAMARD QUANTUM WALK vs CLASSICAL + DECOHERENCE -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">1D Hadamard Quantum Walk (T=64)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Ballistic horns ±T/√2 melt into Gaussian bell under decoherence</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-p="0" class="p-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">p=0</button>
+          <button data-p="0.15" class="p-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">.15</button>
+          <button data-p="1" class="p-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">p=1</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="qwCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">Decoh p=<span id="pVal">0.00</span></span>
+        <input id="pSlider" type="range" min="0" max="1" step="0.02" value="0" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="qwStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: 2D BROWNIAN vs LEVY FLIGHT FORAGING RACE -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">2D Lévy Flight vs Brownian Foraging</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Equal distance budget · Power-law jumps beat local diffusion</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnRaceNew" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Race Again</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="levyCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">α=<span id="levyAlphaVal">1.20</span></span>
+        <input id="levySlider" type="range" min="1.05" max="2.00" step="0.05" value="1.20" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="levyStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: 1D HADAMARD QUANTUM WALK + LIVE DECOHERENCE CROSSOVER
+  // =========================================================================
+  const T_QW = 64;
+  const L_QW = 2 * T_QW + 1;
+  const invS2 = Math.SQRT1_2;
+  let pDecoh = 0.0;
+  let qwProb = new Float64Array(L_QW);
+  let clProb = new Float64Array(L_QW);
+  let qwSigma = 0;
+
+  // Precompute exact classical binomial walk after T_QW steps (on even parity sites)
+  {
+    let cur = new Float64Array(L_QW);
+    let nxt = new Float64Array(L_QW);
+    cur[T_QW] = 1.0;
+    for (let s = 0; s < T_QW; s++) {
+      nxt.fill(0);
+      for (let i = 1; i < L_QW - 1; i++) {
+        if (cur[i] > 0) {
+          nxt[i - 1] += 0.5 * cur[i];
+          nxt[i + 1] += 0.5 * cur[i];
+        }
+      }
+      const tmp = cur; cur = nxt; nxt = tmp;
+    }
+    clProb = cur;
+  }
+
+  function computeQuantumWalk() {
+    qwProb.fill(0);
+    const nTraj = pDecoh < 1e-4 ? 1 : 130;
+    const upR = new Float64Array(L_QW), upI = new Float64Array(L_QW);
+    const dnR = new Float64Array(L_QW), dnI = new Float64Array(L_QW);
+    const nUpR = new Float64Array(L_QW), nUpI = new Float64Array(L_QW);
+    const nDnR = new Float64Array(L_QW), nDnI = new Float64Array(L_QW);
+
+    // Deterministic PRNG so slider motion feels crisp and jitter-free
+    let sd = 202607;
+    const rand = () => {
+      sd = (sd * 1664525 + 1013904223) >>> 0;
+      return sd / 4294967296;
+    };
+
+    for (let tr = 0; tr < nTraj; tr++) {
+      upR.fill(0); upI.fill(0); dnR.fill(0); dnI.fill(0);
+      upR[T_QW] = invS2;
+      dnI[T_QW] = invS2; // (|up> + i|down>) / sqrt(2)
+
+      for (let step = 0; step < T_QW; step++) {
+        const lo = T_QW - step;
+        const hi = T_QW + step;
+        nUpR.fill(0); nUpI.fill(0); nDnR.fill(0); nDnI.fill(0);
+
+        for (let i = lo; i <= hi; i++) {
+          let ur = invS2 * (upR[i] + dnR[i]);
+          let ui = invS2 * (upI[i] + dnI[i]);
+          let dr = invS2 * (upR[i] - dnR[i]);
+          let di = invS2 * (upI[i] - dnI[i]);
+
+          if (pDecoh > 0 && rand() < pDecoh) {
+            const a1 = rand() * 6.283185307;
+            const c1 = Math.cos(a1), s1 = Math.sin(a1);
+            const tur = ur * c1 - ui * s1;
+            const tui = ur * s1 + ui * c1;
+            ur = tur; ui = tui;
+
+            const a2 = rand() * 6.283185307;
+            const c2 = Math.cos(a2), s2 = Math.sin(a2);
+            const tdr = dr * c2 - di * s2;
+            const tdi = dr * s2 + di * c2;
+            dr = tdr; di = tdi;
+          }
+          nUpR[i + 1] = ur; nUpI[i + 1] = ui;
+          nDnR[i - 1] = dr; nDnI[i - 1] = di;
+        }
+        upR.set(nUpR); upI.set(nUpI);
+        dnR.set(nDnR); dnI.set(nDnI);
+      }
+
+      for (let i = 0; i < L_QW; i++) {
+        qwProb[i] += upR[i] * upR[i] + upI[i] * upI[i] + dnR[i] * dnR[i] + dnI[i] * dnI[i];
+      }
+    }
+
+    let varSum = 0;
+    for (let i = 0; i < L_QW; i++) {
+      qwProb[i] /= nTraj;
+      const x = i - T_QW;
+      varSum += x * x * qwProb[i];
+    }
+    qwSigma = Math.sqrt(varSum);
+  }
+
+  const qwCanvas = document.getElementById('qwCanvas');
+  const qctx = qwCanvas.getContext('2d');
+  const pSlider = document.getElementById('pSlider');
+  const pVal = document.getElementById('pVal');
+  const qwStat = document.getElementById('qwStat');
+  const pBtns = [...document.querySelectorAll('.p-btn')];
+
+  function updateQWUI() {
+    pVal.textContent = pDecoh.toFixed(2);
+    pBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.p) - pDecoh) < 0.015));
+    const clSig = Math.sqrt(T_QW);
+    qwStat.textContent = `σ=${qwSigma.toFixed(1)} (${(qwSigma / clSig).toFixed(1)}× cl)`;
+  }
+
+  function drawQW() {
+    const { w, h, dpr } = resizeCanvas(qwCanvas);
+    const t = theme();
+    qctx.save();
+    qctx.fillStyle = t.canvasBg;
+    qctx.fillRect(0, 0, w, h);
+
+    const padX = 12 * dpr, padTop = 20 * dpr, padBot = 20 * dpr;
+    const plotW = w - padX * 2;
+    const baseY = h - padBot;
+    const plotH = baseY - padTop;
+
+    // Parity note: after even T_QW=64, only even offsets (x = -64, -62, ..., +64) have nonzero probability!
+    const toX = (x) => padX + ((x + T_QW) / (2 * T_QW)) * plotW;
+
+    // Normalize both distributions against a clean shared yMax (peak of classical binomial ~0.10)
+    let yMax = 0.108;
+    for (let i = 0; i < L_QW; i += 2) {
+      if (qwProb[i] > yMax) yMax = qwProb[i] * 1.08;
+    }
+    const toY = (p) => baseY - (p / yMax) * plotH;
+
+    // Baseline & x=0 axis & ballistic +/- T/sqrt(2) markers
+    qctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.25)';
+    qctx.lineWidth = 1 * dpr;
+    qctx.beginPath();
+    qctx.moveTo(padX, baseY); qctx.lineTo(w - padX, baseY);
+    qctx.moveTo(toX(0), padTop); qctx.lineTo(toX(0), baseY);
+    qctx.stroke();
+
+    const balX = T_QW * Math.SQRT1_2;
+    qctx.save();
+    qctx.setLineDash([3 * dpr, 3 * dpr]);
+    qctx.strokeStyle = t.isDark ? 'rgba(56,189,248,0.32)' : 'rgba(2,132,199,0.34)';
+    qctx.beginPath();
+    qctx.moveTo(toX(-balX), padTop); qctx.lineTo(toX(-balX), baseY);
+    qctx.moveTo(toX(balX), padTop); qctx.lineTo(toX(balX), baseY);
+    qctx.stroke();
+    qctx.restore();
+
+    // Classical Gaussian Bell Curve (amber dashed fill)
+    qctx.fillStyle = t.isDark ? 'rgba(251,191,36,0.14)' : 'rgba(217,119,6,0.14)';
+    qctx.strokeStyle = '#fbbf24';
+    qctx.lineWidth = 1.5 * dpr;
+    qctx.beginPath();
+    qctx.moveTo(toX(-T_QW), baseY);
+    for (let i = 0; i < L_QW; i += 2) {
+      qctx.lineTo(toX(i - T_QW), toY(clProb[i]));
+    }
+    qctx.lineTo(toX(T_QW), baseY);
+    qctx.closePath();
+    qctx.fill();
+    qctx.stroke();
+
+    // Quantum (or decohering) Walk distribution (cyan fill + ridge)
+    const grad = qctx.createLinearGradient(0, padTop, 0, baseY);
+    grad.addColorStop(0, t.isDark ? 'rgba(56,189,248,0.52)' : 'rgba(2,132,199,0.44)');
+    grad.addColorStop(1, 'rgba(56,189,248,0.04)');
+    qctx.fillStyle = grad;
+    qctx.strokeStyle = t.isDark ? '#38bdf8' : '#0284c7';
+    qctx.lineWidth = 1.8 * dpr;
+    qctx.beginPath();
+    qctx.moveTo(toX(-T_QW), baseY);
+    for (let i = 0; i < L_QW; i += 2) {
+      qctx.lineTo(toX(i - T_QW), toY(qwProb[i]));
+    }
+    qctx.lineTo(toX(T_QW), baseY);
+    qctx.closePath();
+    qctx.fill();
+    qctx.stroke();
+
+    // Labels
+    qctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    qctx.fillStyle = '#38bdf8';
+    qctx.fillText('— Quantum', 8 * dpr, 14 * dpr);
+    qctx.fillStyle = '#fbbf24';
+    qctx.textAlign = 'right';
+    qctx.fillText('— Classical √T', w - 8 * dpr, 14 * dpr);
+    qctx.fillStyle = t.muted;
+    qctx.textAlign = 'center';
+    qctx.fillText('−T/√2', toX(-balX), h - 6 * dpr);
+    qctx.fillText('0', toX(0), h - 6 * dpr);
+    qctx.fillText('+T/√2', toX(balX), h - 6 * dpr);
+    qctx.textAlign = 'left';
+
+    qctx.restore();
+  }
+
+  pSlider.addEventListener('input', () => {
+    pDecoh = parseFloat(pSlider.value);
+    computeQuantumWalk();
+    updateQWUI();
+    drawQW();
+  });
+  pBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      pDecoh = parseFloat(btn.dataset.p);
+      pSlider.value = pDecoh.toFixed(2);
+      computeQuantumWalk();
+      updateQWUI();
+      drawQW();
+    });
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: LIVE 2D BROWNIAN vs LEVY FLIGHT FORAGING RACE
+  // =========================================================================
+  const BOX = 60;
+  const BUDGET = 480;
+  const N_TARG = 18;
+  const R_CAP = 1.85;
+  let levyAlpha = 1.20;
+
+  let targets = [];
+  let brWalker = null;
+  let lvWalker = null;
+  let distUsed = 0;
+
+  function makeWalker(isLevy) {
+    return {
+      isLevy,
+      x: BOX / 2,
+      y: BOX / 2,
+      rem: 0,
+      dx: 0,
+      dy: 0,
+      segs: [], // list of [x0, y0, x1, y1] (no wrap lines across screen)
+      hits: 0,
+    };
+  }
+
+  function resetRace() {
+    targets = [];
+    for (let i = 0; i < N_TARG; i++) {
+      // Keep targets slightly away from spawn center so neither gets a freebie at t=0
+      let tx, ty;
+      do {
+        tx = 3 + Math.random() * (BOX - 6);
+        ty = 3 + Math.random() * (BOX - 6);
+      } while (Math.hypot(tx - BOX / 2, ty - BOX / 2) < 6.5);
+      targets.push({ x: tx, y: ty, byBr: false, byLv: false });
+    }
+    brWalker = makeWalker(false);
+    lvWalker = makeWalker(true);
+    distUsed = 0;
+  }
+
+  function advanceWalker(w, ds) {
+    let left = ds;
+    while (left > 1e-6) {
+      if (w.rem <= 1e-6) {
+        const ang = Math.random() * Math.PI * 2;
+        w.dx = Math.cos(ang);
+        w.dy = Math.sin(ang);
+        if (!w.isLevy || levyAlpha >= 1.98) {
+          w.rem = 1.1;
+        } else {
+          const u = Math.random();
+          w.rem = Math.min(BOX * 0.45, Math.pow(1 - u, -1 / levyAlpha));
+        }
+      }
+      const step = Math.min(left, w.rem);
+      const nx = w.x + w.dx * step;
+      const ny = w.y + w.dy * step;
+      // Wrap periodically on [0, BOX) without drawing wrap-around jump lines
+      if (nx >= 0 && nx < BOX && ny >= 0 && ny < BOX) {
+        w.segs.push([w.x, w.y, nx, ny]);
+        w.x = nx; w.y = ny;
+      } else {
+        w.x = ((nx % BOX) + BOX) % BOX;
+        w.y = ((ny % BOX) + BOX) % BOX;
+      }
+      w.rem -= step;
+      left -= step;
+
+      // Check target capture
+      for (let i = 0; i < targets.length; i++) {
+        const tg = targets[i];
+        let ddx = Math.abs(tg.x - w.x); if (ddx > BOX / 2) ddx = BOX - ddx;
+        let ddy = Math.abs(tg.y - w.y); if (ddy > BOX / 2) ddy = BOX - ddy;
+        if (ddx * ddx + ddy * ddy <= R_CAP * R_CAP) {
+          if (w.isLevy && !tg.byLv) { tg.byLv = true; w.hits++; }
+          if (!w.isLevy && !tg.byBr) { tg.byBr = true; w.hits++; }
+        }
+      }
+    }
+  }
+
+  const levyCanvas = document.getElementById('levyCanvas');
+  const lctx = levyCanvas.getContext('2d');
+  const levySlider = document.getElementById('levySlider');
+  const levyAlphaVal = document.getElementById('levyAlphaVal');
+  const levyStat = document.getElementById('levyStat');
+  const btnRaceNew = document.getElementById('btnRaceNew');
+
+  function updateLevyUI() {
+    levyAlphaVal.textContent = levyAlpha.toFixed(2);
+    styleBtn(btnRaceNew, false);
+    levyStat.textContent = `Lévy:${lvWalker.hits} · Brown:${brWalker.hits}`;
+  }
+
+  function drawLevy() {
+    const { w, h, dpr } = resizeCanvas(levyCanvas);
+    const t = theme();
+    lctx.save();
+    lctx.fillStyle = t.canvasBg;
+    lctx.fillRect(0, 0, w, h);
+
+    const pad = 10 * dpr;
+    const side = Math.min(w - pad * 2, h - pad * 2);
+    const ox = (w - side) / 2;
+    const oy = (h - side) / 2;
+    const toX = (x) => ox + (x / BOX) * side;
+    const toY = (y) => oy + (y / BOX) * side;
+
+    // Arena frame
+    lctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.26)';
+    lctx.lineWidth = 1 * dpr;
+    lctx.strokeRect(ox, oy, side, side);
+
+    // Spawn origin ⊙
+    lctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.45)' : 'rgba(15,23,42,0.45)';
+    lctx.beginPath();
+    lctx.arc(toX(BOX / 2), toY(BOX / 2), 4 * dpr, 0, Math.PI * 2);
+    lctx.stroke();
+
+    // Draw Brownian trail (cyan)
+    lctx.strokeStyle = t.isDark ? 'rgba(56,189,248,0.68)' : 'rgba(2,132,199,0.65)';
+    lctx.lineWidth = 1.15 * dpr;
+    lctx.beginPath();
+    for (let i = 0; i < brWalker.segs.length; i++) {
+      const s = brWalker.segs[i];
+      lctx.moveTo(toX(s[0]), toY(s[1]));
+      lctx.lineTo(toX(s[2]), toY(s[3]));
+    }
+    lctx.stroke();
+
+    // Draw Lévy Flight trail (amber)
+    lctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.78)' : 'rgba(217,119,6,0.75)';
+    lctx.lineWidth = 1.25 * dpr;
+    lctx.beginPath();
+    for (let i = 0; i < lvWalker.segs.length; i++) {
+      const s = lvWalker.segs[i];
+      lctx.moveTo(toX(s[0]), toY(s[1]));
+      lctx.lineTo(toX(s[2]), toY(s[3]));
+    }
+    lctx.stroke();
+
+    // Draw targets
+    for (let i = 0; i < targets.length; i++) {
+      const tg = targets[i];
+      const px = toX(tg.x), py = toY(tg.y);
+      if (tg.byLv || tg.byBr) {
+        lctx.fillStyle = tg.byLv && tg.byBr ? '#34d399' : (tg.byLv ? '#fbbf24' : '#38bdf8');
+        lctx.beginPath();
+        lctx.arc(px, py, 3.6 * dpr, 0, Math.PI * 2);
+        lctx.fill();
+      } else {
+        lctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.48)' : 'rgba(71,85,105,0.52)';
+        lctx.lineWidth = 1.1 * dpr;
+        lctx.beginPath();
+        lctx.arc(px, py, 3.0 * dpr, 0, Math.PI * 2);
+        lctx.stroke();
+      }
+    }
+
+    // Current walker heads
+    lctx.fillStyle = '#38bdf8';
+    lctx.beginPath();
+    lctx.arc(toX(brWalker.x), toY(brWalker.y), 3.3 * dpr, 0, Math.PI * 2);
+    lctx.fill();
+
+    lctx.fillStyle = '#fbbf24';
+    lctx.beginPath();
+    lctx.arc(toX(lvWalker.x), toY(lvWalker.y), 3.3 * dpr, 0, Math.PI * 2);
+    lctx.fill();
+
+    // HUD
+    lctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    lctx.fillStyle = '#fbbf24';
+    lctx.fillText('— Lévy', 8 * dpr, 13 * dpr);
+    lctx.fillStyle = '#38bdf8';
+    lctx.fillText('— Brown', 58 * dpr, 13 * dpr);
+    lctx.fillStyle = t.muted;
+    lctx.textAlign = 'right';
+    lctx.fillText(`L=${Math.round(distUsed)}/${BUDGET}`, w - 8 * dpr, 13 * dpr);
+    lctx.textAlign = 'left';
+
+    updateLevyUI();
+    lctx.restore();
+  }
+
+  levySlider.addEventListener('input', () => {
+    levyAlpha = parseFloat(levySlider.value);
+    resetRace();
+    drawLevy();
+  });
+  btnRaceNew.addEventListener('click', () => {
+    resetRace();
+    drawLevy();
+  });
+
+  // ---------- Boot & loop ----------
+  computeQuantumWalk();
+  updateQWUI();
+  drawQW();
+
+  resetRace();
+  drawLevy();
+
+  function tick() {
+    if (distUsed < BUDGET) {
+      const ds = 1.8;
+      advanceWalker(brWalker, ds);
+      advanceWalker(lvWalker, ds);
+      distUsed += ds;
+      drawLevy();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawQW();
+    drawLevy();
+  });
+  window.addEventListener('themechange', () => {
+    updateQWUI();
+    updateLevyUI();
+    drawQW();
+    drawLevy();
+  });
+})();
+</script>
+</body>
+</html>

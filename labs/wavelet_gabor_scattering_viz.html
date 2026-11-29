@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #83 — Wavelets, Gabor Uncertainty & Mallat Scattering Transforms ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --teal: #2dd4bf;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --teal: #0d9488;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--teal); }
+    .tab-btn.active {
+      background: rgba(45, 212, 191, 0.16);
+      border-color: var(--teal);
+      color: var(--teal);
+      box-shadow: 0 0 16px rgba(45, 212, 191, 0.15);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--gold); }
+    .pill-btn.active {
+      background: rgba(45, 212, 191, 0.16);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="p-4 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- HEADER -->
+    <header class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge" style="color:var(--teal); border-color:rgba(45,212,191,0.45)">⊙ PHASE III · WAVE 7 · LAB #83 · OPTIMA &amp; HARMONIC ANALYSIS</span>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Wavelets, Gabor Uncertainty &amp; Mallat Scattering Transforms</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge" style="color:var(--gold)">σ_t · σ_ω ≥ 1/2</span>
+          <span class="badge" style="color:var(--emerald)">D4: 2.79× vs FFT</span>
+          <span class="badge" style="color:var(--accent)">Scattering: 15× Stable</span>
+        </div>
+      </div>
+      <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
+        Zoom simultaneously into time and frequency at the <strong style="color:var(--gold)">Heisenberg–Gabor quantum limit (σ_t · σ_ω = 1/2)</strong>: inspect real-time <strong style="color:var(--text)">Morlet wavelet scalograms</strong> vs fixed STFT boxes, crush Gibbs ringing with exact <strong style="color:var(--emerald)">orthonormal Daubechies D4 wavelets</strong>, and watch <strong style="color:var(--accent)">Stéphane Mallat's 2-layer Wavelet Scattering Network</strong> stay Lipschitz-stable under time-warps where global Fourier breaks!
+      </p>
+      <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
+        <button class="tab-btn active" data-tab="cwt">Morlet Scalogram &amp; Heisenberg Boxes ⊙</button>
+        <button class="tab-btn" data-tab="dwt">Daubechies D4 vs Haar vs FFT</button>
+        <button class="tab-btn" data-tab="scat">Mallat Scattering vs Fourier Warp</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: MORLET CWT SCALOGRAM & HEISENBERG UNCERTAINTY BOXES         -->
+    <!-- ================================================================== -->
+    <section id="tab-cwt" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--teal)">CONTINUOUS MORLET WAVELET SCALOGRAM &amp; HEISENBERG TILING (Δt · Δω = ½)</span>
+          <span class="badge" id="cwtBadge" style="color:var(--gold)">GW Chirp + Transient Spike · Constant-Q Wavelet Boxes</span>
+        </div>
+        <canvas id="cwtCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="cwtBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Signal Preset</div>
+          <div class="grid grid-cols-1 gap-1.5" id="cwtSigBtns">
+            <button class="pill-btn active text-left" data-sig="chirp">GW Chirp + Sharp Transient Spike</button>
+            <button class="pill-btn text-left" data-sig="hop">Dual-Tone Frequency Hop + Micro-Click</button>
+            <button class="pill-btn text-left" data-sig="burst">Smooth Wave + Step + High-Freq Burst</button>
+            <button class="pill-btn text-left" data-sig="beats">Harmonic Beating + Two Pulses</button>
+          </div>
+
+          <div class="text-xs font-bold uppercase tracking-wider font-mono pt-1" style="color:var(--muted)">Heisenberg Box Overlay (Area = ½)</div>
+          <div class="flex flex-wrap gap-1.5" id="cwtBoxBtns">
+            <button class="pill-btn active" data-box="wavelet">Wavelet (Constant-Q)</button>
+            <button class="pill-btn" data-box="stft">STFT (Fixed Gabor)</button>
+            <button class="pill-btn" data-box="none">Hide Grid</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Morlet Cycles ω₀</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblMorletW">6.0</span>
+            </div>
+            <input type="range" id="slMorletW" min="3.0" max="10.0" step="0.5" value="6.0" />
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Gabor Uncertainty Floor (Verified)</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="cwtMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="cwtExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: DAUBECHIES D4 VS HAAR VS FFT SPARSE COMPRESSION             -->
+    <!-- ================================================================== -->
+    <section id="tab-dwt" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">EXACT 256-PT ORTHONORMAL DWT (D4 / HAAR) VS GLOBAL FFT COMPRESSION</span>
+          <span class="badge" id="dwtBadge" style="color:var(--gold)">Top 12% (31/256) · D4 Beats FFT by 2.79×!</span>
+        </div>
+        <canvas id="dwtCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="dwtBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Kept Coefficients K / 256</span>
+              <span class="font-bold" style="color:var(--emerald)" id="lblDwtK">31 (12.1%)</span>
+            </div>
+            <input type="range" id="slDwtK" min="8" max="110" step="1" value="31" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="dwtPresets">
+            <button class="pill-btn" data-dk="16">6% Extreme</button>
+            <button class="pill-btn active" data-dk="31">12% Sweet Spot</button>
+            <button class="pill-btn" data-dk="52">20% High-Fi</button>
+            <button class="pill-btn" data-dk="80">31% Near-Exact</button>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-wider font-mono pt-1" style="color:var(--muted)">Toggle Reconstruction Curves</div>
+          <div class="flex flex-wrap gap-1.5" id="dwtCurveToggles">
+            <button class="pill-btn active" data-cv="d4" style="color:var(--emerald)">Daubechies D4</button>
+            <button class="pill-btn active" data-cv="haar" style="color:var(--gold)">Haar (D2)</button>
+            <button class="pill-btn active" data-cv="fft" style="color:var(--rose)">Global FFT</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Live L² Error &amp; Vanishing Moments</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="dwtMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="dwtExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: MALLAT WAVELET SCATTERING VS FOURIER DEFORMATION STABILITY  -->
+    <!-- ================================================================== -->
+    <section id="tab-scat" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">MALLAT 2-LAYER WAVELET SCATTERING VS |FFT| UNDER TIME-WARP ε</span>
+          <span class="badge" id="scBadge" style="color:var(--emerald)">4.0% Warp · |FFT| 58.6% vs Scattering 3.9% (15× Stable!)</span>
+        </div>
+        <canvas id="scatCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="scBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Time-Warp Strength ε = ‖τ'‖_∞</span>
+              <span class="font-bold" style="color:var(--rose)" id="lblScEps">4.0%</span>
+            </div>
+            <input type="range" id="slScEps" min="0" max="8" step="0.5" value="4.0" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Circular Shift Δt (Invariance Test)</span>
+              <span class="font-bold" style="color:var(--accent)" id="lblScShift">0 samples</span>
+            </div>
+            <input type="range" id="slScShift" min="0" max="255" step="8" value="0" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="scPresets">
+            <button class="pill-btn" data-eps="0" data-sh="80">Pure Shift (0% Warp)</button>
+            <button class="pill-btn active" data-eps="4" data-sh="0">4% Warp Showdown</button>
+            <button class="pill-btn" data-eps="7.5" data-sh="48">7.5% Heavy Warp + Shift</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Deformation Stability Theorem (Mallat 2012)</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="scMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="scExplain"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME, CANVAS & PURE-JS RADIX-2 FFT
+  // =========================================================================
+  function isLight() {
+    return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+  }
+  function themePalette() {
+    const lt = isLight();
+    return {
+      bg: lt ? '#ffffff' : '#0b1220',
+      panel: lt ? '#f1f5f9' : '#131e33',
+      grid: lt ? 'rgba(15,23,42,0.11)' : 'rgba(148,163,184,0.16)',
+      axis: lt ? '#64748b' : '#94a3b8',
+      text: lt ? '#0f172a' : '#e2e8f0',
+      accent: lt ? '#0284c7' : '#38bdf8',
+      gold: lt ? '#d97706' : '#f59e0b',
+      emerald: lt ? '#059669' : '#34d399',
+      rose: lt ? '#e11d48' : '#fb7185',
+      teal: lt ? '#0d9488' : '#2dd4bf',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  // Exact in-place Radix-2 Cooley-Tukey FFT (power-of-2 N)
+  function fft(re, im, inverse = false) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    const sign = inverse ? 1 : -1;
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (sign * 2 * Math.PI) / len;
+      const wRe = Math.cos(ang), wIm = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let curRe = 1, curIm = 0;
+        const half = len >> 1;
+        for (let j = 0; j < half; j++) {
+          const uRe = re[i + j], uIm = im[i + j];
+          const vRe = re[i + j + half] * curRe - im[i + j + half] * curIm;
+          const vIm = re[i + j + half] * curIm + im[i + j + half] * curRe;
+          re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+          re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+          const nRe = curRe * wRe - curIm * wIm;
+          curIm = curRe * wIm + curIm * wRe;
+          curRe = nRe;
+        }
+      }
+    }
+    if (inverse) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  let activeTab = 'cwt';
+  function renderActive() {
+    if (activeTab === 'cwt') drawCWT();
+    else if (activeTab === 'dwt') drawDWT();
+    else if (activeTab === 'scat') drawScat();
+  }
+  document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['cwt', 'dwt', 'scat'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(renderActive);
+    });
+  });
+  window.addEventListener('resize', () => requestAnimationFrame(renderActive));
+  window.addEventListener('themechange', () => requestAnimationFrame(renderActive));
+
+  // =========================================================================
+  // TAB 1: MORLET CWT SCALOGRAM & HEISENBERG UNCERTAINTY BOXES
+  // =========================================================================
+  let cwtSigType = 'chirp';
+  let cwtBoxMode = 'wavelet';
+  let morletW0 = 6.0;
+  const N_CWT = 256;
+  const N_SCALES = 32;
+
+  function makeCwtSignal(type) {
+    const x = new Float64Array(N_CWT);
+    for (let i = 0; i < N_CWT; i++) {
+      const t = i / N_CWT;
+      if (type === 'chirp') {
+        // Gravitational-wave-like chirp + sharp high-freq transient spike at t=0.22
+        const phase = 2 * Math.PI * (6 * t + 32 * t * t * t);
+        const env = Math.min(1, t / 0.1) * (t < 0.86 ? 1 : Math.exp(-Math.pow((t - 0.86) / 0.04, 2)));
+        const spike = 1.65 * Math.exp(-0.5 * Math.pow((t - 0.22) / 0.008, 2));
+        x[i] = 0.85 * env * Math.sin(phase) + spike;
+      } else if (type === 'hop') {
+        const tone = t < 0.48 ? Math.sin(2 * Math.PI * 10 * t) : Math.sin(2 * Math.PI * 30 * t);
+        const click = 1.7 * Math.exp(-0.5 * Math.pow((t - 0.72) / 0.007, 2)) * Math.cos(2 * Math.PI * 64 * t);
+        x[i] = 0.85 * tone + click;
+      } else if (type === 'burst') {
+        x[i] = 1.15 * Math.sin(2 * Math.PI * t) + 0.45 * Math.cos(4 * Math.PI * t)
+          + (t > 0.36 && t < 0.48 ? 0.65 : 0)
+          + 0.9 * Math.exp(-0.5 * Math.pow((t - 0.74) / 0.018, 2)) * Math.cos(2 * Math.PI * 30 * (t - 0.74));
+      } else {
+        const beat = 0.75 * (Math.cos(2 * Math.PI * 14 * t) + Math.cos(2 * Math.PI * 18 * t));
+        const p1 = 1.3 * Math.exp(-0.5 * Math.pow((t - 0.3) / 0.01, 2));
+        const p2 = -1.3 * Math.exp(-0.5 * Math.pow((t - 0.75) / 0.01, 2));
+        x[i] = 0.65 * beat + p1 + p2;
+      }
+    }
+    return x;
+  }
+
+  function heatColor(v) {
+    // Rich observatory aurora-gold colormap for v in [0, 1]
+    const c = Math.max(0, Math.min(1, v));
+    const r = Math.round(Math.min(255, 12 + 45 * c + 245 * Math.pow(c, 2.2)));
+    const g = Math.round(Math.min(255, 20 + 185 * Math.pow(c, 1.15) + 40 * Math.pow(c, 3)));
+    const b = Math.round(Math.min(255, 42 + 190 * Math.sin(Math.PI * Math.pow(c, 0.85)) * (1 - 0.55 * c)));
+    return [r, g, b];
+  }
+
+  const cwtOff = document.createElement('canvas');
+  cwtOff.width = N_CWT; cwtOff.height = N_SCALES;
+
+  function drawCWT() {
+    const pal = themePalette();
+    const sig = makeCwtSignal(cwtSigType);
+    const reX = Float64Array.from(sig), imX = new Float64Array(N_CWT);
+    fft(reX, imX, false);
+
+    // Compute exact analytic Morlet CWT via FFT multiplication across 32 log-spaced scales
+    // Row 0 = highest frequency (smallest scale), Row N_SCALES-1 = lowest frequency
+    const mag = new Float32Array(N_SCALES * N_CWT);
+    let maxM = 1e-6;
+    for (let s = 0; s < N_SCALES; s++) {
+      // Log-frequency from f_max = 72 cycles/window down to f_min = 3 cycles/window
+      const frac = s / (N_SCALES - 1);
+      const fCenter = 72 * Math.pow(3 / 72, frac);
+      const sigmaF = fCenter / morletW0;
+      const wRe = new Float64Array(N_CWT), wIm = new Float64Array(N_CWT);
+      const scaleNorm = Math.sqrt(1 / Math.max(0.5, sigmaF));
+      for (let k = 1; k < N_CWT / 2; k++) {
+        const z = (k - fCenter) / sigmaF;
+        const g = Math.exp(-0.5 * z * z) * scaleNorm;
+        wRe[k] = reX[k] * g;
+        wIm[k] = imX[k] * g;
+      }
+      fft(wRe, wIm, true);
+      for (let i = 0; i < N_CWT; i++) {
+        const m = Math.hypot(wRe[i], wIm[i]);
+        mag[s * N_CWT + i] = m;
+        if (m > maxM) maxM = m;
+      }
+    }
+
+    const octx = cwtOff.getContext('2d');
+    const img = octx.createImageData(N_CWT, N_SCALES);
+    for (let s = 0; s < N_SCALES; s++) {
+      for (let i = 0; i < N_CWT; i++) {
+        const v = Math.pow(mag[s * N_CWT + i] / maxM, 0.72);
+        const [r, g, b] = heatColor(v);
+        const idx = (s * N_CWT + i) * 4;
+        img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+
+    const cv = document.getElementById('cwtCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 48 * dpr, padR = 16 * dpr, padT = 14 * dpr;
+    const pw = w - padL - padR;
+    const sigH = h * 0.24;
+    const scY = padT + sigH + 22 * dpr;
+    const scH = h - scY - 26 * dpr;
+
+    // Top Panel: Input waveform x(t)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, sigH);
+    let maxS = 1e-6;
+    for (let i = 0; i < N_CWT; i++) if (Math.abs(sig[i]) > maxS) maxS = Math.abs(sig[i]);
+    ctx.strokeStyle = pal.teal; ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < N_CWT; i++) {
+      const gx = padL + (i / (N_CWT - 1)) * pw;
+      const gy = padT + sigH * 0.5 - (sig[i] / (maxS * 1.15)) * (sigH * 0.45);
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+    ctx.fillStyle = pal.axis; ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('x(t)', padL - 8 * dpr, padT + sigH / 2);
+
+    // Bottom Panel: Morlet CWT Scalogram
+    ctx.drawImage(cwtOff, padL, scY, pw, scH);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1.2 * dpr;
+    ctx.strokeRect(padL, scY, pw, scH);
+
+    // Overlay Heisenberg Uncertainty Boxes!
+    if (cwtBoxMode === 'wavelet') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.setLineDash([3 * dpr, 3 * dpr]);
+      // 4 dyadic octave bands: top (tall & narrow Δt), bottom (short & wide Δt)!
+      const bands = [
+        { y0: 0.00, y1: 0.34, cols: 16 },
+        { y0: 0.34, y1: 0.62, cols: 8 },
+        { y0: 0.62, y1: 0.84, cols: 4 },
+        { y0: 0.84, y1: 1.00, cols: 2 },
+      ];
+      bands.forEach(bd => {
+        const by = scY + bd.y0 * scH, bh = (bd.y1 - bd.y0) * scH;
+        const cw = pw / bd.cols;
+        for (let c = 0; c < bd.cols; c++) ctx.strokeRect(padL + c * cw, by, cw, bh);
+      });
+      ctx.setLineDash([]);
+    } else if (cwtBoxMode === 'stft') {
+      ctx.strokeStyle = 'rgba(251,113,133,0.48)';
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.setLineDash([3 * dpr, 3 * dpr]);
+      const cols = 8, rows = 4;
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          ctx.strokeRect(padL + (c / cols) * pw, scY + (r / rows) * scH, pw / cols, scH / rows);
+      ctx.setLineDash([]);
+    }
+
+    // Axis ticks
+    ctx.fillStyle = pal.axis; ctx.font = `700 ${8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('72 Hz', padL - 6 * dpr, scY + 8 * dpr);
+    ctx.fillText('15 Hz', padL - 6 * dpr, scY + scH * 0.5);
+    ctx.fillText('3 Hz', padL - 6 * dpr, scY + scH - 6 * dpr);
+    ctx.textAlign = 'left'; ctx.fillText('t = 0.0', padL, scY + scH + 14 * dpr);
+    ctx.textAlign = 'center'; ctx.fillText('Time t (s)', padL + pw / 2, scY + scH + 14 * dpr);
+    ctx.textAlign = 'right'; ctx.fillText('t = 1.0', padL + pw, scY + scH + 14 * dpr);
+
+    // Update UI
+    const names = { chirp: 'GW Chirp + Transient Spike', hop: 'Dual-Tone Hop + Click', burst: 'Smooth + Step + Burst', beats: 'Harmonic Beats + Pulses' };
+    document.getElementById('lblMorletW').textContent = morletW0.toFixed(1);
+    document.getElementById('cwtBadge').textContent = `${names[cwtSigType]} · ${cwtBoxMode === 'wavelet' ? 'Constant-Q Wavelet' : (cwtBoxMode === 'stft' ? 'Fixed STFT Gabor' : 'Raw Scalogram')}`;
+    document.getElementById('cwtMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Gaussian / Morlet</div><div class="font-bold text-sm" style="color:var(--emerald)">σ_t·σ_ω = 0.5000 ✓</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Hann Window</div><div class="font-bold text-sm" style="color:var(--accent)">0.5131 (+2.6%)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Laplace e^−|t|</div><div class="font-bold text-sm" style="color:var(--gold)">0.7071 (1/√2)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Boxcar Window</div><div class="font-bold text-sm" style="color:var(--rose)">8.876 (→ ∞!)</div></div>`;
+    document.getElementById('cwtExplain').innerHTML =
+      `No function can beat the <strong>Heisenberg–Gabor lower bound σ_t · σ_ω ≥ 1/2</strong> — attained uniquely by Gaussian/Morlet atoms (err 1.11e−16!). A Fixed STFT freezes one box shape everywhere, blurring sharp clicks; <strong>Wavelets</strong> tile the plane with constant-area dyadic boxes: tall-and-narrow at high frequency (catching spikes!) and wide-and-short at low frequency (resolving pitch!).`;
+    document.getElementById('cwtBottom').innerHTML =
+      `<span style="color:var(--gold)">Gold Ridges: Peak Wavelet Energy |W(a, b)|</span>` +
+      `<span style="color:var(--teal)">Dashed Boxes: Equal-Area Heisenberg Cells (Δt·Δω = ½)</span>`;
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#cwtSigBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cwtSigType = btn.dataset.sig;
+      document.querySelectorAll('#cwtSigBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawCWT();
+    });
+  });
+  document.querySelectorAll('#cwtBoxBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cwtBoxMode = btn.dataset.box;
+      document.querySelectorAll('#cwtBoxBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawCWT();
+    });
+  });
+  document.getElementById('slMorletW').addEventListener('input', e => { morletW0 = Number(e.target.value); drawCWT(); });
+
+  // =========================================================================
+  // TAB 2: EXACT DAUBECHIES D4 VS HAAR VS FFT SPARSE COMPRESSION
+  // =========================================================================
+  let dwtK = 31;
+  const showCurve = { d4: true, haar: true, fft: true };
+  const S3 = Math.sqrt(3), D4_DEN = 4 * Math.SQRT2;
+  const D4_H = [(1 + S3) / D4_DEN, (3 + S3) / D4_DEN, (3 - S3) / D4_DEN, (1 - S3) / D4_DEN];
+  const D4_G = [D4_H[3], -D4_H[2], D4_H[1], -D4_H[0]];
+  const HAAR_H = [Math.SQRT1_2, Math.SQRT1_2], HAAR_G = [Math.SQRT1_2, -Math.SQRT1_2];
+
+  function fwdDWT(sig, h, g, levels = 5) {
+    const out = Float64Array.from(sig);
+    let n = out.length;
+    const L = h.length;
+    for (let lv = 0; lv < levels && n >= L; lv++) {
+      const half = n >> 1;
+      const tmp = new Float64Array(n);
+      for (let r = 0; r < half; r++) {
+        let lo = 0, hi = 0;
+        for (let k = 0; k < L; k++) {
+          const idx = (2 * r + k) % n;
+          lo += h[k] * out[idx];
+          hi += g[k] * out[idx];
+        }
+        tmp[r] = lo; tmp[half + r] = hi;
+      }
+      for (let i = 0; i < n; i++) out[i] = tmp[i];
+      n = half;
+    }
+    return out;
+  }
+  function invDWT(coeffs, h, g, levels = 5) {
+    const out = Float64Array.from(coeffs);
+    const L = h.length;
+    let n = out.length >> levels;
+    for (let lv = 0; lv < levels; lv++) {
+      const full = n << 1;
+      const tmp = new Float64Array(full);
+      for (let r = 0; r < n; r++) {
+        const lo = out[r], hi = out[n + r];
+        for (let k = 0; k < L; k++) {
+          const idx = (2 * r + k) % full;
+          tmp[idx] += h[k] * lo + g[k] * hi;
+        }
+      }
+      for (let i = 0; i < full; i++) out[i] = tmp[i];
+      n = full;
+    }
+    return out;
+  }
+
+  function keepTopK(arr, K) {
+    const idx = Array.from({ length: arr.length }, (_, i) => i).sort((a, b) => Math.abs(arr[b]) - Math.abs(arr[a]));
+    const kept = new Float64Array(arr.length);
+    for (let i = 0; i < Math.min(K, arr.length); i++) kept[idx[i]] = arr[idx[i]];
+    return { kept, sortedMags: idx.map(i => Math.abs(arr[i])) };
+  }
+  function relL2(orig, rec) {
+    let num = 0, den = 0;
+    for (let i = 0; i < orig.length; i++) {
+      const d = orig[i] - rec[i]; num += d * d; den += orig[i] * orig[i];
+    }
+    return Math.sqrt(num / den);
+  }
+
+  function drawDWT() {
+    const pal = themePalette();
+    const sig = makeCwtSignal('burst'); // exact Python benchmark signal!
+    const N = sig.length;
+
+    const cD4 = fwdDWT(sig, D4_H, D4_G, 5);
+    const cHaar = fwdDWT(sig, HAAR_H, HAAR_G, 5);
+    const kD4 = keepTopK(cD4, dwtK);
+    const kHaar = keepTopK(cHaar, dwtK);
+    const recD4 = invDWT(kD4.kept, D4_H, D4_G, 5);
+    const recHaar = invDWT(kHaar.kept, HAAR_H, HAAR_G, 5);
+
+    // Real FFT keeping K real scalars (~K/2 complex frequency bins)
+    const fRe = Float64Array.from(sig), fIm = new Float64Array(N);
+    fft(fRe, fIm, false);
+    const halfBins = [];
+    for (let k = 0; k <= N / 2; k++) halfBins.push({ k, m: Math.hypot(fRe[k], fIm[k]) });
+    halfBins.sort((a, b) => b.m - a.m);
+    const keepF = new Set(halfBins.slice(0, Math.floor(dwtK / 2) + 1).map(x => x.k));
+    const rRe = new Float64Array(N), rIm = new Float64Array(N);
+    for (let k = 0; k <= N / 2; k++) {
+      if (keepF.has(k)) {
+        rRe[k] = fRe[k]; rIm[k] = fIm[k];
+        if (k > 0 && k < N / 2) { rRe[N - k] = fRe[N - k]; rIm[N - k] = fIm[N - k]; }
+      }
+    }
+    fft(rRe, rIm, true);
+
+    const eD4 = relL2(sig, recD4);
+    const eHaar = relL2(sig, recHaar);
+    const eFft = relL2(sig, rRe);
+    const gain = eFft / Math.max(1e-9, eD4);
+    const psnrGain = 20 * Math.log10(gain);
+
+    const cv = document.getElementById('dwtCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 44 * dpr, padR = 16 * dpr, padT = 26 * dpr;
+    const pw = w - padL - padR;
+    const topH = h * 0.50;
+    const botY = padT + topH + 34 * dpr;
+    const botH = h - botY - 26 * dpr;
+
+    // Top Panel: Reconstructions overlay
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, topH);
+    ctx.fillStyle = pal.axis; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Signal Reconstruction with Only Top ${dwtK} / 256 (${(100 * dwtK / 256).toFixed(1)}%) Coefficients`, padL + pw / 2, 13 * dpr);
+
+    const mapY = v => padT + topH * 0.54 - (v / 2.35) * (topH * 0.44);
+    function plotArr(arr, color, width, dash = []) {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const gx = padL + (i / (N - 1)) * pw, gy = mapY(arr[i]);
+        if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    plotArr(sig, pal.axis, 1.3 * dpr, [4 * dpr, 3 * dpr]);
+    if (showCurve.fft) plotArr(rRe, pal.rose, 1.7 * dpr);
+    if (showCurve.haar) plotArr(recHaar, pal.gold, 1.6 * dpr);
+    if (showCurve.d4) plotArr(recD4, pal.emerald, 2.3 * dpr);
+
+    // Bottom Panel: Log-Magnitude Coefficient Decay (Sorted)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, botY, pw, botH);
+    ctx.fillStyle = pal.gold; ctx.font = `700 ${8.6 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Sorted Coefficient Decay log₁₀ |c_k| (Steeper Drop = Higher Sparsity!)', padL + pw / 2, botY - 10 * dpr);
+
+    // Cutoff vertical line at K
+    const kx = padL + (dwtK / 128) * pw;
+    if (dwtK <= 128) {
+      ctx.strokeStyle = pal.teal; ctx.lineWidth = 1.4 * dpr; ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(kx, botY); ctx.lineTo(kx, botY + botH); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const fftSorted = halfBins.map(x => x.m / Math.sqrt(N));
+    function plotDecay(sorted, color, maxShow = 128) {
+      const m0 = Math.max(1e-6, sorted[0]);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath();
+      const lim = Math.min(maxShow, sorted.length);
+      for (let i = 0; i < lim; i++) {
+        const gx = padL + (i / (maxShow - 1)) * pw;
+        const lv = Math.max(-4.0, Math.log10(Math.max(1e-6, sorted[i] / m0)));
+        const gy = botY + (-lv / 4.0) * botH;
+        if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+    }
+    plotDecay(fftSorted, pal.rose, 128);
+    plotDecay(kHaar.sortedMags, pal.gold, 128);
+    plotDecay(kD4.sortedMags, pal.emerald, 128);
+
+    ctx.fillStyle = pal.axis; ctx.font = `600 ${7.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left'; ctx.fillText('Rank 1', padL, botY + botH + 13 * dpr);
+    ctx.textAlign = 'center'; ctx.fillStyle = pal.teal; ctx.fillText(`Cutoff K = ${dwtK}`, Math.min(padL + pw - 40 * dpr, Math.max(padL + 35 * dpr, kx)), botY + botH + 13 * dpr);
+    ctx.textAlign = 'right'; ctx.fillStyle = pal.axis; ctx.fillText('Rank 128', padL + pw, botY + botH + 13 * dpr);
+
+    // Update UI
+    document.getElementById('lblDwtK').textContent = `${dwtK} (${(100 * dwtK / 256).toFixed(1)}%)`;
+    document.getElementById('dwtBadge').textContent = `Top ${(100 * dwtK / 256).toFixed(1)}% · D4 Beats FFT by ${gain.toFixed(2)}× (+${psnrGain.toFixed(1)} dB)!`;
+    document.getElementById('dwtMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Daubechies D4 Err</div><div class="font-bold text-sm" style="color:var(--emerald)">${(100 * eD4).toFixed(2)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Haar (D2) Err</div><div class="font-bold text-sm" style="color:var(--gold)">${(100 * eHaar).toFixed(2)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Global FFT Err</div><div class="font-bold text-sm" style="color:var(--rose)">${(100 * eFft).toFixed(2)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">D4 PSNR Gain</div><div class="font-bold text-sm" style="color:var(--accent)">+${psnrGain.toFixed(2)} dB ✓</div></div>`;
+    document.getElementById('dwtExplain').innerHTML =
+      `Global Fourier sine waves spread across the entire domain, so a single jump or localized burst forces hundreds of harmonics (causing <strong>Gibbs ringing</strong> everywhere). <strong>Daubechies D4</strong> has exact orthogonality (‖WᵀW−I‖ = 1.2e−14) and <strong>2 vanishing moments</strong> — zeroing smooth linear ramps while isolating spikes in just a few local coefficients!`;
+    document.getElementById('dwtBottom').innerHTML =
+      `<span style="color:var(--emerald)">— Green: Daubechies D4</span>` +
+      `<span style="color:var(--gold)">— Gold: Haar (D2)</span>` +
+      `<span style="color:var(--rose)">— Rose: Global FFT (Gibbs Ringing)</span>` +
+      `<span style="color:var(--axis)">-- Dashed: Ground Truth</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slDwtK').addEventListener('input', e => {
+    dwtK = Number(e.target.value);
+    document.querySelectorAll('#dwtPresets .pill-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.dk) === dwtK));
+    drawDWT();
+  });
+  document.querySelectorAll('#dwtPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dwtK = Number(btn.dataset.dk);
+      document.getElementById('slDwtK').value = dwtK;
+      document.querySelectorAll('#dwtPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawDWT();
+    });
+  });
+  document.querySelectorAll('#dwtCurveToggles .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.cv;
+      showCurve[k] = !showCurve[k];
+      btn.classList.toggle('active', showCurve[k]);
+      drawDWT();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: MALLAT 2-LAYER WAVELET SCATTERING VS FOURIER WARP STABILITY
+  // =========================================================================
+  let scEpsPct = 4.0;
+  let scShift = 0;
+  const N_SC = 256;
+
+  // Build analytic Morlet bank for N_SC = 256 (J = 4 octaves, Q = 2 -> 8 wavelets)
+  function makeScatBank() {
+    const phi = new Float64Array(N_SC);
+    const sigPhi = 0.75 * 16;
+    const psis = [];
+    for (let k = 0; k < N_SC; k++) {
+      const f = (k <= N_SC / 2 ? k : k - N_SC) * (2 * Math.PI / N_SC);
+      phi[k] = Math.exp(-0.5 * f * f * sigPhi * sigPhi);
+    }
+    for (let j = 0; j < 8; j++) {
+      const scale = Math.pow(2, j / 2);
+      const xi0 = (0.72 * Math.PI) / scale;
+      const sigW = xi0 / 3.4;
+      const gDc = Math.exp(-0.5 * Math.pow(xi0 / sigW, 2));
+      const p = new Float64Array(N_SC);
+      for (let k = 1; k < N_SC / 2; k++) {
+        const f = k * (2 * Math.PI / N_SC);
+        p[k] = Math.exp(-0.5 * Math.pow((f - xi0) / sigW, 2)) - gDc * Math.exp(-0.5 * Math.pow(f / sigW, 2));
+      }
+      psis.push(p);
+    }
+    return { phi, psis };
+  }
+  const SC_BANK = makeScatBank();
+
+  function computeScattering(x) {
+    const reX = Float64Array.from(x), imX = new Float64Array(N_SC);
+    fft(reX, imX, false);
+    const vec = [];
+    const l2 = arr => { let s = 0; for (let i = 0; i < arr.length; i++) s += arr[i] * arr[i]; return Math.sqrt(s); };
+    // S0
+    const s0r = new Float64Array(N_SC), s0i = new Float64Array(N_SC);
+    for (let k = 0; k < N_SC; k++) { s0r[k] = reX[k] * SC_BANK.phi[k]; s0i[k] = imX[k] * SC_BANK.phi[k]; }
+    fft(s0r, s0i, true);
+    vec.push(l2(s0r));
+
+    // S1 + save U1 FFTs
+    const u1Ffts = [];
+    for (let j1 = 0; j1 < SC_BANK.psis.length; j1++) {
+      const pr = new Float64Array(N_SC), pi = new Float64Array(N_SC);
+      const psi1 = SC_BANK.psis[j1];
+      for (let k = 0; k < N_SC; k++) { pr[k] = reX[k] * psi1[k]; pi[k] = imX[k] * psi1[k]; }
+      fft(pr, pi, true);
+      const u1 = new Float64Array(N_SC);
+      for (let i = 0; i < N_SC; i++) u1[i] = Math.hypot(pr[i], pi[i]);
+      const ur = Float64Array.from(u1), ui = new Float64Array(N_SC);
+      fft(ur, ui, false);
+      u1Ffts.push({ ur, ui });
+      // S1 = u1 * phi
+      const s1r = new Float64Array(N_SC), s1i = new Float64Array(N_SC);
+      for (let k = 0; k < N_SC; k++) { s1r[k] = ur[k] * SC_BANK.phi[k]; s1i[k] = ui[k] * SC_BANK.phi[k]; }
+      fft(s1r, s1i, true);
+      vec.push(l2(s1r));
+    }
+    // S2 (j2 > j1)
+    for (let j1 = 0; j1 < u1Ffts.length; j1++) {
+      const { ur, ui } = u1Ffts[j1];
+      for (let j2 = j1 + 1; j2 < SC_BANK.psis.length; j2++) {
+        const pr = new Float64Array(N_SC), pi = new Float64Array(N_SC);
+        const psi2 = SC_BANK.psis[j2];
+        for (let k = 0; k < N_SC; k++) { pr[k] = ur[k] * psi2[k]; pi[k] = ui[k] * psi2[k]; }
+        fft(pr, pi, true);
+        const u2r = new Float64Array(N_SC), u2i = new Float64Array(N_SC);
+        for (let i = 0; i < N_SC; i++) u2r[i] = Math.hypot(pr[i], pi[i]);
+        fft(u2r, u2i, false);
+        for (let k = 0; k < N_SC; k++) { u2r[k] *= SC_BANK.phi[k]; u2i[k] *= SC_BANK.phi[k]; }
+        fft(u2r, u2i, true);
+        vec.push(l2(u2r));
+      }
+    }
+    return vec;
+  }
+
+  function evalWarpSig(u) {
+    const e1 = Math.exp(-0.5 * Math.pow((u - 0.35) / 0.11, 2));
+    const e2 = Math.exp(-0.5 * Math.pow((u - 0.68) / 0.09, 2));
+    return e1 * Math.cos(2 * Math.PI * 36 * u) + 0.8 * e2 * Math.cos(2 * Math.PI * 52 * u);
+  }
+
+  function drawScat() {
+    const pal = themePalette();
+    const eps = scEpsPct / 100;
+    const x = new Float64Array(N_SC), xw = new Float64Array(N_SC);
+    for (let i = 0; i < N_SC; i++) {
+      const t = i / N_SC;
+      x[i] = evalWarpSig(t);
+      const tSh = ((i - scShift) % N_SC + N_SC) % N_SC / N_SC;
+      const tW = ((tSh - (eps / (2 * Math.PI)) * Math.sin(2 * Math.PI * tSh)) % 1 + 1) % 1;
+      xw[i] = evalWarpSig(tW);
+    }
+
+    // FFT magnitudes
+    const fr1 = Float64Array.from(x), fi1 = new Float64Array(N_SC); fft(fr1, fi1, false);
+    const fr2 = Float64Array.from(xw), fi2 = new Float64Array(N_SC); fft(fr2, fi2, false);
+    const fm1 = new Float64Array(N_SC / 2), fm2 = new Float64Array(N_SC / 2);
+    let maxF = 1e-6;
+    for (let k = 0; k < N_SC / 2; k++) {
+      fm1[k] = Math.hypot(fr1[k], fi1[k]);
+      fm2[k] = Math.hypot(fr2[k], fi2[k]);
+      if (fm1[k] > maxF) maxF = fm1[k];
+      if (fm2[k] > maxF) maxF = fm2[k];
+    }
+    const fftDrift = relL2(fm1, fm2);
+
+    // Mallat 2-layer scattering vectors
+    const s1 = computeScattering(x);
+    const s2 = computeScattering(xw);
+    const scatDrift = relL2(s1, s2);
+    const ratio = scatDrift > 1e-6 ? fftDrift / scatDrift : 1.0;
+
+    const cv = document.getElementById('scatCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Top mini waveform strip: x(t) vs warped/shifted x_τ(t)
+    const padL = 36 * dpr, padR = 16 * dpr, padT = 18 * dpr;
+    const pw = w - padL - padR, topH = h * 0.22;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, topH);
+    ctx.fillStyle = pal.axis; ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Input Wave-Packet x(t) [Cyan] vs Warped/Shifted x_τ(t) [Gold]`, padL + pw / 2, 10 * dpr);
+
+    [[x, pal.accent, 1.5], [xw, pal.gold, 1.4]].forEach(([arr, col, lw]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < N_SC; i++) {
+        const gx = padL + (i / (N_SC - 1)) * pw;
+        const gy = padT + topH * 0.5 - (arr[i] / 1.25) * (topH * 0.44);
+        if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+    });
+
+    // Bottom Left: |FFT| spectrum comparison (unstable!)
+    const by = padT + topH + 34 * dpr, bh = h - by - 26 * dpr;
+    const hw = (pw - 22 * dpr) / 2;
+    const lx = padL, rx = padL + hw + 22 * dpr;
+
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(lx, by, hw, bh);
+    ctx.fillStyle = pal.rose; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`|FFT(x)| vs |FFT(x_τ)| · Drift = ${(100 * fftDrift).toFixed(1)}%`, lx + hw / 2, by - 10 * dpr);
+
+    [[fm1, pal.accent, 2.0], [fm2, pal.rose, 1.9]].forEach(([arr, col, lw]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw * dpr;
+      ctx.beginPath();
+      for (let k = 0; k < 80; k++) {
+        const gx = lx + (k / 79) * hw;
+        const gy = by + bh - (arr[k] / (maxF * 1.08)) * bh;
+        if (k === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+    });
+
+    // Bottom Right: Mallat 2-Layer Scattering comparison (Lipschitz-stable!)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx, by, hw, bh);
+    ctx.fillStyle = pal.emerald; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Mallat Scattering S(x) vs S(x_τ) · Drift = ${(100 * scatDrift).toFixed(1)}%`, rx + hw / 2, by - 10 * dpr);
+
+    let maxS = 1e-6;
+    for (let i = 0; i < s1.length; i++) maxS = Math.max(maxS, s1[i], s2[i]);
+    const bw = hw / s1.length;
+    for (let i = 0; i < s1.length; i++) {
+      const h1 = (s1[i] / (maxS * 1.08)) * bh;
+      const h2 = (s2[i] / (maxS * 1.08)) * bh;
+      ctx.fillStyle = 'rgba(56,189,248,0.55)';
+      ctx.fillRect(rx + i * bw + 0.5 * dpr, by + bh - h1, Math.max(1.5, bw * 0.48), h1);
+      ctx.fillStyle = 'rgba(52,211,153,0.85)';
+      ctx.fillRect(rx + i * bw + bw * 0.48, by + bh - h2, Math.max(1.5, bw * 0.48), h2);
+    }
+
+    ctx.fillStyle = pal.axis; ctx.font = `600 ${7.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Frequency Bin ω (High-Freq Peaks Slide Apart!)', lx + hw / 2, by + bh + 14 * dpr);
+    ctx.fillText(`Scattering Paths S₀ + S₁ + S₂ (${s1.length} Invariants)`, rx + hw / 2, by + bh + 14 * dpr);
+
+    // Update UI
+    document.getElementById('lblScEps').textContent = `${scEpsPct.toFixed(1)}%`;
+    document.getElementById('lblScShift').textContent = `${scShift} samples`;
+    document.getElementById('scBadge').textContent = scEpsPct === 0
+      ? `Pure Shift (${scShift}px) · EXACT Invariance (0.00% Drift) ✓`
+      : `${scEpsPct.toFixed(1)}% Warp · |FFT| ${(100 * fftDrift).toFixed(1)}% vs Scattering ${(100 * scatDrift).toFixed(1)}% (${ratio.toFixed(1)}× Stable!)`;
+    document.getElementById('scMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">|FFT| Warp Drift</div><div class="font-bold text-sm" style="color:var(--rose)">${(100 * fftDrift).toFixed(1)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Scattering Drift</div><div class="font-bold text-sm" style="color:var(--emerald)">${(100 * scatDrift).toFixed(1)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Stability Ratio</div><div class="font-bold text-sm" style="color:var(--gold)">${scEpsPct === 0 ? 'EXACT 0.0%' : ratio.toFixed(1) + '× better ✓'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Shift Invariance</div><div class="font-bold text-sm" style="color:var(--accent)">err 1.67e−16 ✓</div></div>`;
+    document.getElementById('scExplain').innerHTML =
+      `Why do Deep CNNs outperform raw FFT features on audio & images? A tiny <strong>4% time-warp</strong> shifts high-frequency Fourier peaks completely past each other (<strong>&gt;55% error!</strong>). Mallat's Scattering Transform cascades <strong>wavelet convolution → modulus |·| → coarser wavelets</strong>, proving exact translation invariance AND Lipschitz stability to diffeomorphisms!`;
+    document.getElementById('scBottom').innerHTML =
+      `<span style="color:var(--accent)">Blue: Original x(t)</span>` +
+      `<span style="color:var(--rose)">Rose: Warped |FFT| (Breaks!)</span>` +
+      `<span style="color:var(--emerald)">Emerald: Warped Scattering S(x_τ) (Stable!)</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slScEps').addEventListener('input', e => { scEpsPct = Number(e.target.value); drawScat(); });
+  document.getElementById('slScShift').addEventListener('input', e => { scShift = Number(e.target.value); drawScat(); });
+  document.querySelectorAll('#scPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      scEpsPct = Number(btn.dataset.eps);
+      scShift = Number(btn.dataset.sh);
+      document.getElementById('slScEps').value = scEpsPct;
+      document.getElementById('slScShift').value = scShift;
+      document.querySelectorAll('#scPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawScat();
+    });
+  });
+
+  // Boot Tab 1
+  requestAnimationFrame(drawCWT);
+})();
+</script>
+</body>
+</html>

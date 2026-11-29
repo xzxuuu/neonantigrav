@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discovery #46 · The Topological Chern &amp; Arctic-Circle Singularity (Chern-⊙)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #121c30;
+      --border: #1e2d4a;
+      --text: #e6eefc;
+      --muted: #93a7c8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --panel-2: #eef3fb;
+      --border: #d2dceb;
+      --text: #101a2e;
+      --muted: #526482;
+      --cyan: #0284c7;
+      --emerald: #059669;
+      --gold: #d97706;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 20px 52px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(167,139,250,0.09), rgba(251,191,36,0.08));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
+    }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; max-width: 960px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .badge.new { border-color: rgba(52,211,153,0.45); color: var(--emerald); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi-val { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi-note { font-size: 12px; color: var(--muted); }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+    .toggles { display: flex; gap: 6px; }
+    .btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn.active {
+      color: var(--text);
+      border-color: var(--cyan);
+      background: rgba(56,189,248,0.16);
+    }
+    canvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    .tables {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .good { color: var(--emerald); font-weight: 700; }
+    .warn { color: var(--rose); font-weight: 700; }
+    .gold { color: var(--gold); font-weight: 700; }
+    .cyan { color: var(--cyan); font-weight: 700; }
+    .violet { color: var(--violet); font-weight: 700; }
+    .foot {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="kicker">DISCOVERY #46 · TOPOLOGY × RANDOMNESS × QUANTUM · ZERO-FLOAT 1.58-BIT CHERN-⊙ &amp; ARCTIC CIRCLE</div>
+      <h1>⊙ The Topological Chern &amp; Arctic-Circle Singularity (Chern-⊙)</h1>
+      <p class="sub">
+        Unites exact <strong>1.58-bit ternary Chern numbers</strong> (C &isin; {&minus;1, 0, +1}) on 16&times;16 Fukui&ndash;Hatsugai&ndash;Suzuki U(1) Wilson plaquettes,
+        disorder-immune SSH/phononic edge modes, bare-metal <strong>ARM64 NEON <code>vqtbl1q_s8</code></strong> zero-float topological classification (5.56 KB L1D, 10.11&times; faster than FP32),
+        and the exact Circumpunct <strong>Arctic Circle</strong> (&bullet; 100.0% frozen crystal corners &perp; &cir; liquid 2D Conformal GFF &amp; SLE<sub>&kappa;</sub>) across 1,000 integer Propp Aztec Diamond tilings (8,320,000 dominos).
+      </p>
+      <div class="badges">
+        <span class="badge new">Lab #16 Noether&ndash;Higgs Vortices ★ FIRST</span>
+        <span class="badge new">Lab #19 SSH Winding &amp; QWZ Chern ★ FIRST</span>
+        <span class="badge new">Lab #37 Arctic Circle &amp; Ginibre ★ FIRST</span>
+        <span class="badge new">Lab #38 Radial SLE_κ &amp; 2D GFF ★ FIRST</span>
+        <span class="badge new">Lab #84 Phononic Sound ⊙ ★ FIRST</span>
+        <span class="badge">Lab #96 Wilson Plaquettes</span>
+        <span class="badge">Lab #100 Centennial Atlas</span>
+      </div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-lbl">Chern-⊙ vs Naive Berry</div>
+        <div class="kpi-val good">98.3% vs 52.7%</div>
+        <div class="kpi-note">+45.6 pts @ &sigma;=0.08, 1% vortices (beats 7/7)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">1-Core ARM64 NEON TL1</div>
+        <div class="kpi-val cyan">526.5 ns / map</div>
+        <div class="kpi-note">1.899M maps/s · 10.11&times; vs FP32 · 5.56 KB</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Bit-Exact C++17 Parity</div>
+        <div class="kpi-val good">2,000 / 2,000</div>
+        <div class="kpi-note">0 floats · 0 weight multipliers · 14.6&times; smaller</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Arctic Circle Crystal Jump</div>
+        <div class="kpi-val gold">0.271 &rarr; 1.000</div>
+        <div class="kpi-note">1,000 N=64 tilings (8.32M dominos, 0.85 ms/ea)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">2D GFF Kenyon Slope</div>
+        <div class="kpi-val violet">&minus;0.04975</div>
+        <div class="kpi-note">Exact &minus;1/(2&pi;&sup2;)=&minus;0.05066 (98.2% · R&sup2;=0.983)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Schramm SLE &amp; Ginibre</div>
+        <div class="kpi-val cyan">&plusmn;0.0002 err</div>
+        <div class="kpi-note">SLE &kappa;=2 &amp; 6 exact; Ginibre E[|z|&sup2;]=0.5029</div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="t1">1. Disordered 1.58b TL1 Chern-⊙ vs Naive Berry Integral</h2>
+          <div class="toggles">
+            <button class="btn active" id="b1Chern">Chern Disorder</button>
+            <button class="btn" id="b1Ssh">SSH / Phononic</button>
+          </div>
+        </div>
+        <p class="card-sub" id="s1">4,000 blind 16&times;16 BZ maps/pt with flux noise &sigma;, &plusmn;2&pi; Higgs vortices &amp; 20% occlusion: zero-float Chern-⊙ dominates 7/7 regimes.</p>
+        <canvas id="c1"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="t2">2. Circumpunct Arctic Circle: Frozen Crystal (&bullet;) &perp; Liquid 2D GFF (&cir;)</h2>
+          <div class="toggles">
+            <button class="btn active" id="b2Arctic">Radial &Phi;(r/R)</button>
+            <button class="btn" id="b2Gff">2D GFF Cov(dx)</button>
+          </div>
+        </div>
+        <p class="card-sub" id="s2">1,000 independent N=64 integer Propp tilings (8,320,000 dominos): sharp jump at r/R<sub>Arctic</sub> = 1.000 to 100.0% frozen corners.</p>
+        <canvas id="c2"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">3. Bare-Metal 1-Core C++17 ARM64 NEON Latency &amp; Footprint</h2>
+        </div>
+        <p class="card-sub">1,000,000 zero-float Chern-⊙ inferences (5.56 KB L1D, 10.11&times; faster than FP32) + 1,000 integer N=64 Aztec tilings at 0.853 ms each.</p>
+        <canvas id="c3"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">4. Conformal SLE<sub>&kappa;</sub>: Schramm Left-Passage P<sub>left</sub>(&pi;/3) vs Exact Theory</h2>
+        </div>
+        <p class="card-sub">8,000 forward Loewner trajectories across 5 universality classes (&kappa;=2 LERW &rarr; &kappa;=4 2D GFF/Arctic &rarr; &kappa;=6 Percolation).</p>
+        <canvas id="c4"></canvas>
+      </div>
+    </section>
+
+    <section class="tables">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Table A · Blind Disordered Chern-⊙ Phase Classification (4,000 maps/pt)</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Flux &sigma;</th><th>&plusmn;2&pi; Vortex</th><th>Naive Berry</th><th>1.58b Chern-⊙</th><th>Gain</th></tr>
+          </thead>
+          <tbody id="tbChern"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Table B · Conformal SLE<sub>&kappa;</sub> Universality (Lab #38) &amp; Ginibre Law (Lab #37)</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Model (&kappa;)</th><th>Beffara d<sub>H</sub></th><th>Schramm Exact</th><th>Loewner Emp.</th><th>|Err|</th></tr>
+          </thead>
+          <tbody id="tbSle"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot">
+      Discovery #46 · <code>research/topo_chern_arctic_discovery.py</code> &amp; <code>research/topo_chern_arctic_cpu.cpp</code> · 100% Local Apple M4 ($0 Cloud Spend) · 58/100 Observatory Labs Cited
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('message', e => {
+      if (e.data && e.data.theme) {
+        document.documentElement.setAttribute('data-theme', e.data.theme);
+        drawAll();
+      }
+    });
+
+    const DATA = {
+      chern: [
+        { s: 0.00, v: 0.0, naive: 100.0, tl1: 100.0, gain: 0.0 },
+        { s: 0.04, v: 0.5, naive: 64.1,  tl1: 99.6,  gain: 35.5 },
+        { s: 0.08, v: 1.0, naive: 52.7,  tl1: 98.3,  gain: 45.6 },
+        { s: 0.14, v: 2.0, naive: 45.6,  tl1: 91.0,  gain: 45.4 },
+        { s: 0.22, v: 3.0, naive: 43.2,  tl1: 81.2,  gain: 38.0 },
+        { s: 0.32, v: 4.5, naive: 39.8,  tl1: 67.9,  gain: 28.1 },
+        { s: 0.45, v: 6.0, naive: 39.9,  tl1: 58.9,  gain: 19.0 },
+        { s: 0.60, v: 8.0, naive: 39.0,  tl1: 50.3,  gain: 11.3 },
+      ],
+      ssh: [
+        { W: 0.00, E: 0.000010, loc: 97.06 },
+        { W: 0.15, E: 0.000013, loc: 96.51 },
+        { W: 0.30, E: 0.000012, loc: 96.19 },
+        { W: 0.45, E: 0.000023, loc: 94.83 },
+        { W: 0.55, E: 0.000062, loc: 94.18 },
+      ],
+      arctic: [0.2708, 0.2857, 0.3067, 0.3322, 0.3598, 0.3900, 0.4288, 0.4777, 0.5476, 0.6841, 0.9697, 1.0000, 1.0000, 1.0000],
+      gffCov: [0.22410, 0.19324, 0.17425, 0.14955, 0.13765, 0.12171, 0.12202, 0.12128, 0.11554, 0.11494, 0.10038, 0.09506, 0.09446, 0.09505, 0.08364, 0.08230, 0.09397, 0.07763, 0.07921, 0.07326],
+      sle: [
+        { name: 'LERW (κ=2)',          short: 'LERW',    k: 2.00, dh: 1.250, ex: 0.8045, emp: 0.8043 },
+        { name: 'SAW (κ=8/3)',         short: 'SAW',     k: 2.67, dh: 1.333, ex: 0.7500, emp: 0.7370 },
+        { name: '2D Ising (κ=3)',      short: 'Ising',   k: 3.00, dh: 1.375, ex: 0.7266, emp: 0.7047 },
+        { name: '2D GFF / Arctic (4)', short: 'GFF/Arc', k: 4.00, dh: 1.500, ex: 0.6667, emp: 0.6482 },
+        { name: 'Percolation (κ=6)',   short: 'Percol.', k: 6.00, dh: 1.750, ex: 0.5742, emp: 0.5744 },
+      ],
+    };
+
+    let mode1 = 'chern';
+    let mode2 = 'arctic';
+
+    function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+    function setupCanvas(id) {
+      const c = document.getElementById(id);
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || 520;
+      const h = c.clientHeight || 310;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawC1() {
+      const { ctx, w, h } = setupCanvas('c1');
+      const pad = { l: 58, r: 24, t: 28, b: 46 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const em = css('--emerald'), rose = css('--rose'), cyan = css('--cyan');
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + ph * (1 - i / 4);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        const val = mode1 === 'chern' ? (20 + i * 20) + '%' : (92 + i * 2) + '%';
+        ctx.fillText(val, pad.l - 8, y + 4);
+      }
+
+      if (mode1 === 'chern') {
+        const pts = DATA.chern;
+        const xOf = i => pad.l + (i / (pts.length - 1)) * pw;
+        const yOf = v => pad.t + ph * (1 - (v - 20) / 80);
+
+        // Shaded gain region
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.tl1)) : ctx.moveTo(xOf(i), yOf(p.tl1)));
+        for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(xOf(i), yOf(pts[i].naive));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(52,211,153,0.14)'; ctx.fill();
+
+        // Naive line
+        ctx.strokeStyle = rose; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.naive)) : ctx.moveTo(xOf(i), yOf(p.naive)));
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // TL1 line
+        ctx.strokeStyle = em; ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.tl1)) : ctx.moveTo(xOf(i), yOf(p.tl1)));
+        ctx.stroke();
+
+        pts.forEach((p, i) => {
+          const x = xOf(i);
+          ctx.fillStyle = em; ctx.beginPath(); ctx.arc(x, yOf(p.tl1), 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rose; ctx.beginPath(); ctx.arc(x, yOf(p.naive), 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(p.s.toFixed(2), x, h - pad.b + 16);
+        });
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Flux Noise σ (rad) + ±2π Vortices (0% → 8%) + 20% Occlusion', pad.l + pw / 2, h - 10);
+
+        // Peak gain callout centered cleanly inside shaded gain region
+        ctx.fillStyle = em; ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText('+45.6 pts @ σ=0.08', xOf(2) + 8, yOf(72));
+        // Legend top right
+        ctx.fillStyle = em; ctx.fillRect(w - 220, 10, 12, 3);
+        ctx.fillStyle = text; ctx.font = '11px sans-serif'; ctx.fillText('1.58b TL1 Chern-⊙', w - 202, 15);
+        ctx.fillStyle = rose; ctx.fillRect(w - 100, 10, 12, 3);
+        ctx.fillStyle = text; ctx.fillText('Naive Berry', w - 82, 15);
+      } else {
+        const pts = DATA.ssh;
+        const xOf = i => pad.l + (i / (pts.length - 1)) * pw;
+        const yOf = v => pad.t + ph * (1 - (v - 92) / 8);
+        ctx.strokeStyle = cyan; ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.loc)) : ctx.moveTo(xOf(i), yOf(p.loc)));
+        ctx.stroke();
+        pts.forEach((p, i) => {
+          const x = xOf(i), y = yOf(p.loc);
+          ctx.fillStyle = cyan; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = text; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(p.loc.toFixed(1) + '%', x, y - 10);
+          ctx.fillStyle = muted;
+          ctx.fillText('W=' + p.W.toFixed(2), x, h - pad.b + 16);
+        });
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Anderson Bond Disorder W (|E_edge| stays ≤ 0.000062!)', pad.l + pw / 2, h - 10);
+      }
+    }
+
+    function drawC2() {
+      const { ctx, w, h } = setupCanvas('c2');
+      const pad = { l: 58, r: 24, t: 28, b: 46 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const gold = css('--gold'), violet = css('--violet'), cyan = css('--cyan');
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + ph * (1 - i / 4);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        const val = mode2 === 'arctic' ? (0.2 + i * 0.2).toFixed(1) : (0.05 + i * 0.05).toFixed(2);
+        ctx.fillText(val, pad.l - 8, y + 4);
+      }
+
+      if (mode2 === 'arctic') {
+        const arr = DATA.arctic;
+        const xOf = i => pad.l + ((i + 0.5) / arr.length) * pw;
+        const yOf = v => pad.t + ph * (1 - (v - 0.2) / 0.8);
+        // Arctic Circle vertical threshold at r/R = 1.0 (index 10)
+        const xArc = pad.l + (10 / arr.length) * pw;
+        ctx.fillStyle = 'rgba(251,191,36,0.10)';
+        ctx.fillRect(xArc, pad.t, w - pad.r - xArc, ph);
+        ctx.strokeStyle = gold; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(xArc, pad.t); ctx.lineTo(xArc, h - pad.b); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = gold; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText('Frozen Crystal (•)', w - pad.r - 8, h - pad.b - 26);
+        ctx.fillText('r/R ≥ 1.00 → 1.000', w - pad.r - 8, h - pad.b - 10);
+        ctx.fillStyle = cyan; ctx.textAlign = 'left';
+        ctx.fillText('Liquid 2D GFF (○)', pad.l + 10, pad.t + 16);
+
+        ctx.strokeStyle = gold; ctx.lineWidth = 3;
+        ctx.beginPath();
+        arr.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
+        ctx.stroke();
+        arr.forEach((v, i) => {
+          ctx.fillStyle = i >= 10 ? gold : cyan;
+          ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 4, 0, Math.PI * 2); ctx.fill();
+          if (i % 2 === 0 || i === 13) {
+            ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(((i + 0.5) * 0.1).toFixed(2), xOf(i), h - pad.b + 16);
+          }
+        });
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Normalized Radius r / R_Arctic (R = 64/√2 = 45.255)', pad.l + pw / 2, h - 10);
+      } else {
+        const cov = DATA.gffCov;
+        const xOf = dx => pad.l + (Math.log(dx) / Math.log(20)) * pw;
+        const yOf = v => pad.t + ph * (1 - (v - 0.05) / 0.20);
+        // Kenyon exact slope line: a - (1/2pi^2) ln(dx)
+        const a0 = 0.2202;
+        const mExact = -1 / (2 * Math.PI * Math.PI);
+        ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(xOf(1), yOf(a0));
+        ctx.lineTo(xOf(20), yOf(a0 + mExact * Math.log(20)));
+        ctx.stroke(); ctx.setLineDash([]);
+
+        ctx.strokeStyle = violet; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        cov.forEach((v, i) => {
+          const x = xOf(i + 1), y = yOf(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        cov.forEach((v, i) => {
+          ctx.fillStyle = violet; ctx.beginPath(); ctx.arc(xOf(i + 1), yOf(v), 3.6, 0, Math.PI * 2); ctx.fill();
+        });
+        [1, 2, 4, 8, 12, 20].forEach(dx => {
+          ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('dx=' + dx, xOf(dx), h - pad.b + 16);
+        });
+        ctx.fillStyle = violet; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText('Fit: −0.04975 (R²=0.9828)', w - pad.r - 6, pad.t + 16);
+        ctx.fillStyle = gold;
+        ctx.fillText('Kenyon Exact: −1/(2π²)=−0.05066', w - pad.r - 6, pad.t + 32);
+        ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Log-Scale Separation ln(dx) Inside Temperate Arctic Disk', pad.l + pw / 2, h - 10);
+      }
+    }
+
+    function drawC3() {
+      const { ctx, w, h } = setupCanvas('c3');
+      const pad = { l: 136, r: 134, t: 30, b: 36 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const text = css('--text'), muted = css('--muted'), grid = css('--border');
+      const items = [
+        { label: 'Chern-⊙ 1.58b TL1', sub: '5.56 KB · 1.90M/s', val: 526.54, max: 5600, txt: '526.5 ns (10.11×)', col: css('--emerald') },
+        { label: 'FP32 Chern Baseline', sub: '81.3 KB · 0.19M/s', val: 5320.99, max: 5600, txt: '5,321 ns (1.0×)', col: css('--rose') },
+        { label: 'Aztec N=64 Shuffler', sub: '8,320 dominos/tiling', val: 853, max: 5600, txt: '853 µs (1,172/s)', col: css('--gold') },
+        { label: 'L1D Memory Ratio', sub: '5,692 B vs 83,212 B', val: 5600 / 14.62, max: 5600, txt: '14.62× Smaller', col: css('--cyan') },
+      ];
+      const rowH = ph / items.length;
+      items.forEach((it, idx) => {
+        const y = pad.t + idx * rowH + 8;
+        const bh = Math.max(22, rowH - 22);
+        ctx.fillStyle = text; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(it.label, pad.l - 10, y + 13);
+        ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace';
+        ctx.fillText(it.sub, pad.l - 10, y + 26);
+
+        ctx.fillStyle = grid; ctx.fillRect(pad.l, y + 4, pw, bh - 4);
+        const bw = Math.max(10, (it.val / it.max) * pw);
+        ctx.fillStyle = it.col; ctx.fillRect(pad.l, y + 4, bw, bh - 4);
+        ctx.fillStyle = text; ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(it.txt, pad.l + bw + 8, y + bh / 2 + 5);
+      });
+      ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · 2,000/2,000 Bit-Exact', w / 2, h - 10);
+    }
+
+    function drawC4() {
+      const { ctx, w, h } = setupCanvas('c4');
+      const pad = { l: 58, r: 24, t: 30, b: 50 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const grid = css('--border'), muted = css('--muted'), text = css('--text');
+      const cyan = css('--cyan'), gold = css('--gold');
+      const rows = DATA.sle;
+      const yMin = 0.50, yMax = 0.85;
+      const yOf = v => pad.t + ph * (1 - (v - yMin) / (yMax - yMin));
+
+      ctx.strokeStyle = grid; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const v = yMin + (i / 5) * (yMax - yMin);
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(2), pad.l - 8, y + 4);
+      }
+
+      const grpW = pw / rows.length;
+      rows.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * grpW;
+        const bw = Math.min(20, grpW * 0.24);
+        // Exact bar
+        const yEx = yOf(r.ex);
+        ctx.fillStyle = gold; ctx.fillRect(cx - bw - 3, yEx, bw, h - pad.b - yEx);
+        // Empirical bar
+        const yEm = yOf(r.emp);
+        ctx.fillStyle = cyan; ctx.fillRect(cx + 3, yEm, bw, h - pad.b - yEm);
+
+        ctx.fillStyle = text; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(r.emp.toFixed(3), cx + 3, yEm - 6);
+        ctx.fillStyle = muted; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('κ=' + (r.k === 2.67 ? '8/3' : r.k.toFixed(0)), cx, h - pad.b + 16);
+        ctx.font = '9.5px sans-serif';
+        ctx.fillText(r.short, cx, h - pad.b + 30);
+      });
+
+      ctx.fillStyle = gold; ctx.fillRect(w - 230, 10, 10, 10);
+      ctx.fillStyle = text; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('Schramm Exact', w - 215, 19);
+      ctx.fillStyle = cyan; ctx.fillRect(w - 118, 10, 10, 10);
+      ctx.fillStyle = text; ctx.fillText('Loewner (8K)', w - 103, 19);
+    }
+
+    function fillTables() {
+      document.getElementById('tbChern').innerHTML = DATA.chern.map(r => `
+        <tr>
+          <td>&sigma; = ${r.s.toFixed(2)} rad</td>
+          <td>${r.v.toFixed(1)}%</td>
+          <td class="${r.naive < 60 ? 'warn' : ''}">${r.naive.toFixed(1)}%</td>
+          <td class="good">${r.tl1.toFixed(1)}%</td>
+          <td class="${r.gain > 0 ? 'cyan' : ''}">${r.gain > 0 ? '+' + r.gain.toFixed(1) + ' pts' : 'Tie'}</td>
+        </tr>`).join('');
+
+      const sleRows = DATA.sle.map(r => `
+        <tr>
+          <td>${r.name}</td>
+          <td class="violet">${r.dh.toFixed(3)}</td>
+          <td class="gold">${r.ex.toFixed(4)}</td>
+          <td class="cyan">${r.emp.toFixed(4)}</td>
+          <td class="good">${Math.abs(r.emp - r.ex).toFixed(4)}</td>
+        </tr>`).join('');
+      const ginRow = `
+        <tr>
+          <td><strong>Ginibre 256&times;256</strong></td>
+          <td class="violet">Circular Law</td>
+          <td class="gold">E[|z|&sup2;]=0.5000</td>
+          <td class="cyan">0.5029 (99.6%)</td>
+          <td class="good">0.0029</td>
+        </tr>`;
+      document.getElementById('tbSle').innerHTML = sleRows + ginRow;
+    }
+
+    function drawAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
+
+    document.getElementById('b1Chern').onclick = () => {
+      mode1 = 'chern';
+      document.getElementById('b1Chern').classList.add('active');
+      document.getElementById('b1Ssh').classList.remove('active');
+      document.getElementById('t1').textContent = '1. Disordered 1.58b TL1 Chern-⊙ vs Naive Berry Integral';
+      document.getElementById('s1').textContent = '4,000 blind 16×16 BZ maps/pt with flux noise σ, ±2π Higgs vortices & 20% occlusion: zero-float Chern-⊙ dominates 7/7 regimes.';
+      drawC1();
+    };
+    document.getElementById('b1Ssh').onclick = () => {
+      mode1 = 'ssh';
+      document.getElementById('b1Ssh').classList.add('active');
+      document.getElementById('b1Chern').classList.remove('active');
+      document.getElementById('t1').textContent = '1. SSH / Phononic Chiral Edge-State Disorder Immunity (Labs #19, #84)';
+      document.getElementById('s1').textContent = '6-site boundary localization stays 97.1% → 94.2% with |E_edge| ≤ 0.000062 across strong bond disorder W = 0 → 0.55.';
+      drawC1();
+    };
+    document.getElementById('b2Arctic').onclick = () => {
+      mode2 = 'arctic';
+      document.getElementById('b2Arctic').classList.add('active');
+      document.getElementById('b2Gff').classList.remove('active');
+      document.getElementById('t2').textContent = '2. Circumpunct Arctic Circle: Frozen Crystal (•) ⊥ Liquid 2D GFF (○)';
+      document.getElementById('s2').textContent = '1,000 independent N=64 integer Propp tilings (8,320,000 dominos): sharp jump at r/R_Arctic = 1.000 to 100.0% frozen corners.';
+      drawC2();
+    };
+    document.getElementById('b2Gff').onclick = () => {
+      mode2 = 'gff';
+      document.getElementById('b2Gff').classList.add('active');
+      document.getElementById('b2Arctic').classList.remove('active');
+      document.getElementById('t2').textContent = '2. Exact 2D Conformal GFF Thurston Height Covariance (Kenyon Theorem)';
+      document.getElementById('s2').textContent = 'Measured logarithmic slope −0.04975 vs Kenyon exact −1/(2π²) = −0.05066 (98.2% match, R² = 0.9828) across dx = 1..20.';
+      drawC2();
+    };
+
+    fillTables();
+    drawAll();
+    window.addEventListener('resize', drawAll);
+  </script>
+</body>
+</html>

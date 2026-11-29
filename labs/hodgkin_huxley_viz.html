@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hodgkin–Huxley Action Potentials &amp; Axonal Cable Spikes ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(52,211,153,0.22));
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.20);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .pill-btn.warn {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: var(--rose);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(56,189,248,0.16); color: #38bdf8;">⊙ Lab #68 · Biophysics &amp; Neurodynamics</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Hodgkin–Huxley Action Potentials &amp; Axonal Cable Spikes</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Simulate the exact 1952 4-ODE squid giant axon (V, m, h, n), explore the FitzHugh–Nagumo Hopf bifurcation phase plane, and collide traveling action potentials along a live 1D axonal cable PDE.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="hh">Single-Neuron HH (V, m, h, n)</button>
+        <button class="tab-btn" data-tab="fhn">FHN Phase Plane &amp; Hopf</button>
+        <button class="tab-btn" data-tab="cable">Live 1D Axonal Cable PDE</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: EXACT 1952 HODGKIN-HUXLEY 4-ODE NEURON             -->
+    <!-- ========================================================= -->
+    <div id="tab-hh" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Membrane Potential V(t) · Exact RK4 Integration (dt = 0.02 ms)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="hhStateBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">ACTION POTENTIAL (+37.2 mV)</span>
+        </div>
+        <canvas id="hhVoltCanvas" style="height: 215px;"></canvas>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="hhGateTitle">Ion Channel Gates · m (Na⁺ Open), h (Na⁺ Inact), n (K⁺ Open)</span>
+          <div class="flex gap-1">
+            <button class="pill-btn active" id="btnShowGates">Gates (m, h, n)</button>
+            <button class="pill-btn" id="btnShowCond">Conductances (g_Na, g_K)</button>
+          </div>
+        </div>
+        <canvas id="hhGateCanvas" style="height: 135px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Peak Membrane V_m</div>
+            <div class="mono text-lg font-bold" id="valHhPeak" style="color: var(--emerald);">+37.2 mV</div>
+            <div class="mono text-[10px]" id="valHhSwing" style="color: var(--muted);">Swing: 113.3 mV</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Spikes / Firing Rate</div>
+            <div class="mono text-lg font-bold" id="valHhSpikes" style="color: var(--gold);">1 spike</div>
+            <div class="mono text-[10px]" id="valHhCond" style="color: var(--accent);">g_Na = 29.1 · g_K = 12.3 mS</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Protocol Mode</div>
+            <div class="flex flex-wrap gap-1.5" id="hhModeBtns">
+              <button class="pill-btn active" data-hm="single">Single Pulse</button>
+              <button class="pill-btn" data-hm="paired">Paired Pulses (Refractory)</button>
+              <button class="pill-btn" data-hm="dc">Sustained DC (Type-II)</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Injected Current I_ext (μA/cm²)</span>
+              <span class="mono font-bold" id="lblHhI" style="color: var(--gold);">7.5 μA/cm²</span>
+            </div>
+            <input type="range" id="slHhI" min="0" max="28" step="0.5" value="7.5" />
+          </div>
+          <div id="hhDtRow" class="hidden-tab">
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Paired-Pulse Interval Δt (ms)</span>
+              <span class="mono font-bold" id="lblHhDt" style="color: var(--rose);">5.0 ms</span>
+            </div>
+            <input type="range" id="slHhDt" min="3" max="25" step="0.5" value="5.0" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button class="pill-btn" id="btnPreSub">Sub-Threshold (6.0)</button>
+            <button class="pill-btn" id="btnPreFire">All-or-None (7.5)</button>
+            <button class="pill-btn" id="btnPreRef">Refractory Block (5ms)</button>
+            <button class="pill-btn" id="btnPreTonic">Tonic 68 Hz (DC 10)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-1.5 text-[11.5px] leading-relaxed" style="color: var(--muted);">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Biophysical Channel Choreography</div>
+          <p>
+            Fast <strong style="color:var(--accent)">Na⁺ activation (m³)</strong> triggers explosive depolarization toward <span class="mono">E_Na = +50 mV</span>; then <strong style="color:var(--rose)">Na⁺ inactivation (h)</strong> slams shut while delayed <strong style="color:var(--emerald)">K⁺ (n⁴)</strong> repolarizes the axon below rest (<span class="mono">−76 mV</span>), enforcing the refractory period!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: FITZHUGH-NAGUMO 2D PHASE PLANE & HOPF BIFURCATION  -->
+    <!-- ========================================================= -->
+    <div id="tab-fhn" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">FitzHugh–Nagumo (v, w) Phase Plane · Click Anywhere to Launch Trajectory!</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="fhnBadge" style="background: rgba(251,113,133,0.16); color: var(--rose);">HOPF LIMIT CYCLE (tr J &gt; 0)</span>
+        </div>
+        <canvas id="fhnPhaseCanvas" style="height: 345px; cursor: crosshair;"></canvas>
+        <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#38bdf8;"></span>Cubic v-Nullcline (dv/dt = 0)</span>
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#fb7185;"></span>Linear w-Nullcline (dw/dt = 0)</span>
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#fbbf24;"></span>Live Phase Orbit (v(t), w(t))</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Jacobian Trace tr(J)</div>
+            <div class="mono text-lg font-bold" id="valFhnTr" style="color: var(--rose);">+0.448</div>
+            <div class="mono text-[10px]" id="valFhnStab" style="color: var(--rose);">Unstable → Limit Cycle</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Exact Hopf Threshold</div>
+            <div class="mono text-lg font-bold" style="color: var(--gold);">I_H = 0.331</div>
+            <div class="mono text-[10px]" id="valFhnFp" style="color: var(--muted);">v* = −0.699 · w* = 0.001</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">External Drive Current I</span>
+              <span class="mono font-bold" id="lblFhnI" style="color: var(--gold);">I = 0.50</span>
+            </div>
+            <input type="range" id="slFhnI" min="0.00" max="1.25" step="0.01" value="0.50" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-fi="0.00">Excitable Rest (0.00)</button>
+            <button class="pill-btn" data-fi="0.25">Sub-Hopf Spiral (0.25)</button>
+            <button class="pill-btn active" data-fi="0.50">Hopf Limit Cycle (0.50)</button>
+            <button class="pill-btn" data-fi="1.15">Depol. Block (1.15)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Time-Domain Membrane v(t) &amp; Recovery w(t)</div>
+          <canvas id="fhnTimeCanvas" style="height: 155px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LIVE 1D HODGKIN-HUXLEY AXONAL CABLE PDE            -->
+    <!-- ========================================================= -->
+    <div id="tab-cable" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">1D Active HH Axonal Cable · ∂V/∂t = D ∂²V/∂x² − I_ion/C_m</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="cableBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Active Squid Axon · ~12.3 m/s</span>
+        </div>
+        <canvas id="cableWaveCanvas" style="height: 185px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Space–Time Kymograph (x Horizontal vs Time Scrolling Down · Watch Head-On Annihilation!)</div>
+        <canvas id="cableKymoCanvas" style="height: 165px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Conduction Speed</div>
+            <div class="mono text-lg font-bold" id="valCableVel" style="color: var(--emerald);">12.3 m/s</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">v ∝ √(axon diameter)</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Peak Cable V(x, t)</div>
+            <div class="mono text-lg font-bold" id="valCableMax" style="color: var(--accent);">−65.0 mV</div>
+            <div class="mono text-[10px]" id="valCableMode" style="color: var(--emerald);">Na⁺ Channels Active ✓</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Inject Axonal Action Potentials Live</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn primary" id="btnFireLeft">⚡ Fire Left Spike</button>
+            <button class="pill-btn" id="btnFireRight">⚡ Fire Right Spike</button>
+            <button class="pill-btn warn" id="btnFireCollide">💥 Head-On Collision!</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" id="btnToggleTTX">🧪 TTX Na⁺ Block: OFF</button>
+            <button class="pill-btn" id="btnResetCable">↺ Clear Axon</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Axon Diffusion D (∝ Diameter)</span>
+              <span class="mono font-bold" id="lblCableD" style="color: var(--gold);">D = 0.34 cm²/ms</span>
+            </div>
+            <input type="range" id="slCableD" min="0.14" max="0.50" step="0.02" value="0.34" />
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-[11.5px] leading-relaxed" style="color: var(--muted);">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Excitable Waves vs. Linear Waves &amp; Solitons</div>
+          <p>
+            Click <strong>💥 Head-On Collision!</strong> — unlike light waves or KdV solitons (Lab #31) that pass right through each other, colliding neural spikes <strong>mutually annihilate</strong> because each runs headlong into the other's Na⁺-inactivated refractory wake!
+          </p>
+          <p>
+            Toggle <strong>🧪 TTX Na⁺ Block</strong> (pufferfish tetrodotoxin) to watch passive cable diffusion die out exponentially without regenerative spiking!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'hh';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    hh: document.getElementById('tab-hh'),
+    fhn: document.getElementById('tab-fhn'),
+    cable: document.getElementById('tab-cable'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'hh') drawHH();
+    if (t === 'fhn') drawFHN();
+    if (t === 'cable') {
+      if (!cableStarted) {
+        cableStarted = true;
+        fireCable(true, false);
+      }
+      drawCable();
+    }
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // EXACT 1952 HODGKIN-HUXLEY KINETICS
+  // =========================================================================
+  const C_M = 1.0, G_NA = 120.0, G_K = 36.0, G_L = 0.3;
+  const E_NA = 50.0, E_K = -77.0, E_L = -54.387;
+
+  function vtrap(x, y) {
+    const r = x / y;
+    return Math.abs(r) < 1e-6 ? y * (1 - 0.5 * r) : x / Math.expm1(r);
+  }
+  function hhRates(V) {
+    const am = 0.1 * vtrap(-(V + 40), 10);
+    const bm = 4.0 * Math.exp(-(V + 65) / 18);
+    const ah = 0.07 * Math.exp(-(V + 65) / 20);
+    const bh = 1.0 / (Math.exp(-(V + 35) / 10) + 1);
+    const an = 0.01 * vtrap(-(V + 55), 10);
+    const bn = 0.125 * Math.exp(-(V + 65) / 80);
+    return [am, bm, ah, bh, an, bn];
+  }
+  function hhSteady(V0 = -65) {
+    const [am, bm, ah, bh, an, bn] = hhRates(V0);
+    return [V0, am / (am + bm), ah / (ah + bh), an / (an + bn)];
+  }
+  function hhDeriv(s, Iext) {
+    const [V, m, h, n] = s;
+    const [am, bm, ah, bh, an, bn] = hhRates(V);
+    const Ina = G_NA * m * m * m * h * (V - E_NA);
+    const Ik = G_K * n * n * n * n * (V - E_K);
+    const Il = G_L * (V - E_L);
+    return [
+      (Iext - Ina - Ik - Il) / C_M,
+      am * (1 - m) - bm * m,
+      ah * (1 - h) - bh * h,
+      an * (1 - n) - bn * n,
+    ];
+  }
+
+  // =========================================================================
+  // TAB 1: SINGLE-NEURON HODGKIN-HUXLEY
+  // =========================================================================
+  let hhMode = 'single'; // 'single' | 'paired' | 'dc'
+  let hhBottomMode = 'gates'; // 'gates' | 'cond'
+  const slHhI = document.getElementById('slHhI');
+  const slHhDt = document.getElementById('slHhDt');
+  const hhVoltCanvas = document.getElementById('hhVoltCanvas');
+  const hhGateCanvas = document.getElementById('hhGateCanvas');
+
+  function runHHSim() {
+    const Iamp = parseFloat(slHhI.value);
+    const gap = parseFloat(slHhDt.value);
+    const T = hhMode === 'dc' ? 75.0 : 40.0;
+    const dt = 0.02;
+    const steps = Math.round(T / dt);
+    let s = hhSteady(-65);
+
+    const ts = [], Vs = [], ms = [], hs = [], ns = [], gNas = [], gKs = [], Is = [];
+    function Iof(t) {
+      if (hhMode === 'single') return (t >= 5 && t <= 6) ? Iamp : 0;
+      if (hhMode === 'paired') return ((t >= 5 && t <= 6) || (t >= 5 + gap && t <= 6 + gap)) ? Iamp : 0;
+      return t >= 4 ? Iamp : 0;
+    }
+
+    for (let k = 0; k <= steps; k++) {
+      const t = k * dt;
+      const Ic = Iof(t);
+      if (k % 3 === 0) {
+        ts.push(t); Vs.push(s[0]); ms.push(s[1]); hs.push(s[2]); ns.push(s[3]);
+        gNas.push(G_NA * s[1] ** 3 * s[2]); gKs.push(G_K * s[3] ** 4); Is.push(Ic);
+      }
+      const k1 = hhDeriv(s, Ic);
+      const s2 = s.map((v, i) => v + 0.5 * dt * k1[i]);
+      const k2 = hhDeriv(s2, Iof(t + 0.5 * dt));
+      const s3 = s.map((v, i) => v + 0.5 * dt * k2[i]);
+      const k3 = hhDeriv(s3, Iof(t + 0.5 * dt));
+      const s4 = s.map((v, i) => v + dt * k3[i]);
+      const k4 = hhDeriv(s4, Iof(t + dt));
+      s = s.map((v, i) => v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    }
+    return { T, ts, Vs, ms, hs, ns, gNas, gKs, Is };
+  }
+
+  function drawHH() {
+    const pal = themePalette();
+    const Iamp = parseFloat(slHhI.value);
+    const gap = parseFloat(slHhDt.value);
+    document.getElementById('lblHhI').textContent = `${Iamp.toFixed(1)} μA/cm²`;
+    document.getElementById('lblHhDt').textContent = `${gap.toFixed(1)} ms`;
+    document.getElementById('hhDtRow').classList.toggle('hidden-tab', hhMode !== 'paired');
+
+    const sim = runHHSim();
+    const vMax = Math.max(...sim.Vs);
+    const vMin = Math.min(...sim.Vs);
+    const gNaMax = Math.max(...sim.gNas);
+    const gKMax = Math.max(...sim.gKs);
+
+    // Count action potentials (peaks > 0 mV)
+    const pks = [];
+    for (let i = 1; i < sim.Vs.length - 1; i++) {
+      if (sim.Vs[i] > 0 && sim.Vs[i] >= sim.Vs[i - 1] && sim.Vs[i] > sim.Vs[i + 1]) pks.push(sim.ts[i]);
+    }
+    let rateTxt = `${pks.length} ${pks.length === 1 ? 'spike' : 'spikes'}`;
+    if (hhMode === 'dc' && pks.length >= 2) {
+      let sumI = 0;
+      for (let i = 1; i < pks.length; i++) sumI += pks[i] - pks[i - 1];
+      const hz = 1000 / (sumI / (pks.length - 1));
+      rateTxt = `${hz.toFixed(1)} Hz (${pks.length})`;
+    }
+
+    document.getElementById('valHhPeak').textContent = `${vMax >= 0 ? '+' : ''}${vMax.toFixed(1)} mV`;
+    document.getElementById('valHhPeak').style.color = vMax > 0 ? pal.emerald : pal.rose;
+    document.getElementById('valHhSwing').textContent = `Swing: ${(vMax - vMin).toFixed(1)} mV`;
+    document.getElementById('valHhSpikes').textContent = rateTxt;
+    document.getElementById('valHhCond').textContent = `g_Na = ${gNaMax.toFixed(1)} · g_K = ${gKMax.toFixed(1)} mS`;
+
+    const badge = document.getElementById('hhStateBadge');
+    if (pks.length === 0) {
+      badge.textContent = `SUB-THRESHOLD (${vMax.toFixed(1)} mV)`;
+      badge.style.color = pal.rose;
+      badge.style.background = 'rgba(251,113,133,0.16)';
+    } else if (hhMode === 'paired' && pks.length === 1) {
+      badge.textContent = '2nd PULSE BLOCKED (REFRACTORY!)';
+      badge.style.color = pal.gold;
+      badge.style.background = 'rgba(251,191,36,0.16)';
+    } else if (hhMode === 'dc' && pks.length >= 3) {
+      badge.textContent = `TONIC SPIKING · ${rateTxt}`;
+      badge.style.color = pal.emerald;
+      badge.style.background = 'rgba(52,211,153,0.16)';
+    } else {
+      badge.textContent = `ACTION POTENTIAL (${vMax >= 0 ? '+' : ''}${vMax.toFixed(1)} mV)`;
+      badge.style.color = pal.emerald;
+      badge.style.background = 'rgba(52,211,153,0.16)';
+    }
+
+    // --- Voltage Canvas ---
+    const vCtx = hhVoltCanvas.getContext('2d');
+    const vm = resizeCanvas(hhVoltCanvas);
+    vCtx.save();
+    vCtx.fillStyle = pal.bg;
+    vCtx.fillRect(0, 0, vm.w, vm.h);
+    const padL = 44 * vm.dpr, padR = 14 * vm.dpr, padT = 14 * vm.dpr, padB = 22 * vm.dpr;
+    const pw = vm.w - padL - padR, ph = vm.h - padT - padB;
+    const vx = t => padL + (t / sim.T) * pw;
+    const vy = v => padT + ph - ((v + 88) / 145) * ph;
+
+    // Stimulus shaded pulses
+    vCtx.fillStyle = 'rgba(251,191,36,0.14)';
+    for (let i = 0; i < sim.ts.length - 1; i++) {
+      if (sim.Is[i] > 0) vCtx.fillRect(vx(sim.ts[i]), padT, Math.max(2, vx(sim.ts[i + 1]) - vx(sim.ts[i])), ph);
+    }
+
+    // Reference lines (E_Na, 0 mV, V_rest, E_K)
+    vCtx.font = `600 ${8 * vm.dpr}px ui-monospace, monospace`;
+    for (const [val, lbl, col] of [[50, '+50 E_Na', pal.accent], [0, '0 mV', pal.grid], [-65, '-65', pal.axis], [-77, '-77 E_K', pal.emerald]]) {
+      const y = vy(val);
+      vCtx.strokeStyle = col;
+      vCtx.globalAlpha = val === 0 ? 1 : 0.35;
+      vCtx.setLineDash(val === 0 ? [] : [3 * vm.dpr, 3 * vm.dpr]);
+      vCtx.beginPath(); vCtx.moveTo(padL, y); vCtx.lineTo(padL + pw, y); vCtx.stroke();
+      vCtx.setLineDash([]);
+      vCtx.globalAlpha = 1;
+      vCtx.fillStyle = pal.axis;
+      vCtx.textAlign = 'right';
+      vCtx.fillText(String(val), padL - 5 * vm.dpr, y + 3 * vm.dpr);
+    }
+
+    // V(t) curve
+    vCtx.strokeStyle = pal.gold;
+    vCtx.lineWidth = 2.4 * vm.dpr;
+    vCtx.beginPath();
+    sim.Vs.forEach((v, i) => i === 0 ? vCtx.moveTo(vx(sim.ts[i]), vy(v)) : vCtx.lineTo(vx(sim.ts[i]), vy(v)));
+    vCtx.stroke();
+
+    vCtx.fillStyle = pal.axis;
+    vCtx.textAlign = 'right';
+    vCtx.fillText(`Time (0 → ${sim.T} ms)`, padL + pw, vm.h - 5 * vm.dpr);
+    vCtx.restore();
+
+    // --- Gates or Conductance Canvas ---
+    const gCtx = hhGateCanvas.getContext('2d');
+    const gm = resizeCanvas(hhGateCanvas);
+    gCtx.save();
+    gCtx.fillStyle = pal.bg;
+    gCtx.fillRect(0, 0, gm.w, gm.h);
+    const gL = 44 * gm.dpr, gR = 14 * gm.dpr, gT = 12 * gm.dpr, gB = 18 * gm.dpr;
+    const gw = gm.w - gL - gR, gh = gm.h - gT - gB;
+    const gx = t => gL + (t / sim.T) * gw;
+
+    if (hhBottomMode === 'gates') {
+      document.getElementById('hhGateTitle').textContent = 'Ion Channel Gates · m (Na⁺ Open, cyan), h (Na⁺ Inact, rose), n (K⁺ Open, emerald)';
+      const gy = val => gT + gh - val * gh;
+      gCtx.strokeStyle = pal.grid;
+      for (const lv of [0, 0.5, 1]) {
+        gCtx.beginPath(); gCtx.moveTo(gL, gy(lv)); gCtx.lineTo(gL + gw, gy(lv)); gCtx.stroke();
+      }
+      for (const [arr, col] of [[sim.ms, pal.accent], [sim.hs, pal.rose], [sim.ns, pal.emerald]]) {
+        gCtx.strokeStyle = col;
+        gCtx.lineWidth = 2.0 * gm.dpr;
+        gCtx.beginPath();
+        arr.forEach((val, i) => i === 0 ? gCtx.moveTo(gx(sim.ts[i]), gy(val)) : gCtx.lineTo(gx(sim.ts[i]), gy(val)));
+        gCtx.stroke();
+      }
+      gCtx.fillStyle = pal.axis;
+      gCtx.font = `600 ${8 * gm.dpr}px ui-monospace, monospace`;
+      gCtx.textAlign = 'right';
+      gCtx.fillText('1.0', gL - 5 * gm.dpr, gT + 6 * gm.dpr);
+      gCtx.fillText('0.0', gL - 5 * gm.dpr, gT + gh);
+    } else {
+      document.getElementById('hhGateTitle').textContent = 'Membrane Conductances · g_Na(t) (cyan) vs g_K(t) (emerald) in mS/cm²';
+      const maxG = Math.max(35, gNaMax * 1.1);
+      const gy = val => gT + gh - (val / maxG) * gh;
+      for (const [arr, col] of [[sim.gNas, pal.accent], [sim.gKs, pal.emerald]]) {
+        gCtx.strokeStyle = col;
+        gCtx.lineWidth = 2.2 * gm.dpr;
+        gCtx.beginPath();
+        arr.forEach((val, i) => i === 0 ? gCtx.moveTo(gx(sim.ts[i]), gy(val)) : gCtx.lineTo(gx(sim.ts[i]), gy(val)));
+        gCtx.stroke();
+      }
+      gCtx.fillStyle = pal.axis;
+      gCtx.font = `600 ${8 * gm.dpr}px ui-monospace, monospace`;
+      gCtx.textAlign = 'right';
+      gCtx.fillText(`${maxG.toFixed(0)}`, gL - 5 * gm.dpr, gT + 6 * gm.dpr);
+      gCtx.fillText('0', gL - 5 * gm.dpr, gT + gh);
+    }
+    gCtx.restore();
+  }
+
+  slHhI.addEventListener('input', drawHH);
+  slHhDt.addEventListener('input', drawHH);
+  document.querySelectorAll('#hhModeBtns [data-hm]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hhMode = btn.dataset.hm;
+      document.querySelectorAll('#hhModeBtns [data-hm]').forEach(b => b.classList.toggle('active', b === btn));
+      drawHH();
+    });
+  });
+  document.getElementById('btnShowGates').addEventListener('click', () => {
+    hhBottomMode = 'gates';
+    document.getElementById('btnShowGates').classList.add('active');
+    document.getElementById('btnShowCond').classList.remove('active');
+    drawHH();
+  });
+  document.getElementById('btnShowCond').addEventListener('click', () => {
+    hhBottomMode = 'cond';
+    document.getElementById('btnShowCond').classList.add('active');
+    document.getElementById('btnShowGates').classList.remove('active');
+    drawHH();
+  });
+  document.getElementById('btnPreSub').addEventListener('click', () => { hhMode = 'single'; slHhI.value = '6.0'; syncModeBtns(); drawHH(); });
+  document.getElementById('btnPreFire').addEventListener('click', () => { hhMode = 'single'; slHhI.value = '7.5'; syncModeBtns(); drawHH(); });
+  document.getElementById('btnPreRef').addEventListener('click', () => { hhMode = 'paired'; slHhI.value = '12.0'; slHhDt.value = '5.0'; syncModeBtns(); drawHH(); });
+  document.getElementById('btnPreTonic').addEventListener('click', () => { hhMode = 'dc'; slHhI.value = '10.0'; syncModeBtns(); drawHH(); });
+  function syncModeBtns() {
+    document.querySelectorAll('#hhModeBtns [data-hm]').forEach(b => b.classList.toggle('active', b.dataset.hm === hhMode));
+  }
+
+  // =========================================================================
+  // TAB 2: FITZHUGH-NAGUMO 2D PHASE PLANE & HOPF BIFURCATION
+  // =========================================================================
+  const FHN_A = 0.7, FHN_B = 0.8, FHN_TAU = 12.5;
+  const slFhnI = document.getElementById('slFhnI');
+  const fhnPhaseCanvas = document.getElementById('fhnPhaseCanvas');
+  const fhnTimeCanvas = document.getElementById('fhnTimeCanvas');
+  let fhnStart = [-1.1, -0.4];
+
+  function fhnFixedPoint(I) {
+    // Solve v - v^3/3 - (v + a)/b + I = 0 via Newton
+    let v = -0.8;
+    for (let it = 0; it < 20; it++) {
+      const f = v - (v ** 3) / 3 - (v + FHN_A) / FHN_B + I;
+      const df = 1 - v * v - 1 / FHN_B;
+      v -= f / df;
+    }
+    return [v, (v + FHN_A) / FHN_B];
+  }
+
+  function drawFHN() {
+    const pal = themePalette();
+    const I = parseFloat(slFhnI.value);
+    const [vs, ws] = fhnFixedPoint(I);
+    const trJ = (1 - vs * vs) - FHN_B / FHN_TAU;
+    const unstable = trJ > 0;
+
+    document.getElementById('lblFhnI').textContent = `I = ${I.toFixed(2)}`;
+    document.getElementById('valFhnTr').textContent = `${trJ >= 0 ? '+' : ''}${trJ.toFixed(3)}`;
+    document.getElementById('valFhnTr').style.color = unstable ? pal.rose : pal.emerald;
+    document.getElementById('valFhnStab').textContent = unstable ? 'Unstable → Limit Cycle' : 'Stable Fixed Point';
+    document.getElementById('valFhnStab').style.color = unstable ? pal.rose : pal.emerald;
+    document.getElementById('valFhnFp').textContent = `v* = ${vs.toFixed(3)} · w* = ${ws.toFixed(3)}`;
+    document.getElementById('fhnBadge').textContent = unstable ? 'HOPF LIMIT CYCLE (tr J > 0)' : 'STABLE EXCITABLE EQUILIBRIUM (tr J < 0)';
+    document.getElementById('fhnBadge').style.color = unstable ? pal.rose : pal.emerald;
+    document.getElementById('fhnBadge').style.background = unstable ? 'rgba(251,113,133,0.16)' : 'rgba(52,211,153,0.16)';
+    document.querySelectorAll('#tab-fhn [data-fi]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.fi) - I) < 0.02);
+    });
+
+    // Integrate orbit from fhnStart
+    let v = fhnStart[0], w = fhnStart[1];
+    const dt = 0.06, N = 1400;
+    const orbV = [v], orbW = [w];
+    for (let k = 0; k < N; k++) {
+      const dv = v - (v ** 3) / 3 - w + I;
+      const dw = (v + FHN_A - FHN_B * w) / FHN_TAU;
+      v += dt * dv;
+      w += dt * dw;
+      orbV.push(v); orbW.push(w);
+    }
+
+    // --- Phase Plane Canvas ---
+    const ctx = fhnPhaseCanvas.getContext('2d');
+    const { w: cw, h: ch, dpr } = resizeCanvas(fhnPhaseCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, cw, ch);
+    const padL = 40 * dpr, padR = 16 * dpr, padT = 16 * dpr, padB = 26 * dpr;
+    const pw = cw - padL - padR, ph = ch - padT - padB;
+    const minV = -2.4, maxV = 2.4, minW = -1.2, maxW = 2.2;
+    const px = vv => padL + ((vv - minV) / (maxV - minV)) * pw;
+    const py = ww => padT + ph - ((ww - minW) / (maxW - minW)) * ph;
+
+    // Vector field arrows
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    for (let gx = 0; gx <= 14; gx++) {
+      for (let gy = 0; gy <= 10; gy++) {
+        const vv = minV + (gx / 14) * (maxV - minV);
+        const ww = minW + (gy / 10) * (maxW - minW);
+        const dv = vv - (vv ** 3) / 3 - ww + I;
+        const dw = (vv + FHN_A - FHN_B * ww) / FHN_TAU;
+        const nrm = Math.hypot(dv, dw * 3) || 1;
+        const dx = (dv / nrm) * 9 * dpr, dy = -(dw * 3 / nrm) * 9 * dpr;
+        ctx.beginPath(); ctx.moveTo(px(vv), py(ww)); ctx.lineTo(px(vv) + dx, py(ww) + dy); ctx.stroke();
+      }
+    }
+
+    // Clip to plot box
+    ctx.save();
+    ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+
+    // Cubic v-nullcline
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const vv = minV + (i / 120) * (maxV - minV);
+      const ww = vv - (vv ** 3) / 3 + I;
+      i === 0 ? ctx.moveTo(px(vv), py(ww)) : ctx.lineTo(px(vv), py(ww));
+    }
+    ctx.stroke();
+
+    // Linear w-nullcline
+    ctx.strokeStyle = pal.rose;
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(px(minV), py((minV + FHN_A) / FHN_B));
+    ctx.lineTo(px(maxV), py((maxV + FHN_A) / FHN_B));
+    ctx.stroke();
+
+    // Trajectory
+    ctx.strokeStyle = pal.gold;
+    ctx.lineWidth = 2.1 * dpr;
+    ctx.beginPath();
+    orbV.forEach((vv, i) => i === 0 ? ctx.moveTo(px(vv), py(orbW[i])) : ctx.lineTo(px(vv), py(orbW[i])));
+    ctx.stroke();
+
+    // Start dot & Fixed point dot
+    ctx.fillStyle = pal.violet;
+    ctx.beginPath(); ctx.arc(px(fhnStart[0]), py(fhnStart[1]), 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = unstable ? pal.rose : pal.emerald;
+    ctx.beginPath(); ctx.arc(px(vs), py(ws), 5.8 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = pal.bg; ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Membrane Voltage v', padL + pw / 2, ch - 6 * dpr);
+    ctx.restore();
+
+    // --- Time Domain Canvas ---
+    const tCtx = fhnTimeCanvas.getContext('2d');
+    const tm = resizeCanvas(fhnTimeCanvas);
+    tCtx.save();
+    tCtx.fillStyle = pal.bg;
+    tCtx.fillRect(0, 0, tm.w, tm.h);
+    const tL = 24 * tm.dpr, tR = 12 * tm.dpr, tT = 12 * tm.dpr, tB = 18 * tm.dpr;
+    const tw = tm.w - tL - tR, th = tm.h - tT - tB;
+    const tx = i => tL + (i / N) * tw;
+    const ty = val => tT + th - ((val + 2.4) / 4.8) * th;
+
+    tCtx.strokeStyle = pal.grid;
+    tCtx.beginPath(); tCtx.moveTo(tL, ty(0)); tCtx.lineTo(tL + tw, ty(0)); tCtx.stroke();
+    tCtx.strokeStyle = pal.gold;
+    tCtx.lineWidth = 2.0 * tm.dpr;
+    tCtx.beginPath();
+    orbV.forEach((vv, i) => i === 0 ? tCtx.moveTo(tx(i), ty(vv)) : tCtx.lineTo(tx(i), ty(vv)));
+    tCtx.stroke();
+    tCtx.strokeStyle = pal.rose;
+    tCtx.lineWidth = 1.6 * tm.dpr;
+    tCtx.beginPath();
+    orbW.forEach((ww, i) => i === 0 ? tCtx.moveTo(tx(i), ty(ww)) : tCtx.lineTo(tx(i), ty(ww)));
+    tCtx.stroke();
+    tCtx.restore();
+  }
+
+  fhnPhaseCanvas.addEventListener('click', (e) => {
+    const rect = fhnPhaseCanvas.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    fhnStart = [-2.4 + rx * 4.8, 2.2 - ry * 3.4];
+    drawFHN();
+  });
+  slFhnI.addEventListener('input', drawFHN);
+  document.querySelectorAll('#tab-fhn [data-fi]').forEach(btn => {
+    btn.addEventListener('click', () => { slFhnI.value = btn.dataset.fi; drawFHN(); });
+  });
+
+  // =========================================================================
+  // TAB 3: LIVE 1D HODGKIN-HUXLEY AXONAL CABLE PDE & COLLISION ANNIHILATION
+  // =========================================================================
+  const CAB_N = 96;
+  const CAB_DX = 0.055; // cm (L = 5.28 cm)
+  const CAB_DT = 0.0025; // ms
+  let cableD = 0.34;
+  let ttxBlocked = false;
+  let cableStarted = false;
+
+  const cabV = new Float64Array(CAB_N);
+  const cabM = new Float64Array(CAB_N);
+  const cabH = new Float64Array(CAB_N);
+  const cabN = new Float64Array(CAB_N);
+  const cabLap = new Float64Array(CAB_N);
+  let stimTimerL = 0, stimTimerR = 0;
+  let kymoRows = [];
+  let cableTime = 0;
+  let pass25 = -1, pass70 = -1, measuredVel = 12.3;
+
+  function resetCable() {
+    const ss = hhSteady(-65);
+    cabV.fill(ss[0]); cabM.fill(ss[1]); cabH.fill(ss[2]); cabN.fill(ss[3]);
+    stimTimerL = 0; stimTimerR = 0;
+    kymoRows = [];
+    cableTime = 0;
+    pass25 = -1; pass70 = -1;
+    drawCable();
+  }
+
+  function fireCable(left, right) {
+    if (left) stimTimerL = 0.9;
+    if (right) stimTimerR = 0.9;
+    if (left && !right) { pass25 = -1; pass70 = -1; }
+  }
+
+  function stepCable(substeps = 18) {
+    const invDx2 = 1 / (CAB_DX * CAB_DX);
+    const gNaEff = ttxBlocked ? 0.0 : G_NA;
+    for (let s = 0; s < substeps; s++) {
+      cableTime += CAB_DT;
+      for (let i = 1; i < CAB_N - 1; i++) cabLap[i] = (cabV[i + 1] - 2 * cabV[i] + cabV[i - 1]) * invDx2;
+      cabLap[0] = (cabV[1] - cabV[0]) * invDx2;
+      cabLap[CAB_N - 1] = (cabV[CAB_N - 2] - cabV[CAB_N - 1]) * invDx2;
+
+      for (let i = 0; i < CAB_N; i++) {
+        let Iext = 0;
+        if (stimTimerL > 0 && i < 4) Iext += 130.0;
+        if (stimTimerR > 0 && i >= CAB_N - 4) Iext += 130.0;
+        const V = cabV[i], m = cabM[i], h = cabH[i], n = cabN[i];
+        const [am, bm, ah, bh, an, bn] = hhRates(V);
+        const Iion = gNaEff * m * m * m * h * (V - E_NA) + G_K * n * n * n * n * (V - E_K) + G_L * (V - E_L);
+        cabV[i] = V + CAB_DT * (cableD * cabLap[i] + (Iext - Iion) / C_M);
+        cabM[i] = m + CAB_DT * (am * (1 - m) - bm * m);
+        cabH[i] = h + CAB_DT * (ah * (1 - h) - bh * h);
+        cabN[i] = n + CAB_DT * (an * (1 - n) - bn * n);
+      }
+      if (stimTimerL > 0) stimTimerL = Math.max(0, stimTimerL - CAB_DT);
+      if (stimTimerR > 0) stimTimerR = Math.max(0, stimTimerR - CAB_DT);
+
+      if (pass25 < 0 && cabV[25] > 0) pass25 = cableTime;
+      if (pass25 >= 0 && pass70 < 0 && cabV[70] > 0 && cableTime > pass25 + 0.2) {
+        pass70 = cableTime;
+        measuredVel = ((70 - 25) * CAB_DX / (pass70 - pass25)) * 10.0;
+      }
+    }
+    kymoRows.push(Float32Array.from(cabV));
+    if (kymoRows.length > 120) kymoRows.shift();
+  }
+
+  const cableWaveCanvas = document.getElementById('cableWaveCanvas');
+  const cableKymoCanvas = document.getElementById('cableKymoCanvas');
+  const slCableD = document.getElementById('slCableD');
+
+  function drawCable() {
+    const pal = themePalette();
+    let vMax = -100;
+    for (let i = 0; i < CAB_N; i++) if (cabV[i] > vMax) vMax = cabV[i];
+    document.getElementById('lblCableD').textContent = `D = ${cableD.toFixed(2)} cm²/ms`;
+    document.getElementById('valCableVel').textContent = ttxBlocked ? '0.0 m/s (Blocked)' : `${measuredVel.toFixed(1)} m/s`;
+    document.getElementById('valCableMax').textContent = `${vMax >= 0 ? '+' : ''}${vMax.toFixed(1)} mV`;
+    document.getElementById('valCableMode').textContent = ttxBlocked ? 'TTX Na⁺ BLOCKED (Passive RC)' : 'Na⁺ Channels Active ✓';
+    document.getElementById('valCableMode').style.color = ttxBlocked ? pal.rose : pal.emerald;
+    document.getElementById('cableBadge').textContent = ttxBlocked ? 'TTX BLOCKED · Passive Exponential Decay' : `Active Squid Axon · ${measuredVel.toFixed(1)} m/s`;
+
+    // --- Top Wave Canvas ---
+    const wCtx = cableWaveCanvas.getContext('2d');
+    const wm = resizeCanvas(cableWaveCanvas);
+    wCtx.save();
+    wCtx.fillStyle = pal.bg;
+    wCtx.fillRect(0, 0, wm.w, wm.h);
+    const padL = 38 * wm.dpr, padR = 14 * wm.dpr, padT = 14 * wm.dpr, padB = 22 * wm.dpr;
+    const pw = wm.w - padL - padR, ph = wm.h - padT - padB;
+    const wx = i => padL + (i / (CAB_N - 1)) * pw;
+    const wy = v => padT + ph - ((v + 85) / 140) * ph;
+
+    // Rest & 0 mV grid
+    wCtx.strokeStyle = pal.grid;
+    for (const rv of [-65, 0, 40]) {
+      wCtx.beginPath(); wCtx.moveTo(padL, wy(rv)); wCtx.lineTo(padL + pw, wy(rv)); wCtx.stroke();
+      wCtx.fillStyle = pal.axis;
+      wCtx.font = `600 ${8 * wm.dpr}px ui-monospace, monospace`;
+      wCtx.textAlign = 'right';
+      wCtx.fillText(String(rv), padL - 5 * wm.dpr, wy(rv) + 3 * wm.dpr);
+    }
+
+    // Glowing area under wave above -65 mV
+    wCtx.fillStyle = ttxBlocked ? 'rgba(251,113,133,0.18)' : 'rgba(56,189,248,0.18)';
+    wCtx.beginPath();
+    wCtx.moveTo(wx(0), wy(-65));
+    for (let i = 0; i < CAB_N; i++) wCtx.lineTo(wx(i), wy(cabV[i]));
+    wCtx.lineTo(wx(CAB_N - 1), wy(-65));
+    wCtx.closePath();
+    wCtx.fill();
+
+    // Waveform
+    wCtx.strokeStyle = ttxBlocked ? pal.rose : pal.accent;
+    wCtx.lineWidth = 2.6 * wm.dpr;
+    wCtx.beginPath();
+    for (let i = 0; i < CAB_N; i++) i === 0 ? wCtx.moveTo(wx(i), wy(cabV[i])) : wCtx.lineTo(wx(i), wy(cabV[i]));
+    wCtx.stroke();
+    wCtx.fillStyle = pal.axis;
+    wCtx.textAlign = 'center';
+    wCtx.fillText('Axon Position x (0.0 → 5.3 cm)', padL + pw / 2, wm.h - 5 * wm.dpr);
+    wCtx.restore();
+
+    // --- Bottom Space-Time Kymograph ---
+    const kCtx = cableKymoCanvas.getContext('2d');
+    const km = resizeCanvas(cableKymoCanvas);
+    kCtx.save();
+    kCtx.fillStyle = pal.bg;
+    kCtx.fillRect(0, 0, km.w, km.h);
+    const nR = Math.max(1, kymoRows.length);
+    const cellW = km.w / CAB_N;
+    const cellH = km.h / 120;
+    for (let r = 0; r < kymoRows.length; r++) {
+      const row = kymoRows[r];
+      const y = r * cellH;
+      for (let i = 0; i < CAB_N; i++) {
+        const v = row[i];
+        if (v > -58) {
+          const t = Math.min(1, (v + 58) / 95);
+          kCtx.fillStyle = `rgba(${Math.round(56 + 195 * t)},${Math.round(189 + 30 * (1 - t))},${Math.round(248 * (1 - 0.7 * t))},${0.25 + 0.75 * t})`;
+          kCtx.fillRect(i * cellW, y, cellW + 0.8, cellH + 0.8);
+        } else if (v < -69) {
+          kCtx.fillStyle = 'rgba(251,113,133,0.35)';
+          kCtx.fillRect(i * cellW, y, cellW + 0.8, cellH + 0.8);
+        }
+      }
+    }
+    kCtx.restore();
+  }
+
+  document.getElementById('btnFireLeft').addEventListener('click', () => fireCable(true, false));
+  document.getElementById('btnFireRight').addEventListener('click', () => fireCable(false, true));
+  document.getElementById('btnFireCollide').addEventListener('click', () => fireCable(true, true));
+  document.getElementById('btnResetCable').addEventListener('click', resetCable);
+  document.getElementById('btnToggleTTX').addEventListener('click', (e) => {
+    ttxBlocked = !ttxBlocked;
+    e.currentTarget.textContent = ttxBlocked ? '🧪 TTX Na⁺ Block: ON (Blocked!)' : '🧪 TTX Na⁺ Block: OFF';
+    e.currentTarget.classList.toggle('warn', ttxBlocked);
+    drawCable();
+  });
+  slCableD.addEventListener('input', () => { cableD = parseFloat(slCableD.value); drawCable(); });
+
+  function animate() {
+    if (activeTab === 'cable') {
+      stepCable(18);
+      drawCable();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'hh') drawHH();
+    if (activeTab === 'fhn') drawFHN();
+    if (activeTab === 'cable') drawCable();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'hh') drawHH();
+    if (activeTab === 'fhn') drawFHN();
+    if (activeTab === 'cable') drawCable();
+  });
+
+  // Boot
+  resetCable();
+  drawHH();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #79 — Retrocity, Palindromic Number Dynamics & John Dee's Magisterial 252</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .tab-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
+  .pill-btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  .orbit-box {
+    max-height: 155px; overflow-y: auto; font-size: 11px;
+    padding: 8px 10px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.38);">⊙ LAB #79 · JOHN DEE, EGAN &amp; MARSHALL SYNDEX</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Retrocity, Palindromic Number Dynamics &amp; John Dee's 252</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">12×21=252 · 252°+108°=360° · 1089×9=9801 · τ(3)=252</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Explore Jim Egan's decoding of John Dee's magisterial <strong>252</strong> through Robert Marshall's <em>Retrocity</em>: prove why <strong>12 × 21 = 252</strong> is the unique base-10 transpalindromic product, inspect the <strong>252° + 108° = 360°</strong> Golden pentagon &amp; ζ₁₀ complex-conjugate circle (plus Ramanujan τ(3) = 252), the <strong>9–11 / 99 Cycloflex</strong> &amp; <strong>1089 ↔ 9801</strong> attractor, and reverse-and-add orbits through <strong>89</strong> &amp; <strong>196 Lychrel</strong>!
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="circle">252° + 108° = 360° Circle ⊙</button>
+      <button class="tab-btn" data-tab="trans">12×21 = 252 Mirror Matrix</button>
+      <button class="tab-btn" data-tab="cyclo">9–11 Cycloflex &amp; 1089</button>
+      <button class="tab-btn" data-tab="lychrel">Reverse-and-Add &amp; 196 Lychrel</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: 252° + 108° = 360° CYCLOTOMIC CIRCLE ⊙ & RAMANUJAN τ(3)=252  -->
+  <!-- =================================================================== -->
+  <section id="tab-circle" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="cirTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">GOLDEN PENTAGON (108° + 252° = 360°) &amp; ζ₁₀ COMPLEX-PLANE RETROCITY</span>
+        <span id="cirBadge" class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.38);">3 : 7 : 10 (×36°) · 2cos = −1/φ = −0.6180</span>
+      </div>
+      <canvas id="circleCanvas" style="height:375px;"></canvas>
+      <div id="cirBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT 252° + 108° = 360° LENS</div>
+        <div class="flex flex-wrap gap-1.5" id="cirModeBtns">
+          <button class="pill-btn active" data-crm="zeta">ζ₁₀ Pentagon &amp; Circle ⊙</button>
+          <button class="pill-btn" data-crm="defect">Dodeca Defect (36°) &amp; τ(3)=252</button>
+        </div>
+
+        <div id="cirCtrlZeta" class="space-y-2.5 pt-1">
+          <div>
+            <div class="flex justify-between text-xs mono">
+              <span>Decagonal Quantum k (× 36°)</span>
+              <span id="lblCirK" class="font-bold" style="color:var(--gold);">k = 3 → 108° + 252° = 360°</span>
+            </div>
+            <input id="slCirK" type="range" min="1" max="9" step="1" value="3" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="cirPresetBtns">
+            <button class="pill-btn active" data-ck="3">k=3: 108° ↔ 252° (−1/φ)</button>
+            <button class="pill-btn" data-ck="1">k=1: 36° ↔ 324° (+φ)</button>
+            <button class="pill-btn" data-ck="2">k=2: 72° ↔ 288° (+1/φ)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT CYCLOTOMIC &amp; MODULAR IDENTITIES</div>
+        <div id="cirMetrics" class="grid grid-cols-2 gap-2 mono"></div>
+        <div id="cirExplain" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: TRANSPALINDROMIC MATRIX & JOHN DEE'S 252                     -->
+  <!-- =================================================================== -->
+  <section id="tab-trans" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="trTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">BASE-10 TRANSPALINDROMIC PRODUCT MATRIX (ab × ba) · CLICK ANY CELL!</span>
+        <span id="trBadge" class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.36);">1 UNIQUE NON-DIAG PAIR: 12×21 = 252</span>
+      </div>
+      <canvas id="transCanvas" style="height:365px; cursor:pointer;"></canvas>
+      <div id="trBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="flex justify-between text-xs mono">
+            <span>Number Base b (Carry-Free Circle a² + c² &lt; b)</span>
+            <span id="lblBase" class="font-bold" style="color:var(--gold);">Base b = 10</span>
+          </div>
+          <input id="slBase" type="range" min="6" max="16" step="1" value="10" />
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="pill-btn" data-bs="8">Base 8</button>
+          <button class="pill-btn active" data-bs="10">Base 10 (12×21=252!)</button>
+          <button class="pill-btn" data-bs="12">Base 12</button>
+          <button class="pill-btn" data-bs="16">Base 16</button>
+        </div>
+        <div id="trCellReadout" class="subcard p-3 text-xs mono space-y-1"></div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SIX-WAY OBSERVATORY CONVERGENCE OF 252</div>
+        <div class="space-y-1.5 mono">
+          <div class="subcard px-2.5 py-1.5 flex justify-between"><span style="color:var(--gold)">Marshall / Egan Mirror</span><strong>12 × 21 = 252 (12²=144 ↔ 21²=441)</strong></div>
+          <div class="subcard px-2.5 py-1.5 flex justify-between"><span style="color:var(--accent)">John Dee (Lab #75)</span><strong>C(10, 5) = 252 (Tetractys)</strong></div>
+          <div class="subcard px-2.5 py-1.5 flex justify-between"><span style="color:var(--violet)">Sefer Yetzirah (#65, #76)</span><strong>3 × 7 × 12 = 252</strong></div>
+          <div class="subcard px-2.5 py-1.5 flex justify-between"><span style="color:var(--emerald)">Ramon Llull (Lab #78)</span><strong>3 × C(9, 3) = 252</strong></div>
+          <div class="subcard px-2.5 py-1.5 flex justify-between"><span style="color:var(--rose)">Pentagon &amp; Ramanujan (#53)</span><strong>252° + 108° = 360° · τ(3) = 252</strong></div>
+        </div>
+        <p style="color:var(--muted);">
+          Because (a·b + c)(c·b + a) = (ac)b² + (a²+c²)b + (ac), a 2-digit mirror product is an exact palindrome whenever <strong>a² + c² &lt; b</strong>. In base 10, <strong>(1, 2)</strong> is the ONLY pair inside the carry-free circle — and exhaustive search over all 36 pairs proves <strong>12 × 21 = 252</strong> is strictly unique!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: MARSHALL'S 9-11 CYCLOFLEX & UNIVERSAL 1089 ATTRACTOR         -->
+  <!-- =================================================================== -->
+  <section id="tab-cyclo" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="cyTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--accent);">99 CYCLOFLEX MIRROR WAVE (09↔90, 18↔81, …, 45↔54) &amp; 1089 ATTRACTOR</span>
+        <span id="cyBadge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">450 / 450 → 1089 = 33² ✓</span>
+      </div>
+      <canvas id="cycloCanvas" style="height:365px;"></canvas>
+      <div id="cyBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT RETROCITY STRUCTURE</div>
+        <div class="flex flex-wrap gap-1.5" id="cyModeBtns">
+          <button class="pill-btn active" data-cm="wave">99 Cycloflex &amp; 1089 Machine</button>
+          <button class="pill-btn" data-cm="loom">1 / 9801 = 1 / 99² Decimal Loom</button>
+        </div>
+
+        <div id="cyCtrlWave" class="space-y-2.5 pt-1">
+          <div class="text-[11px] mono" style="color:var(--muted);">Test ANY 3-digit number abc (a &gt; c) in the Universal 1089 Attractor:</div>
+          <div class="grid grid-cols-3 gap-2 text-xs mono">
+            <div><div>Digit a: <strong id="lblA" style="color:var(--gold)">7</strong></div><input id="slA" type="range" min="1" max="9" value="7" /></div>
+            <div><div>Digit b: <strong id="lblB" style="color:var(--accent)">4</strong></div><input id="slB" type="range" min="0" max="9" value="4" /></div>
+            <div><div>Digit c: <strong id="lblC" style="color:var(--violet)">2</strong></div><input id="slC" type="range" min="0" max="8" value="2" /></div>
+          </div>
+          <div id="cy1089Steps" class="subcard p-2.5 text-xs mono space-y-1"></div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">MODULAR (b−1, b+1) DUALITY &amp; MULTIPLICATIVE REVERSALS</div>
+        <div class="grid grid-cols-2 gap-2 mono">
+          <div class="subcard p-2"><div style="color:var(--muted)">Mirror Diff n−rev(n)</div><div class="font-bold text-sm" style="color:var(--gold)">≡ 0 (mod 9)</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">2D Sum n+rev(n)</div><div class="font-bold text-sm" style="color:var(--accent)">≡ 0 (mod 11)</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">1089 × 9 = 99²</div><div class="font-bold text-sm" style="color:var(--emerald)">9801 = rev(1089)</div></div>
+          <div class="subcard p-2"><div style="color:var(--muted)">Twin 4D Reversal</div><div class="font-bold text-sm" style="color:var(--violet)">2178 × 4 = 8712</div></div>
+        </div>
+        <p style="color:var(--muted);">
+          In base b = 10, 9 = b−1 and 11 = b+1 govern all mirror arithmetic: their product <strong>99 = b²−1</strong> locks every 3-digit mirror difference into 99(a−c), forcing 100% of all 450 cases to converge onto <strong>1089 = 33²</strong>, whose exact reciprocal <strong>1/9801 = 1/99²</strong> counts 00, 01, 02, …, 97, 99!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 4: REVERSE-AND-ADD PALINDROMIC ORBITS & 196 LYCHREL             -->
+  <!-- =================================================================== -->
+  <section id="tab-lychrel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--rose);">STOPPING-TIME HEATMAP (1..100) &amp; EXACT BIGINT ORBIT GROWTH</span>
+        <span id="lyBadge" class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.36);">n = 89 · 24 STEPS → 8,813,200,023,188 ✓</span>
+      </div>
+      <canvas id="lyHeatCanvas" style="height:215px; cursor:pointer;"></canvas>
+      <canvas id="lyCurveCanvas" style="height:150px;"></canvas>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT REVERSE-AND-ADD SEED n (T(n) = n + rev(n))</div>
+        <div class="flex flex-wrap gap-1.5" id="lyPresetBtns">
+          <button class="pill-btn" data-ln="12">12 (1 step → 33)</button>
+          <button class="pill-btn" data-ln="59">59 (3 steps → 1111)</button>
+          <button class="pill-btn active" data-ln="89">89 (24 steps! Record)</button>
+          <button class="pill-btn" data-ln="196">196 (Lychrel ∞?)</button>
+          <button class="pill-btn" data-ln="b2">Base-2: 22 (Proven ∞!)</button>
+        </div>
+        <div id="lyMetrics" class="grid grid-cols-2 gap-2 text-xs mono pt-1"></div>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT BIGINT ORBIT TRACE (n → n + rev(n))</div>
+        <div id="lyTrace" class="orbit-box mono space-y-0.5"></div>
+        <div class="text-xs pt-1" style="color:var(--muted);">
+          Of all integers 1..1,000, <strong>987</strong> hit a palindrome (peaking at n = 89 &amp; 98 in 24 steps), while <strong>13</strong> Lychrel candidates led by <strong>196</strong> remain open in base 10 — yet in <strong>Base 2</strong>, n = 22 (10110₂) is <em>rigorously proven</em> to loop forever without ever forming a palindrome!
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const PHI = (1 + Math.sqrt(5)) / 2;
+
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.13)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(140, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'circle';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['circle', 'trans', 'cyclo', 'lychrel'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'circle') drawCircle();
+        if (activeTab === 'trans') drawTrans();
+        if (activeTab === 'cyclo') drawCyclo();
+        if (activeTab === 'lychrel') drawLychrel();
+      });
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: 252° + 108° = 360° CYCLOTOMIC PENTAGON, ζ_10 & RAMANUJAN τ(3)=252
+  // =========================================================================
+  let cirMode = 'zeta';
+  let cirK = 3; // Default k=3 -> 108° + 252° = 360°!
+
+  function drawCircle() {
+    const pal = themePalette();
+    const cv = document.getElementById('circleCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (cirMode === 'zeta') {
+      const degA = cirK * 36;
+      const degB = (10 - cirK) * 36;
+      const twoCos = 2 * Math.cos((degA * Math.PI) / 180);
+      const isPrim = [1, 3, 7, 9].includes(cirK);
+      const symVal = Math.abs(twoCos - PHI) < 1e-6 ? '+φ'
+        : (Math.abs(twoCos + PHI) < 1e-6 ? '−φ'
+        : (Math.abs(twoCos - 1 / PHI) < 1e-6 ? '+1/φ'
+        : (Math.abs(twoCos + 1 / PHI) < 1e-6 ? '−1/φ' : twoCos.toFixed(4))));
+
+      document.getElementById('cirTitle').textContent = `GOLDEN PENTAGON (${degA}° + ${degB}° = 360°) & ζ₁₀ COMPLEX-PLANE RETROCITY`;
+      document.getElementById('cirBadge').textContent = `${cirK} : ${10 - cirK} : 10 (×36°) · 2cos = ${symVal} (${twoCos.toFixed(4)})`;
+      document.getElementById('lblCirK').textContent = `k = ${cirK} → ${degA}° + ${degB}° = 360°`;
+
+      document.getElementById('cirMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Interior Arc (k·36°)</div><div class="font-bold text-sm" style="color:var(--accent)">${degA}° ${degA === 108 ? '(1¹·2²·3³!)' : ''}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Reflex Mirror Arc</div><div class="font-bold text-sm" style="color:var(--gold)">${degB}° ${degB === 252 ? '(Dee 252!)' : ''}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Conjugate 2cos(θ)</div><div class="font-bold text-sm" style="color:var(--emerald)">${symVal} = ${twoCos.toFixed(4)}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Primitive ζ₁₀ Root?</div><div class="font-bold text-sm" style="color:${isPrim ? 'var(--violet)' : 'var(--muted)'}">${isPrim ? 'YES (gcd=1 ✓)' : 'No (sub-order)'}</div></div>`;
+      document.getElementById('cirExplain').innerHTML =
+        `At every vertex of a regular pentagon, the <strong>108°</strong> interior angle (3×36°, hyperfactorial 1¹·2²·3³) and <strong>252°</strong> reflex exterior angle (7×36°, John Dee's 252) close the full <strong>360° circle ⊙</strong>. On the 10-fold cyclotomic unit circle, e^(i·108°) and e^(i·252°) are <strong>exact complex conjugates</strong> across the real axis (2cos = −1/φ = −0.6180)!`;
+
+      const cx = w * 0.50, cy = h * 0.50;
+      const R = Math.min(w, h) * 0.38;
+
+      // Axes (Real / Imaginary)
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx - R * 1.22, cy); ctx.lineTo(cx + R * 1.22, cy);
+      ctx.moveTo(cx, cy - R * 1.15); ctx.lineTo(cx, cy + R * 1.15);
+      ctx.stroke();
+
+      // 10 decagonal 36-degree sector spokes
+      ctx.setLineDash([3 * dpr, 4 * dpr]);
+      for (let m = 0; m < 10; m++) {
+        const a = -(m * Math.PI) / 5;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Shaded complementary arcs: Interior degA (Cyan) & Reflex degB (Gold) closing 360°!
+      const radA = (degA * Math.PI) / 180;
+      // Draw from 0 CCW to degA (in canvas, angles go clockwise, so CCW is negative!)
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, 0, -radA, true); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = 'rgba(245,158,11,0.14)';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -radA, -Math.PI * 2, true); ctx.closePath(); ctx.fill();
+
+      // Thick glowing outer rim arcs (Cyan = degA, Gold = degB)
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 4.5 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, -radA, true); ctx.stroke();
+
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 4.5 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, R, -radA, -Math.PI * 2, true); ctx.stroke();
+
+      // Inscribed regular pentagon (vertices at 0, 72, 144, 216, 288 deg)
+      ctx.strokeStyle = pal.violet;
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath();
+      for (let j = 0; j < 5; j++) {
+        const a = -(j * 2 * Math.PI) / 5;
+        const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+        if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.stroke();
+
+      // Exact Complex-Conjugate Mirror Chord connecting ζ_10^k <-> ζ_10^(10-k) across Real Axis!
+      const xK = cx + R * Math.cos(-radA);
+      const yK = cy + R * Math.sin(-radA);
+      const yConj = cy - R * Math.sin(-radA);
+      ctx.strokeStyle = pal.emerald;
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.setLineDash([5 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(xK, yK); ctx.lineTo(xK, yConj); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw all 10 decagonal roots ζ_10^m
+      for (let m = 0; m < 10; m++) {
+        const a = -(m * Math.PI) / 5;
+        const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+        const isK = m === cirK, isC = m === (10 - cirK) % 10;
+        const prim = [1, 3, 7, 9].includes(m);
+        ctx.beginPath(); ctx.arc(x, y, (isK || isC ? 6.5 : (prim ? 4.2 : 2.8)) * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = isK ? pal.accent : (isC ? pal.gold : (prim ? pal.violet : pal.axis));
+        ctx.fill();
+        if (isK || isC) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8 * dpr; ctx.stroke(); }
+
+        if (isK || isC || m === 0) {
+          const lx = cx + (R + 22 * dpr) * Math.cos(a), ly = cy + (R + 22 * dpr) * Math.sin(a);
+          ctx.fillStyle = isK ? pal.accent : (isC ? pal.gold : pal.text);
+          ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(m === 0 ? '0°/360°' : `${m * 36}°`, lx, ly);
+        }
+      }
+
+      // Central Circumpunct ⊙
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      document.getElementById('cirBottom').innerHTML =
+        `<span style="color:var(--accent)">■ ${degA}° (${cirK}×36°)</span>` +
+        `<span style="color:var(--gold)">■ ${degB}° (${10 - cirK}×36°)</span>` +
+        `<span style="color:var(--emerald)">┊ Exact Conjugate Mirror: e^(i·${degB}°) = conj(e^(i·${degA}°))</span>`;
+    } else {
+      // Mode B: Dodecahedron Vertex Defect (3x108° = 324° + 36° = 360°) & Ramanujan τ(3) = 252!
+      document.getElementById('cirTitle').textContent = 'DODECAHEDRON VERTEX DEFECT (3×108° + 36° = 360°) & RAMANUJAN τ(3) = 252';
+      document.getElementById('cirBadge').textContent = '20 × 36° = 720° (DESCARTES) · Δ(q) τ(3) = +252';
+
+      // Left half: Flattened Dodecahedron Vertex (3 pentagon angles of 108° + glowing 36° defect!)
+      const cx = w * 0.28, cy = h * 0.50, R = Math.min(w * 0.22, h * 0.36);
+      const cols = ['rgba(56,189,248,0.22)', 'rgba(167,139,250,0.22)', 'rgba(52,211,153,0.22)'];
+      const stCols = [pal.accent, pal.violet, pal.emerald];
+      for (let i = 0; i < 3; i++) {
+        const a0 = -Math.PI / 2 + (i * 108 * Math.PI) / 180;
+        const a1 = a0 + (108 * Math.PI) / 180;
+        ctx.fillStyle = cols[i];
+        ctx.strokeStyle = stCols[i];
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const am = (a0 + a1) / 2;
+        ctx.fillStyle = stCols[i];
+        ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('108°', cx + R * 0.60 * Math.cos(am), cy + R * 0.60 * Math.sin(am));
+      }
+      // 36° Angular Defect Wedge (Gold!)
+      const d0 = -Math.PI / 2 + (324 * Math.PI) / 180;
+      const d1 = -Math.PI / 2 + (360 * Math.PI) / 180;
+      ctx.fillStyle = 'rgba(245,158,11,0.34)';
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.6 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, d0, d1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const dm = (d0 + d1) / 2;
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('36°', cx + R * 0.72 * Math.cos(dm), cy + R * 0.72 * Math.sin(dm));
+
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Dodecahedron Vertex: 3×108° + 36° = 360°', cx, h - 18 * dpr);
+
+      // Right half: Ramanujan Discriminant Δ(q) = q ∏ (1 - q^n)^24 -> τ(1..5) = [1, -24, +252, -1472, 4830]!
+      const rx0 = w * 0.54, rw = w * 0.41, ry0 = 42 * dpr, rh = h - 78 * dpr;
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      ctx.strokeRect(rx0, ry0, rw, rh);
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Ramanujan Δ(q) = Σ τ(n) qⁿ  (Lab #53)', rx0 + rw / 2, 24 * dpr);
+
+      const taus = [
+        { n: 1, v: 1,     s: '+1' },
+        { n: 2, v: -24,   s: '−24 (D₄!)' },
+        { n: 3, v: 252,   s: '+252 ⊙!' },
+        { n: 4, v: -1472, s: '−1472' },
+        { n: 5, v: 4830,  s: '+4830' },
+      ];
+      const rowH = rh / taus.length;
+      const midX = rx0 + rw * 0.50;
+      ctx.strokeStyle = pal.axis;
+      ctx.beginPath(); ctx.moveTo(midX, ry0); ctx.lineTo(midX, ry0 + rh); ctx.stroke();
+
+      taus.forEach((t, i) => {
+        const y = ry0 + i * rowH;
+        const mag = Math.log10(Math.abs(t.v) + 1) / Math.log10(5000);
+        const bw = mag * (rw * 0.44);
+        const is252 = t.n === 3;
+        ctx.fillStyle = is252 ? pal.gold : (t.v > 0 ? pal.accent : pal.rose);
+        const barY = y + rowH * 0.50, barH = rowH * 0.36;
+        if (t.v >= 0) ctx.fillRect(midX, barY, Math.max(4 * dpr, bw), barH);
+        else ctx.fillRect(midX - Math.max(4 * dpr, bw), barY, Math.max(4 * dpr, bw), barH);
+
+        ctx.fillStyle = is252 ? pal.gold : pal.text;
+        ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(`τ(${t.n}) = ${t.s}`, rx0 + 8 * dpr, y + rowH * 0.26);
+      });
+
+      document.getElementById('cirMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Descartes Total</div><div class="font-bold text-sm" style="color:var(--gold)">20 × 36° = 720°</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Ramanujan τ(3)</div><div class="font-bold text-sm" style="color:var(--emerald)">+252 (Exact ✓)</div></div>`;
+      document.getElementById('cirExplain').innerHTML =
+        `Three regular pentagons (3×108° = 324°) leave an exact <strong>36°</strong> angular defect at every Dodecahedron vertex (20×36° = 720° = 4π). Meanwhile, expanding Ramanujan's 24-dimensional modular discriminant Δ(q) = q∏(1−qⁿ)²⁴ produces <strong>τ(2) = −24</strong> (the 4D 24-cell kissing number!) and <strong>τ(3) = +252</strong>!`;
+      document.getElementById('cirBottom').innerHTML =
+        `<span style="color:var(--gold)">36° = 1³+2³+3³ · 108° = 3×36° · 252° = 7×36°</span>` +
+        `<span style="color:var(--emerald)">Ramanujan Δ(q): τ(1..5) = [1, −24, +252, −1472, 4830]</span>`;
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#cirModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cirMode = btn.dataset.crm;
+      document.querySelectorAll('#cirModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('cirCtrlZeta').classList.toggle('hidden', cirMode !== 'zeta');
+      drawCircle();
+    });
+  });
+  document.getElementById('slCirK').addEventListener('input', e => {
+    cirK = Number(e.target.value);
+    document.querySelectorAll('#cirPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.ck) === cirK));
+    drawCircle();
+  });
+  document.querySelectorAll('#cirPresetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cirK = Number(btn.dataset.ck);
+      document.getElementById('slCirK').value = cirK;
+      document.querySelectorAll('#cirPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawCircle();
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: BASE-b TRANSPALINDROMIC PRODUCT MATRIX & DEE'S 252
+  // =========================================================================
+  let curBase = 10;
+  let selA = 1, selC = 2;
+  let transGridGeom = null;
+
+  function toBase(n, b) { return n.toString(b).toUpperCase(); }
+  function isPalBase(n, b) { const s = toBase(n, b); return s === s.split('').reverse().join(''); }
+
+  function drawTrans() {
+    const pal = themePalette();
+    if (selA >= curBase) selA = 1;
+    if (selC >= curBase) selC = 2;
+    const N = curBase - 1;
+
+    const pairs = [];
+    for (let a = 1; a <= N; a++)
+      for (let c = a + 1; c <= N; c++) {
+        const n = a * curBase + c, rn = c * curBase + a;
+        if (isPalBase(n * rn, curBase)) pairs.push(`${toBase(n, curBase)}×${toBase(rn, curBase)}=${toBase(n * rn, curBase)}`);
+      }
+
+    document.getElementById('lblBase').textContent = `Base b = ${curBase}`;
+    document.getElementById('trTitle').textContent = `BASE-${curBase} TRANSPALINDROMIC MATRIX (ab × ba) · CLICK ANY CELL!`;
+    document.getElementById('trBadge').textContent = curBase === 10
+      ? '1 UNIQUE NON-DIAG PAIR: 12×21 = 252'
+      : `${pairs.length} NON-DIAG PALINDROMIC PAIR(S) IN BASE ${curBase}`;
+
+    const nSel = selA * curBase + selC, rnSel = selC * curBase + selA, prodSel = nSel * rnSel;
+    const pStr = toBase(prodSel, curBase);
+    const isP = isPalBase(prodSel, curBase);
+    const noCarry = (selA * selA + selC * selC < curBase) && (selA * selC < curBase);
+    document.getElementById('trCellReadout').innerHTML =
+      `<div style="color:${isP ? 'var(--gold)' : 'var(--accent)'}"><strong>${toBase(nSel, curBase)}_${curBase} × ${toBase(rnSel, curBase)}_${curBase} = ${pStr}_${curBase}</strong> ${isP ? '✦ PALINDROME ✓' : '(Not Palindrome)'}</div>` +
+      `<div style="color:var(--muted)">Poly: (${selA * selC})·${curBase}² + (${selA * selA + selC * selC})·${curBase} + (${selA * selC}) · Carry-Free: <strong style="color:${noCarry ? 'var(--emerald)' : 'var(--rose)'}">${noCarry ? 'YES (a²+c² < b)' : 'NO (carry breaks mirror)'}</strong></div>`;
+
+    document.getElementById('trBottom').innerHTML =
+      `<span style="color:var(--gold)">■ Gold Cells: Exact Transpalindromic Products (${pairs.slice(0, 3).join(', ') || 'None'})</span>` +
+      `<span style="color:var(--emerald)">Arc: Carry-Free Boundary a² + c² = ${curBase}</span>`;
+
+    const cv = document.getElementById('transCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 36 * dpr, padT = 26 * dpr, padR = 16 * dpr, padB = 22 * dpr;
+    const size = Math.min(w - padL - padR, h - padT - padB);
+    const ox = (w - size) / 2 + 8 * dpr, oy = padT;
+    const cell = size / N;
+    transGridGeom = { ox: ox / dpr, oy: oy / dpr, cell: cell / dpr, N };
+
+    for (let a = 1; a <= N; a++) {
+      for (let c = 1; c <= N; c++) {
+        const x = ox + (c - 1) * cell, y = oy + (a - 1) * cell;
+        const n = a * curBase + c, rn = c * curBase + a;
+        const palHit = isPalBase(n * rn, curBase);
+        const isDiag = a === c;
+        const isSel = a === selA && c === selC;
+
+        ctx.fillStyle = palHit
+          ? (isDiag ? 'rgba(56,189,248,0.28)' : 'rgba(245,158,11,0.42)')
+          : pal.panel;
+        ctx.fillRect(x + 1.5 * dpr, y + 1.5 * dpr, cell - 3 * dpr, cell - 3 * dpr);
+
+        ctx.strokeStyle = isSel ? '#ffffff' : (palHit ? (isDiag ? pal.accent : pal.gold) : pal.grid);
+        ctx.lineWidth = (isSel ? 2.4 : (palHit ? 1.6 : 0.9)) * dpr;
+        ctx.strokeRect(x + 1.5 * dpr, y + 1.5 * dpr, cell - 3 * dpr, cell - 3 * dpr);
+
+        if (N <= 12 || palHit) {
+          ctx.fillStyle = palHit ? (isDiag ? pal.accent : pal.gold) : pal.axis;
+          ctx.font = `700 ${Math.max(6.5, Math.min(10, cell / (3.3 * dpr))) * dpr}px ui-monospace, monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(toBase(n * rn, curBase), x + cell / 2, y + cell / 2);
+        }
+      }
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(toBase(a, curBase), ox + (a - 0.5) * cell, oy - 11 * dpr);
+      ctx.fillText(toBase(a, curBase), ox - 13 * dpr, oy + (a - 0.5) * cell);
+    }
+
+    const rad = Math.sqrt(curBase) * cell;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ox, oy, size, size); ctx.clip();
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    ctx.arc(ox - 0.5 * cell, oy - 0.5 * cell, rad, 0, Math.PI / 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  document.getElementById('transCanvas').addEventListener('click', e => {
+    if (!transGridGeom) return;
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const c = Math.floor((mx - transGridGeom.ox) / transGridGeom.cell) + 1;
+    const a = Math.floor((my - transGridGeom.oy) / transGridGeom.cell) + 1;
+    if (a >= 1 && a <= transGridGeom.N && c >= 1 && c <= transGridGeom.N) {
+      selA = a; selC = c; drawTrans();
+    }
+  });
+  document.getElementById('slBase').addEventListener('input', e => { curBase = Number(e.target.value); drawTrans(); });
+  document.querySelectorAll('#tab-trans [data-bs]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curBase = Number(btn.dataset.bs);
+      document.getElementById('slBase').value = curBase;
+      document.querySelectorAll('#tab-trans [data-bs]').forEach(b => b.classList.toggle('active', b === btn));
+      drawTrans();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: MARSHALL'S 9-11 CYCLOFLEX, 1089 ATTRACTOR & 1/9801 DECIMAL LOOM
+  // =========================================================================
+  let cyMode = 'wave';
+  let digA = 7, digB = 4, digC = 2;
+
+  function drawCyclo() {
+    const pal = themePalette();
+    if (digC >= digA) { digC = Math.max(0, digA - 1); document.getElementById('slC').value = digC; }
+    document.getElementById('lblA').textContent = digA;
+    document.getElementById('lblB').textContent = digB;
+    document.getElementById('lblC').textContent = digC;
+
+    const n = 100 * digA + 10 * digB + digC;
+    const rn = 100 * digC + 10 * digB + digA;
+    const d = n - rn;
+    const ds = String(d).padStart(3, '0');
+    const rd = Number(ds.split('').reverse().join(''));
+    const sum = d + rd;
+    document.getElementById('cy1089Steps').innerHTML =
+      `<div>1. <strong>${n}</strong> − ${String(rn).padStart(3, '0')} = <strong style="color:var(--gold)">${ds}</strong> (= 99 × ${digA - digC})</div>` +
+      `<div>2. ${ds} + ${String(rd).padStart(3, '0')} = <strong style="color:var(--emerald)">${sum} = 33² = 9 × 11² ✓</strong></div>`;
+
+    const cv = document.getElementById('cycloCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (cyMode === 'wave') {
+      document.getElementById('cyTitle').textContent = '99 CYCLOFLEX MIRROR WAVE (09↔90, 18↔81, …, 45↔54) & 1089 ATTRACTOR';
+      document.getElementById('cyBadge').textContent = '450 / 450 → 1089 = 33² ✓';
+
+      const vals = [9, 18, 27, 36, 45, 54, 63, 72, 81, 90];
+      const padX = w * 0.08, stepX = (w - 2 * padX) / 9;
+      const baseY = h * 0.56;
+      const gx = i => padX + i * stepX;
+
+      const arcCols = [pal.gold, pal.accent, pal.violet, pal.emerald, pal.rose];
+      for (let k = 0; k < 5; k++) {
+        const x1 = gx(k), x2 = gx(9 - k);
+        const mx = (x1 + x2) / 2;
+        const rx = (x2 - x1) / 2, ry = (5 - k) * 24 * dpr + 14 * dpr;
+        ctx.strokeStyle = arcCols[k];
+        ctx.lineWidth = 2.4 * dpr;
+        ctx.beginPath();
+        ctx.ellipse(mx, baseY, rx, ry, 0, Math.PI, 0, false);
+        ctx.stroke();
+      }
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Every Mirror Pair Sums to 99 = 9 × 11 (Exact Antisymmetric Retrocity!)', w / 2, 22 * dpr);
+
+      vals.forEach((v, i) => {
+        const x = gx(i);
+        const col = arcCols[Math.min(i, 9 - i)];
+        ctx.beginPath(); ctx.arc(x, baseY, 16 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = pal.panel; ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.text;
+        ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(v).padStart(2, '0'), x, baseY);
+      });
+
+      const by = h * 0.78;
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = pal.emerald;
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath(); ctx.roundRect(w * 0.08, by - 22 * dpr, w * 0.84, 52 * dpr, 10 * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('1089  ×  9  =  9801  =  rev(1089)  =  99²', w / 2, by - 4 * dpr);
+      ctx.fillStyle = pal.axis;
+      ctx.font = `600 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(`Active Seed ${n} → diff ${ds} → ${ds} + ${String(rd).padStart(3, '0')} = 1089 ✓`, w / 2, by + 16 * dpr);
+
+      document.getElementById('cyBottom').innerHTML =
+        `<span style="color:var(--gold)">09+90 = 18+81 = 27+72 = 36+63 = 45+54 = 99</span>` +
+        `<span style="color:var(--emerald)">1089 = 33² = 9 × 11²</span>`;
+    } else {
+      document.getElementById('cyTitle').textContent = '1 / 9801 = 1 / 99² DECIMAL LOOM · GENERATES 00..97, 99 IN EXACT ORDER!';
+      document.getElementById('cyBadge').textContent = 'PERIOD 198 · ONLY 98 ABSENT (CARRY WRAP)';
+
+      const pad = 20 * dpr;
+      const size = Math.min(w - 2 * pad, h - 2 * pad);
+      const ox = (w - size) / 2, oy = (h - size) / 2;
+      const cell = size / 10;
+      for (let k = 0; k < 100; k++) {
+        const r = Math.floor(k / 10), c = k % 10;
+        const x = ox + c * cell, y = oy + r * cell;
+        const isMiss = k === 98;
+        const isPal2 = r === c;
+        ctx.fillStyle = isMiss ? 'rgba(251,113,133,0.30)' : (isPal2 ? 'rgba(245,158,11,0.22)' : pal.panel);
+        ctx.fillRect(x + 1.5 * dpr, y + 1.5 * dpr, cell - 3 * dpr, cell - 3 * dpr);
+        ctx.strokeStyle = isMiss ? pal.rose : (isPal2 ? pal.gold : pal.grid);
+        ctx.lineWidth = (isMiss ? 2.2 : 1.0) * dpr;
+        ctx.strokeRect(x + 1.5 * dpr, y + 1.5 * dpr, cell - 3 * dpr, cell - 3 * dpr);
+        ctx.fillStyle = isMiss ? pal.rose : (isPal2 ? pal.gold : pal.text);
+        ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(isMiss ? '✕98' : String(k).padStart(2, '0'), x + cell / 2, y + cell / 2);
+      }
+      document.getElementById('cyBottom').innerHTML =
+        `<span style="color:var(--accent)">1/99² = 0.00 01 02 03 … 96 97 99 (repeats!)</span>` +
+        `<span style="color:var(--rose)">✕98 skipped by 99+1 carry wraparound</span>`;
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#cyModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cyMode = btn.dataset.cm;
+      document.querySelectorAll('#cyModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('cyCtrlWave').classList.toggle('hidden', cyMode !== 'wave');
+      drawCyclo();
+    });
+  });
+  document.getElementById('slA').addEventListener('input', e => { digA = Number(e.target.value); drawCyclo(); });
+  document.getElementById('slB').addEventListener('input', e => { digB = Number(e.target.value); drawCyclo(); });
+  document.getElementById('slC').addEventListener('input', e => { digC = Number(e.target.value); drawCyclo(); });
+
+  // =========================================================================
+  // TAB 4: REVERSE-AND-ADD PALINDROMIC ORBITS (BIGINT) & 196 LYCHREL
+  // =========================================================================
+  function revBI(n, base = 10) {
+    const s = n.toString(base);
+    return BigInt(base === 2 ? '0b' + s.split('').reverse().join('') : s.split('').reverse().join(''));
+  }
+  function isPalBI(n, base = 10) {
+    const s = n.toString(base);
+    return s === s.split('').reverse().join('');
+  }
+  function runOrbitBI(seed, base = 10, maxSteps = 45) {
+    let cur = BigInt(seed);
+    const seq = [cur];
+    let hit = false;
+    for (let k = 1; k <= maxSteps; k++) {
+      cur = cur + revBI(cur, base);
+      seq.push(cur);
+      if (isPalBI(cur, base)) { hit = true; break; }
+    }
+    return { seq, hit, steps: seq.length - 1 };
+  }
+
+  const HEAT100 = [];
+  for (let n = 1; n <= 100; n++) HEAT100.push(runOrbitBI(n, 10, 40).steps);
+
+  let lySeed = '89';
+  let heatGeom = null;
+
+  function drawLychrel() {
+    const pal = themePalette();
+    const isB2 = lySeed === 'b2';
+    const base = isB2 ? 2 : 10;
+    const seedNum = isB2 ? 22 : Number(lySeed);
+    const orb = runOrbitBI(seedNum, base, isB2 ? 24 : (seedNum === 196 ? 45 : 35));
+    const lastStr = orb.seq[orb.seq.length - 1].toString(base);
+
+    const badge = document.getElementById('lyBadge');
+    if (isB2) {
+      badge.textContent = 'BASE-2 n=22 (10110₂) · PROVEN INFINITE LYCHREL! ✓';
+      badge.style.background = 'rgba(167,139,250,0.18)'; badge.style.color = pal.violet;
+    } else if (orb.hit) {
+      badge.textContent = `n = ${seedNum} · ${orb.steps} STEPS → ${lastStr.length > 14 ? lastStr.slice(0, 14) + '…' : lastStr} ✓`;
+      badge.style.background = 'rgba(52,211,153,0.16)'; badge.style.color = pal.emerald;
+    } else {
+      badge.textContent = `n = ${seedNum} · NO PALINDROME IN ${orb.steps} STEPS (LYCHREL!)`;
+      badge.style.background = 'rgba(251,113,133,0.18)'; badge.style.color = pal.rose;
+    }
+
+    document.getElementById('lyMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Seed / Base</div><div class="font-bold text-sm" style="color:var(--gold)">${isB2 ? '22 (10110₂)' : seedNum + ' (Base 10)'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Steps / Status</div><div class="font-bold text-sm" style="color:${orb.hit ? 'var(--emerald)' : 'var(--rose)'}">${orb.hit ? orb.steps + ' steps ✓' : 'Diverges (' + lastStr.length + (isB2 ? ' bits)' : ' digs)')}</div></div>`;
+
+    const tr = document.getElementById('lyTrace');
+    tr.innerHTML = orb.seq.map((v, i) => {
+      const s = v.toString(base);
+      const fin = i === orb.seq.length - 1 && orb.hit;
+      return `<div style="color:${fin ? 'var(--emerald)' : (i === 0 ? 'var(--gold)' : 'var(--muted)')}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">[${i}] ${s}${fin ? '  ✦ PALINDROME!' : ''}</div>`;
+    }).join('');
+    tr.scrollTop = tr.scrollHeight;
+
+    const hCv = document.getElementById('lyHeatCanvas');
+    const hCtx = hCv.getContext('2d');
+    const hm = resizeCanvas(hCv);
+    hCtx.save();
+    hCtx.fillStyle = pal.bg;
+    hCtx.fillRect(0, 0, hm.w, hm.h);
+
+    const padX = 24 * hm.dpr, padY = 12 * hm.dpr;
+    const cellW = (hm.w - 2 * padX) / 10, cellH = (hm.h - 2 * padY) / 10;
+    heatGeom = { padX: padX / hm.dpr, padY: padY / hm.dpr, cw: cellW / hm.dpr, ch: cellH / hm.dpr };
+
+    for (let n = 1; n <= 100; n++) {
+      const r = Math.floor((n - 1) / 10), c = (n - 1) % 10;
+      const st = HEAT100[n - 1];
+      const x = padX + c * cellW, y = padY + r * cellH;
+      const isSel = !isB2 && n === seedNum;
+      const col = st >= 20 ? 'rgba(245,158,11,0.58)' : (st >= 6 ? 'rgba(167,139,250,0.42)' : (st >= 2 ? 'rgba(56,189,248,0.28)' : 'rgba(52,211,153,0.18)'));
+      hCtx.fillStyle = col;
+      hCtx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+      if (isSel) { hCtx.strokeStyle = '#ffffff'; hCtx.lineWidth = 2 * hm.dpr; hCtx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2); }
+      hCtx.fillStyle = st >= 20 ? '#ffffff' : pal.text;
+      hCtx.font = `700 ${8 * hm.dpr}px ui-monospace, monospace`;
+      hCtx.textAlign = 'center'; hCtx.textBaseline = 'middle';
+      hCtx.fillText(`${n}`, x + cellW / 2, y + cellH / 2);
+    }
+    hCtx.restore();
+
+    const cCv = document.getElementById('lyCurveCanvas');
+    const cCtx = cCv.getContext('2d');
+    const cm = resizeCanvas(cCv);
+    cCtx.save();
+    cCtx.fillStyle = pal.bg;
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+
+    const pL = 40 * cm.dpr, pR = 16 * cm.dpr, pT = 18 * cm.dpr, pB = 24 * cm.dpr;
+    const pw = cm.w - pL - pR, ph = cm.h - pT - pB;
+    const lens = orb.seq.map(v => v.toString(base).length);
+    const maxL = Math.max(4, ...lens);
+    const maxK = Math.max(1, lens.length - 1);
+    const cx = k => pL + (k / maxK) * pw;
+    const cy = l => pT + ph - (l / maxL) * ph;
+
+    cCtx.strokeStyle = orb.hit ? pal.emerald : pal.rose;
+    cCtx.lineWidth = 2.4 * cm.dpr;
+    cCtx.beginPath();
+    lens.forEach((lv, i) => i === 0 ? cCtx.moveTo(cx(i), cy(lv)) : cCtx.lineTo(cx(i), cy(lv)));
+    cCtx.stroke();
+
+    cCtx.fillStyle = pal.gold;
+    cCtx.beginPath(); cCtx.arc(cx(maxK), cy(lens[maxK]), 4.5 * cm.dpr, 0, Math.PI * 2); cCtx.fill();
+
+    cCtx.fillStyle = pal.axis;
+    cCtx.font = `700 ${8 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'right';
+    cCtx.fillText(String(maxL), pL - 5 * cm.dpr, pT + 6 * cm.dpr);
+    cCtx.fillText('0', pL - 5 * cm.dpr, pT + ph);
+    cCtx.textAlign = 'center';
+    cCtx.fillText(`Step k (0 → ${maxK}) · ${isB2 ? 'Bit' : 'Digit'} Length Growth`, pL + pw / 2, cm.h - 6 * cm.dpr);
+    cCtx.restore();
+  }
+
+  document.getElementById('lyHeatCanvas').addEventListener('click', e => {
+    if (!heatGeom) return;
+    const rect = e.target.getBoundingClientRect();
+    const c = Math.floor((e.clientX - rect.left - heatGeom.padX) / heatGeom.cw);
+    const r = Math.floor((e.clientY - rect.top - heatGeom.padY) / heatGeom.ch);
+    if (r >= 0 && r < 10 && c >= 0 && c < 10) {
+      lySeed = String(r * 10 + c + 1);
+      document.querySelectorAll('#lyPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.ln === lySeed));
+      drawLychrel();
+    }
+  });
+  document.querySelectorAll('#lyPresetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lySeed = btn.dataset.ln;
+      document.querySelectorAll('#lyPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawLychrel();
+    });
+  });
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'circle') drawCircle();
+    if (activeTab === 'trans') drawTrans();
+    if (activeTab === 'cyclo') drawCyclo();
+    if (activeTab === 'lychrel') drawLychrel();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'circle') drawCircle();
+    if (activeTab === 'trans') drawTrans();
+    if (activeTab === 'cyclo') drawCyclo();
+    if (activeTab === 'lychrel') drawLychrel();
+  });
+
+  drawCircle();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Topological Insulators · 1D SSH Winding &amp; 2D Chern Edge Highways</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: 1D SSH TOPOLOGICAL INSULATOR -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">1D SSH Insulator · Bloch Winding (• ○ vs ⊙)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Enclose origin → W=1 &amp; disorder-proof E=0 edge states</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnSSH0" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">W=0</button>
+          <button id="btnSSH1" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">⊙ W=1</button>
+          <button id="btnNoise" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Noise</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="sshCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">w/v=<span id="wVal">1.80</span></span>
+        <input id="wSlider" type="range" min="0.20" max="2.20" step="0.02" value="1.80" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="sshStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: 2D QWZ CHERN INSULATOR -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">2D QWZ Chern Insulator · Ribbon E(kₓ)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Bulk Chern C ∈ {−1,0,+1} spawns one-way edge highways</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-m="-2.4" class="m-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">C=0</button>
+          <button data-m="-1.0" class="m-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">C=−1</button>
+          <button data-m="1.0" class="m-btn px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">C=+1</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="qwzCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">m=<span id="mVal">-1.00</span></span>
+        <input id="mSlider" type="range" min="-2.60" max="2.60" step="0.05" value="-1.00" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="qwzStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // EXACT REAL SYMMETRIC JACOBI EIGENSOLVER (used by BOTH SSH & QWZ!)
+  // =========================================================================
+  function jacobiSymmetric(A, n) {
+    // A is flat Float64Array(n*n), modified in place; returns {vals, vecs} where vecs[row*n + col]
+    const V = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) V[i * n + i] = 1;
+
+    const maxSweeps = 22;
+    for (let sw = 0; sw < maxSweeps; sw++) {
+      let offMax = 0;
+      for (let p = 0; p < n - 1; p++) {
+        for (let q = p + 1; q < n; q++) {
+          const apq = A[p * n + q];
+          const absApq = Math.abs(apq);
+          if (absApq > offMax) offMax = absApq;
+          if (absApq < 1e-11) continue;
+          const app = A[p * n + p];
+          const aqq = A[q * n + q];
+          const tau = (aqq - app) / (2 * apq);
+          const t = tau >= 0
+            ? 1 / (tau + Math.sqrt(1 + tau * tau))
+            : -1 / (-tau + Math.sqrt(1 + tau * tau));
+          const c = 1 / Math.sqrt(1 + t * t);
+          const s = t * c;
+
+          A[p * n + p] = app - t * apq;
+          A[q * n + q] = aqq + t * apq;
+          A[p * n + q] = 0;
+          A[q * n + p] = 0;
+
+          for (let r = 0; r < n; r++) {
+            if (r === p || r === q) continue;
+            const arp = A[r * n + p];
+            const arq = A[r * n + q];
+            const nrp = c * arp - s * arq;
+            const nrq = s * arp + c * arq;
+            A[r * n + p] = nrp; A[p * n + r] = nrp;
+            A[r * n + q] = nrq; A[q * n + r] = nrq;
+          }
+          for (let r = 0; r < n; r++) {
+            const vrp = V[r * n + p];
+            const vrq = V[r * n + q];
+            V[r * n + p] = c * vrp - s * vrq;
+            V[r * n + q] = s * vrp + c * vrq;
+          }
+        }
+      }
+      if (offMax < 1e-10) break;
+    }
+
+    const vals = new Float64Array(n);
+    for (let i = 0; i < n; i++) vals[i] = A[i * n + i];
+    return { vals, vecs: V };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: 1D SSH TOPOLOGICAL INSULATOR
+  // =========================================================================
+  const SSH_CELLS = 10; // 20 sites
+  const SSH_N = SSH_CELLS * 2;
+  let wHop = 1.80;
+  let noiseOn = false;
+
+  // Deterministic +/-1 bond noise array
+  const bondNoise = [];
+  {
+    let sd = 201601;
+    for (let i = 0; i < SSH_N; i++) {
+      sd = (sd * 1664525 + 1013904223) >>> 0;
+      bondNoise.push((sd / 4294967296) * 2 - 1);
+    }
+  }
+
+  let sshEvals = [];
+  let sshEdgeProb = new Float64Array(SSH_N);
+  let sshMinE = 0;
+
+  function solveSSH() {
+    const H = new Float64Array(SSH_N * SSH_N);
+    const amp = noiseOn ? 0.30 : 0.0;
+    for (let c = 0; c < SSH_CELLS; c++) {
+      const vc = 1.0 * (1 + amp * bondNoise[2 * c]);
+      const i = 2 * c, j = 2 * c + 1;
+      H[i * SSH_N + j] = vc;
+      H[j * SSH_N + i] = vc;
+      if (c + 1 < SSH_CELLS) {
+        const wc = wHop * (1 + amp * bondNoise[2 * c + 1]);
+        const k = 2 * c + 2;
+        H[j * SSH_N + k] = wc;
+        H[k * SSH_N + j] = wc;
+      }
+    }
+    const { vals, vecs } = jacobiSymmetric(H, SSH_N);
+    const order = Array.from({ length: SSH_N }, (_, i) => i).sort((a, b) => vals[a] - vals[b]);
+    sshEvals = order.map(i => vals[i]);
+
+    // Average probability of the two states closest to E = 0
+    const byAbs = Array.from({ length: SSH_N }, (_, i) => i).sort((a, b) => Math.abs(vals[a]) - Math.abs(vals[b]));
+    const i0 = byAbs[0], i1 = byAbs[1];
+    sshMinE = Math.abs(vals[i0]);
+    for (let s = 0; s < SSH_N; s++) {
+      const p0 = vecs[s * SSH_N + i0];
+      const p1 = vecs[s * SSH_N + i1];
+      sshEdgeProb[s] = 0.5 * (p0 * p0 + p1 * p1);
+    }
+  }
+
+  const sshCanvas = document.getElementById('sshCanvas');
+  const sctx = sshCanvas.getContext('2d');
+  const wSlider = document.getElementById('wSlider');
+  const wVal = document.getElementById('wVal');
+  const sshStat = document.getElementById('sshStat');
+  const btnSSH0 = document.getElementById('btnSSH0');
+  const btnSSH1 = document.getElementById('btnSSH1');
+  const btnNoise = document.getElementById('btnNoise');
+
+  function updateSSHUI() {
+    wVal.textContent = wHop.toFixed(2);
+    styleBtn(btnSSH0, wHop < 0.96);
+    styleBtn(btnSSH1, wHop > 1.04);
+    styleBtn(btnNoise, noiseOn);
+    const W = wHop > 1.02 ? 1 : (wHop < 0.98 ? 0 : '∗');
+    sshStat.textContent = `W=${W} · |E₀|=${sshMinE < 0.01 ? sshMinE.toExponential(0) : sshMinE.toFixed(2)}`;
+  }
+
+  function drawSSH() {
+    const { w, h, dpr } = resizeCanvas(sshCanvas);
+    const t = theme();
+    sctx.save();
+    sctx.fillStyle = t.canvasBg;
+    sctx.fillRect(0, 0, w, h);
+
+    const isTopo = wHop > 1.02;
+    const isCrit = Math.abs(wHop - 1.0) <= 0.02;
+
+    // --- Top half (0 .. 0.56 h): Bloch circle d(k) = (v + w cos k, w sin k) around Dirac origin (0,0) ---
+    const splitY = h * 0.57;
+    const bCx = w * 0.42;
+    const bCy = splitY * 0.52;
+    const unit = Math.min(w * 0.145, splitY * 0.205);
+
+    // Axes dx, dy
+    sctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+    sctx.lineWidth = 1 * dpr;
+    sctx.beginPath();
+    sctx.moveTo(10 * dpr, bCy); sctx.lineTo(w * 0.78, bCy);
+    sctx.moveTo(bCx, 8 * dpr); sctx.lineTo(bCx, splitY - 6 * dpr);
+    sctx.stroke();
+
+    // Bloch circle centered at (v=1, 0), radius wHop
+    const circX = bCx + 1.0 * unit;
+    const circR = wHop * unit;
+    sctx.fillStyle = isTopo
+      ? (t.isDark ? 'rgba(52,211,153,0.13)' : 'rgba(16,185,129,0.12)')
+      : (t.isDark ? 'rgba(148,163,184,0.08)' : 'rgba(100,116,139,0.08)');
+    sctx.strokeStyle = isTopo ? '#34d399' : (isCrit ? '#fbbf24' : '#94a3b8');
+    sctx.lineWidth = 2 * dpr;
+    sctx.beginPath();
+    sctx.arc(circX, bCy, circR, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+
+    // Dirac gap-closing origin (0,0)
+    sctx.fillStyle = isTopo ? '#fbbf24' : '#fb7185';
+    sctx.beginPath();
+    sctx.arc(bCx, bCy, 3.6 * dpr, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Labels for Bloch space
+    sctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    sctx.fillStyle = isTopo ? '#34d399' : (isCrit ? '#fbbf24' : t.muted);
+    sctx.fillText(isTopo ? '⊙ W=1 (Zak π)' : (isCrit ? 'Gap closes!' : '• ○ W=0 (Zak 0)'), 8 * dpr, 14 * dpr);
+
+    // --- Right strip of top half: Exact Energy Spectrum E_n ---
+    const specX = w * 0.87;
+    const specTop = 14 * dpr, specBot = splitY - 10 * dpr;
+    const specMid = 0.5 * (specTop + specBot);
+    const eScale = (specBot - specTop) / 7.2;
+
+    // E = 0 line
+    sctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.35)' : 'rgba(217,119,6,0.4)';
+    sctx.setLineDash([2 * dpr, 2 * dpr]);
+    sctx.beginPath();
+    sctx.moveTo(specX - 18 * dpr, specMid);
+    sctx.lineTo(specX + 18 * dpr, specMid);
+    sctx.stroke();
+    sctx.setLineDash([]);
+
+    for (let i = 0; i < sshEvals.length; i++) {
+      const E = sshEvals[i];
+      const py = specMid - E * eScale;
+      const isZero = Math.abs(E) < 0.08;
+      sctx.strokeStyle = isZero ? '#fbbf24' : (t.isDark ? '#38bdf8' : '#0284c7');
+      sctx.lineWidth = (isZero ? 2.4 : 1.3) * dpr;
+      sctx.beginPath();
+      sctx.moveTo(specX - (isZero ? 14 : 9) * dpr, py);
+      sctx.lineTo(specX + (isZero ? 14 : 9) * dpr, py);
+      sctx.stroke();
+    }
+    sctx.fillStyle = t.muted;
+    sctx.textAlign = 'center';
+    sctx.fillText('Eₙ', specX, 11 * dpr);
+    sctx.textAlign = 'left';
+
+    // Divider line
+    sctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.20)';
+    sctx.lineWidth = 1 * dpr;
+    sctx.beginPath();
+    sctx.moveTo(8 * dpr, splitY);
+    sctx.lineTo(w - 8 * dpr, splitY);
+    sctx.stroke();
+
+    // --- Bottom half: 20-site open chain |psi_edge(n)|^2 ---
+    const padX = 16 * dpr;
+    const baseY = h - 14 * dpr;
+    const maxBarH = h - splitY - 26 * dpr;
+    const maxP = Math.max(0.18, ...sshEdgeProb);
+    const dxSite = (w - padX * 2) / (SSH_N - 1);
+
+    for (let s = 0; s < SSH_N; s++) {
+      const sx = padX + s * dxSite;
+      const barH = (sshEdgeProb[s] / maxP) * maxBarH;
+      const isEdgeSite = s < 3 || s >= SSH_N - 3;
+      sctx.fillStyle = (isTopo && isEdgeSite)
+        ? '#fbbf24'
+        : (t.isDark ? 'rgba(56,189,248,0.62)' : 'rgba(2,132,199,0.58)');
+      const bw = Math.max(3 * dpr, dxSite * 0.56);
+      sctx.fillRect(sx - bw / 2, baseY - barH, bw, barH);
+    }
+
+    sctx.fillStyle = t.muted;
+    sctx.fillText('|ψ₀(x)|² on 20-site chain', 8 * dpr, splitY + 12 * dpr);
+    if (noiseOn) {
+      sctx.fillStyle = '#fb7185';
+      sctx.textAlign = 'right';
+      sctx.fillText('±30% bond noise', w - 8 * dpr, splitY + 12 * dpr);
+      sctx.textAlign = 'left';
+    }
+
+    sctx.restore();
+  }
+
+  // =========================================================================
+  // RIGHT PANEL: 2D QWZ CHERN INSULATOR RIBBON E(kx) + CHIRAL HIGHWAY
+  // =========================================================================
+  const QWZ_NY = 10; // 10 rows -> 20x20 real symmetric matrix!
+  const QWZ_N = QWZ_NY * 2;
+  const NKX = 38;
+  let mMass = -1.0;
+  let qwzBands = []; // array of {kx, E, yFrac}
+
+  function chernNumber(m) {
+    if (m > -2.0 && m < 0.0) return -1;
+    if (m > 0.0 && m < 2.0) return +1;
+    return 0;
+  }
+
+  function solveQWZ() {
+    qwzBands = [];
+    for (let ik = 0; ik <= NKX; ik++) {
+      const kx = -Math.PI + (2 * Math.PI * ik) / NKX;
+      const sk = Math.sin(kx);
+      const mk = mMass + Math.cos(kx);
+
+      const H = new Float64Array(QWZ_N * QWZ_N);
+      for (let y = 0; y < QWZ_NY; y++) {
+        const i0 = 2 * y, i1 = 2 * y + 1;
+        // Onsite: sin(kx) sx + (m + cos(kx)) sz
+        H[i0 * QWZ_N + i0] = mk;
+        H[i1 * QWZ_N + i1] = -mk;
+        H[i0 * QWZ_N + i1] = sk;
+        H[i1 * QWZ_N + i0] = sk;
+        if (y + 1 < QWZ_NY) {
+          const j0 = 2 * (y + 1), j1 = j0 + 1;
+          // Hop y -> y+1: [[0.5, -0.5], [0.5, -0.5]] (purely real!)
+          H[i0 * QWZ_N + j0] = 0.5;   H[j0 * QWZ_N + i0] = 0.5;
+          H[i0 * QWZ_N + j1] = -0.5;  H[j1 * QWZ_N + i0] = -0.5;
+          H[i1 * QWZ_N + j0] = 0.5;   H[j0 * QWZ_N + i1] = 0.5;
+          H[i1 * QWZ_N + j1] = -0.5;  H[j1 * QWZ_N + i1] = -0.5;
+        }
+      }
+      const { vals, vecs } = jacobiSymmetric(H, QWZ_N);
+      const pts = [];
+      for (let b = 0; b < QWZ_N; b++) {
+        let yMean = 0;
+        for (let y = 0; y < QWZ_NY; y++) {
+          const a = vecs[(2 * y) * QWZ_N + b];
+          const c = vecs[(2 * y + 1) * QWZ_N + b];
+          yMean += y * (a * a + c * c);
+        }
+        pts.push({ E: vals[b], yFrac: yMean / (QWZ_NY - 1) });
+      }
+      pts.sort((a, b) => a.E - b.E);
+      qwzBands.push({ kx, pts });
+    }
+  }
+
+  const qwzCanvas = document.getElementById('qwzCanvas');
+  const qctx = qwzCanvas.getContext('2d');
+  const mSlider = document.getElementById('mSlider');
+  const mVal = document.getElementById('mVal');
+  const qwzStat = document.getElementById('qwzStat');
+  const mBtns = [...document.querySelectorAll('.m-btn')];
+
+  function updateQWZUI() {
+    mVal.textContent = (mMass > 0 ? '+' : '') + mMass.toFixed(2);
+    const C = chernNumber(mMass);
+    qwzStat.textContent = C === 0 ? 'C=0 (Trivial)' : `C=${C > 0 ? '+1' : '−1'} (Chiral)`;
+    mBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.m) - mMass) < 0.08));
+  }
+
+  let flowPhase = 0;
+  function drawQWZ() {
+    const { w, h, dpr } = resizeCanvas(qwzCanvas);
+    const t = theme();
+    const C = chernNumber(mMass);
+
+    qctx.save();
+    qctx.fillStyle = t.canvasBg;
+    qctx.fillRect(0, 0, w, h);
+
+    // Top 74%: Band structure E(kx)
+    const padL = 16 * dpr, padR = 12 * dpr, padT = 16 * dpr;
+    const plotH = h * 0.67;
+    const plotW = w - padL - padR;
+    const eMax = 4.4;
+    const toX = (kx) => padL + ((kx + Math.PI) / (2 * Math.PI)) * plotW;
+    const toY = (E) => padT + (0.5 - E / (2 * eMax)) * plotH;
+
+    // Zero energy dashed line
+    qctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.24)';
+    qctx.lineWidth = 1 * dpr;
+    qctx.setLineDash([3 * dpr, 3 * dpr]);
+    qctx.beginPath();
+    qctx.moveTo(padL, toY(0));
+    qctx.lineTo(w - padR, toY(0));
+    qctx.stroke();
+    qctx.setLineDash([]);
+
+    // Draw all 20 ribbon bands; highlight top edge (yFrac > 0.78 -> cyan) and bottom edge (yFrac < 0.22 -> amber)
+    for (let b = 0; b < QWZ_N; b++) {
+      for (let ik = 0; ik < NKX; ik++) {
+        const p0 = qwzBands[ik].pts[b];
+        const p1 = qwzBands[ik + 1].pts[b];
+        const yAvg = 0.5 * (p0.yFrac + p1.yFrac);
+        let col, lw = 1.15 * dpr;
+        if (yAvg > 0.76) {
+          col = '#38bdf8'; // top edge
+          lw = 2.3 * dpr;
+        } else if (yAvg < 0.24) {
+          col = '#fbbf24'; // bottom edge
+          lw = 2.3 * dpr;
+        } else {
+          col = t.isDark ? 'rgba(148,163,184,0.34)' : 'rgba(71,85,105,0.34)';
+        }
+        qctx.strokeStyle = col;
+        qctx.lineWidth = lw;
+        qctx.beginPath();
+        qctx.moveTo(toX(qwzBands[ik].kx), toY(p0.E));
+        qctx.lineTo(toX(qwzBands[ik + 1].kx), toY(p1.E));
+        qctx.stroke();
+      }
+    }
+
+    // HUD labels on band plot
+    qctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    qctx.fillStyle = '#38bdf8';
+    qctx.fillText('— Top edge', 8 * dpr, 13 * dpr);
+    qctx.fillStyle = '#fbbf24';
+    qctx.textAlign = 'right';
+    qctx.fillText('— Bot edge', w - 8 * dpr, 13 * dpr);
+    qctx.textAlign = 'left';
+
+    // Bottom 23%: Live 1-way chiral edge current strip!
+    const stripTop = padT + plotH + 8 * dpr;
+    const stripH = h - stripTop - 8 * dpr;
+    qctx.fillStyle = t.isDark ? 'rgba(30,41,59,0.45)' : 'rgba(226,232,240,0.65)';
+    qctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.28)' : 'rgba(100,116,139,0.32)';
+    qctx.lineWidth = 1 * dpr;
+    qctx.fillRect(padL, stripTop, plotW, stripH);
+    qctx.strokeRect(padL, stripTop, plotW, stripH);
+
+    // For C = -1: top edge moves RIGHT (+1), bottom moves LEFT (-1); for C = +1: opposite!
+    const dirTop = C === -1 ? +1 : (C === +1 ? -1 : 0);
+    const nDots = 7;
+    if (dirTop !== 0) {
+      for (let i = 0; i < nDots; i++) {
+        const uTop = (((i / nDots) + dirTop * flowPhase) % 1 + 1) % 1;
+        const uBot = (((i / nDots) - dirTop * flowPhase) % 1 + 1) % 1;
+        qctx.fillStyle = '#38bdf8';
+        qctx.beginPath();
+        qctx.arc(padL + uTop * plotW, stripTop + 4 * dpr, 2.7 * dpr, 0, Math.PI * 2);
+        qctx.fill();
+
+        qctx.fillStyle = '#fbbf24';
+        qctx.beginPath();
+        qctx.arc(padL + uBot * plotW, stripTop + stripH - 4 * dpr, 2.7 * dpr, 0, Math.PI * 2);
+        qctx.fill();
+      }
+      qctx.fillStyle = t.muted;
+      qctx.textAlign = 'center';
+      qctx.fillText(C === -1 ? 'Clockwise chiral current (C=−1)' : 'Counter-clockwise current (C=+1)', padL + plotW / 2, stripTop + stripH / 2 + 3 * dpr);
+    } else {
+      qctx.fillStyle = t.muted;
+      qctx.textAlign = 'center';
+      qctx.fillText('Insulating bulk & edges (C = 0)', padL + plotW / 2, stripTop + stripH / 2 + 3 * dpr);
+    }
+    qctx.textAlign = 'left';
+
+    qctx.restore();
+  }
+
+  // ---------- Event wiring ----------
+  wSlider.addEventListener('input', () => {
+    wHop = parseFloat(wSlider.value);
+    solveSSH();
+    updateSSHUI();
+    drawSSH();
+  });
+  btnSSH0.addEventListener('click', () => {
+    wHop = 0.50;
+    wSlider.value = '0.50';
+    solveSSH();
+    updateSSHUI();
+    drawSSH();
+  });
+  btnSSH1.addEventListener('click', () => {
+    wHop = 1.80;
+    wSlider.value = '1.80';
+    solveSSH();
+    updateSSHUI();
+    drawSSH();
+  });
+  btnNoise.addEventListener('click', () => {
+    noiseOn = !noiseOn;
+    solveSSH();
+    updateSSHUI();
+    drawSSH();
+  });
+
+  mSlider.addEventListener('input', () => {
+    mMass = parseFloat(mSlider.value);
+    solveQWZ();
+    updateQWZUI();
+    drawQWZ();
+  });
+  mBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      mMass = parseFloat(btn.dataset.m);
+      mSlider.value = mMass.toFixed(2);
+      solveQWZ();
+      updateQWZUI();
+      drawQWZ();
+    });
+  });
+
+  solveSSH();
+  updateSSHUI();
+  drawSSH();
+  solveQWZ();
+  updateQWZUI();
+
+  function tick() {
+    flowPhase += 0.0045;
+    drawQWZ();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawSSH();
+    drawQWZ();
+  });
+  window.addEventListener('themechange', () => {
+    updateSSHUI();
+    updateQWZUI();
+    drawSSH();
+    drawQWZ();
+  });
+})();
+</script>
+</body>
+</html>

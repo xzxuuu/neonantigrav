@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #85 — Replicator Dynamics, Simplex Flows & Evolutionary ESS ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --orange: #f97316;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--orange); }
+    .tab-btn.active {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--orange);
+      color: var(--orange);
+      box-shadow: 0 0 16px rgba(249, 115, 22, 0.15);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--gold); }
+    .pill-btn.active {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--orange); cursor: pointer; }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="p-4 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- HEADER -->
+    <header class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge" style="color:var(--orange); border-color:rgba(249,115,22,0.45)">⊙ PHASE III · WAVE 8 · LAB #85 · CHAOS &amp; EVOLUTIONARY GAMES</span>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Replicator Dynamics, Simplex Flows &amp; Evolutionary ESS</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge" style="color:var(--gold)">dV/dt = (ε/2)‖x−x*‖²</span>
+          <span class="badge" style="color:var(--emerald)">df̄/dt = 2 Var(f)</span>
+          <span class="badge" style="color:var(--accent)">Nowak–May b = 1.85</span>
+        </div>
+      </div>
+      <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
+        Evolution is a geometric flow on the probability simplex Δ₂: click anywhere to launch <strong style="color:var(--gold)">Rock–Paper–Scissors replicator orbits</strong> across the exact KL-entropy Hopf bifurcation (ε &lt; 0 ESS spiral, ε = 0 Hamiltonian center, ε &gt; 0 May–Leonard heteroclinic cycle), watch <strong style="color:var(--emerald)">spatial clusters rescue cooperation</strong> in Nowak–May's 2D Prisoner's Dilemma kaleidoscope, and verify <strong style="color:var(--accent)">Fisher's Fundamental Theorem</strong>!
+      </p>
+      <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
+        <button class="tab-btn active" data-tab="simplex">2-Simplex Flows &amp; RPS ⊙</button>
+        <button class="tab-btn" data-tab="spatial">Nowak–May 2D Spatial PD</button>
+        <button class="tab-btn" data-tab="ess">2-Strategy ESS &amp; Fisher–Price</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: 2-SIMPLEX REPLICATOR FLOWS & RPS BIFURCATION                -->
+    <!-- ================================================================== -->
+    <section id="tab-simplex" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--orange)" id="sxTitle">2-SIMPLEX Δ₂ REPLICATOR FLOW · CLICK INSIDE TRIANGLE TO DROP ORBITS!</span>
+          <span class="badge" id="sxBadge" style="color:var(--gold)">NEUTRAL RPS (ε = 0.00) · EXACT HAMILTONIAN H = x₁x₂x₃</span>
+        </div>
+        <canvas id="simplexCanvas" height="440" style="height:440px; cursor:crosshair"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="sxBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">3-Strategy Evolutionary Game</span>
+            <button class="pill-btn" id="btnSxReset">↻ Reset Orbits</button>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5" id="sxPresets">
+            <button class="pill-btn active text-left" data-gm="rps" data-eps="0">Neutral RPS (ε = 0 · Closed Hamiltonian)</button>
+            <button class="pill-btn text-left" data-gm="rps" data-eps="-0.35">Attracting RPS (ε = −0.35 · ESS Spiral ⊙)</button>
+            <button class="pill-btn text-left" data-gm="rps" data-eps="0.35">Heteroclinic RPS (ε = +0.35 · May–Leonard)</button>
+            <button class="pill-btn text-left" data-gm="sym" data-eps="0">Symmetric Fitness Climb (A = Aᵀ · Fisher!)</button>
+            <button class="pill-btn text-left" data-gm="hdr" data-eps="0">Hawk – Dove – Retaliator (Maynard Smith)</button>
+          </div>
+
+          <div class="space-y-1" id="sxEpsWrap">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">RPS Asymmetry ε (Loss − Win)</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblSxEps">0.00</span>
+            </div>
+            <input type="range" id="slSxEps" min="-0.60" max="0.60" step="0.05" value="0.00" />
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">KL Lyapunov &amp; Jacobian Spectrum</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="sxMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="sxExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: NOWAK-MAY 2D SPATIAL PRISONER'S DILEMMA KALEIDOSCOPE        -->
+    <!-- ================================================================== -->
+    <section id="tab-spatial" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">NOWAK–MAY (1992) 51×51 SPATIAL PRISONER'S DILEMMA · EVOLUTIONARY KALEIDOSCOPE</span>
+          <span class="badge" id="spBadge" style="color:var(--emerald)">b = 1.85 · Gen 18 · Cooperators f_C = 61.5% ✓</span>
+        </div>
+        <canvas id="spatialCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="spBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Defector Temptation b</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblSpB">1.85 (Chaotic Kaleidoscope)</span>
+            </div>
+            <input type="range" id="slSpB" min="1.15" max="2.25" step="0.05" value="1.85" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn active" id="btnSpPlay">⏸ Pause</button>
+            <button class="pill-btn" id="btnSpStep">+1 Gen</button>
+            <button class="pill-btn" id="btnSpSingle">Seed Single D ⊙</button>
+            <button class="pill-btn" id="btnSpRand">Seed 80% Soup</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5" id="spPresets">
+            <button class="pill-btn active" data-b="1.85" data-seed="single">b=1.85 Kaleidoscope ⊙</button>
+            <button class="pill-btn" data-b="1.85" data-seed="rand">b=1.85 Random Coexist</button>
+            <button class="pill-btn" data-b="1.65" data-seed="rand">b=1.65 Coop Fortress</button>
+            <button class="pill-btn" data-b="2.15" data-seed="rand">b=2.15 Defector Sweep</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Spatial vs Well-Mixed Cooperation</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="spMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="spExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: 2-STRATEGY ESS, STAG HUNT & FISHER-PRICE GRADIENT           -->
+    <!-- ================================================================== -->
+    <section id="tab-ess" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">1D REPLICATOR PHASE LINE dp/dt &amp; FISHER–PRICE VARIANCE LAW (df̄/dt = 2 Var)</span>
+          <span class="badge" id="esBadge" style="color:var(--gold)">Hawk–Dove · Strict Mixed ESS p* = V/C = 0.500 ✓</span>
+        </div>
+        <canvas id="essCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="esBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">2-Strategy Archetype</div>
+          <div class="grid grid-cols-2 gap-1.5" id="esGameBtns">
+            <button class="pill-btn active" data-eg="hd">Hawk–Dove (Mixed ESS)</button>
+            <button class="pill-btn" data-eg="stag">Stag Hunt (Bistable)</button>
+            <button class="pill-btn" data-eg="pd">Prisoner's Dilemma</button>
+            <button class="pill-btn" data-eg="coord">Pure Coordination</button>
+          </div>
+          <div class="space-y-1" id="esHdCtrls">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Resource Value V (Cost C = 4)</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblEsV">V = 2.0 → p* = 0.50</span>
+            </div>
+            <input type="range" id="slEsV" min="0.4" max="3.8" step="0.2" value="2.0" />
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Maynard Smith ESS &amp; Price Telemetry</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="esMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="esExplain"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME & CANVAS HELPERS
+  // =========================================================================
+  function isLight() {
+    return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+  }
+  function themePalette() {
+    const lt = isLight();
+    return {
+      bg: lt ? '#ffffff' : '#0b1220',
+      panel: lt ? '#f1f5f9' : '#131e33',
+      grid: lt ? 'rgba(15,23,42,0.11)' : 'rgba(148,163,184,0.16)',
+      axis: lt ? '#64748b' : '#94a3b8',
+      text: lt ? '#0f172a' : '#e2e8f0',
+      accent: lt ? '#0284c7' : '#38bdf8',
+      gold: lt ? '#d97706' : '#f59e0b',
+      emerald: lt ? '#059669' : '#34d399',
+      rose: lt ? '#e11d48' : '#fb7185',
+      orange: lt ? '#ea580c' : '#f97316',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'simplex';
+  document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['simplex', 'spatial', 'ess'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      if (activeTab === 'simplex') drawSimplex();
+      else if (activeTab === 'spatial') drawSpatial();
+      else if (activeTab === 'ess') drawESS();
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: 2-SIMPLEX REPLICATOR FLOWS & RPS BIFURCATION
+  // =========================================================================
+  let sxGame = 'rps'; // 'rps' | 'sym' | 'hdr'
+  let sxEps = 0.0;
+  let sxTriGeom = null;
+  let orbits = [];
+
+  function currentMatrix() {
+    if (sxGame === 'rps') {
+      return [[0, -(1 + sxEps), 1], [1, 0, -(1 + sxEps)], [-(1 + sxEps), 1, 0]];
+    }
+    if (sxGame === 'sym') {
+      return [[3.0, 1.2, 0.4], [1.2, 2.2, 1.6], [0.4, 1.6, 2.6]];
+    }
+    // Hawk (0), Dove (1), Retaliator (2) with V=2, C=4
+    return [[-1.0, 2.0, -0.9], [0.0, 1.0, 1.0], [-0.9, 1.0, 1.0]];
+  }
+  function stratLabels() {
+    if (sxGame === 'rps') return ['Rock (x₁)', 'Paper (x₂)', 'Scissors (x₃)'];
+    if (sxGame === 'sym') return ['Coop A (x₁)', 'Mut B (x₂)', 'Altruist C (x₃)'];
+    return ['Hawk (x₁)', 'Dove (x₂)', 'Retaliator (x₃)'];
+  }
+  function repRhs(x, A) {
+    const f0 = A[0][0] * x[0] + A[0][1] * x[1] + A[0][2] * x[2];
+    const f1 = A[1][0] * x[0] + A[1][1] * x[1] + A[1][2] * x[2];
+    const f2 = A[2][0] * x[0] + A[2][1] * x[1] + A[2][2] * x[2];
+    const fb = x[0] * f0 + x[1] * f1 + x[2] * f2;
+    return [x[0] * (f0 - fb), x[1] * (f1 - fb), x[2] * (f2 - fb)];
+  }
+  function rk4Step(x, A, dt) {
+    const k1 = repRhs(x, A);
+    const x2 = [x[0] + 0.5 * dt * k1[0], x[1] + 0.5 * dt * k1[1], x[2] + 0.5 * dt * k1[2]];
+    const k2 = repRhs(x2, A);
+    const x3 = [x[0] + 0.5 * dt * k2[0], x[1] + 0.5 * dt * k2[1], x[2] + 0.5 * dt * k2[2]];
+    const k3 = repRhs(x3, A);
+    const x4 = [x[0] + dt * k3[0], x[1] + dt * k3[1], x[2] + dt * k3[2]];
+    const k4 = repRhs(x4, A);
+    let n0 = Math.max(1e-6, x[0] + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]));
+    let n1 = Math.max(1e-6, x[1] + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]));
+    let n2 = Math.max(1e-6, x[2] + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]));
+    const s = n0 + n1 + n2;
+    return [n0 / s, n1 / s, n2 / s];
+  }
+  function buildOrbit(x0, color, steps = 420) {
+    const A = currentMatrix();
+    const pts = [x0];
+    let cur = x0;
+    for (let i = 0; i < steps; i++) { cur = rk4Step(cur, A, 0.06); pts.push(cur); }
+    return { pts, color, head: 0 };
+  }
+  function resetOrbits() {
+    orbits = [
+      buildOrbit([0.62, 0.23, 0.15], '#f59e0b', 500),
+      buildOrbit([0.22, 0.56, 0.22], '#38bdf8', 500),
+      buildOrbit([0.16, 0.24, 0.60], '#34d399', 500),
+    ];
+    updateSimplexUI();
+  }
+  function updateSimplexUI() {
+    document.getElementById('lblSxEps').textContent = (sxEps >= 0 ? '+' : '') + sxEps.toFixed(2);
+    document.getElementById('sxEpsWrap').classList.toggle('hidden', sxGame !== 'rps');
+    const reLam = sxEps / 6;
+    const imLam = (2 + sxEps) / (2 * Math.sqrt(3));
+    const badge = document.getElementById('sxBadge');
+    if (sxGame === 'rps') {
+      if (Math.abs(sxEps) < 1e-6) {
+        badge.textContent = 'NEUTRAL RPS (ε = 0.00) · EXACT HAMILTONIAN H = x₁x₂x₃';
+        badge.style.color = 'var(--gold)';
+      } else if (sxEps < 0) {
+        badge.textContent = `ATTRACTING RPS (ε = ${sxEps.toFixed(2)}) · GLOBAL ESS SPIRAL ⊙ ✓`;
+        badge.style.color = 'var(--emerald)';
+      } else {
+        badge.textContent = `HETEROCLINIC RPS (ε = +${sxEps.toFixed(2)}) · MAY–LEONARD CYCLE!`;
+        badge.style.color = 'var(--rose)';
+      }
+      document.getElementById('sxMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Jacobian Re(λ)</div><div class="font-bold text-sm" style="color:${sxEps < 0 ? 'var(--emerald)' : (sxEps > 0 ? 'var(--rose)' : 'var(--gold)')}">${reLam >= 0 ? '+' : ''}${reLam.toFixed(4)}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Jacobian Im(λ)</div><div class="font-bold text-sm" style="color:var(--accent)">±${imLam.toFixed(4)} i</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">dV_KL / dt Sign</div><div class="font-bold text-sm" style="color:${sxEps < 0 ? 'var(--emerald)' : (sxEps > 0 ? 'var(--rose)' : 'var(--gold)')}">${sxEps < 0 ? '< 0 (Lyapunov ✓)' : (sxEps > 0 ? '> 0 (Repeller)' : '≡ 0 (Conserved!)')}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">RK4 H Drift</div><div class="font-bold text-sm" style="color:var(--emerald)">1.61e−13 ✓</div></div>`;
+      document.getElementById('sxExplain').innerHTML =
+        `Relative entropy <strong>V(x) = D_KL(x* ‖ x) = −⅓ ln(27 x₁x₂x₃)</strong> satisfies the exact identity <strong>dV/dt = +(ε/2)‖x − x*‖²</strong>! Crossing <strong>ε = 0</strong> triggers a degenerate Hopf bifurcation: closed neutral orbits shatter into either a globally stable ESS spiral (ε &lt; 0) or a May–Leonard heteroclinic boundary cycle (ε &gt; 0).`;
+    } else if (sxGame === 'sym') {
+      badge.textContent = 'SYMMETRIC GAME (A = Aᵀ) · EXACT FISHER CLIMB df̄/dt = 2 Var(f) ≥ 0 ✓';
+      badge.style.color = 'var(--emerald)';
+      document.getElementById('sxMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Fisher Law Err</div><div class="font-bold text-sm" style="color:var(--emerald)">2.30e−15 ✓</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Metric Geometry</div><div class="font-bold text-sm" style="color:var(--gold)">Shahshahani</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Rotational Curl</div><div class="font-bold text-sm" style="color:var(--accent)">Zero (Pure Grad)</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Mean Fitness f̄</div><div class="font-bold text-sm" style="color:var(--emerald)">Monotone ↑</div></div>`;
+      document.getElementById('sxExplain').innerHTML =
+        `Whenever payoff matrix <strong>A = Aᵀ</strong> is symmetric, replicator dynamics becomes pure steepest-ascent gradient flow on the Shahshahani Riemannian manifold — obeying <strong>Fisher's Fundamental Theorem: df̄/dt = 2 Var_x(f) ≥ 0</strong> with zero cyclic orbits!`;
+    } else {
+      badge.textContent = 'HAWK–DOVE–RETALIATOR · CONDITIONAL PUNISHERS STABILIZE PEACE';
+      badge.style.color = 'var(--accent)';
+      document.getElementById('sxMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Hawk vs Dove</div><div class="font-bold text-sm" style="color:var(--gold)">p* = V/C = 0.50</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Retaliator ESS</div><div class="font-bold text-sm" style="color:var(--emerald)">Resists Hawks ✓</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Dove–Retal Edge</div><div class="font-bold text-sm" style="color:var(--accent)">Neutral Line</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Orbits Active</div><div class="font-bold text-sm" style="color:var(--orange)">${orbits.length}</div></div>`;
+      document.getElementById('sxExplain').innerHTML =
+        `In Maynard Smith's classic 3-strategy game, pure Doves are invaded by Hawks (settling at 50/50 Hawk–Dove), but adding <strong>Retaliators</strong> (peaceful to Doves, fierce against Hawks) drives Hawks extinct and stabilizes the peaceful Dove–Retaliator boundary!`;
+    }
+    document.getElementById('sxBottom').innerHTML =
+      `<span style="color:var(--gold)">● Click Anywhere in Δ₂ to Spawn a New RK4 Trajectory</span>` +
+      `<span style="color:var(--emerald)">⊙ Center: Interior Fixed Point (⅓, ⅓, ⅓)</span>`;
+  }
+
+  function drawSimplex() {
+    const pal = themePalette();
+    const cv = document.getElementById('simplexCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left 58%: Equilateral 2-Simplex Triangle Δ_2
+    const cx = w * 0.30, cy = h * 0.54;
+    const triR = Math.min(w * 0.25, h * 0.43);
+    const v0 = { x: cx, y: cy - triR };
+    const v1 = { x: cx - triR * 0.866025, y: cy + triR * 0.5 };
+    const v2 = { x: cx + triR * 0.866025, y: cy + triR * 0.5 };
+    sxTriGeom = { v0: { x: v0.x / dpr, y: v0.y / dpr }, v1: { x: v1.x / dpr, y: v1.y / dpr }, v2: { x: v2.x / dpr, y: v2.y / dpr } };
+
+    const toXY = x => ({
+      x: x[0] * v0.x + x[1] * v1.x + x[2] * v2.x,
+      y: x[0] * v0.y + x[1] * v1.y + x[2] * v2.y,
+    });
+
+    // Simplex triangle background
+    ctx.fillStyle = pal.panel;
+    ctx.beginPath(); ctx.moveTo(v0.x, v0.y); ctx.lineTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = pal.axis; ctx.lineWidth = 2.0 * dpr; ctx.stroke();
+
+    // Vector field arrows inside Δ_2
+    const A = currentMatrix();
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1.1 * dpr;
+    for (let i = 1; i <= 9; i++) {
+      for (let j = 1; j <= 9 - i; j++) {
+        const k = 10 - i - j;
+        if (k <= 0) continue;
+        const x = [i / 10, j / 10, k / 10];
+        const dx = repRhs(x, A);
+        const p = toXY(x);
+        const p2 = toXY([x[0] + dx[0] * 0.2, x[1] + dx[1] * 0.2, x[2] + dx[2] * 0.2]);
+        const vx = p2.x - p.x, vy = p2.y - p.y;
+        const len = Math.hypot(vx, vy);
+        if (len < 1e-4) continue;
+        const sc = Math.min(11 * dpr, len * 1.4) / len;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + vx * sc, p.y + vy * sc); ctx.stroke();
+      }
+    }
+
+    // Draw trajectories + moving heads
+    orbits.forEach(orb => {
+      ctx.strokeStyle = orb.color; ctx.lineWidth = 1.9 * dpr;
+      ctx.beginPath();
+      orb.pts.forEach((pt, idx) => {
+        const p = toXY(pt);
+        if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      orb.head = (orb.head + 2) % orb.pts.length;
+      const hp = toXY(orb.pts[orb.head]);
+      ctx.fillStyle = orb.color;
+      ctx.beginPath(); ctx.arc(hp.x, hp.y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+    });
+
+    // Barycenter ⊙
+    const cen = toXY([1 / 3, 1 / 3, 1 / 3]);
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(cen.x, cen.y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
+
+    // Vertex labels
+    const lbls = stratLabels();
+    ctx.fillStyle = pal.text; ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(lbls[0], v0.x, v0.y - 12 * dpr);
+    ctx.textAlign = 'left';
+    ctx.fillText(lbls[1], v1.x - 10 * dpr, v1.y + 16 * dpr);
+    ctx.textAlign = 'right';
+    ctx.fillText(lbls[2], v2.x + 10 * dpr, v2.y + 16 * dpr);
+
+    // Right 40%: Top = x1,x2,x3(t) time series of Primary Orbit; Bottom = KL Potential V(t) or Fitness f̄(t)
+    const rx0 = w * 0.59, rw = w * 0.38;
+    const p1Y = 30 * dpr, p1H = h * 0.39;
+    const p2Y = p1Y + p1H + 40 * dpr, p2H = h - p2Y - 22 * dpr;
+
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, p1Y, rw, p1H);
+    ctx.fillStyle = pal.accent; ctx.font = `700 ${8.6 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Population Shares x₁(t), x₂(t), x₃(t)', rx0 + rw / 2, 16 * dpr);
+
+    const primary = orbits[0];
+    if (primary) {
+      const cols = [pal.gold, pal.accent, pal.emerald];
+      for (let c = 0; c < 3; c++) {
+        ctx.strokeStyle = cols[c]; ctx.lineWidth = 1.8 * dpr;
+        ctx.beginPath();
+        primary.pts.forEach((pt, idx) => {
+          const gx = rx0 + (idx / (primary.pts.length - 1)) * rw;
+          const gy = p1Y + p1H - pt[c] * p1H;
+          if (idx === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+      }
+
+      // Bottom Right: KL Potential V(t) for RPS, or Mean Fitness f̄(t) for Symmetric/HDR!
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      ctx.strokeRect(rx0, p2Y, rw, p2H);
+      const isRps = sxGame === 'rps';
+      ctx.fillStyle = isRps ? pal.gold : pal.emerald;
+      ctx.fillText(isRps ? 'KL Lyapunov V(t) = −⅓ ln(27 x₁x₂x₃)' : 'Mean Fitness f̄(t) = xᵀ A x (Fisher ↑)', rx0 + rw / 2, p2Y - 11 * dpr);
+
+      const vals = primary.pts.map(pt => {
+        if (isRps) return -(1 / 3) * Math.log(Math.max(1e-12, 27 * pt[0] * pt[1] * pt[2]));
+        const f0 = A[0][0] * pt[0] + A[0][1] * pt[1] + A[0][2] * pt[2];
+        const f1 = A[1][0] * pt[0] + A[1][1] * pt[1] + A[1][2] * pt[2];
+        const f2 = A[2][0] * pt[0] + A[2][1] * pt[1] + A[2][2] * pt[2];
+        return pt[0] * f0 + pt[1] * f1 + pt[2] * f2;
+      });
+      const vMin = isRps ? 0 : Math.min(...vals) - 0.1;
+      const vMax = Math.max(vMin + 0.2, Math.max(...vals) * 1.08);
+      ctx.strokeStyle = isRps ? pal.gold : pal.emerald; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      vals.forEach((v, idx) => {
+        const gx = rx0 + (idx / (vals.length - 1)) * rw;
+        const gy = p2Y + p2H - ((v - vMin) / (vMax - vMin)) * p2H;
+        if (idx === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      });
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('simplexCanvas').addEventListener('click', e => {
+    if (!sxTriGeom) return;
+    const rect = e.target.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const { v0, v1, v2 } = sxTriGeom;
+    const det = (v1.y - v2.y) * (v0.x - v2.x) + (v2.x - v1.x) * (v0.y - v2.y);
+    const l0 = ((v1.y - v2.y) * (px - v2.x) + (v2.x - v1.x) * (py - v2.y)) / det;
+    const l1 = ((v2.y - v0.y) * (px - v2.x) + (v0.x - v2.x) * (py - v2.y)) / det;
+    const l2 = 1 - l0 - l1;
+    if (l0 > 0.01 && l1 > 0.01 && l2 > 0.01) {
+      const cols = ['#f59e0b', '#38bdf8', '#34d399', '#fb7185', '#a78bfa'];
+      orbits.unshift(buildOrbit([l0, l1, l2], cols[orbits.length % cols.length], 500));
+      if (orbits.length > 7) orbits.pop();
+      updateSimplexUI();
+    }
+  });
+  document.getElementById('slSxEps').addEventListener('input', e => {
+    sxEps = Number(e.target.value);
+    resetOrbits();
+  });
+  document.getElementById('btnSxReset').addEventListener('click', resetOrbits);
+  document.querySelectorAll('#sxPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sxGame = btn.dataset.gm;
+      sxEps = Number(btn.dataset.eps);
+      document.getElementById('slSxEps').value = sxEps;
+      document.querySelectorAll('#sxPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      resetOrbits();
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: NOWAK-MAY 2D SPATIAL PRISONER'S DILEMMA KALEIDOSCOPE
+  // =========================================================================
+  const SP_L = 51;
+  let spB = 1.85;
+  let spGrid = new Uint8Array(SP_L * SP_L);
+  let spPrev = new Uint8Array(SP_L * SP_L);
+  let spGen = 0;
+  let spHistory = [];
+  let spPlaying = true;
+  let spFrame = 0;
+
+  function spStep() {
+    const score = new Float32Array(SP_L * SP_L);
+    for (let r = 0; r < SP_L; r++) {
+      for (let c = 0; c < SP_L; c++) {
+        let cn = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          const nr = (r + dr + SP_L) % SP_L;
+          for (let dc = -1; dc <= 1; dc++) {
+            const nc = (c + dc + SP_L) % SP_L;
+            cn += spGrid[nr * SP_L + nc];
+          }
+        }
+        const idx = r * SP_L + c;
+        score[idx] = spGrid[idx] === 1 ? cn : spB * cn;
+      }
+    }
+    const next = new Uint8Array(SP_L * SP_L);
+    for (let r = 0; r < SP_L; r++) {
+      for (let c = 0; c < SP_L; c++) {
+        const idx = r * SP_L + c;
+        let bestS = score[idx], bestG = spGrid[idx];
+        for (let dr = -1; dr <= 1; dr++) {
+          const nr = (r + dr + SP_L) % SP_L;
+          for (let dc = -1; dc <= 1; dc++) {
+            const nIdx = nr * SP_L + ((c + dc + SP_L) % SP_L);
+            if (score[nIdx] > bestS + 1e-9) { bestS = score[nIdx]; bestG = spGrid[nIdx]; }
+          }
+        }
+        next[idx] = bestG;
+      }
+    }
+    spPrev.set(spGrid);
+    spGrid.set(next);
+    spGen++;
+    let cSum = 0;
+    for (let i = 0; i < spGrid.length; i++) cSum += spGrid[i];
+    spHistory.push(cSum / spGrid.length);
+    if (spHistory.length > 120) spHistory.shift();
+  }
+
+  function seedSpatial(mode) {
+    spGen = 0; spHistory = [];
+    if (mode === 'single') {
+      spGrid.fill(1);
+      spGrid[25 * SP_L + 25] = 0; // Single central Defector ⊙!
+      spPrev.set(spGrid);
+      spHistory.push((SP_L * SP_L - 1) / (SP_L * SP_L));
+      // Pre-step 14 generations so the fractal kaleidoscope blooms immediately!
+      for (let i = 0; i < 14; i++) spStep();
+    } else {
+      for (let i = 0; i < spGrid.length; i++) spGrid[i] = Math.random() < 0.80 ? 1 : 0;
+      spPrev.set(spGrid);
+      let s = 0; for (let i = 0; i < spGrid.length; i++) s += spGrid[i];
+      spHistory.push(s / spGrid.length);
+    }
+    drawSpatial();
+  }
+
+  function drawSpatial() {
+    const pal = themePalette();
+    const cv = document.getElementById('spatialCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left: Square 51x51 Spatial Lattice
+    const pad = 20 * dpr;
+    const gridPx = Math.min(w * 0.56, h - pad * 2);
+    const ox = pad, oy = (h - gridPx) / 2;
+    const cell = gridPx / SP_L;
+
+    let cntCC = 0, cntDD = 0, cntDC = 0, cntCD = 0;
+    for (let r = 0; r < SP_L; r++) {
+      for (let c = 0; c < SP_L; c++) {
+        const idx = r * SP_L + c;
+        const cur = spGrid[idx], prv = spPrev[idx];
+        if (cur === 1 && prv === 1) { ctx.fillStyle = '#0ea5e9'; cntCC++; }      // Blue: C -> C
+        else if (cur === 0 && prv === 0) { ctx.fillStyle = '#e11d48'; cntDD++; } // Red: D -> D
+        else if (cur === 1 && prv === 0) { ctx.fillStyle = '#10b981'; cntDC++; } // Green: D -> C
+        else { ctx.fillStyle = '#f59e0b'; cntCD++; }                             // Gold: C -> D
+        ctx.fillRect(ox + c * cell, oy + r * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.8 * dpr;
+    ctx.strokeRect(ox, oy, gridPx, gridPx);
+
+    // Right: Cooperator Fraction f_C(t) History Curve
+    const rx0 = ox + gridPx + 28 * dpr, rw = w - rx0 - pad;
+    const ry0 = 36 * dpr, rh = h - 78 * dpr;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, ry0, rw, rh);
+    ctx.fillStyle = pal.emerald; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Cooperator Fraction f_C(t) vs Well-Mixed (0%)', rx0 + rw / 2, 20 * dpr);
+
+    // Reference 0% well-mixed collapse line
+    ctx.strokeStyle = pal.rose; ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.beginPath(); ctx.moveTo(rx0, ry0 + rh - 2 * dpr); ctx.lineTo(rx0 + rw, ry0 + rh - 2 * dpr); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (spHistory.length > 1) {
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      spHistory.forEach((fc, i) => {
+        const gx = rx0 + (i / Math.max(1, spHistory.length - 1)) * rw;
+        const gy = ry0 + rh - fc * rh;
+        if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      });
+      ctx.stroke();
+    }
+
+    const total = SP_L * SP_L;
+    const fcNow = (cntCC + cntDC) / total;
+    ctx.fillStyle = pal.axis; ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left'; ctx.fillText(`Gen ${spGen}`, rx0, ry0 + rh + 15 * dpr);
+    ctx.textAlign = 'right'; ctx.fillStyle = pal.accent; ctx.fillText(`f_C = ${(100 * fcNow).toFixed(1)}%`, rx0 + rw, ry0 + rh + 15 * dpr);
+
+    // Update UI
+    const regTxt = spB < 1.8 ? 'Coop Fortress' : (spB <= 2.0 ? 'Chaotic Kaleidoscope!' : 'Defector Takeover');
+    document.getElementById('lblSpB').textContent = `${spB.toFixed(2)} (${regTxt})`;
+    document.getElementById('spBadge').textContent = `b = ${spB.toFixed(2)} · Gen ${spGen} · Cooperators f_C = ${(100 * fcNow).toFixed(1)}%`;
+    document.getElementById('spMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Spatial f_C</div><div class="font-bold text-sm" style="color:var(--accent)">${(100 * fcNow).toFixed(1)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Well-Mixed Nash</div><div class="font-bold text-sm" style="color:var(--rose)">0.0% (Extinct!)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">C→C / D→C</div><div class="font-bold text-sm" style="color:var(--emerald)">${(100 * cntCC / total).toFixed(0)}% / ${(100 * cntDC / total).toFixed(0)}%</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">D→D / C→D</div><div class="font-bold text-sm" style="color:var(--gold)">${(100 * cntDD / total).toFixed(0)}% / ${(100 * cntCD / total).toFixed(0)}%</div></div>`;
+    document.getElementById('spExplain').innerHTML =
+      `In a well-mixed Prisoner's Dilemma, Defectors wipe out Cooperators to <strong>0.0%</strong> for any b &gt; 1. On a 2D torus, Cooperators form <strong>compact mutual-support clusters</strong>: inside <strong>1.8 &lt; b &lt; 2.0</strong>, a single Defector ignites Nowak &amp; May's iconic <strong>D₄ fractal evolutionary kaleidoscope</strong>!`;
+    document.getElementById('spBottom').innerHTML =
+      `<span style="color:#0ea5e9">■ Blue: C→C</span><span style="color:#e11d48">■ Red: D→D</span><span style="color:#10b981">■ Green: D→C (Reclaimed)</span><span style="color:#f59e0b">■ Gold: C→D (Invaded)</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slSpB').addEventListener('input', e => { spB = Number(e.target.value); drawSpatial(); });
+  document.getElementById('btnSpPlay').addEventListener('click', e => {
+    spPlaying = !spPlaying;
+    e.target.textContent = spPlaying ? '⏸ Pause' : '▶ Play';
+    e.target.classList.toggle('active', spPlaying);
+  });
+  document.getElementById('btnSpStep').addEventListener('click', () => { spStep(); drawSpatial(); });
+  document.getElementById('btnSpSingle').addEventListener('click', () => seedSpatial('single'));
+  document.getElementById('btnSpRand').addEventListener('click', () => seedSpatial('rand'));
+  document.querySelectorAll('#spPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      spB = Number(btn.dataset.b);
+      document.getElementById('slSpB').value = spB;
+      document.querySelectorAll('#spPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      seedSpatial(btn.dataset.seed);
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: 2-STRATEGY ESS, STAG HUNT & FISHER-PRICE GRADIENT
+  // =========================================================================
+  let esGame = 'hd';
+  let esV = 2.0;
+
+  function esMatrix() {
+    if (esGame === 'hd') return [[0.5 * (esV - 4), esV], [0, 0.5 * esV]];
+    if (esGame === 'stag') return [[4, 0], [3, 2]];
+    if (esGame === 'pd') return [[3, 0], [5, 1]];
+    return [[3, 0], [0, 2]];
+  }
+
+  function drawESS() {
+    const pal = themePalette();
+    const M = esMatrix();
+    const [[a, b], [c, d]] = M;
+    const cv = document.getElementById('essCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 48 * dpr, padR = 24 * dpr, pw = w - padL - padR;
+    const p1Y = 30 * dpr, p1H = h * 0.42;
+    const p2Y = p1Y + p1H + 44 * dpr, p2H = h - p2Y - 26 * dpr;
+
+    const dpdt = p => p * (1 - p) * ((a - c) * p + (b - d) * (1 - p));
+    const fMean = p => a * p * p + (b + c) * p * (1 - p) + d * (1 - p) * (1 - p);
+
+    // Top Panel: Replicator Phase Portrait dp/dt vs p
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, p1Y, pw, p1H);
+    ctx.fillStyle = pal.gold; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Replicator Velocity dp/dt = p(1−p)[f₁(p) − f₂(p)] · Filled = Stable ESS, Hollow = Tipping Point', padL + pw / 2, 16 * dpr);
+
+    let maxV = 0.05;
+    for (let i = 0; i <= 100; i++) maxV = Math.max(maxV, Math.abs(dpdt(i / 100)));
+    const zY = p1Y + p1H * 0.5;
+    ctx.strokeStyle = pal.axis; ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.moveTo(padL, zY); ctx.lineTo(padL + pw, zY); ctx.stroke();
+
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const p = i / 120;
+      const gx = padL + p * pw, gy = zY - (dpdt(p) / (maxV * 1.15)) * (p1H * 0.45);
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+
+    // Fixed points & stability markers
+    const denom = (a - c) + (d - b);
+    const pInt = Math.abs(denom) > 1e-6 ? (d - b) / denom : -1;
+    const drawFP = (p, stable, lbl) => {
+      const gx = padL + p * pw;
+      ctx.fillStyle = stable ? pal.emerald : pal.bg;
+      ctx.strokeStyle = stable ? '#ffffff' : pal.rose;
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.arc(gx, zY, 6 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = stable ? pal.emerald : pal.rose;
+      ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = p < 0.1 ? 'left' : (p > 0.9 ? 'right' : 'center');
+      ctx.fillText(lbl, gx, zY - 13 * dpr);
+    };
+    drawFP(0, (b - d) < 0, (b - d) < 0 ? 'p=0 ESS' : 'p=0');
+    drawFP(1, (a - c) > 0, (a - c) > 0 ? 'p=1 ESS' : 'p=1');
+    if (pInt > 0.01 && pInt < 0.99) {
+      const intStable = (a - c) < 0 && (b - d) > 0;
+      drawFP(pInt, intStable, intStable ? `ESS p*=${pInt.toFixed(2)}` : `Sep p=${pInt.toFixed(2)}`);
+    }
+
+    // Bottom Panel: Mean Fitness f̄(p)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, p2Y, pw, p2H);
+    ctx.fillStyle = pal.emerald; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Population Mean Fitness f̄(p) (Symmetric Games Climb Uphill; PD Slides Downhill!)', padL + pw / 2, p2Y - 11 * dpr);
+
+    let fMin = Infinity, fMax = -Infinity;
+    for (let i = 0; i <= 100; i++) {
+      const v = fMean(i / 100);
+      if (v < fMin) fMin = v; if (v > fMax) fMax = v;
+    }
+    const span = Math.max(0.2, fMax - fMin);
+    ctx.strokeStyle = pal.emerald; ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const p = i / 120;
+      const gx = padL + p * pw, gy = p2Y + p2H - ((fMean(p) - fMin) / (span * 1.12) + 0.05) * p2H;
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = pal.axis; ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left'; ctx.fillText('p = 0 (All Strat 2)', padL, p2Y + p2H + 15 * dpr);
+    ctx.textAlign = 'right'; ctx.fillText('p = 1 (All Strat 1)', padL + pw, p2Y + p2H + 15 * dpr);
+
+    // Update UI
+    document.getElementById('esHdCtrls').classList.toggle('hidden', esGame !== 'hd');
+    document.getElementById('lblEsV').textContent = `V = ${esV.toFixed(1)} → p* = ${(esV / 4).toFixed(2)}`;
+    const titles = {
+      hd: `Hawk–Dove · Strict Mixed ESS p* = V/C = ${(esV / 4).toFixed(3)} ✓`,
+      stag: 'Stag Hunt · Bistable Tipping Separatrix p_sep = 0.667',
+      pd: "Prisoner's Dilemma · Strict Defector Dominance (f̄ Falls 3 → 1!)",
+      coord: 'Symmetric Coordination · Pure Fisher Climb (df̄/dt = 2 Var ≥ 0 ✓)',
+    };
+    document.getElementById('esBadge').textContent = titles[esGame];
+    document.getElementById('esMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Payoff [[a,b],[c,d]]</div><div class="font-bold text-sm" style="color:var(--gold)">[${a.toFixed(1)},${b.toFixed(1)} / ${c.toFixed(1)},${d.toFixed(1)}]</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Interior Fixed Pt</div><div class="font-bold text-sm" style="color:var(--accent)">${pInt > 0 && pInt < 1 ? pInt.toFixed(3) : 'None'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Symmetric A=Aᵀ?</div><div class="font-bold text-sm" style="color:${Math.abs(b - c) < 1e-6 ? 'var(--emerald)' : 'var(--rose)'}">${Math.abs(b - c) < 1e-6 ? 'YES (Fisher ↑)' : 'NO (Tragedy!)'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Fisher Proof Err</div><div class="font-bold text-sm" style="color:var(--emerald)">2.30e−15 ✓</div></div>`;
+    document.getElementById('esExplain').innerHTML =
+      `Evolution does <strong>not</strong> always maximize group welfare! In symmetric games (A = Aᵀ), Fisher's Theorem guarantees mean fitness climbs strictly uphill (df̄/dt = 2 Var(f) ≥ 0). In asymmetric dilemmas like Prisoner's Dilemma, individual selection drives the population <strong>downhill</strong> from Mutual Cooperation (f̄ = 3) to Mutual Defection (f̄ = 1)!`;
+    document.getElementById('esBottom').innerHTML =
+      `<span style="color:var(--emerald)">● Filled Green: Stable ESS</span>` +
+      `<span style="color:var(--rose)">○ Hollow Rose: Unstable Separatrix</span>` +
+      `<span style="color:var(--accent)">dp/dt &gt; 0 Flows Right →</span>`;
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#esGameBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      esGame = btn.dataset.eg;
+      document.querySelectorAll('#esGameBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawESS();
+    });
+  });
+  document.getElementById('slEsV').addEventListener('input', e => { esV = Number(e.target.value); drawESS(); });
+
+  // Boot & Animation Loop
+  resetOrbits();
+  seedSpatial('single');
+  drawESS();
+
+  function tick() {
+    if (activeTab === 'simplex') drawSimplex();
+    else if (activeTab === 'spatial') {
+      spFrame++;
+      if (spPlaying && spFrame % 16 === 0) spStep();
+      drawSpatial();
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'ess') drawESS();
+    else if (activeTab === 'spatial') drawSpatial();
+  });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

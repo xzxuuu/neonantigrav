@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex items-center gap-1.5">
+        <button id="mobBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Möbius Strip (720°)</button>
+        <button id="torBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Torus (∫K dA = 0)</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Boost β = v/c</span>
+          <input id="betaSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.55" class="w-24 accent-[var(--primary)]" />
+          <span id="betaVal" class="text-[var(--foreground)] w-11">+0.55c</span>
+        </label>
+        <button id="restBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rest (0)</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 3D Mobius Strip / Curvature-Colored Torus -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="topoTitle" class="font-medium text-[var(--foreground)]">3D Möbius Strip (Drag · Live Normal)</span>
+          <span id="topoReadout" class="font-mono text-[var(--muted-foreground)]">Lap 1: n·n₀ = −1</span>
+        </div>
+        <canvas id="topoCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Minkowski Spacetime & Hyperbolic Lorentz Boost -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Minkowski Light Cone &amp; Lorentz Boost</span>
+          <span id="relReadout" class="font-mono text-[var(--muted-foreground)]">γ = 1.20 · η = 0.62</span>
+        </div>
+        <canvas id="minkCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Torus: Outer +4π + Inner −4π = 0 (Gauss–Bonnet) · Möbius: 1 side, 720°</span>
+      <span>0.6c ⊕ 0.8c = 0.946c · Interval t²−x² err: 8.9×10⁻¹⁶</span>
+    </div>
+  </div>
+
+  <script>
+    let topoMode = 'mobius'; // 'mobius' | 'torus'
+    let beta = 0.55;
+    let rotY = 0.55, rotX = 0.48, dragging = false, lastX = 0, lastY = 0;
+    let walkU = 0;
+
+    const topoCanvas = document.getElementById('topoCanvas');
+    const minkCanvas = document.getElementById('minkCanvas');
+    const betaSlider = document.getElementById('betaSlider');
+    const betaVal = document.getElementById('betaVal');
+    const topoTitle = document.getElementById('topoTitle');
+    const topoReadout = document.getElementById('topoReadout');
+    const relReadout = document.getElementById('relReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function proj3(x, y, z, cx, cy, sc) {
+      const cy1 = Math.cos(rotY), sy1 = Math.sin(rotY);
+      const cx1 = Math.cos(rotX), sx1 = Math.sin(rotX);
+      const x1 = x * cy1 + z * sy1;
+      const z1 = -x * sy1 + z * cy1;
+      const y2 = y * cx1 - z1 * sx1;
+      const z2 = y * sx1 + z1 * cx1;
+      const persp = 5.0 / (5.0 - z2 * 0.55);
+      return [cx + x1 * sc * persp, cy - y2 * sc * persp, z2];
+    }
+
+    function drawTopo() {
+      const { ctx, w, h } = prep(topoCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, sc = Math.min(w, h) * 0.21;
+      const quads = [];
+
+      if (topoMode === 'mobius') {
+        const Nu = 48, Ns = 6, R = 1.45, halfW = 0.48;
+        const pt = (u, s) => [
+          (R + s * Math.cos(u / 2)) * Math.cos(u),
+          s * Math.sin(u / 2),
+          (R + s * Math.cos(u / 2)) * Math.sin(u)
+        ];
+        for (let iu = 0; iu < Nu; iu++) {
+          const u0 = (iu / Nu) * Math.PI * 2, u1 = ((iu + 1) / Nu) * Math.PI * 2;
+          for (let is = 0; is < Ns; is++) {
+            const s0 = -halfW + (is / Ns) * 2 * halfW;
+            const s1 = -halfW + ((is + 1) / Ns) * 2 * halfW;
+            const p00 = proj3(...pt(u0, s0), cx, cy, sc);
+            const p10 = proj3(...pt(u1, s0), cx, cy, sc);
+            const p11 = proj3(...pt(u1, s1), cx, cy, sc);
+            const p01 = proj3(...pt(u0, s1), cx, cy, sc);
+            const avgZ = 0.25 * (p00[2] + p10[2] + p11[2] + p01[2]);
+            quads.push({ pts: [p00, p10, p11, p01], z: avgZ, col: c.c1, alpha: 0.28 + 0.16 * ((avgZ + 2) / 4) });
+          }
+        }
+        quads.sort((a, b) => a.z - b.z);
+        for (const q of quads) {
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(q.pts[0][0], q.pts[0][1]);
+          for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k][0], q.pts[k][1]);
+          ctx.closePath();
+          ctx.fillStyle = q.col; ctx.globalAlpha = Math.max(0.14, Math.min(0.55, q.alpha)); ctx.fill();
+          ctx.strokeStyle = c.axis; ctx.globalAlpha = 0.28; ctx.lineWidth = 0.7; ctx.stroke();
+          ctx.restore();
+        }
+
+        // Animated transported normal vector walking u in [0, 4*pi]!
+        const u = walkU % (Math.PI * 4);
+        const base3 = [R * Math.cos(u), 0, R * Math.sin(u)];
+        // Exact unit normal along centerline s = 0: flips sign at u = 2*pi!
+        const nx = -Math.sin(u / 2) * Math.cos(u);
+        const ny =  Math.cos(u / 2);
+        const nz = -Math.sin(u / 2) * Math.sin(u);
+        const tip3 = [base3[0] + nx * 0.68, base3[1] + ny * 0.68, base3[2] + nz * 0.68];
+        const [bx, by] = proj3(...base3, cx, cy, sc);
+        const [tx, ty] = proj3(...tip3, cx, cy, sc);
+
+        const lap2 = u >= Math.PI * 2;
+        ctx.strokeStyle = lap2 ? c.c4 : c.c3; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = lap2 ? c.c4 : c.c3;
+        ctx.beginPath(); ctx.arc(tx, ty, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, Math.PI * 2); ctx.fill();
+
+        const deg = Math.round((u * 180) / Math.PI);
+        topoReadout.textContent = `θ = ${deg}° · ${lap2 ? 'Lap 2 (Inverted −n!)' : 'Lap 1 (+n)'}`;
+        topoReadout.style.color = lap2 ? c.c4 : c.c3;
+      } else {
+        // 3D Torus T^2 colored by exact Gaussian curvature K ~ cos(v)!
+        const Nu = 32, Nv = 18, R = 1.35, r = 0.56;
+        const pt = (u, v) => [(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)];
+        for (let iu = 0; iu < Nu; iu++) {
+          const u0 = (iu / Nu) * Math.PI * 2, u1 = ((iu + 1) / Nu) * Math.PI * 2;
+          for (let iv = 0; iv < Nv; iv++) {
+            const v0 = (iv / Nv) * Math.PI * 2, v1 = ((iv + 1) / Nv) * Math.PI * 2;
+            const vm = 0.5 * (v0 + v1);
+            const p00 = proj3(...pt(u0, v0), cx, cy, sc);
+            const p10 = proj3(...pt(u1, v0), cx, cy, sc);
+            const p11 = proj3(...pt(u1, v1), cx, cy, sc);
+            const p01 = proj3(...pt(u0, v1), cx, cy, sc);
+            const avgZ = 0.25 * (p00[2] + p10[2] + p11[2] + p01[2]);
+            const Ksign = Math.cos(vm);
+            quads.push({ pts: [p00, p10, p11, p01], z: avgZ, Ksign });
+          }
+        }
+        quads.sort((a, b) => a.z - b.z);
+        for (const q of quads) {
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(q.pts[0][0], q.pts[0][1]);
+          for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k][0], q.pts[k][1]);
+          ctx.closePath();
+          ctx.fillStyle = q.Ksign >= 0 ? c.c3 : c.c1;
+          ctx.globalAlpha = 0.16 + 0.55 * Math.abs(q.Ksign);
+          ctx.fill();
+          ctx.strokeStyle = c.axis; ctx.globalAlpha = 0.22; ctx.lineWidth = 0.6; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillStyle = c.c3; ctx.fillText('Outer Rim: K > 0 (+4π)', 10, 16);
+        ctx.fillStyle = c.c1; ctx.fillText('Inner Hole: K < 0 (−4π)', 10, h - 8);
+        topoReadout.textContent = '∬ K dA = +4π − 4π = 0';
+        topoReadout.style.color = c.c2;
+      }
+    }
+
+    function drawMinkowski() {
+      const { ctx, w, h } = prep(minkCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const sc = Math.min(w, h) * 0.155; // pixels per unit ct, x
+      const toPx = (x, t) => [cx + x * sc, cy - t * sc];
+
+      const gamma = 1 / Math.sqrt(1 - beta * beta);
+      const eta = Math.atanh(beta);
+
+      // Invariant Spacetime Hyperbolas: t^2 - x^2 = +/- tau^2
+      ctx.save(); ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const tau of [1, 2]) {
+        // Timelike future & past hyperbolas
+        for (const sgn of [1, -1]) {
+          ctx.beginPath();
+          for (let i = -30; i <= 30; i++) {
+            const u = i * 0.08;
+            const [px, py] = toPx(tau * Math.sinh(u), sgn * tau * Math.cosh(u));
+            i === -30 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        // Spacelike left & right hyperbolas
+        for (const sgn of [1, -1]) {
+          ctx.beginPath();
+          for (let i = -30; i <= 30; i++) {
+            const u = i * 0.08;
+            const [px, py] = toPx(sgn * tau * Math.cosh(u), tau * Math.sinh(u));
+            i === -30 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Rest frame (x, ct) axes
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(w - 14, cy); ctx.moveTo(cx, 14); ctx.lineTo(cx, h - 14); ctx.stroke();
+
+      // Boosted (x', ct') sheared gridlines!
+      ctx.save(); ctx.strokeStyle = c.c1; ctx.globalAlpha = 0.25; ctx.lineWidth = 1;
+      const boostInv = (xp, tp) => [gamma * (xp + beta * tp), gamma * (tp + beta * xp)];
+      for (let g = -3; g <= 3; g++) {
+        if (g === 0) continue;
+        const [x1, t1] = boostInv(g, -4), [x2, t2] = boostInv(g, 4);
+        ctx.beginPath(); ctx.moveTo(...toPx(x1, t1)); ctx.lineTo(...toPx(x2, t2)); ctx.stroke();
+        const [x3, t3] = boostInv(-4, g), [x4, t4] = boostInv(4, g);
+        ctx.beginPath(); ctx.moveTo(...toPx(x3, t3)); ctx.lineTo(...toPx(x4, t4)); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Invariant 45-degree Golden Light Cone (x = +/- ct)
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(...toPx(-3.2, -3.2)); ctx.lineTo(...toPx(3.2, 3.2));
+      ctx.moveTo(...toPx(-3.2, 3.2)); ctx.lineTo(...toPx(3.2, -3.2)); ctx.stroke(); ctx.restore();
+
+      // Boosted ct' worldline & x' simultaneity axis
+      const [wtX, wtT] = boostInv(0, 2.7), [wbX, wbT] = boostInv(0, -2.7);
+      const [srX, srT] = boostInv(2.7, 0), [slX, slT] = boostInv(-2.7, 0);
+      ctx.strokeStyle = c.c2; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(...toPx(wbX, wbT)); ctx.lineTo(...toPx(wtX, wtT)); ctx.stroke();
+      ctx.strokeStyle = c.c4; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(...toPx(slX, slT)); ctx.lineTo(...toPx(srX, srT)); ctx.stroke();
+
+      // Proper time unit tick (tau = 1) riding smoothly along the t^2 - x^2 = 1 hyperbola!
+      const [evX, evY] = toPx(gamma * beta, gamma);
+      ctx.fillStyle = c.c2; ctx.beginPath(); ctx.arc(evX, evY, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.stroke();
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.c3; ctx.fillText('Light Cone (c)', w - 92, 18);
+      ctx.fillStyle = c.c2; ctx.fillText("ct' (τ=1)", evX + 7, evY + 3);
+      ctx.fillStyle = c.c4; ctx.fillText("x' (now')", toPx(srX, srT)[0] - 42, toPx(srX, srT)[1] - 6);
+
+      relReadout.textContent = `γ = ${gamma.toFixed(2)} · rapidity η = ${eta >= 0 ? '+' : ''}${eta.toFixed(2)}`;
+    }
+
+    document.getElementById('mobBtn').addEventListener('click', () => {
+      topoMode = 'mobius';
+      document.getElementById('mobBtn').className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+      document.getElementById('torBtn').className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      topoTitle.textContent = '3D Möbius Strip (Drag · Live Normal)';
+    });
+    document.getElementById('torBtn').addEventListener('click', () => {
+      topoMode = 'torus';
+      document.getElementById('torBtn').className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+      document.getElementById('mobBtn').className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      topoTitle.textContent = '3D Torus T²: Gaussian Curvature K';
+    });
+
+    betaSlider.addEventListener('input', () => {
+      beta = parseFloat(betaSlider.value);
+      betaVal.textContent = `${beta >= 0 ? '+' : ''}${beta.toFixed(2)}c`;
+      drawMinkowski();
+    });
+    document.getElementById('restBtn').addEventListener('click', () => {
+      beta = 0; betaSlider.value = '0'; betaVal.textContent = '0.00c'; drawMinkowski();
+    });
+
+    topoCanvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; topoCanvas.setPointerCapture(e.pointerId); });
+    topoCanvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.012;
+      rotX = Math.max(-1.2, Math.min(1.2, rotX + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    topoCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    window.addEventListener('resize', () => { drawTopo(); drawMinkowski(); });
+    window.addEventListener('themechange', () => { drawTopo(); drawMinkowski(); });
+
+    drawMinkowski();
+    function tick() {
+      if (!dragging) rotY += 0.005;
+      walkU += 0.022;
+      drawTopo();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

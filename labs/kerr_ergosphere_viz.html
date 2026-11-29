@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kerr Black Hole · Ergosphere, Penrose Mining & D-Shadow</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Kerr Rotating Black Hole · Ergosphere, Penrose Mining &amp; D-Shadow</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">r_+ = 1+√(1−a²) · r_ergo = 2M · E_B &lt; 0 ⇒ E_A &gt; E₀</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Inside the Ergosphere (r_+ &lt; r &lt; 2M), frame-dragging exceeds c: a fragment falls in with negative energy E_B &lt; 0 so its twin escapes with extra rotational energy!
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="penrose" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Ergosphere &amp; Penrose Split</button>
+        <button data-tab="shadow" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Bardeen D-Shadow &amp; E_rot</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: EQUATORIAL ERGOSPHERE & LIVE PENROSE PROCESS -->
+    <div id="panePenrose" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 relative rounded-lg border border-[var(--border)] overflow-hidden min-h-[375px]">
+        <canvas id="ergoCanvas" class="w-full h-[380px]"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span id="ergoTopLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Equatorial Kerr Plane · a = 0.990 M · r_+ = 1.141 M
+          </span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur flex items-center gap-2">
+            <span style="color:#38bdf8">● In (E₀=1)</span>
+            <span style="color:#34d399">● Out (E_A&gt;1)</span>
+            <span style="color:#fb7185">● Plunge (E_B&lt;0)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <!-- LIVE PENROSE ENERGY TELEMETRY -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Escaping Photon E_A</div>
+            <div id="valEA" class="text-base font-mono font-bold" style="color:#34d399">1.1583</div>
+            <div id="valGain" class="text-[10px] font-mono" style="color:#fbbf24">+15.83% net gain!</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Plunging Photon E_B</div>
+            <div id="valEB" class="text-base font-mono font-bold" style="color:#fb7185">−0.1583</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Negative energy!</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Hawking Area δM−Ω_H δJ</div>
+            <div id="valArea" class="text-sm font-mono font-bold" style="color:#38bdf8">+0.0412 &gt; 0 ✓</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Pro / Retro Photon r_ph</div>
+            <div id="valRph" class="text-sm font-mono font-bold" style="color:#a78bfa">1.17 / 3.99 M</div>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="spinSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Kerr Black Hole Spin a / M</label>
+              <span id="spinVal" class="font-mono font-bold text-xs text-[var(--primary)]">0.990</span>
+            </div>
+            <input id="spinSlider" type="range" min="0.00" max="0.998" step="0.002" value="0.990" class="w-full cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="r0Slider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Penrose Split Radius r₀ (inside r_+ &lt; r₀ &lt; 2M)</label>
+              <span id="r0Val" class="font-mono font-bold text-xs" style="color:#fbbf24">1.18 M</span>
+            </div>
+            <input id="r0Slider" type="range" min="1.08" max="1.96" step="0.01" value="1.18" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap pt-1">
+            <button id="btnLaunchSplit" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">⚡ Replay Penrose Split</button>
+            <button data-a="0.000" class="spin-preset px-2 py-1 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">a=0 (Schwarzschild)</button>
+            <button data-a="0.800" class="spin-preset px-2 py-1 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">a=0.80</button>
+            <button data-a="0.998" class="spin-preset px-2 py-1 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">a=0.998 (Thorne)</button>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Second Law intact:</strong> Even though the black hole loses mass (δM = E_B &lt; 0), it loses even more spin (δM − Ω_H δJ &gt; 0), so its event-horizon area A = 8πM r_+ <em>strictly increases</em> — mining up to 29.29% of M (42× nuclear fusion!).
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BARDEEN EXACT D-SHAPED KERR SHADOW & ROTATIONAL MASS -->
+    <div id="paneShadow" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 relative rounded-lg border border-[var(--border)] overflow-hidden min-h-[375px]">
+        <canvas id="shadowCanvas" class="w-full h-[380px]"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span id="shadowOverlayLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Exact Bardeen Kerr Shadow · a = 0.990 M · Centroid shift +2.38 M
+          </span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
+            ┄ Schwarzschild 3√3 M Circle
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <label for="spinSlider2" class="font-mono text-[11px] text-[var(--muted-foreground)]">Kerr Spin a / M (Circle → Flat D-Wall)</label>
+            <span id="spinVal2" class="font-mono font-bold text-xs text-[var(--primary)]">0.990</span>
+          </div>
+          <input id="spinSlider2" type="range" min="0.001" max="0.998" step="0.003" value="0.990" class="w-full cursor-pointer" />
+          <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-xs">
+            <div class="rounded border border-[var(--border)] p-1.5 bg-[var(--background)]">
+              <div class="text-[9px] text-[var(--muted-foreground)]">Irreducible Mass M_irr</div>
+              <div id="valMirr" class="font-bold text-[var(--primary)]">0.755 M</div>
+            </div>
+            <div class="rounded border border-[var(--border)] p-1.5 bg-[var(--background)]">
+              <div class="text-[9px] text-[var(--muted-foreground)]">Extractable Spin E_rot</div>
+              <div id="valErot" class="font-bold" style="color:#34d399">24.5% M</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Photon Orbits r_ph± &amp; Extractable Mass vs Spin a/M</span>
+          </div>
+          <canvas id="massChart" class="w-full h-[190px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Why the D-shape?</strong> Prograde photons riding <em>with</em> the spinning spacetime skim right down to r_ph⁺ → 1M (flattening the left wall at α = −2M), while retrograde photons fighting frame-dragging are deflected out to r_ph⁻ → 4M (α = +7M).
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- EXACT KERR METRIC & PENROSE PHYSICS ----------------
+  function kerrInvEq(r, a) {
+    const D = r * r - 2 * r + a * a;
+    const gtt_i = -((r * r + a * a) ** 2 - a * a * D) / (r * r * D);
+    const gtphi_i = -(2 * a) / (r * D);
+    const gpp_i = (1 - 2 / r) / D;
+    return { gtt_i, gtphi_i, gpp_i, D };
+  }
+
+  function photonOrbits(a) {
+    const rPro = 2 * (1 + Math.cos((2 / 3) * Math.acos(-a)));
+    const rRet = 2 * (1 + Math.cos((2 / 3) * Math.acos(+a)));
+    const impact = (r, sgn) => a < 1e-6 ? sgn * 3 * Math.sqrt(3) : -(r * r * (r - 3) + a * a * (r + 1)) / (a * (r - 1));
+    return { rPro, rRet, bPro: impact(rPro, +1), bRet: impact(rRet, -1) };
+  }
+
+  function solvePenrose(r0, a) {
+    const rPlus = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+    if (a < 0.05 || r0 <= rPlus + 0.015 || r0 >= 1.995) {
+      return { valid: false, rPlus, E_A: 1, E_B: 0, eff: 0, dA: 0 };
+    }
+    const gpp = r0 * r0 + a * a + (2 * a * a) / r0;
+    const gtphi = -(2 * a) / r0;
+    const omega = -gtphi / gpp;
+    const { gtt_i, gtphi_i, gpp_i } = kerrInvEq(r0, a);
+    const disc = gtphi_i * gtphi_i - gpp_i * (gtt_i + 1);
+    if (disc < 0) return { valid: false, rPlus, E_A: 1, E_B: 0, eff: 0, dA: 0 };
+
+    const r1 = (gtphi_i + Math.sqrt(disc)) / gpp_i;
+    const r2 = (gtphi_i - Math.sqrt(disc)) / gpp_i;
+    const cand = [r1, r2].filter(L => 1 - omega * L > 0);
+    const alphaL = Math.sqrt(-1 / gtt_i);
+    const sg = Math.sqrt(gpp);
+    const EhA = alphaL + omega * sg, LhA = +sg;
+    const EhB = alphaL - omega * sg, LhB = -sg;
+    const det = EhA * LhB - EhB * LhA;
+
+    let best = null;
+    for (const Ltry of cand) {
+      const eA = (LhB - EhB * Ltry) / det;
+      const eB = (EhA * Ltry - LhA) / det;
+      if (eA > 0 && eB > 0) {
+        const E_A = eA * EhA, E_B = eB * EhB;
+        const L_A = eA * LhA, L_B = eB * LhB;
+        if (!best || E_A > best.E_A) best = { E_A, E_B, L_A, L_B, L0: Ltry };
+      }
+    }
+    if (!best) return { valid: false, rPlus, E_A: 1, E_B: 0, eff: 0, dA: 0 };
+    const OmegaH = a / (2 * rPlus);
+    return {
+      valid: true,
+      rPlus,
+      E_A: best.E_A,
+      E_B: best.E_B,
+      eff: best.E_A - 1,
+      dA: best.E_B - OmegaH * best.L_B,
+    };
+  }
+
+  // ---------------- STATE & DOM ----------------
+  let activeTab = 'penrose';
+  let spinA = 0.990;
+  let splitR0 = 1.18;
+  let animPhase = 0; // 0..1 infalling -> split -> 1..2 escape/plunge
+  let swirlTime = 0;
+
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const panePenrose = document.getElementById('panePenrose');
+  const paneShadow = document.getElementById('paneShadow');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  const ergoCanvas = document.getElementById('ergoCanvas');
+  const ergoTopLeft = document.getElementById('ergoTopLeft');
+  const valEA = document.getElementById('valEA');
+  const valGain = document.getElementById('valGain');
+  const valEB = document.getElementById('valEB');
+  const valArea = document.getElementById('valArea');
+  const valRph = document.getElementById('valRph');
+  const spinSlider = document.getElementById('spinSlider');
+  const spinVal = document.getElementById('spinVal');
+  const r0Slider = document.getElementById('r0Slider');
+  const r0Val = document.getElementById('r0Val');
+  const btnLaunchSplit = document.getElementById('btnLaunchSplit');
+
+  const shadowCanvas = document.getElementById('shadowCanvas');
+  const massChart = document.getElementById('massChart');
+  const shadowOverlayLeft = document.getElementById('shadowOverlayLeft');
+  const spinSlider2 = document.getElementById('spinSlider2');
+  const spinVal2 = document.getElementById('spinVal2');
+  const valMirr = document.getElementById('valMirr');
+  const valErot = document.getElementById('valErot');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  function syncSpin(val) {
+    spinA = Math.max(0, Math.min(0.998, val));
+    const rPlus = 1 + Math.sqrt(Math.max(0, 1 - spinA * spinA));
+    const minR0 = Math.min(1.94, Math.max(1.07, rPlus + 0.04));
+    r0Slider.min = minR0.toFixed(2);
+    if (splitR0 < minR0) splitR0 = minR0;
+    r0Slider.value = splitR0.toFixed(2);
+    spinSlider.value = spinA.toFixed(3);
+    spinSlider2.value = Math.max(0.001, spinA).toFixed(3);
+    spinVal.textContent = spinA.toFixed(3);
+    spinVal2.textContent = spinA.toFixed(3);
+    r0Val.textContent = `${splitR0.toFixed(2)} M`;
+    updateReadouts();
+  }
+
+  function updateReadouts() {
+    const rPlus = 1 + Math.sqrt(Math.max(0, 1 - spinA * spinA));
+    const orb = photonOrbits(spinA);
+    const res = solvePenrose(splitR0, spinA);
+    ergoTopLeft.textContent = `Equatorial Kerr Plane · a = ${spinA.toFixed(3)} M · r_+ = ${rPlus.toFixed(3)} M · r_ergo = 2.000 M`;
+    valRph.textContent = `${orb.rPro.toFixed(2)} / ${orb.rRet.toFixed(2)} M`;
+
+    if (res.valid) {
+      valEA.textContent = res.E_A.toFixed(4);
+      valGain.textContent = `+${(100 * res.eff).toFixed(2)}% net gain!`;
+      valEB.textContent = `−${Math.abs(res.E_B).toFixed(4)}`;
+      valArea.textContent = `+${res.dA.toFixed(4)} > 0 ✓`;
+    } else {
+      valEA.textContent = '1.0000';
+      valGain.textContent = spinA < 0.05 ? 'No ergosphere at a=0' : 'Move r₀ inside (r_+, 2M)';
+      valEB.textContent = '0.0000';
+      valArea.textContent = '0.0000';
+    }
+
+    const mIrr = Math.sqrt((rPlus * rPlus + spinA * spinA) / 4);
+    valMirr.textContent = `${mIrr.toFixed(4)} M`;
+    valErot.textContent = `${(100 * (1 - mIrr)).toFixed(2)}% M`;
+  }
+
+  // ---------------- DRAW TAB 1: EQUATORIAL ERGOSPHERE ----------------
+  function drawErgo() {
+    const ctx = ergoCanvas.getContext('2d');
+    const { w, h, dpr } = resize(ergoCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const cx = w / 2, cy = h / 2;
+    const scale = Math.min(w, h) * 0.088; // 1 M in pixels (radius ~5.2M fits cleanly)
+
+    ctx.save();
+    const bg = ctx.createRadialGradient(cx, cy, scale * 0.5, cx, cy, Math.max(w, h) * 0.65);
+    if (isLight) { bg.addColorStop(0, '#f8fafc'); bg.addColorStop(1, '#e2e8f0'); }
+    else { bg.addColorStop(0, '#121b33'); bg.addColorStop(0.55, '#080d1a'); bg.addColorStop(1, '#04070f'); }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const rPlus = 1 + Math.sqrt(Math.max(0, 1 - spinA * spinA));
+    const orb = photonOrbits(spinA);
+
+    // Frame-dragging swirling streamlines (angular speed omega(r) = 2 a r / ((r^2+a^2)^2 - a^2 Delta))
+    ctx.lineWidth = 1.1 * dpr;
+    for (let ring = 0; ring < 7; ring++) {
+      const r = rPlus + 0.16 + ring * 0.58;
+      const D = r * r - 2 * r + spinA * spinA;
+      const omega = (2 * spinA * r) / Math.max(0.1, (r * r + spinA * spinA) ** 2 - spinA * spinA * D);
+      const inErgo = r < 2.0;
+      const nArcs = inErgo ? 6 : 5;
+      ctx.strokeStyle = inErgo
+        ? (isLight ? 'rgba(124,58,237,0.38)' : 'rgba(167,139,250,0.42)')
+        : (isLight ? 'rgba(71,85,105,0.16)' : 'rgba(148,163,184,0.14)');
+      for (let k = 0; k < nArcs; k++) {
+        const base = (2 * Math.PI * k) / nArcs + swirlTime * omega * 2.2;
+        const arcLen = 0.25 + Math.min(0.65, omega * 1.4);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * scale, -base - arcLen, -base);
+        ctx.stroke();
+      }
+    }
+
+    // Retrograde & Prograde photon spheres (dashed rings)
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = 'rgba(251,113,133,0.42)';
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, orb.rRet * scale, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(52,211,153,0.5)';
+    ctx.beginPath(); ctx.arc(cx, cy, orb.rPro * scale, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ergosphere fill (annulus r_+ < r < 2M)
+    if (spinA > 0.02) {
+      ctx.fillStyle = isLight ? 'rgba(124,58,237,0.13)' : 'rgba(167,139,250,0.16)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.0 * scale, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rPlus * scale, 0, Math.PI * 2, true);
+      ctx.fill();
+    }
+
+    // Ergosphere outer static-limit ring r_ergo = 2M (○)
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, 2.0 * scale, 0, Math.PI * 2); ctx.stroke();
+
+    // Event Horizon black disk r_+ (•)
+    ctx.fillStyle = '#02040a';
+    ctx.beginPath(); ctx.arc(cx, cy, rPlus * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.stroke();
+
+    // Penrose Split Trajectory (infall -> split at r0 -> escape E_A > 1 & plunge E_B < 0)
+    const res = solvePenrose(splitR0, spinA);
+    const phiSplit = 0.35; // angle on right-upper side inside ergosphere
+    const sx = cx + splitR0 * scale * Math.cos(phiSplit);
+    const sy = cy - splitR0 * scale * Math.sin(phiSplit);
+
+    // 1. Infalling trajectory from r = 5.4M curving prograde to (splitR0, phiSplit)
+    const inPts = [];
+    for (let i = 0; i <= 50; i++) {
+      const u = i / 50;
+      const r = 5.4 * (1 - u) + splitR0 * u;
+      const phi = phiSplit - (1 - u) * (1.25 + 0.35 * spinA);
+      inPts.push([cx + r * scale * Math.cos(phi), cy - r * scale * Math.sin(phi)]);
+    }
+
+    // 2. Escaping prograde photon A (curves forward with frame-dragging out to r = 5.6M)
+    const outPts = [];
+    for (let i = 0; i <= 55; i++) {
+      const u = i / 55;
+      const r = splitR0 + (5.6 - splitR0) * Math.pow(u, 1.15);
+      const phi = phiSplit + u * (1.55 + 0.55 * spinA);
+      outPts.push([cx + r * scale * Math.cos(phi), cy - r * scale * Math.sin(phi)]);
+    }
+
+    // 3. Plunging negative-energy fragment B (spirals forward due to frame-dragging into r_+)
+    const plungePts = [];
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40;
+      const r = splitR0 * (1 - u) + (rPlus * 0.96) * u;
+      const phi = phiSplit + u * (0.45 + 0.65 * spinA); // still dragged forward in coordinate phi!
+      plungePts.push([cx + r * scale * Math.cos(phi), cy - r * scale * Math.sin(phi)]);
+    }
+
+    function drawPath(pts, frac, color, lw) {
+      const maxI = Math.min(pts.length - 1, Math.floor(frac * (pts.length - 1)));
+      if (maxI < 1) return null;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw * dpr;
+      ctx.beginPath();
+      for (let i = 0; i <= maxI; i++) {
+        if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
+        else ctx.lineTo(pts[i][0], pts[i][1]);
+      }
+      ctx.stroke();
+      return pts[maxI];
+    }
+
+    const pIn = drawPath(inPts, Math.min(1, animPhase), '#38bdf8', 2.2);
+    if (animPhase < 1) {
+      if (pIn) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(pIn[0], pIn[1], 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (res.valid) {
+      const post = Math.max(0, Math.min(1, animPhase - 1));
+      // Split flash ring at r0
+      const flashR = Math.max(1, (6 + Math.min(1, post * 3) * 14) * dpr);
+      ctx.strokeStyle = `rgba(251,191,36,${Math.max(0, 1 - post * 1.4)})`;
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.arc(sx, sy, flashR, 0, Math.PI * 2); ctx.stroke();
+
+      const pOut = drawPath(outPts, post, '#34d399', 2.6);
+      const pPl = drawPath(plungePts, Math.min(1, post * 1.25), '#fb7185', 2.2);
+      if (pOut) {
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(pOut[0], pOut[1], 5 * dpr, 0, Math.PI * 2); ctx.fill();
+      }
+      if (pPl && post < 0.85) {
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath(); ctx.arc(pPl[0], pPl[1], 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Split point marker
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(sx, sy, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Crisp labels
+    ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('Ergosphere r = 2M', cx, cy - 2.0 * scale - 7 * dpr);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`r_+=${rPlus.toFixed(2)}M`, cx, cy + 4 * dpr);
+    ctx.fillStyle = 'rgba(251,113,133,0.85)';
+    ctx.fillText(`r_ph⁻ = ${orb.rRet.toFixed(2)}M`, cx, cy + orb.rRet * scale + 13 * dpr);
+    ctx.restore();
+  }
+
+  // ---------------- DRAW TAB 2: BARDEEN EXACT D-SHAPED SHADOW ----------------
+  function drawShadow() {
+    const ctx = shadowCanvas.getContext('2d');
+    const { w, h, dpr } = resize(shadowCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const cx = w / 2, cy = h / 2;
+    const scale = Math.min(w, h) * 0.056; // 1 M
+
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f1f5f9' : '#050811';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle coordinate crosshair
+    ctx.strokeStyle = isLight ? 'rgba(71,85,105,0.2)' : 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx, 24 * dpr); ctx.lineTo(cx, h - 24 * dpr);
+    ctx.moveTo(24 * dpr, cy); ctx.lineTo(w - 24 * dpr, cy);
+    ctx.stroke();
+
+    // Schwarzschild reference circle r = 3 sqrt(3) M
+    const rSchw = 3 * Math.sqrt(3);
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, rSchw * scale, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Exact Bardeen parametric contour for equatorial observer
+    const a = Math.max(0.001, spinA);
+    const { rPro, rRet } = photonOrbits(a);
+    const upper = [];
+    let minAl = 1e9, maxAl = -1e9;
+    const steps = 220;
+    for (let i = 0; i <= steps; i++) {
+      const r = rPro + 1e-5 + ((rRet - rPro - 2e-5) * i) / steps;
+      const xi = -((r * r * (r - 3) + a * a * (r + 1)) / (a * (r - 1)));
+      const eta = -(r * r * r * (r * (r - 3) ** 2 - 4 * a * a)) / (a * a * (r - 1) ** 2);
+      if (eta >= 0) {
+        const al = -xi;
+        const be = Math.sqrt(eta);
+        upper.push([al, be]);
+        if (al < minAl) minAl = al;
+        if (al > maxAl) maxAl = al;
+      }
+    }
+    const shift = 0.5 * (minAl + maxAl);
+    shadowOverlayLeft.textContent = `Exact Bardeen Kerr Shadow · a = ${spinA.toFixed(3)} M · Centroid shift +${shift.toFixed(2)} M`;
+
+    // Glowing Doppler-beamed photon ring halo (brighter on prograde left side!)
+    const haloGrad = ctx.createLinearGradient(cx + minAl * scale, cy, cx + maxAl * scale, cy);
+    haloGrad.addColorStop(0, 'rgba(251,191,36,0.95)');
+    haloGrad.addColorStop(0.35, 'rgba(249,115,22,0.55)');
+    haloGrad.addColorStop(1, 'rgba(251,113,133,0.28)');
+
+    if (upper.length > 2) {
+      ctx.beginPath();
+      for (let i = 0; i < upper.length; i++) {
+        const px = cx + upper[i][0] * scale;
+        const py = cy - upper[i][1] * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = upper.length - 1; i >= 0; i--) {
+        const px = cx + upper[i][0] * scale;
+        const py = cy + upper[i][1] * scale;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      ctx.save();
+      ctx.shadowColor = '#f97316';
+      ctx.shadowBlur = 22 * dpr;
+      ctx.strokeStyle = haloGrad;
+      ctx.lineWidth = 4.5 * dpr;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#02040a';
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('← Prograde (Doppler Boosted · Flat D-Wall)', cx - 72 * dpr, h - 14 * dpr);
+    ctx.fillText('Retrograde →', cx + 108 * dpr, h - 14 * dpr);
+    ctx.restore();
+
+    // --- MASS & PHOTON SPHERE CHART ---
+    const mCtx = massChart.getContext('2d');
+    const mm = resize(massChart);
+    mCtx.save();
+    mCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    mCtx.fillRect(0, 0, mm.w, mm.h);
+
+    const pL = 30 * mm.dpr, pR = 14 * mm.dpr, pT = 14 * mm.dpr, pB = 22 * mm.dpr;
+    const pW = mm.w - pL - pR, pH = mm.h - pT - pB;
+    const gx = v => pL + v * pW;
+    const gyR = r => pT + pH - ((r - 0.8) / 3.4) * pH;
+    const gyE = e => pT + pH - (e / 0.34) * pH;
+
+    // r_ph- (rose), r_ph+ (cyan), extractable E_rot (emerald)
+    function plotCurve(color, fnY) {
+      mCtx.strokeStyle = color;
+      mCtx.lineWidth = 2 * mm.dpr;
+      mCtx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const av = (0.998 * i) / 100;
+        const y = fnY(av);
+        if (i === 0) mCtx.moveTo(gx(av), y); else mCtx.lineTo(gx(av), y);
+      }
+      mCtx.stroke();
+    }
+    plotCurve('#fb7185', av => gyR(photonOrbits(av).rRet));
+    plotCurve('#38bdf8', av => gyR(photonOrbits(av).rPro));
+    plotCurve('#34d399', av => {
+      const rp = 1 + Math.sqrt(Math.max(0, 1 - av * av));
+      return gyE(1 - Math.sqrt((rp * rp + av * av) / 4));
+    });
+
+    // Current spin vertical bar
+    mCtx.strokeStyle = 'rgba(251,191,36,0.75)';
+    mCtx.lineWidth = 1.4 * mm.dpr;
+    mCtx.beginPath(); mCtx.moveTo(gx(spinA), pT); mCtx.lineTo(gx(spinA), pT + pH); mCtx.stroke();
+
+    mCtx.font = `600 ${9 * mm.dpr}px ui-monospace, monospace`;
+    mCtx.textAlign = 'left';
+    mCtx.fillStyle = '#fb7185'; mCtx.fillText('r_ph⁻ → 4M', pL + 6 * mm.dpr, pT + 11 * mm.dpr);
+    mCtx.fillStyle = '#38bdf8'; mCtx.fillText('r_ph⁺ → 1M', pL + 6 * mm.dpr, pT + 24 * mm.dpr);
+    mCtx.fillStyle = '#34d399'; mCtx.fillText('E_rot → 29.3%', pL + 6 * mm.dpr, pT + 37 * mm.dpr);
+
+    mCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    mCtx.textAlign = 'center';
+    for (const t of [0, 0.25, 0.5, 0.75, 1.0]) mCtx.fillText(t.toFixed(2), gx(t), pT + pH + 13 * mm.dpr);
+    mCtx.restore();
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    panePenrose.classList.toggle('hidden', t !== 'penrose');
+    paneShadow.classList.toggle('hidden', t !== 'shadow');
+    if (t === 'penrose') {
+      eqBadge.textContent = 'r_+ = 1+√(1−a²) · r_ergo = 2M · E_B < 0 ⇒ E_A > E₀';
+      subDesc.textContent = 'Inside the Ergosphere (r_+ < r < 2M), frame-dragging exceeds c: a fragment falls in with negative energy E_B < 0 so its twin escapes with extra rotational energy!';
+      drawErgo();
+    } else {
+      eqBadge.textContent = 'Bardeen Shadow (α, β) · M_irr = √((r_+² + a²)/4) · Max E_rot = 29.29%';
+      subDesc.textContent = 'Extreme Kerr spin warps the circular Schwarzschild shadow into a flat-walled D-shape while locking up to 29.29% of mass in extractable spin energy.';
+      drawShadow();
+    }
+  }
+
+  // Events
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  styleBtn(btnLaunchSplit, true);
+  btnLaunchSplit.addEventListener('click', () => { animPhase = 0; });
+
+  spinSlider.addEventListener('input', () => { syncSpin(Number(spinSlider.value)); animPhase = 0; });
+  spinSlider2.addEventListener('input', () => { syncSpin(Number(spinSlider2.value)); drawShadow(); });
+  r0Slider.addEventListener('input', () => {
+    splitR0 = Number(r0Slider.value);
+    r0Val.textContent = `${splitR0.toFixed(2)} M`;
+    updateReadouts();
+    animPhase = 0;
+  });
+  document.querySelectorAll('.spin-preset').forEach(b => b.addEventListener('click', () => {
+    const aNew = Number(b.dataset.a);
+    const rp = 1 + Math.sqrt(Math.max(0, 1 - aNew * aNew));
+    if (aNew > 0.2) splitR0 = Math.min(1.85, Number((rp + 0.08).toFixed(2)));
+    syncSpin(aNew);
+    animPhase = 0;
+  }));
+
+  function animLoop() {
+    if (activeTab === 'penrose') {
+      swirlTime += 0.025;
+      animPhase += 0.014;
+      if (animPhase > 2.35) animPhase = 0;
+      drawErgo();
+    }
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => { if (activeTab === 'penrose') drawErgo(); else drawShadow(); });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    styleBtn(btnLaunchSplit, true);
+    if (activeTab === 'penrose') drawErgo(); else drawShadow();
+  });
+
+  syncSpin(0.990);
+  switchTab('penrose');
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

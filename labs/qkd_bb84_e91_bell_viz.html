@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #91 — Quantum Key Distribution (BB84 / E91) &amp; Bell Security ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--violet); }
+    .tab-btn.active {
+      background: rgba(167, 139, 250, 0.16);
+      border-color: var(--violet);
+      color: var(--violet);
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.emerald-btn {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--emerald);
+    }
+    .ctrl-btn.emerald-btn.active, .ctrl-btn.emerald-btn:hover {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: var(--emerald);
+    }
+    .ctrl-btn.rose-btn {
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: var(--rose);
+    }
+    .ctrl-btn.rose-btn.active, .ctrl-btn.rose-btn:hover {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: var(--rose);
+    }
+    .ctrl-btn.gold-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--gold);
+    }
+    .ctrl-btn.gold-btn:hover {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: var(--gold);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #060a12;
+      border: 1px solid var(--border);
+    }
+    html.light canvas, body.light canvas {
+      background: #f8fafc;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+
+    <!-- Header -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--violet);border-color:rgba(167,139,250,0.45);background:rgba(167,139,250,0.12);">
+          ● PHASE III · WAVE 9 · LAB #91 · QUANTUM CRYPTOGRAPHY &amp; NONLOCALITY
+        </span>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">
+          Quantum Key Distribution (BB84 / E91) &amp; Bell-Inequality Security
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--rose);">BB84 QBER = p_eve / 4 (25% max)</span>
+        <span class="pill mono" style="color:var(--emerald);">Shor–Preskill: r = 1 − 2 h₂(Q) · Q_c = 11.00%</span>
+        <span class="pill mono" style="color:var(--gold);">E91 Bell–CHSH: S = 2√2 · V ≤ 2.828</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        While Lattices (#89) and STARKs (#90) rely on computational hardness, <strong style="color:var(--text);">Quantum Key Distribution</strong> is guaranteed by the laws of physics: by the <strong style="color:var(--violet);">No-Cloning Theorem</strong>, any eavesdropper measuring BB84 photons leaves an unmistakable <strong style="color:var(--rose);">25% QBER scar</strong>, and in <strong style="color:var(--gold);">Ekert E91</strong>, violating the Bell–CHSH inequality (<strong style="color:var(--emerald);">S &gt; 2</strong>) certifies entanglement monogamy — locking Eve out of the key!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">BB84 Live Quantum Channel &amp; Eve ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Ekert E91 Singlet &amp; Bell–CHSH Monitor</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Shor–Preskill vs DI-QKD Security Curves</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: BB84 LIVE QUANTUM CHANNEL & EVE -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
+            ALICE ⊙ → QUANTUM FIBER (EVE INTERCEPT–RESEND) → BOB · LIVE SIFTED KEY BUFFER
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(52,211,153,0.45);">
+            CHANNEL SECURE · QBER 0.0% &lt; 11.0% ✓
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--accent);">+</span> Rectilinear Z Basis (↑0, →1)</span>
+          <span><span style="color:var(--gold);">×</span> Diagonal X Basis (↗0, ↖1)</span>
+          <span><span style="color:var(--emerald);">■</span> Sifted Match (Secret Key)</span>
+          <span><span style="color:var(--rose);">■</span> Eve Disturbance (QBER Flip!)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Eavesdropper (Eve) Intercept–Resend Fraction
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Intercept Probability p_eve</span>
+              <span id="lblPeve" class="mono font-bold" style="color:var(--rose);">0% (Theory QBER 0.0%)</span>
+            </div>
+            <input id="slPeve" type="range" min="0" max="100" step="2" value="0" oninput="onPeveSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="eveBtn0" class="ctrl-btn emerald-btn active" onclick="setPevePreset(0)">★ No Eve (0%)</button>
+            <button id="eveBtn24" class="ctrl-btn" onclick="setPevePreset(24)">Stealth (24%)</button>
+            <button id="eveBtn44" class="ctrl-btn gold-btn" onclick="setPevePreset(44)">Q_c Edge (44%)</button>
+            <button id="eveBtn100" class="ctrl-btn rose-btn" onclick="setPevePreset(100)">⚠ Full Eve (100%)</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button class="ctrl-btn gold-btn" onclick="fireBurst(240)">⚡ Fire 240 Photons</button>
+            <button id="btnPause0" class="ctrl-btn" onclick="toggleStream()">⏸ Pause Stream</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live BB84 Key Distillation Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Observed QBER</div>
+              <div id="kpiQber" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Sifted / Sent</div>
+              <div id="kpiSifted" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Shor–Preskill r_SP</div>
+              <div id="kpiRate0" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Protocol Verdict</div>
+              <div id="kpiVerdict0" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Because non-orthogonal states <span class="mono" style="color:var(--accent);">|0⟩, |+⟩</span> cannot be cloned, Eve guesses the wrong basis 50% of the time and collapses the photon — causing a <strong style="color:var(--rose);">25% QBER</strong> at full interception (<strong style="color:var(--gold);">99.999%</strong> caught in 40 test bits!). Above <span class="mono" style="color:var(--rose);">Q_c = 11.00%</span>, Alice &amp; Bob abort!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: EKERT E91 SINGLET & BELL-CHSH MONITOR -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
+            EKERT E91 SINGLET SOURCE ⊙ (|Ψ⁻⟩) &amp; BELL–CHSH MONOGAMY METER (S = 2√2 · V)
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">BELL VIOLATED · S = 2.828 &gt; 2.000 (DI-QKD SECURE ✓)</span>
+        </div>
+        <canvas id="cv1" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--gold);">⊙</span> Singlet Source ρ(V) = V|Ψ⁻⟩⟨Ψ⁻| + (1−V)I/4</span>
+          <span><span style="color:var(--emerald);">■</span> Tsirelson S = 2√2 ≈ 2.828</span>
+          <span><span style="color:var(--rose);">┄</span> Classical Bell Wall S = 2.000</span>
+          <span><span style="color:var(--accent);">■</span> Correlators E(A_a, B_b)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Werner Visibility V = 1 − 2Q (Entanglement Purity)
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Channel QBER Q (Visibility V)</span>
+              <span id="lblE91Q" class="mono font-bold" style="color:var(--gold);">Q = 0.0% (V = 1.000)</span>
+            </div>
+            <input id="slE91Q" type="range" min="0" max="25" step="0.5" value="0" oninput="onE91Slider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button class="ctrl-btn emerald-btn" onclick="setE91Preset(0)">★ Pure Singlet (0%)</button>
+            <button class="ctrl-btn" onclick="setE91Preset(7.15)">DI-QKD Edge (7.15%)</button>
+            <button class="ctrl-btn gold-btn" onclick="setE91Preset(14.6447)">Bell Wall (14.64%)</button>
+            <button class="ctrl-btn rose-btn" onclick="setE91Preset(25)">No Bell (25%)</button>
+          </div>
+          <button class="ctrl-btn gold-btn w-full" onclick="sampleE91Pairs()">⚡ Sample 5,000 Entangled Pairs (Live CHSH)</button>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Exact Density-Matrix &amp; Monogamy Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">CHSH S (Exact / MC)</div>
+              <div id="kpiChsh" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Eve DI Holevo χ_DI</div>
+              <div id="kpiChiDi" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Key Corr E(A₂,B₁)</div>
+              <div id="kpiKeyCorr" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">DI-QKD Key Rate</div>
+              <div id="kpiDiRate" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            By <strong style="color:var(--text);">Monogamy of Entanglement</strong>, maximal Bell violation <span class="mono" style="color:var(--emerald);">S = 2√2</span> forces Eve's Holevo knowledge to <strong style="color:var(--emerald);">χ_DI = 0.000 bits</strong> — even if Eve built the detectors herself! Once <span class="mono" style="color:var(--rose);">S ≤ 2.0</span> (<span class="mono">Q ≥ 14.64%</span>), classical correlations can fake the key completely.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SHOR-PRESKILL vs DI-QKD SECURITY CURVES -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            ASYMPTOTIC SECRET KEY RATES (SHOR–PRESKILL vs DI-QKD) &amp; TEST-BIT DETECTION CURVE
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);">Q_c(BB84) = 11.003% · Q_DI(E91) = 7.149% · Q_Bell = 14.645%</span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--emerald);">━</span> BB84 Shor–Preskill 1 − 2 h₂(Q)</span>
+          <span><span style="color:var(--accent);">━</span> DI-QKD E91 1 − h₂(Q) − χ_DI(S)</span>
+          <span><span style="color:var(--rose);">━</span> Eve Holevo Leakage χ_E(Q)</span>
+          <span><span style="color:var(--gold);">━</span> Eve Detection 1 − (1 − Q)^k</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Interactive Security Threshold Explorer
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Inspect Channel QBER (Q)</span>
+              <span id="lblT2Q" class="mono font-bold" style="color:var(--accent);">Q = 4.0%</span>
+            </div>
+            <input id="slT2Q" type="range" min="0" max="25" step="0.5" value="4" oninput="onT2QSlider(this.value)" />
+          </div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Public Sacrifice Test Bits (k)</span>
+              <span id="lblT2K" class="mono font-bold" style="color:var(--gold);">k = 40 bits</span>
+            </div>
+            <input id="slT2K" type="range" min="4" max="60" step="1" value="40" oninput="onT2KSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button class="ctrl-btn emerald-btn" onclick="setT2Preset(4.0, 40)">Low Noise (4%)</button>
+            <button class="ctrl-btn gold-btn" onclick="setT2Preset(11.0, 40)">Shor–Preskill (11%)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Exact Information-Theoretic Readout
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">BB84 Rate r_SP(Q)</div>
+              <div id="kpiT2Sp" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">DI-QKD Rate r_DI(Q)</div>
+              <div id="kpiT2Di" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Eve Leakage h₂(Q)</div>
+              <div id="kpiT2Eve" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Full-Eve Catch (k)</div>
+              <div id="kpiT2Catch" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Privacy amplification (2-universal Toeplitz hashing) shrinks the sifted key by <span class="mono" style="color:var(--rose);">h₂(Q)</span> for error correction + <span class="mono" style="color:var(--rose);">h₂(Q)</span> to erase Eve's side-information, leaving <strong style="color:var(--emerald);">1 − 2 h₂(Q)</strong> unconditionally secure bits per sifted photon!
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  (() => {
+    // =========================================================================
+    // THEME PALETTE & EXACT INFORMATION-THEORETIC HELPERS
+    // =========================================================================
+    function isLight() {
+      return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+    }
+    function palette() {
+      if (isLight()) {
+        return {
+          bg: '#f8fafc', grid: 'rgba(15,23,42,0.08)', axis: 'rgba(15,23,42,0.25)',
+          text: '#0f172a', muted: '#475569', accent: '#0284c7', gold: '#d97706',
+          emerald: '#059669', rose: '#e11d48', violet: '#7c3aed',
+          cardFill: 'rgba(255,255,255,0.92)', cardStroke: '#cbd5e1'
+        };
+      }
+      return {
+        bg: '#060a12', grid: 'rgba(148,163,184,0.09)', axis: 'rgba(148,163,184,0.28)',
+        text: '#e2e8f0', muted: '#94a3b8', accent: '#38bdf8', gold: '#f59e0b',
+        emerald: '#34d399', rose: '#fb7185', violet: '#a78bfa',
+        cardFill: 'rgba(14,22,39,0.90)', cardStroke: '#1e2d4a'
+      };
+    }
+
+    function h2(p) {
+      if (p <= 0 || p >= 1) return 0;
+      return -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
+    }
+    function rShorPreskill(Q) { return Math.max(0, 1 - 2 * h2(Q)); }
+    function chiDI(S) {
+      if (S <= 2.0) return 1.0;
+      const arg = Math.max(0, (S / 2.0) ** 2 - 1.0);
+      return h2(0.5 * (1.0 + Math.sqrt(arg)));
+    }
+    function rDIQKD(Q) {
+      const V = 1.0 - 2.0 * Q;
+      const S = 2.0 * Math.SQRT2 * V;
+      return Math.max(0, 1.0 - h2(Q) - chiDI(S));
+    }
+
+    let rngSeed = 9101;
+    function rand() {
+      rngSeed = (Math.imul(rngSeed, 1664525) + 1013904223) >>> 0;
+      return rngSeed / 4294967296;
+    }
+
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    let activeTab = 0;
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    // =========================================================================
+    // TAB 0: BB84 LIVE QUANTUM CHANNEL & EVE SIMULATION
+    // =========================================================================
+    let pEve = 0.0;
+    let streamRunning = true;
+    let totalSent = 0;
+    let totalSifted = 0;
+    let totalErrors = 0;
+    let siftedBuf = []; // last 24 sifted events: {aBit, bBit, basis, eveHit, flipped}
+    let flyingPhotons = []; // active animated photons across fiber
+    let frameTick = 0;
+
+    function simulateOnePhoton() {
+      const aBit = rand() < 0.5 ? 0 : 1;
+      const aBas = rand() < 0.5 ? 0 : 1; // 0: +, 1: x
+      const bBas = rand() < 0.5 ? 0 : 1;
+      const eveHit = rand() < pEve;
+      let sentBit = aBit, sentBas = aBas;
+      if (eveHit) {
+        const eBas = rand() < 0.5 ? 0 : 1;
+        sentBit = (eBas === aBas) ? aBit : (rand() < 0.5 ? 0 : 1);
+        sentBas = eBas;
+      }
+      const bBit = (bBas === sentBas) ? sentBit : (rand() < 0.5 ? 0 : 1);
+      const sifted = (aBas === bBas);
+      const flipped = sifted && (aBit !== bBit);
+      totalSent++;
+      if (sifted) {
+        totalSifted++;
+        if (flipped) totalErrors++;
+        siftedBuf.push({ aBit, bBit, basis: aBas, eveHit, flipped });
+        if (siftedBuf.length > 24) siftedBuf.shift();
+      }
+      return { aBit, aBas, sentBit, sentBas, bBas, bBit, eveHit, sifted, flipped, x: 0.0 };
+    }
+
+    function resetBB84Stats() {
+      totalSent = 0; totalSifted = 0; totalErrors = 0;
+      siftedBuf = [];
+      flyingPhotons = [];
+      for (let i = 0; i < 120; i++) simulateOnePhoton();
+      for (let k = 0; k < 6; k++) {
+        const ph = simulateOnePhoton();
+        ph.x = k / 6;
+        flyingPhotons.push(ph);
+      }
+    }
+
+    window.onPeveSlider = function(val) {
+      pEve = parseFloat(val) / 100.0;
+      updatePeveUI();
+      resetBB84Stats();
+      drawTab0();
+    };
+
+    window.setPevePreset = function(pct) {
+      pEve = pct / 100.0;
+      document.getElementById('slPeve').value = pct;
+      updatePeveUI();
+      resetBB84Stats();
+      drawTab0();
+    };
+
+    function updatePeveUI() {
+      const pct = Math.round(pEve * 100);
+      document.getElementById('lblPeve').textContent = pct + '% (Theory QBER ' + (25 * pEve).toFixed(1) + '%)';
+      ['eveBtn0', 'eveBtn24', 'eveBtn44', 'eveBtn100'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const m = { 0: 'eveBtn0', 24: 'eveBtn24', 44: 'eveBtn44', 100: 'eveBtn100' };
+      if (m[pct]) document.getElementById(m[pct]).classList.add('active');
+    }
+
+    window.fireBurst = function(count) {
+      for (let i = 0; i < count; i++) simulateOnePhoton();
+      drawTab0();
+    };
+
+    window.toggleStream = function() {
+      streamRunning = !streamRunning;
+      document.getElementById('btnPause0').textContent = streamRunning ? '⏸ Pause Stream' : '▶ Resume Stream';
+    };
+
+    function drawPolArrow(ctx, x, y, bit, basis, color) {
+      // Z (+): bit0 = 90deg vertical (up), bit1 = 0deg horizontal (right)
+      // X (x): bit0 = 45deg, bit1 = 135deg
+      const ang = basis === 0 ? (bit === 0 ? -Math.PI / 2 : 0) : (bit === 0 ? -Math.PI / 4 : -3 * Math.PI / 4);
+      const r = 9;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - r * Math.cos(ang), y - r * Math.sin(ang));
+      ctx.lineTo(x + r * Math.cos(ang), y + r * Math.sin(ang));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // TOP OPTICAL BENCH (y = 20..248)
+      const fiberY = 132;
+      const xAlice = 94, xEve = W * 0.5, xBob = W - 94;
+
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('QUANTUM POLARIZATION CHANNEL  (BB84 · NO-CLONING INTERCEPT–RESEND)', W * 0.5, 28);
+
+      // Fiber optic beam line
+      ctx.strokeStyle = pEve > 0.44 ? 'rgba(251,113,133,0.42)' : 'rgba(56,189,248,0.35)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(xAlice + 38, fiberY); ctx.lineTo(xBob - 38, fiberY); ctx.stroke();
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xAlice + 38, fiberY); ctx.lineTo(xBob - 38, fiberY); ctx.stroke();
+
+      // Alice Station ⊙
+      ctx.fillStyle = P.cardFill;
+      ctx.strokeStyle = P.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(xAlice - 52, fiberY - 46, 92, 92, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = P.gold;
+      ctx.font = '800 18px ui-monospace, monospace';
+      ctx.fillText('⊙', xAlice - 6, fiberY - 12);
+      ctx.fillStyle = P.accent;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText('ALICE', xAlice - 6, fiberY + 10);
+      ctx.fillStyle = P.muted;
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText('Prepare +/×', xAlice - 6, fiberY + 28);
+
+      // Flying Photons along fiber (drawn before Eve station so photons enter/exit Eve cleanly)
+      const xStart = xAlice + 46, xEnd = xBob - 46;
+      for (const ph of flyingPhotons) {
+        const px = xStart + ph.x * (xEnd - xStart);
+        const pastEve = ph.x > 0.5;
+        const showBas = (pastEve && ph.eveHit) ? ph.sentBas : ph.aBas;
+        const showBit = (pastEve && ph.eveHit) ? ph.sentBit : ph.aBit;
+        const disturbed = pastEve && ph.eveHit && (ph.sentBas !== ph.aBas);
+        const col = disturbed ? P.rose : (showBas === 0 ? P.accent : P.gold);
+
+        ctx.beginPath();
+        ctx.arc(px, fiberY, 13, 0, Math.PI * 2);
+        ctx.fillStyle = P.bg;
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawPolArrow(ctx, px, fiberY, showBit, showBas, col);
+
+        ctx.fillStyle = col;
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.fillText(showBas === 0 ? '+' : '×', px, fiberY - 18);
+      }
+
+      // Eve Intercept Station (center — opaque base so photons pass cleanly inside)
+      const eveActive = pEve > 0;
+      ctx.fillStyle = P.bg;
+      ctx.beginPath(); ctx.roundRect(xEve - 68, fiberY - 52, 136, 104, 12); ctx.fill();
+      ctx.fillStyle = eveActive ? 'rgba(251,113,133,0.15)' : P.cardFill;
+      ctx.strokeStyle = eveActive ? P.rose : P.cardStroke;
+      ctx.lineWidth = eveActive ? 2 : 1.2;
+      ctx.setLineDash(eveActive ? [] : [4, 4]);
+      ctx.beginPath(); ctx.roundRect(xEve - 68, fiberY - 52, 136, 104, 12); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = eveActive ? P.rose : P.muted;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText(eveActive ? '⚠ EVE INTERCEPT' : 'EVE (OFFLINE)', xEve, fiberY - 26);
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.fillText('p_eve = ' + Math.round(pEve * 100) + '%', xEve, fiberY - 4);
+      ctx.fillStyle = P.muted;
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText(eveActive ? 'Collapses 50% wrong' : 'Zero disturbance', xEve, fiberY + 24);
+      ctx.fillText(eveActive ? '→ QBER = ' + (25 * pEve).toFixed(1) + '%' : 'Fidelity = 1.000', xEve, fiberY + 39);
+
+      // Bob Station
+      ctx.fillStyle = P.cardFill;
+      ctx.strokeStyle = P.emerald;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(xBob - 40, fiberY - 46, 92, 92, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = P.emerald;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText('BOB', xBob + 6, fiberY - 8);
+      ctx.fillStyle = P.muted;
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText('Measure +/×', xBob + 6, fiberY + 12);
+      ctx.fillText('Sift & Test', xBob + 6, fiberY + 28);
+
+      // BOTTOM HALF: SIFTED KEY COMPARISON STRIP (Last 24 Sifted Bits)
+      const stripY = 266;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(18, stripY - 16); ctx.lineTo(W - 18, stripY - 16); ctx.stroke();
+
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('LIVE SIFTED KEY BUFFER (MATCHING BASES ONLY · LAST 24 BITS)', 22, stripY + 4);
+
+      const cellW = 30.5, startX = 86;
+      const rowLabels = ['Basis', 'Alice', 'Bob', 'State'];
+      rowLabels.forEach((lbl, r) => {
+        ctx.fillStyle = P.muted;
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(lbl, startX - 10, stripY + 34 + r * 30);
+      });
+
+      siftedBuf.forEach((ev, idx) => {
+        const cx = startX + idx * cellW + cellW * 0.5;
+        const bgCol = ev.flipped ? 'rgba(251,113,133,0.18)' : 'rgba(52,211,153,0.10)';
+        const bdCol = ev.flipped ? P.rose : 'rgba(52,211,153,0.35)';
+        ctx.fillStyle = bgCol;
+        ctx.strokeStyle = bdCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(startX + idx * cellW + 2, stripY + 18, cellW - 4, 118, 5);
+        ctx.fill(); ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ev.basis === 0 ? P.accent : P.gold;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText(ev.basis === 0 ? '+' : '×', cx, stripY + 34);
+
+        ctx.fillStyle = P.text;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.fillText(String(ev.aBit), cx, stripY + 64);
+
+        ctx.fillStyle = ev.flipped ? P.rose : P.emerald;
+        ctx.fillText(String(ev.bBit), cx, stripY + 94);
+
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.fillStyle = ev.flipped ? P.rose : (ev.eveHit ? P.gold : P.emerald);
+        ctx.fillText(ev.flipped ? 'ERR' : (ev.eveHit ? 'EVE' : 'OK'), cx, stripY + 124);
+      });
+
+      // Bottom verdict bar
+      const obsQ = totalSifted > 0 ? totalErrors / totalSifted : 0;
+      const thQ = 0.25 * pEve;
+      const rateSP = rShorPreskill(obsQ);
+      const safe = obsQ < 0.110028;
+
+      const banY = 434;
+      ctx.fillStyle = safe ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.14)';
+      ctx.strokeStyle = safe ? P.emerald : P.rose;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(20, banY, W - 40, 38, 8); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = safe ? P.emerald : P.rose;
+      ctx.font = '700 12px ui-monospace, monospace';
+      if (safe) {
+        ctx.fillText('OBSERVED QBER = ' + (100 * obsQ).toFixed(2) + '% (< 11.00% THRESHOLD)  →  PRIVACY AMPLIFICATION YIELDS ' + (100 * rateSP).toFixed(1) + '% SECRET KEY ✓', W * 0.5, banY + 23);
+      } else {
+        ctx.fillText('⚠ EAVESDROPPER DETECTED! QBER = ' + (100 * obsQ).toFixed(2) + '% > 11.00%  →  ZERO SECRET KEY (r_SP = 0) · PROTOCOL ABORTS ✗', W * 0.5, banY + 23);
+      }
+
+      // Update KPI cards
+      document.getElementById('kpiQber').textContent = (100 * obsQ).toFixed(1) + '% (th ' + (100 * thQ).toFixed(1) + '%)';
+      document.getElementById('kpiQber').style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+      document.getElementById('kpiSifted').textContent = totalSifted + ' / ' + totalSent;
+      document.getElementById('kpiRate0').textContent = rateSP.toFixed(3) + ' bits/bit';
+      document.getElementById('kpiRate0').style.color = safe ? 'var(--gold)' : 'var(--rose)';
+      document.getElementById('kpiVerdict0').textContent = safe ? 'SECURE KEY ✓' : 'ABORT (EVE!) ✗';
+      document.getElementById('kpiVerdict0').style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+
+      const pill0 = document.getElementById('t0StatusPill');
+      pill0.textContent = safe
+        ? 'CHANNEL SECURE · QBER ' + (100 * obsQ).toFixed(1) + '% < 11.0% ✓'
+        : '⚠ EVE DETECTED · QBER ' + (100 * obsQ).toFixed(1) + '% > 11.0% · ABORT!';
+      pill0.style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 1: EKERT E91 SINGLET & BELL-CHSH MONITOR
+    // =========================================================================
+    let e91Q = 0.0; // QBER in [0, 0.25], V = 1 - 2Q
+    let e91McS = 2.8284;
+
+    function computeE91Exact(Q) {
+      const V = 1.0 - 2.0 * Q;
+      const E11 = -V / Math.SQRT2;
+      const E13 = +V / Math.SQRT2;
+      const E31 = -V / Math.SQRT2;
+      const E33 = -V / Math.SQRT2;
+      const S = Math.abs(E11 - E13 + E31 + E33); // exact 2*sqrt(2)*V
+      const keyCorr = -V;
+      const chi = chiDI(S);
+      const rDi = Math.max(0, 1.0 - h2(Q) - chi);
+      return { V, S, E11, E13, E31, E33, keyCorr, chi, rDi };
+    }
+
+    window.sampleE91Pairs = function() {
+      const ex = computeE91Exact(e91Q);
+      // Simulate 5,000 pairs split equally across the 4 CHSH angle combinations (1,250 each)
+      const nEach = 1250;
+      const sampleE = (trueE) => {
+        const pSame = 0.5 * (1.0 + trueE);
+        let sum = 0;
+        for (let i = 0; i < nEach; i++) sum += (rand() < pSame ? 1 : -1);
+        return sum / nEach;
+      };
+      const m11 = sampleE(ex.E11), m13 = sampleE(ex.E13), m31 = sampleE(ex.E31), m33 = sampleE(ex.E33);
+      e91McS = Math.abs(m11 - m13 + m31 + m33);
+      drawTab1();
+    };
+
+    window.onE91Slider = function(val) {
+      e91Q = parseFloat(val) / 100.0;
+      const V = 1.0 - 2.0 * e91Q;
+      document.getElementById('lblE91Q').textContent = 'Q = ' + (100 * e91Q).toFixed(1) + '% (V = ' + V.toFixed(3) + ')';
+      sampleE91Pairs();
+    };
+
+    window.setE91Preset = function(pct) {
+      e91Q = pct / 100.0;
+      document.getElementById('slE91Q').value = pct;
+      const V = 1.0 - 2.0 * e91Q;
+      document.getElementById('lblE91Q').textContent = 'Q = ' + pct.toFixed(2) + '% (V = ' + V.toFixed(3) + ')';
+      sampleE91Pairs();
+    };
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const ex = computeE91Exact(e91Q);
+      const splitX = 435;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Entangled Singlet Source ⊙ -> Alice (0, 45, 90) & Bob (45, 90, 135)
+      const cx = splitX * 0.5, cy = H * 0.45;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('EKERT E91 ENTANGLED SINGLET |Ψ⁻⟩ = (|01⟩−|10⟩)/√2', cx, 30);
+
+      // Entanglement beam
+      const ax = 76, bx = splitX - 76;
+      const glowAlpha = Math.max(0.12, ex.V * 0.65);
+      ctx.strokeStyle = ex.S > 2.0 ? 'rgba(52,211,153,' + glowAlpha.toFixed(2) + ')' : 'rgba(251,113,133,0.4)';
+      ctx.lineWidth = 4 + 4 * ex.V;
+      ctx.beginPath(); ctx.moveTo(ax + 34, cy); ctx.lineTo(bx - 34, cy); ctx.stroke();
+
+      // Singlet Source Circumpunct ⊙ with visibility halo
+      const haloR = 16 + 34 * ex.V;
+      ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+      ctx.fillStyle = ex.S > 2.0 ? 'rgba(245,158,11,0.14)' : 'rgba(251,113,133,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = ex.S > 2.0 ? P.gold : P.rose;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fillStyle = P.bg; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = P.gold;
+      ctx.font = '800 16px ui-monospace, monospace';
+      ctx.fillText('⊙', cx, cy + 6);
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('V = ' + ex.V.toFixed(3), cx, cy + haloR + 18);
+
+      // Alice & Bob Polarizer Dials
+      function drawDial(x, y, title, anglesDeg, col) {
+        ctx.beginPath(); ctx.arc(x, y, 42, 0, Math.PI * 2);
+        ctx.fillStyle = P.cardFill; ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        anglesDeg.forEach((deg, idx) => {
+          const rad = -deg * Math.PI / 180;
+          ctx.strokeStyle = idx === 1 ? P.gold : col;
+          ctx.lineWidth = idx === 1 ? 2.4 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 34 * Math.cos(rad), y + 34 * Math.sin(rad));
+          ctx.stroke();
+        });
+        ctx.fillStyle = col;
+        ctx.font = '700 11.5px ui-monospace, monospace';
+        ctx.fillText(title, x, y - 52);
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.fillText(anglesDeg.map(d => d + '°').join(' · '), x, y + 58);
+      }
+      drawDial(ax, cy, 'ALICE (A₁,A₂,A₃)', [0, 45, 90], P.accent);
+      drawDial(bx, cy, 'BOB (B₁,B₂,B₃)', [45, 90, 135], P.emerald);
+
+      // Bottom-left: 4 CHSH Correlator Bars
+      const corrY = 330;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CHSH CORRELATORS  S = |E₁₁ − E₁₃ + E₃₁ + E₃₃|', cx, corrY);
+
+      const corrs = [
+        { lbl: 'E(A₁,B₁)', v: ex.E11 },
+        { lbl: '−E(A₁,B₃)', v: -ex.E13 },
+        { lbl: 'E(A₃,B₁)', v: ex.E31 },
+        { lbl: 'E(A₃,B₃)', v: ex.E33 }
+      ];
+      const barW = 74, gap = 16;
+      const startBX = cx - (4 * barW + 3 * gap) * 0.5;
+      corrs.forEach((c, i) => {
+        const bx0 = startBX + i * (barW + gap);
+        const mag = Math.abs(c.v);
+        const hBar = mag * 72;
+        ctx.fillStyle = 'rgba(56,189,248,0.16)';
+        ctx.strokeStyle = P.accent;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(bx0, corrY + 90 - hBar, barW, hBar, 5);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = P.accent;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText(c.v.toFixed(3), bx0 + barW * 0.5, corrY + 84 - hBar);
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.fillText(c.lbl, bx0 + barW * 0.5, corrY + 106);
+      });
+
+      // RIGHT: CHSH Bell Monogamy Gauge (0 to 2*sqrt(2) = 2.8284)
+      const rx = splitX + (W - splitX) * 0.5;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BELL–CHSH SECURITY METER & MONOGAMY', rx, 30);
+
+      const gx = rx - 56, gy0 = 76, gw = 64, gh = 330;
+      const maxS = 2.0 * Math.SQRT2;
+      const yOfS = s => gy0 + gh - (Math.max(0, Math.min(maxS, s)) / maxS) * gh;
+
+      // Zone fills inside gauge
+      // Classical zone 0..2.0 (rose tint)
+      ctx.fillStyle = 'rgba(251,113,133,0.12)';
+      ctx.fillRect(gx, yOfS(2.0), gw, yOfS(0) - yOfS(2.0));
+      // Bell-violating but below DI threshold 2.0..2.424 (gold tint)
+      ctx.fillStyle = 'rgba(245,158,11,0.14)';
+      ctx.fillRect(gx, yOfS(2.424), gw, yOfS(2.0) - yOfS(2.424));
+      // DI-QKD Secure zone 2.424..2.828 (emerald tint)
+      ctx.fillStyle = 'rgba(52,211,153,0.16)';
+      ctx.fillRect(gx, yOfS(maxS), gw, yOfS(2.424) - yOfS(maxS));
+
+      // Active liquid fill bar for current S
+      const sCol = ex.S > 2.424 ? P.emerald : (ex.S > 2.0 ? P.gold : P.rose);
+      ctx.fillStyle = sCol;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.roundRect(gx + 8, yOfS(ex.S), gw - 16, yOfS(0) - yOfS(ex.S), 5);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      // Gauge border
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(gx, gy0, gw, gh);
+
+      // Threshold markers on right side of gauge
+      const marks = [
+        { s: maxS, lbl: 'Tsirelson 2√2 = 2.828', col: P.emerald },
+        { s: 2.424, lbl: 'DI-QKD Floor = 2.424', col: P.accent },
+        { s: 2.0, lbl: 'Bell LHV Wall = 2.000', col: P.rose },
+        { s: 0.0, lbl: 'Uncorrelated = 0.000', col: P.muted }
+      ];
+      marks.forEach(m => {
+        const yy = yOfS(m.s);
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = m.col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(gx - 8, yy); ctx.lineTo(gx + gw + 12, yy); ctx.stroke();
+        ctx.restore();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = m.col;
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.fillText(m.lbl, gx + gw + 16, yy + 4);
+      });
+
+      // Current S pointer on left side of gauge
+      const yCur = yOfS(ex.S);
+      ctx.fillStyle = sCol;
+      ctx.textAlign = 'right';
+      ctx.font = '800 13px ui-monospace, monospace';
+      ctx.fillText('S = ' + ex.S.toFixed(3) + ' ▶', gx - 10, yCur + 4);
+
+      // Bottom monogamy badge
+      ctx.textAlign = 'center';
+      ctx.fillStyle = sCol;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText(ex.S > 2.4245
+        ? 'MONOGAMY LOCK ✓ · EVE LEAKAGE χ_DI = ' + ex.chi.toFixed(3) + ' bits'
+        : (ex.S > 2.0005 ? 'BELL VIOLATED (S>2) · BELOW DI-QKD FLOOR' : 'CLASSICAL ZONE (S≤2.000) · EVE CAN SPOOF KEY!'),
+        rx, H - 28);
+
+      // Update KPI cards
+      document.getElementById('kpiChsh').textContent = ex.S.toFixed(3) + ' / ' + e91McS.toFixed(2);
+      document.getElementById('kpiChsh').style.color = sCol;
+      document.getElementById('kpiChiDi').textContent = ex.chi.toFixed(3) + ' bits';
+      document.getElementById('kpiChiDi').style.color = ex.chi < 0.5 ? 'var(--emerald)' : 'var(--rose)';
+      document.getElementById('kpiKeyCorr').textContent = ex.keyCorr.toFixed(3);
+      document.getElementById('kpiDiRate').textContent = ex.rDi.toFixed(3) + ' bits/pair';
+      document.getElementById('kpiDiRate').style.color = ex.rDi > 0 ? 'var(--emerald)' : 'var(--rose)';
+
+      const pill1 = document.getElementById('t1StatusPill');
+      pill1.textContent = ex.rDi > 0
+        ? 'BELL VIOLATED · S = ' + ex.S.toFixed(3) + ' > 2.000 (DI-QKD SECURE ✓)'
+        : (ex.S > 2.0005 ? 'S = ' + ex.S.toFixed(3) + ' > 2.000 (BB84 OK, DI-QKD ZERO)' : 'BELL WALL REACHED · S = ' + ex.S.toFixed(3) + ' ≤ 2.000 (UNSAFE!)');
+      pill1.style.color = ex.rDi > 0 ? 'var(--emerald)' : (ex.S > 2.0005 ? 'var(--gold)' : 'var(--rose)');
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 2: SHOR-PRESKILL vs DI-QKD SECURITY CURVES & TEST-BIT DETECTION
+    // =========================================================================
+    let t2Q = 0.04;
+    let t2K = 40;
+
+    window.onT2QSlider = function(val) {
+      t2Q = parseFloat(val) / 100.0;
+      document.getElementById('lblT2Q').textContent = 'Q = ' + (100 * t2Q).toFixed(1) + '%';
+      drawTab2();
+    };
+    window.onT2KSlider = function(val) {
+      t2K = parseInt(val, 10);
+      document.getElementById('lblT2K').textContent = 'k = ' + t2K + ' bits';
+      drawTab2();
+    };
+    window.setT2Preset = function(qPct, kVal) {
+      t2Q = qPct / 100.0; t2K = kVal;
+      document.getElementById('slT2Q').value = qPct;
+      document.getElementById('slT2K').value = kVal;
+      document.getElementById('lblT2Q').textContent = 'Q = ' + qPct.toFixed(1) + '%';
+      document.getElementById('lblT2K').textContent = 'k = ' + kVal + ' bits';
+      drawTab2();
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 430;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Secret Key Rate r(Q) & Eve Leakage vs QBER (0..25%)
+      const lx0 = 54, ly0 = 64, lw = splitX - lx0 - 20, lh = H - 130;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SECRET KEY RATE r(Q) & EVE HOLEVO χ_E(Q)', lx0 + lw * 0.5, 30);
+
+      const xQ = q => lx0 + (q / 0.25) * lw;
+      const yR = r => ly0 + lh - r * lh;
+
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (let r = 0; r <= 1.001; r += 0.25) {
+        const yy = yR(r);
+        ctx.beginPath(); ctx.moveTo(lx0, yy); ctx.lineTo(lx0 + lw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(r.toFixed(2), lx0 - 8, yy + 4);
+      }
+      for (let q = 0; q <= 25; q += 5) {
+        const xx = xQ(q / 100);
+        ctx.beginPath(); ctx.moveTo(xx, ly0); ctx.lineTo(xx, ly0 + lh); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText(q + '%', xx, ly0 + lh + 18);
+      }
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('Quantum Bit Error Rate QBER (Q)', lx0 + lw * 0.5, ly0 + lh + 40);
+
+      // Vertical threshold dashed markers: Q_DI = 7.15%, Q_c = 11.00%, Q_Bell = 14.64%
+      [
+        { q: 0.07149, lbl: 'DI 7.15%', col: P.accent, dy: 16 },
+        { q: 0.11003, lbl: 'SP 11.0%', col: P.emerald, dy: 32 },
+        { q: 0.14645, lbl: 'Bell 14.6%', col: P.gold, dy: 48 }
+      ].forEach(m => {
+        const xx = xQ(m.q);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = m.col; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(xx, ly0); ctx.lineTo(xx, ly0 + lh); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = m.col; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(m.lbl, xx + 4, ly0 + m.dy);
+      });
+
+      // Curves
+      function plotCurve(fn, col, width) {
+        ctx.strokeStyle = col; ctx.lineWidth = width;
+        ctx.beginPath();
+        for (let i = 0; i <= 125; i++) {
+          const q = (i / 125) * 0.25;
+          const xx = xQ(q), yy = yR(fn(q));
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      }
+      plotCurve(q => h2(q), P.rose, 2.2);
+      plotCurve(q => rShorPreskill(q), P.emerald, 2.8);
+      plotCurve(q => rDIQKD(q), P.accent, 2.5);
+
+      // Active Q marker line + dots
+      const curX = xQ(t2Q);
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(curX, ly0); ctx.lineTo(curX, ly0 + lh); ctx.stroke(); ctx.restore();
+      const spVal = rShorPreskill(t2Q), diVal = rDIQKD(t2Q), eveVal = h2(t2Q);
+      [[spVal, P.emerald], [diVal, P.accent], [eveVal, P.rose]].forEach(([v, c]) => {
+        ctx.beginPath(); ctx.arc(curX, yR(v), 5, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+      });
+
+      // RIGHT: Eve Detection Probability 1 - (1 - Q_eve)^k vs Sacrifice Bits k
+      const rx0 = splitX + 54, ry0 = 64, rw = W - rx0 - 22, rh = H - 130;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('EVE DETECTION PROB 1 − (1 − p/4)^k', rx0 + rw * 0.5, 30);
+
+      const xK = k => rx0 + (k / 60) * rw;
+      const yP = p => ry0 + rh - p * rh;
+
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 100; p += 25) {
+        const yy = yP(p / 100);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(p + '%', rx0 - 8, yy + 4);
+      }
+      for (let k = 0; k <= 60; k += 15) {
+        const xx = xK(k);
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText(String(k), xx, ry0 + rh + 18);
+      }
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('Publicly Sacrificed Test Bits (k)', rx0 + rw * 0.5, ry0 + rh + 40);
+
+      const eveCurves = [
+        { p: 1.0, col: P.gold, lbl: 'Full Eve (p=100%)' },
+        { p: 0.5, col: P.violet, lbl: 'Half Eve (p=50%)' },
+        { p: 0.2, col: P.accent, lbl: 'Stealth (p=20%)' }
+      ];
+      eveCurves.forEach(c => {
+        ctx.strokeStyle = c.col; ctx.lineWidth = c.p === 1.0 ? 2.8 : 2.0;
+        ctx.beginPath();
+        for (let k = 0; k <= 60; k++) {
+          const prob = 1.0 - Math.pow(1.0 - 0.25 * c.p, k);
+          const xx = xK(k), yy = yP(prob);
+          if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      });
+
+      // Marker at k = t2K
+      const catchFull = 1.0 - Math.pow(0.75, t2K);
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xK(t2K), ry0); ctx.lineTo(xK(t2K), ry0 + rh); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(xK(t2K), yP(catchFull), 5.5, 0, Math.PI * 2); ctx.fillStyle = P.gold; ctx.fill();
+
+      // Legend box bottom-right inside right plot
+      ctx.fillStyle = P.cardFill;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(rx0 + rw - 162, ry0 + rh - 68, 152, 58, 7); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.font = '700 10px ui-monospace, monospace';
+      eveCurves.forEach((c, idx) => {
+        ctx.fillStyle = c.col;
+        ctx.fillText('━ ' + c.lbl, rx0 + rw - 152, ry0 + rh - 50 + idx * 17);
+      });
+
+      // Update Tab 2 KPIs
+      document.getElementById('kpiT2Sp').textContent = spVal.toFixed(3) + ' bits';
+      document.getElementById('kpiT2Sp').style.color = spVal > 0 ? 'var(--emerald)' : 'var(--rose)';
+      document.getElementById('kpiT2Di').textContent = diVal.toFixed(3) + ' bits';
+      document.getElementById('kpiT2Di').style.color = diVal > 0 ? 'var(--accent)' : 'var(--rose)';
+      document.getElementById('kpiT2Eve').textContent = eveVal.toFixed(3) + ' bits';
+      document.getElementById('kpiT2Catch').textContent = (100 * catchFull).toFixed(4) + '%';
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // ANIMATION LOOP & INIT
+    // =========================================================================
+    function tick() {
+      if (activeTab === 0 && streamRunning) {
+        frameTick++;
+        for (const ph of flyingPhotons) ph.x += 0.0085;
+        flyingPhotons = flyingPhotons.filter(ph => ph.x <= 1.0);
+        if (frameTick % 20 === 0) {
+          flyingPhotons.push(simulateOnePhoton());
+        }
+        drawTab0();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    resetBB84Stats();
+    sampleE91Pairs();
+    drawTab0();
+    drawTab2();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

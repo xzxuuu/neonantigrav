@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeonAntigrav Discovery #03 — Non-Abelian Peter–Weyl Metric Uniformization (S₄ &amp; D₁₆) ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0d1424;
+      --panel2: #121c30;
+      --border: rgba(148, 163, 184, 0.17);
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --violet: #a78bfa;
+      --rose: #f43f5e;
+      --canvasBg: #060912;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 11px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel2);
+    }
+    .ctrl-btn {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--violet); }
+    .ctrl-btn.active {
+      background: rgba(167, 139, 250, 0.22); border-color: var(--violet); color: var(--violet);
+    }
+    .ctrl-btn.gold.active {
+      background: rgba(245, 158, 11, 0.20); border-color: var(--gold); color: var(--gold);
+    }
+    .ctrl-btn.em.active {
+      background: rgba(16, 185, 129, 0.20); border-color: var(--emerald); color: var(--emerald);
+    }
+    canvas {
+      display: block; width: 100%; height: auto; border-radius: 10px;
+      background: var(--canvasBg); border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div class="max-w-[1380px] mx-auto space-y-3.5">
+    <!-- HEADER -->
+    <div class="panel p-4" style="border-color:rgba(167,139,250,0.40);">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="pill" style="color:var(--violet);border-color:rgba(167,139,250,0.55);background:rgba(167,139,250,0.12);">
+            ⊙ NEONANTIGRAV DISCOVERY #03 · NON-ABELIAN PETER–WEYL UNIFORMIZATION
+          </span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">
+            Non-Abelian Grokking (S<sub>4</sub> &amp; D<sub>16</sub>): Bi-Invariant Metrics &amp; Plancherel Equipartition
+          </h1>
+        </div>
+        <div class="flex gap-2">
+          <a href="grokking_ricci_entropy_explorer.html" class="ctrl-btn" style="text-decoration:none;color:var(--emerald);">← Discovery #02 (ℤ₃₁)</a>
+          <a href="../index.html#view=stage&lab=centennial" class="ctrl-btn" style="text-decoration:none;color:var(--accent);">100-Lab Observatory ⊙</a>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--emerald);">D₁₆ (|G|=32): S_eff, δ_bi &amp; Π_PW ALL ρ = ±1.0000 (100% Mono · Π_PW = 99.9%!)</span>
+        <span class="pill mono" style="color:var(--gold);">S₄ (|G|=24): Π_PW = 99.0% (ρ = +0.996 · +49.1% Pre-Onset!)</span>
+        <span class="pill mono" style="color:var(--violet);">Plancherel Measure: Irrep Power Matches d_ρ² / (|G|−1) Across 1D/2D/3D!</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        Stress-testing Discovery #02 on genuinely <strong style="color:var(--text);">non-abelian group multiplication</strong> (<span class="mono">S<sub>4</sub></span>, <span class="mono">|G|=24</span> with 2D &amp; 3D matrix irreps, and <span class="mono">D<sub>16</sub></span>, <span class="mono">|G|=32</span>) confirms universality: weight decay drives the scale-invariant embedding Gram metric <span class="mono">G<sub>t</sub></span> monotonically into a <strong style="color:var(--emerald);">bi-invariant Peter–Weyl block-diagonal metric</strong> (<span class="mono">99.0%–99.9%</span> purity), matching exact <strong style="color:var(--gold);">Plancherel equipartition</strong> <span class="mono">d<sub>ρ</sub>²/(|G|−1)</span> while providing up to <strong style="color:var(--accent);">+49% early warning</strong> before test accuracy moves!
+      </p>
+    </div>
+
+    <!-- GROUP SWITCHER BAR -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-2">
+        <button id="grpS4" class="ctrl-btn active" onclick="setGroup('S_4')">★ Symmetric Group S₄ (|G| = 24 · 1D/2D/3D Irreps · Test 98.7%)</button>
+        <button id="grpD16" class="ctrl-btn" onclick="setGroup('D_16')">Dihedral Group D₁₆ (|G| = 32 · Four 1D + Seven 2D · Test 100.0%)</button>
+      </div>
+      <span id="grpSummaryPill" class="pill mono" style="color:var(--gold);">S₄ · Grokked 98.7% vs wd=0 Control 1.3%</span>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <!-- LEFT: NON-ABELIAN LYAPUNOV TRAJECTORIES -->
+      <div class="panel p-3.5 lg:col-span-7 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
+            NON-ABELIAN GROKKING TRAJECTORY vs MATCHED wd=0 CONTROL
+          </div>
+          <span id="metricPill" class="pill mono" style="color:var(--emerald);">ρ = +0.9957 · +49.1% PRE-ONSET</span>
+        </div>
+        <canvas id="cvTraj" width="760" height="475"></canvas>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="mPW" class="ctrl-btn em active" onclick="setMetric('pw_purity')">★ Peter–Weyl Block Purity Π_PW</button>
+          <button id="mSeff" class="ctrl-btn em" onclick="setMetric('S_eff')">Spectral Entropy S_eff</button>
+          <button id="mBi" class="ctrl-btn em" onclick="setMetric('delta_bi')">Bi-Invariant Defect δ_bi</button>
+          <button id="mLR" class="ctrl-btn em" onclick="setMetric('delta_L')">Left-Inv Defect δ_L</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: PLANCHEREL EQUIPARTITION BARS & NON-ABELIAN GRAM METRIC -->
+      <div class="panel p-3.5 lg:col-span-5 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
+            PLANCHEREL IRREP SPECTRUM &amp; |G|×|G| GRAM METRIC
+          </div>
+          <div class="flex gap-1">
+            <button id="gMem" class="ctrl-btn gold" onclick="setGram('mem')">Memorized</button>
+            <button id="gFin" class="ctrl-btn gold active" onclick="setGram('final')">★ Grokked</button>
+            <button id="gCtrl" class="ctrl-btn gold" onclick="setGram('ctrl')">wd=0 Ctrl</button>
+          </div>
+        </div>
+        <canvas id="cvRight" width="520" height="475"></canvas>
+      </div>
+    </div>
+
+    <!-- BOTTOM: UNIFIED 3-GROUP UNIVERSALITY SUMMARY -->
+    <div class="panel p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+          UNIVERSALITY TABLE: ABELIAN (ℤ₃₁) + NON-ABELIAN (S₄ &amp; D₁₆) METRIC UNIFORMIZATION
+        </div>
+        <span class="pill mono" style="color:var(--muted);">Same Law Holds Across All 3 Groups (1D Abelian + 2D/3D Non-Abelian Irreps!)</span>
+      </div>
+      <div id="univGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 mono text-[11px]"></div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    let data = null;
+    let curGroup = 'S_4';
+    let curMetric = 'pw_purity';
+    let curGram = 'final';
+
+    const PLANCHEREL = {
+      S_4:  [
+        { key: 'sign_1D', label: 'Sign (1D)',   exact: 1 / 23 },
+        { key: 'nat_2D',  label: 'Nat (2D)',    exact: 4 / 23 },
+        { key: 'std_3D',  label: 'Std (3D)',    exact: 9 / 23 },
+        { key: 'sstd_3D', label: 'Sgn⊗3D',      exact: 9 / 23 },
+      ],
+      D_16: [
+        { key: 'abelian_1D',    label: '1D Abelian (×3)',     exact: 3 / 31 },
+        { key: 'nonabelian_2D', label: '2D Non-Abelian (×7)', exact: 28 / 31 },
+      ],
+    };
+
+    function drawTraj() {
+      if (!data) return;
+      const G = data[curGroup];
+      const cv = document.getElementById('cvTraj');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#060912';
+      ctx.fillRect(0, 0, W, H);
+
+      const x0 = 58, x1 = W - 22;
+      const maxEp = G.grok[G.grok.length - 1].ep;
+      const pxOf = ep => x0 + (ep / maxEp) * (x1 - x0);
+      const xMem = pxOf(G.ep_mem), xOns = pxOf(G.ep_ons), xDon = pxOf(G.ep_don);
+
+      // TOP PANE: Train & Test Accuracy
+      const ay0 = 30, ay1 = 186;
+      ctx.fillStyle = 'rgba(245,158,11,0.09)'; ctx.fillRect(xMem, ay0, xOns - xMem, ay1 - ay0);
+      ctx.fillStyle = 'rgba(167,139,250,0.08)'; ctx.fillRect(xOns, ay0, xDon - xOns, ay1 - ay0);
+
+      ctx.fillStyle = '#e6edf7'; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`${curGroup} MULTIPLICATION: GROKKING (wd=1.2) vs CONTROL (wd=0)`, 0.5 * (x0 + x1), 18);
+
+      const pyA = v => ay1 - v * (ay1 - ay0);
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+      for (const a of [0, 0.5, 1.0]) {
+        ctx.beginPath(); ctx.moveTo(x0, pyA(a)); ctx.lineTo(x1, pyA(a)); ctx.stroke();
+        ctx.fillStyle = '#93a4be'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(Math.round(a * 100) + '%', x0 - 6, pyA(a) + 3);
+      }
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.beginPath(); ctx.moveTo(x0, ay0); ctx.lineTo(x0, ay1); ctx.lineTo(x1, ay1); ctx.stroke();
+
+      const plot = (traj, field, col, lw, dash, yFn) => {
+        ctx.save(); if (dash) ctx.setLineDash(dash);
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath();
+        traj.forEach((pt, i) => {
+          const px = pxOf(pt.ep), py = yFn(pt[field]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke(); ctx.restore();
+      };
+      plot(G.grok, 'tr_acc', '#94a3b8', 1.4, [4, 3], pyA);
+      plot(G.mem, 'te_acc', '#f43f5e', 2.0, [5, 3], pyA);
+      plot(G.grok, 'te_acc', '#10b981', 2.8, null, pyA);
+
+      ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = '#10b981'; ctx.fillText(`— Test Acc (${(G.grok[G.grok.length - 1].te_acc * 100).toFixed(1)}%)`, x1 - 6, ay0 + 13);
+      ctx.fillStyle = '#f43f5e'; ctx.fillText(`-- wd=0 Ctrl (${(G.mem[G.mem.length - 1].te_acc * 100).toFixed(1)}%)`, x1 - 6, ay0 + 26);
+
+      // BOTTOM PANE: Selected Non-Abelian Lyapunov Metric
+      const my0 = 232, my1 = H - 34;
+      ctx.fillStyle = 'rgba(245,158,11,0.09)'; ctx.fillRect(xMem, my0, xOns - xMem, my1 - my0);
+      ctx.fillStyle = 'rgba(167,139,250,0.08)'; ctx.fillRect(xOns, my0, xDon - xOns, my1 - my0);
+
+      const mNames = {
+        pw_purity: `PETER–WEYL SCHUR BLOCK PURITY Π_PW(t) ON ${curGroup} → 1.000`,
+        S_eff: `SCALE-INVARIANT GRAM SPECTRAL ENTROPY S_eff(t) → ln(${G.n - 1}) = ${Math.log(G.n - 1).toFixed(3)}`,
+        delta_bi: `NON-ABELIAN BI-INVARIANT METRIC DEFECT δ_bi(t) → 0`,
+        delta_L: `LEFT-INVARIANT METRIC DEFECT δ_L(t) (E_L vs E_R CHIRALITY)`,
+      };
+      ctx.fillStyle = '#e6edf7'; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(mNames[curMetric], 0.5 * (x0 + x1), 218);
+
+      const vals = [...G.grok.map(p => p[curMetric]), ...G.mem.map(p => p[curMetric])];
+      const refVal = curMetric === 'pw_purity' ? 1.0 : (curMetric === 'S_eff' ? Math.log(G.n - 1) : 0.0);
+      if (curMetric !== 'delta_bi' && curMetric !== 'delta_L') vals.push(refVal);
+      const lo0 = Math.min(...vals), hi0 = Math.max(...vals);
+      const pad = (hi0 - lo0) * 0.12 || 0.05;
+      const vLo = (curMetric === 'delta_bi' || curMetric === 'delta_L') ? 0.0 : lo0 - pad;
+      const vHi = hi0 + pad;
+      const pyM = v => my1 - ((v - vLo) / (vHi - vLo)) * (my1 - my0);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const vv = vLo + (k / 4) * (vHi - vLo);
+        const yy = pyM(vv);
+        ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke();
+        ctx.fillStyle = '#93a4be'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(vv.toFixed(3), x0 - 6, yy + 3);
+      }
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.beginPath(); ctx.moveTo(x0, my0); ctx.lineTo(x0, my1); ctx.lineTo(x1, my1); ctx.stroke();
+
+      // Reference target dashed line
+      const yr = pyM(refVal);
+      if (yr >= my0 && yr <= my1) {
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(245,158,11,0.55)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, yr); ctx.lineTo(x1, yr); ctx.stroke(); ctx.restore();
+      }
+      plot(G.mem, curMetric, '#f43f5e', 2.0, [5, 3], pyM);
+      plot(G.grok, curMetric, curMetric === 'pw_purity' ? '#a78bfa' : (curMetric === 'S_eff' ? '#10b981' : '#f59e0b'), 2.8, null, pyM);
+
+      ctx.fillStyle = '#93a4be'; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText('0', x0, my1 + 15);
+      ctx.textAlign = 'center';
+      const xOnsLbl = Math.max(x0 + 46, xOns);
+      const xDonLbl = Math.max(xOnsLbl + 82, xDon);
+      ctx.fillText(`ep ${G.ep_ons} (Onset)`, xOnsLbl, my1 + 15);
+      ctx.fillText(`ep ${G.ep_don} (Grok)`, xDonLbl, my1 + 15);
+      ctx.textAlign = 'right'; ctx.fillText('ep ' + maxEp, x1, my1 + 15);
+
+      const au = G.audit[curMetric];
+      document.getElementById('metricPill').textContent =
+        `${curGroup} · ρ = ${au.spearman >= 0 ? '+' : ''}${au.spearman.toFixed(4)} · ${au.mono_pct.toFixed(1)}% MONO · PRE-ONSET ${au.pre_onset_pct >= 0 ? '+' : ''}${au.pre_onset_pct.toFixed(1)}%`;
+    }
+
+    function drawRight() {
+      if (!data) return;
+      const G = data[curGroup];
+      const cv = document.getElementById('cvRight');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#060912';
+      ctx.fillRect(0, 0, W, H);
+
+      // TOP HALF: Observed vs Exact Plancherel d_rho^2 / (|G| - 1) Irrep Bar Chart
+      const x0 = 56, x1 = W - 20, y0 = 32, y1 = 166;
+      ctx.fillStyle = '#e6edf7'; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`EXACT PLANCHEREL EQUIPARTITION d_ρ² / (${G.n}−1) ON ${curGroup}`, 0.5 * (x0 + x1), 18);
+
+      const specs = PLANCHEREL[curGroup];
+      const finalIrr = G.grok[G.grok.length - 1].irreps;
+      const yMax = curGroup === 'S_4' ? 0.48 : 1.05;
+      const pyP = v => y1 - (v / yMax) * (y1 - y0);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+      for (const lv of (curGroup === 'S_4' ? [0, 0.2, 0.4] : [0, 0.5, 1.0])) {
+        ctx.beginPath(); ctx.moveTo(x0, pyP(lv)); ctx.lineTo(x1, pyP(lv)); ctx.stroke();
+        ctx.fillStyle = '#93a4be'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(Math.round(lv * 100) + '%', x0 - 6, pyP(lv) + 3);
+      }
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+
+      const slot = (x1 - x0) / specs.length;
+      const bw = Math.min(34, slot * 0.30);
+      specs.forEach((sp, i) => {
+        const cx = x0 + (i + 0.5) * slot;
+        const obs = finalIrr[sp.key] || 0;
+        const ex = sp.exact;
+        // Exact Plancherel bar (gold outline/fill)
+        ctx.fillStyle = 'rgba(245,158,11,0.38)';
+        ctx.fillRect(cx - bw - 2, pyP(ex), bw, y1 - pyP(ex));
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(cx - bw - 2, pyP(ex), bw, y1 - pyP(ex));
+        // Observed MLP bar (emerald)
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(cx + 2, pyP(obs), bw, y1 - pyP(obs));
+
+        ctx.fillStyle = '#e6edf7'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(sp.label, cx, y1 + 13);
+        ctx.fillStyle = '#10b981'; ctx.font = '700 9px ui-monospace, monospace';
+        ctx.fillText((obs * 100).toFixed(1) + '%', cx + 2 + bw * 0.5, pyP(obs) - 4);
+      });
+      ctx.font = '700 9px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#f59e0b'; ctx.fillText('■ Exact d_ρ²/(|G|−1)', x0 + 6, y0 + 10);
+      ctx.fillStyle = '#10b981'; ctx.fillText('■ Learned MLP', x0 + 6, y0 + 22);
+
+      // BOTTOM HALF: |G| x |G| Non-Abelian Group Gram Matrix Heatmap
+      const M = G.grams[curGram];
+      const n = M.length;
+      const sz = 232;
+      const gx0 = Math.floor((W - sz) * 0.5), gy0 = 212;
+      const cell = sz / n;
+
+      ctx.fillStyle = '#e6edf7'; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      const gLbl = curGram === 'final' ? `${n}×${n} GROKKED BI-INVARIANT METRIC (${curGroup})`
+        : curGram === 'mem' ? `${n}×${n} MEMORIZED GRAM METRIC (ep ${G.ep_mem})`
+        : `${n}×${n} wd=0 CONTROL GRAM METRIC (FROZEN)`;
+      ctx.fillText(gLbl, W * 0.5, 200);
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const v = M[i][j];
+          let r, g, b;
+          if (v >= 0) {
+            const s = Math.min(1, v * 1.45);
+            r = Math.round(12 + (245 - 12) * s);
+            g = Math.round(20 + (165 - 20) * s);
+            b = Math.round(38 + (20 - 38) * s);
+          } else {
+            const s = Math.min(1, -v * 1.65);
+            r = Math.round(12 + (167 - 12) * s);
+            g = Math.round(20 + (139 - 20) * s);
+            b = Math.round(38 + (250 - 38) * s);
+          }
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(gx0 + j * cell, gy0 + i * cell, cell + 0.5, cell + 0.5);
+        }
+      }
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1;
+      ctx.strokeRect(gx0, gy0, sz, sz);
+
+      const activePW = curGram === 'final' ? G.audit.pw_purity.final_grok
+        : curGram === 'mem' ? G.audit.pw_purity.at_mem
+        : G.audit.pw_purity.final_mem;
+      ctx.fillStyle = '#93a4be'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`Non-abelian ${curGroup} Gram matrix G_t[x, y] (Π_PW = ${(activePW * 100).toFixed(1)}%)`, W * 0.5, gy0 + sz + 18);
+    }
+
+    window.setGroup = function(g) {
+      curGroup = g;
+      document.getElementById('grpS4').classList.toggle('active', g === 'S_4');
+      document.getElementById('grpD16').classList.toggle('active', g === 'D_16');
+      const G = data[g];
+      document.getElementById('grpSummaryPill').textContent =
+        `${g} (|G|=${G.n}) · Grokked ${(G.grok[G.grok.length - 1].te_acc * 100).toFixed(1)}% vs wd=0 Control ${(G.mem[G.mem.length - 1].te_acc * 100).toFixed(1)}%`;
+      drawTraj();
+      drawRight();
+    };
+
+    window.setMetric = function(m) {
+      curMetric = m;
+      ['mPW', 'mSeff', 'mBi', 'mLR'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { pw_purity: 'mPW', S_eff: 'mSeff', delta_bi: 'mBi', delta_L: 'mLR' };
+      if (mp[m]) document.getElementById(mp[m]).classList.add('active');
+      drawTraj();
+    };
+
+    window.setGram = function(g) {
+      curGram = g;
+      ['gMem', 'gFin', 'gCtrl'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { mem: 'gMem', final: 'gFin', ctrl: 'gCtrl' };
+      if (mp[g]) document.getElementById(mp[g]).classList.add('active');
+      drawRight();
+    };
+
+    fetch('nonabelian_grokking_data.json')
+      .then(r => r.json())
+      .then(d => {
+        data = d;
+        const s4 = d.S_4, d16 = d.D_16;
+        const cards = [
+          {
+            title: 'ℤ₃₁ (Abelian Cyclic · |G| = 31)',
+            col: 'var(--emerald)',
+            lines: [
+              'Test Acc: 100.0% (wd=0 Ctrl: 0.6%)',
+              'S_eff : 3.257 → 3.377 / ln(30)=3.401 (ρ=+1.000)',
+              'δ_circ: 0.461 → 0.185 (−60% · ρ=−1.000)',
+              'Π_DFT : 78.7% → 96.6% (ρ=+1.000 · +28% pre-onset)',
+            ],
+          },
+          {
+            title: 'D₁₆ (Non-Abelian Dihedral · |G| = 32)',
+            col: 'var(--accent)',
+            lines: [
+              `Test Acc: ${(d16.grok[d16.grok.length - 1].te_acc * 100).toFixed(1)}% (wd=0 Ctrl: ${(d16.mem[d16.mem.length - 1].te_acc * 100).toFixed(1)}%)`,
+              `S_eff : ${d16.audit.S_eff.at_mem} → ${d16.audit.S_eff.final_grok} / ln(31)=3.434 (ρ=+1.000)`,
+              `δ_bi  : ${d16.audit.delta_bi.at_mem} → ${d16.audit.delta_bi.final_grok} (−68% · ρ=−1.000)`,
+              `Π_PW  : ${(d16.audit.pw_purity.at_mem * 100).toFixed(1)}% → ${(d16.audit.pw_purity.final_grok * 100).toFixed(1)}% (ρ=+1.000 · 91.2% 2D irreps!)`,
+            ],
+          },
+          {
+            title: 'S₄ (Non-Abelian Symmetric · |G| = 24)',
+            col: 'var(--violet)',
+            lines: [
+              `Test Acc: ${(s4.grok[s4.grok.length - 1].te_acc * 100).toFixed(1)}% (wd=0 Ctrl: ${(s4.mem[s4.mem.length - 1].te_acc * 100).toFixed(1)}%)`,
+              `S_eff : ${s4.audit.S_eff.at_mem} → ${s4.audit.S_eff.final_grok} / ln(23)=3.135 (ρ=+0.990)`,
+              `δ_bi  : ${s4.audit.delta_bi.at_mem} → ${s4.audit.delta_bi.final_grok} (−50% · E_R δ_L ρ=−1.000!)`,
+              `Π_PW  : ${(s4.audit.pw_purity.at_mem * 100).toFixed(1)}% → ${(s4.audit.pw_purity.final_grok * 100).toFixed(1)}% (ρ=+0.996 · +49% pre-onset!)`,
+            ],
+          },
+        ];
+        document.getElementById('univGrid').innerHTML = cards.map(c => `
+          <div class="subcard p-3 space-y-1">
+            <div class="font-bold text-xs mb-1" style="color:${c.col};">${c.title}</div>
+            ${c.lines.map(ln => `<div style="color:var(--muted);">${ln}</div>`).join('')}
+          </div>
+        `).join('');
+        setGroup('S_4');
+      });
+  })();
+  </script>
+</body>
+</html>

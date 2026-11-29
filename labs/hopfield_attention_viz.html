@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1982 Hopfield Spin-Glass Memory &amp; Modern Transformer Attention</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: 1982 CLASSICAL HOPFIELD NETWORK (10x10) -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">1982 Hopfield Memory (N=100 Spins)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click neurons or Corrupt · Recall fails past α_c ≈ 0.138</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnCorrupt" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Noise</button>
+          <button id="btnRecall" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Recall</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="hopCanvas" class="w-full h-full cursor-pointer"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">P=<span id="pMemVal">3</span></span>
+        <input id="pMemSlider" type="range" min="3" max="22" step="1" value="3" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="hopStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: MODERN HOPFIELD = TRANSFORMER SELF-ATTENTION -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Modern Hopfield = Self-Attention</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Click to drop query q · Bifurcates into 6 basins at β_c = 2</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-b="1.4" class="b-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">β=1.4</button>
+          <button data-b="4.2" class="b-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">β=4.2</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="attCanvas" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">β=<span id="betaAttVal">4.2</span></span>
+        <input id="betaAttSlider" type="range" min="0.6" max="6.0" step="0.1" value="4.2" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="attStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: 1982 BINARY HOPFIELD ASSOCIATIVE MEMORY (10x10 = 100 SPINS)
+  // =========================================================================
+  const SIDE = 10;
+  const N_HOP = SIDE * SIDE;
+
+  function glyphToVec(rows) {
+    const v = new Int8Array(N_HOP);
+    for (let r = 0; r < SIDE; r++) {
+      for (let c = 0; c < SIDE; c++) {
+        v[r * SIDE + c] = rows[r][c] === '#' ? 1 : -1;
+      }
+    }
+    return v;
+  }
+
+  // Pattern 0: Circumpunct ⊙
+  const PAT_CIRC = glyphToVec([
+    '..######..',
+    '.##....##.',
+    '##......##',
+    '#........#',
+    '#...##...#',
+    '#...##...#',
+    '#........#',
+    '##......##',
+    '.##....##.',
+    '..######..',
+  ]);
+  // Pattern 1: X-Cross
+  const PAT_X = glyphToVec([
+    '##......##',
+    '###....###',
+    '.###..###.',
+    '..######..',
+    '...####...',
+    '...####...',
+    '..######..',
+    '.###..###.',
+    '###....###',
+    '##......##',
+  ]);
+  // Pattern 2: Pi
+  const PAT_PI = glyphToVec([
+    '..........',
+    '.########.',
+    '.########.',
+    '..##..##..',
+    '..##..##..',
+    '..##..##..',
+    '..##..##..',
+    '..##..##..',
+    '.###..###.',
+    '..........',
+  ]);
+
+  // Pre-generate 20 deterministic random distractor memories
+  const distractors = [];
+  {
+    let sd = 198204;
+    for (let k = 0; k < 20; k++) {
+      const v = new Int8Array(N_HOP);
+      for (let i = 0; i < N_HOP; i++) {
+        sd = (sd * 1664525 + 1013904223) >>> 0;
+        v[i] = (sd & 0x80000000) ? 1 : -1;
+      }
+      distractors.push(v);
+    }
+  }
+
+  let numMemories = 3;
+  let W_hop = new Float32Array(N_HOP * N_HOP);
+  let state = new Int8Array(PAT_CIRC);
+  let recalling = false;
+  let recallTickCount = 0;
+
+  function trainHopfield() {
+    W_hop.fill(0);
+    const pats = [PAT_CIRC, PAT_X, PAT_PI];
+    for (let k = 0; k < numMemories - 3; k++) pats.push(distractors[k]);
+    for (let p = 0; p < pats.length; p++) {
+      const v = pats[p];
+      for (let i = 0; i < N_HOP; i++) {
+        for (let j = i + 1; j < N_HOP; j++) {
+          const d = (v[i] * v[j]) / N_HOP;
+          W_hop[i * N_HOP + j] += d;
+          W_hop[j * N_HOP + i] += d;
+        }
+      }
+    }
+  }
+
+  function corruptState(frac = 0.34) {
+    state.set(PAT_CIRC);
+    for (let i = 0; i < N_HOP; i++) {
+      if (Math.random() < frac) state[i] = -state[i];
+    }
+    recalling = false;
+  }
+
+  function hopfieldStepBatch(nFlips) {
+    let anyChanged = false;
+    for (let k = 0; k < nFlips; k++) {
+      const i = Math.floor(Math.random() * N_HOP);
+      let h = 0;
+      const row = i * N_HOP;
+      for (let j = 0; j < N_HOP; j++) h += W_hop[row + j] * state[j];
+      const ns = h >= 0 ? 1 : -1;
+      if (ns !== state[i]) {
+        state[i] = ns;
+        anyChanged = true;
+      }
+    }
+    return anyChanged;
+  }
+
+  function hopfieldMetrics() {
+    let dot = 0, E = 0;
+    for (let i = 0; i < N_HOP; i++) {
+      dot += state[i] * PAT_CIRC[i];
+      const row = i * N_HOP;
+      for (let j = i + 1; j < N_HOP; j++) {
+        E -= W_hop[row + j] * state[i] * state[j];
+      }
+    }
+    return { overlap: Math.abs(dot) / N_HOP, E };
+  }
+
+  const hopCanvas = document.getElementById('hopCanvas');
+  const hctx = hopCanvas.getContext('2d');
+  const pMemSlider = document.getElementById('pMemSlider');
+  const pMemVal = document.getElementById('pMemVal');
+  const hopStat = document.getElementById('hopStat');
+  const btnCorrupt = document.getElementById('btnCorrupt');
+  const btnRecall = document.getElementById('btnRecall');
+
+  function updateHopUI() {
+    pMemVal.textContent = String(numMemories);
+    styleBtn(btnCorrupt, false);
+    styleBtn(btnRecall, recalling);
+    const { overlap } = hopfieldMetrics();
+    const alpha = numMemories / N_HOP;
+    const pct = Math.round(overlap * 100);
+    hopStat.textContent = alpha > 0.145
+      ? `α=${alpha.toFixed(2)} · m=${pct}%`
+      : `α=${alpha.toFixed(2)} · m=${pct}%`;
+  }
+
+  function drawHopfield() {
+    const { w, h, dpr } = resizeCanvas(hopCanvas);
+    const t = theme();
+    hctx.save();
+    hctx.fillStyle = t.canvasBg;
+    hctx.fillRect(0, 0, w, h);
+
+    const pad = 16 * dpr;
+    const gridPx = Math.min(w - pad * 2, h - pad * 2 - 12 * dpr);
+    const cell = gridPx / SIDE;
+    const ox = (w - gridPx) / 2;
+    const oy = (h - gridPx) / 2 + 5 * dpr;
+    const gap = 1.6 * dpr;
+
+    for (let r = 0; r < SIDE; r++) {
+      for (let c = 0; c < SIDE; c++) {
+        const idx = r * SIDE + c;
+        const on = state[idx] > 0;
+        const match = state[idx] === PAT_CIRC[idx];
+        if (on) {
+          hctx.fillStyle = match
+            ? '#fbbf24'
+            : '#fb7185';
+        } else {
+          hctx.fillStyle = t.isDark
+            ? (match ? 'rgba(30,41,59,0.75)' : 'rgba(251,113,133,0.22)')
+            : (match ? 'rgba(203,213,225,0.75)' : 'rgba(225,29,72,0.18)');
+        }
+        hctx.fillRect(ox + c * cell + gap * 0.5, oy + r * cell + gap * 0.5, cell - gap, cell - gap);
+      }
+    }
+
+    const { overlap, E } = hopfieldMetrics();
+    const alpha = numMemories / N_HOP;
+    hctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    hctx.fillStyle = alpha > 0.14 ? '#fb7185' : '#34d399';
+    hctx.fillText(alpha > 0.14 ? 'Overloaded (>α_c 0.138)' : 'Below capacity (≤0.138)', 8 * dpr, 13 * dpr);
+    hctx.textAlign = 'right';
+    hctx.fillStyle = t.muted;
+    hctx.fillText(`E=${E.toFixed(1)}`, w - 8 * dpr, 13 * dpr);
+    hctx.textAlign = 'left';
+
+    updateHopUI();
+    hctx.restore();
+  }
+
+  hopCanvas.addEventListener('pointerdown', (e) => {
+    const rect = hopCanvas.getBoundingClientRect();
+    const pad = 16;
+    const gridPx = Math.min(rect.width - pad * 2, rect.height - pad * 2 - 12);
+    const cell = gridPx / SIDE;
+    const ox = (rect.width - gridPx) / 2;
+    const oy = (rect.height - gridPx) / 2 + 5;
+    const c = Math.floor((e.clientX - rect.left - ox) / cell);
+    const r = Math.floor((e.clientY - rect.top - oy) / cell);
+    if (r >= 0 && r < SIDE && c >= 0 && c < SIDE) {
+      state[r * SIDE + c] = -state[r * SIDE + c];
+      drawHopfield();
+    }
+  });
+
+  btnCorrupt.addEventListener('click', () => {
+    corruptState(0.35);
+    drawHopfield();
+  });
+  btnRecall.addEventListener('click', () => {
+    recalling = true;
+    recallTickCount = 0;
+    updateHopUI();
+  });
+  pMemSlider.addEventListener('input', () => {
+    numMemories = parseInt(pMemSlider.value, 10);
+    trainHopfield();
+    corruptState(0.30);
+    recalling = true;
+    recallTickCount = 0;
+    drawHopfield();
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: MODERN HOPFIELD ENERGY = TRANSFORMER SELF-ATTENTION (2D)
+  // =========================================================================
+  const KEYS = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (2 * Math.PI * k) / 6;
+    KEYS.push([Math.cos(a), Math.sin(a)]);
+  }
+
+  let betaAtt = 4.2;
+  let queryStart = [0.68, 0.92];
+  let traj = [];
+
+  const EGRID = 128;
+  const attOff = document.createElement('canvas');
+  attOff.width = EGRID;
+  attOff.height = EGRID;
+  const attOffCtx = attOff.getContext('2d');
+  const attImg = attOffCtx.createImageData(EGRID, EGRID);
+  const LIM_A = 1.48;
+
+  function modernEnergy(qx, qy, beta) {
+    let m = -Infinity;
+    const sc = new Float64Array(6);
+    for (let k = 0; k < 6; k++) {
+      sc[k] = beta * (KEYS[k][0] * qx + KEYS[k][1] * qy);
+      if (sc[k] > m) m = sc[k];
+    }
+    let sumE = 0;
+    for (let k = 0; k < 6; k++) sumE += Math.exp(sc[k] - m);
+    const lse = m + Math.log(sumE);
+    return -lse / beta + 0.5 * (qx * qx + qy * qy);
+  }
+
+  function attentionStep(qx, qy, beta) {
+    let m = -Infinity;
+    const sc = new Float64Array(6);
+    for (let k = 0; k < 6; k++) {
+      sc[k] = beta * (KEYS[k][0] * qx + KEYS[k][1] * qy);
+      if (sc[k] > m) m = sc[k];
+    }
+    let sumE = 0;
+    for (let k = 0; k < 6; k++) { sc[k] = Math.exp(sc[k] - m); sumE += sc[k]; }
+    let nx = 0, ny = 0;
+    for (let k = 0; k < 6; k++) {
+      const w = sc[k] / sumE;
+      nx += w * KEYS[k][0];
+      ny += w * KEYS[k][1];
+    }
+    return [nx, ny];
+  }
+
+  function computeTrajectory() {
+    traj = [[queryStart[0], queryStart[1]]];
+    let cx = queryStart[0], cy = queryStart[1];
+    for (let s = 0; s < 14; s++) {
+      const [nx, ny] = attentionStep(cx, cy, betaAtt);
+      traj.push([nx, ny]);
+      if (Math.hypot(nx - cx, ny - cy) < 1e-4) break;
+      cx = nx; cy = ny;
+    }
+  }
+
+  function renderEnergyHeatmap() {
+    const vals = new Float32Array(EGRID * EGRID);
+    let eMin = Infinity, eMax = -Infinity;
+    for (let j = 0; j < EGRID; j++) {
+      const y = LIM_A - (2 * LIM_A * j) / (EGRID - 1);
+      for (let i = 0; i < EGRID; i++) {
+        const x = -LIM_A + (2 * LIM_A * i) / (EGRID - 1);
+        const e = modernEnergy(x, y, betaAtt);
+        vals[j * EGRID + i] = e;
+        if (e < eMin) eMin = e;
+        if (e > eMax) eMax = e;
+      }
+    }
+    const span = Math.max(1e-6, eMax - eMin);
+    const data = attImg.data;
+    for (let k = 0; k < EGRID * EGRID; k++) {
+      // Normalized energy: 0 = deepest basin minimum (radiant cyan/emerald), 1 = high rim (deep obsidian)
+      const u = (vals[k] - eMin) / span;
+      const depth = Math.pow(1 - Math.min(1, u), 2.1);
+      // Subtle topographic contour rings!
+      const iso = Math.abs(((vals[k] - eMin) * 14) % 1 - 0.5);
+      const contour = iso < 0.045 ? 24 : 0;
+
+      const r = Math.min(255, Math.round(7 + 34 * depth + 165 * Math.pow(depth, 3) + contour));
+      const g = Math.min(255, Math.round(12 + 168 * depth + 60 * Math.pow(depth, 2) + contour));
+      const b = Math.min(255, Math.round(28 + 205 * depth - 30 * Math.pow(depth, 3) + contour));
+      const idx = k * 4;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = 255;
+    }
+    attOffCtx.putImageData(attImg, 0, 0);
+  }
+
+  const attCanvas = document.getElementById('attCanvas');
+  const actx = attCanvas.getContext('2d');
+  const betaAttSlider = document.getElementById('betaAttSlider');
+  const betaAttVal = document.getElementById('betaAttVal');
+  const attStat = document.getElementById('attStat');
+  const bBtns = [...document.querySelectorAll('.b-btn')];
+
+  function updateAttUI() {
+    betaAttVal.textContent = betaAtt.toFixed(1);
+    bBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.b) - betaAtt) < 0.15));
+    const last = traj[traj.length - 1];
+    const rFinal = Math.hypot(last[0], last[1]);
+    attStat.textContent = betaAtt < 2.0
+      ? `Merged ⊙ (|q*|=${rFinal.toFixed(2)})`
+      : `6 basins (${traj.length - 1} hops)`;
+  }
+
+  function drawAttention() {
+    const { w, h, dpr } = resizeCanvas(attCanvas);
+    actx.save();
+    actx.fillStyle = '#070c1c';
+    actx.fillRect(0, 0, w, h);
+
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2;
+    const oy = (h - side) / 2;
+    actx.imageSmoothingEnabled = true;
+    actx.drawImage(attOff, ox, oy, side, side);
+
+    const toX = (x) => ox + ((x + LIM_A) / (2 * LIM_A)) * side;
+    const toY = (y) => oy + ((LIM_A - y) / (2 * LIM_A)) * side;
+
+    // Origin circumpunct ⊙
+    actx.strokeStyle = 'rgba(248,250,252,0.55)';
+    actx.lineWidth = 1.1 * dpr;
+    actx.beginPath();
+    actx.arc(toX(0), toY(0), 4.2 * dpr, 0, Math.PI * 2);
+    actx.stroke();
+
+    // 6 Stored Memory Keys ξ_μ
+    for (let k = 0; k < 6; k++) {
+      const kx = toX(KEYS[k][0]), ky = toY(KEYS[k][1]);
+      actx.fillStyle = '#ffffff';
+      actx.strokeStyle = '#0f172a';
+      actx.lineWidth = 1.4 * dpr;
+      actx.beginPath();
+      actx.arc(kx, ky, 3.6 * dpr, 0, Math.PI * 2);
+      actx.fill();
+      actx.stroke();
+    }
+
+    // Attention update trajectory q_0 -> q_1 -> ... -> q*
+    if (traj.length > 1) {
+      actx.strokeStyle = '#fbbf24';
+      actx.lineWidth = 2.0 * dpr;
+      actx.beginPath();
+      actx.moveTo(toX(traj[0][0]), toY(traj[0][1]));
+      for (let i = 1; i < traj.length; i++) {
+        actx.lineTo(toX(traj[i][0]), toY(traj[i][1]));
+      }
+      actx.stroke();
+
+      // Intermediate hops
+      actx.fillStyle = '#fde68a';
+      for (let i = 1; i < traj.length - 1; i++) {
+        actx.beginPath();
+        actx.arc(toX(traj[i][0]), toY(traj[i][1]), 2.4 * dpr, 0, Math.PI * 2);
+        actx.fill();
+      }
+    }
+
+    // Start query q_0 (crimson) & final attractor q* (gold ring)
+    const q0 = traj[0], qF = traj[traj.length - 1];
+    actx.fillStyle = '#fb7185';
+    actx.beginPath();
+    actx.arc(toX(q0[0]), toY(q0[1]), 4.0 * dpr, 0, Math.PI * 2);
+    actx.fill();
+
+    actx.strokeStyle = '#fbbf24';
+    actx.lineWidth = 2.0 * dpr;
+    actx.beginPath();
+    actx.arc(toX(qF[0]), toY(qF[1]), 5.8 * dpr, 0, Math.PI * 2);
+    actx.stroke();
+
+    // HUD
+    actx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    actx.fillStyle = '#fb7185';
+    actx.fillText('● Query q₀', 8 * dpr, 13 * dpr);
+    actx.fillStyle = '#fbbf24';
+    actx.textAlign = 'right';
+    actx.fillText(betaAtt < 2.0 ? 'β < βc=2: Global Avg' : 'β > βc=2: Sharp Keys', w - 8 * dpr, 13 * dpr);
+    actx.textAlign = 'left';
+
+    updateAttUI();
+    actx.restore();
+  }
+
+  function setQueryFromPointer(e) {
+    const rect = attCanvas.getBoundingClientRect();
+    const side = Math.min(rect.width, rect.height);
+    const ox = (rect.width - side) / 2;
+    const oy = (rect.height - side) / 2;
+    const x = -LIM_A + ((e.clientX - rect.left - ox) / side) * (2 * LIM_A);
+    const y = LIM_A - ((e.clientY - rect.top - oy) / side) * (2 * LIM_A);
+    queryStart = [Math.max(-1.4, Math.min(1.4, x)), Math.max(-1.4, Math.min(1.4, y))];
+    computeTrajectory();
+    drawAttention();
+  }
+
+  let dragAtt = false;
+  attCanvas.addEventListener('pointerdown', (e) => {
+    dragAtt = true;
+    attCanvas.setPointerCapture(e.pointerId);
+    setQueryFromPointer(e);
+  });
+  attCanvas.addEventListener('pointermove', (e) => {
+    if (dragAtt) setQueryFromPointer(e);
+  });
+  attCanvas.addEventListener('pointerup', () => { dragAtt = false; });
+  attCanvas.addEventListener('pointercancel', () => { dragAtt = false; });
+
+  betaAttSlider.addEventListener('input', () => {
+    betaAtt = parseFloat(betaAttSlider.value);
+    renderEnergyHeatmap();
+    computeTrajectory();
+    drawAttention();
+  });
+  bBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      betaAtt = parseFloat(btn.dataset.b);
+      betaAttSlider.value = betaAtt.toFixed(1);
+      renderEnergyHeatmap();
+      computeTrajectory();
+      drawAttention();
+    });
+  });
+
+  // ---------- Boot & animation loop ----------
+  trainHopfield();
+  corruptState(0.34);
+  recalling = true;
+  drawHopfield();
+
+  renderEnergyHeatmap();
+  computeTrajectory();
+  drawAttention();
+
+  function tick() {
+    if (recalling) {
+      hopfieldStepBatch(14);
+      recallTickCount++;
+      if (recallTickCount > 36) recalling = false;
+      drawHopfield();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawHopfield();
+    drawAttention();
+  });
+  window.addEventListener('themechange', () => {
+    updateHopUI();
+    updateAttUI();
+    drawHopfield();
+    drawAttention();
+  });
+})();
+</script>
+</body>
+</html>

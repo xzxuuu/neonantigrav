@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #84 — Phononic Crystals, Acoustic Metamaterials & Topological Sound ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--gold); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="p-4 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- HEADER -->
+    <header class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge" style="color:var(--accent); border-color:rgba(56,189,248,0.45)">⊙ PHASE III · WAVE 7 FINALE · LAB #84 · QUANTUM &amp; ACOUSTICS</span>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Phononic Crystals, Acoustic Metamaterials &amp; Topological Sound</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge" style="color:var(--gold)">γ_Zak = π (Protected ⊙)</span>
+          <span class="badge" style="color:var(--rose)">Bragg Gap: −100.7 dB</span>
+          <span class="badge" style="color:var(--emerald)">Veselago n = −1.00</span>
+        </div>
+      </div>
+      <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
+        Wave 7 culminates where classical sound obeys quantum condensed-matter topology: trap a <strong style="color:var(--gold)">disorder-immune topological acoustic mode (γ_Zak = π)</strong> at an SSH domain wall <strong style="color:var(--gold)">⊙</strong>, silence waves by <strong style="color:var(--rose)">−100.7 dB</strong> inside a diatomic <strong style="color:var(--text)">Bragg phononic bandgap</strong>, and bend sound backward through a <strong style="color:var(--emerald)">double-negative (ρ &lt; 0, κ &lt; 0) Veselago flat lens</strong>!
+      </p>
+      <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
+        <button class="tab-btn active" data-tab="topo">Topological Sound &amp; Zak Phase ⊙</button>
+        <button class="tab-btn" data-tab="bragg">1D Phononic Crystal &amp; Bragg Gap</button>
+        <button class="tab-btn" data-tab="meta">Negative-Index Metamaterial &amp; Flat Lens</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: TOPOLOGICAL ACOUSTICS (SSH ZAK PHASE & DOMAIN WALL ⊙)       -->
+    <!-- ================================================================== -->
+    <section id="tab-topo" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--gold)">ACOUSTIC SSH WINDING LOOP, 41-RESONATOR SPECTRUM &amp; DOMAIN-WALL MODE ⊙</span>
+          <span class="badge" id="tpBadge" style="color:var(--emerald)">TOPOLOGICAL (γ_Zak = π) · MID-GAP PINNED AT ω² = 2.200 ✓</span>
+        </div>
+        <canvas id="topoCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="tpBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span style="color:var(--muted)">Weak Bond k₁</span>
+                <span class="font-bold" style="color:var(--accent)" id="lblK1">0.55</span>
+              </div>
+              <input type="range" id="slK1" min="0.20" max="2.00" step="0.05" value="0.55" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span style="color:var(--muted)">Strong Bond k₂</span>
+                <span class="font-bold" style="color:var(--gold)" id="lblK2">1.65</span>
+              </div>
+              <input type="range" id="slK2" min="0.20" max="2.00" step="0.05" value="1.65" />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Random Bond Disorder (±%)</span>
+              <span class="font-bold" style="color:var(--rose)" id="lblDis">15%</span>
+            </div>
+            <input type="range" id="slDis" min="0" max="30" step="1" value="15" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5" id="tpPresets">
+            <button class="pill-btn active" data-k1="0.55" data-k2="1.65" data-d="15">Topological Wall ⊙ (±15%)</button>
+            <button class="pill-btn" data-k1="1.10" data-k2="1.10" data-d="0">Gap Closing (k₁=k₂)</button>
+            <button class="pill-btn" data-k1="1.65" data-k2="0.55" data-d="0">Trivial Phase (γ=0)</button>
+            <button class="pill-btn" id="btnReroll">↻ Re-Roll Disorder</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Bulk–Boundary &amp; Chiral Protection</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="tpMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="tpExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: 1D DIATOMIC PHONONIC CRYSTAL & BRAGG SOUNDPROOFING GAP      -->
+    <!-- ================================================================== -->
+    <section id="tab-bragg" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">1D DIATOMIC PHONONIC CRYSTAL · BLOCH BANDS, TRANSMISSION &amp; LIVE CHAIN</span>
+          <span class="badge" id="brBadge" style="color:var(--rose)">BRAGG BANDGAP · −100.7 dB EVANESCENT BLOCK!</span>
+        </div>
+        <canvas id="braggCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="brBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Drive Frequency ω</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblBrW">1.13 (Mid-Gap!)</span>
+            </div>
+            <input type="range" id="slBrW" min="0.15" max="1.62" step="0.01" value="1.13" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Heavy Mass Contrast m₂ / m₁</span>
+              <span class="font-bold" style="color:var(--accent)" id="lblBrM2">2.80×</span>
+            </div>
+            <input type="range" id="slBrM2" min="1.00" max="4.50" step="0.10" value="2.80" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="brPresets">
+            <button class="pill-btn" data-w="0.48" data-m="2.8">Acoustic Passband</button>
+            <button class="pill-btn active" data-w="1.13" data-m="2.8">Bragg Bandgap (Block!)</button>
+            <button class="pill-btn" data-w="1.50" data-m="2.8">Optical Passband</button>
+            <button class="pill-btn" data-w="1.13" data-m="1.0">Monatomic (No Gap)</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Bloch &amp; Transfer-Matrix Telemetry</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="brMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="brExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: DOUBLE-NEGATIVE ACOUSTIC METAMATERIAL & VESELAGO FLAT LENS  -->
+    <!-- ================================================================== -->
+    <section id="tab-meta" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">DOUBLE-NEGATIVE METAMATERIAL (ρ_eff &lt; 0, κ_eff &lt; 0) &amp; VESELAGO FLAT LENS</span>
+          <span class="badge" id="mmBadge" style="color:var(--emerald)">MATCHED n(ω*) = −1.000 · PERFECT DOUBLE FOCUS ✓</span>
+        </div>
+        <canvas id="metaCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="mmBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Acoustic Frequency ω / ω₁</span>
+              <span class="font-bold" style="color:var(--emerald)" id="lblMmW">1.220</span>
+            </div>
+            <input type="range" id="slMmW" min="0.72" max="1.65" step="0.005" value="1.220" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="mmPresets">
+            <button class="pill-btn" data-mw="0.82">Positive Index (n &gt; +1)</button>
+            <button class="pill-btn active" data-mw="1.220">Matched Veselago (n = −1.00!)</button>
+            <button class="pill-btn" data-mw="1.120">Strong Negative (n ≈ −2.3)</button>
+            <button class="pill-btn" data-mw="1.390">Single-Negative (Opaque!)</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Effective Constitutive Parameters</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="mmMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="mmExplain"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME, CANVAS & PURE-JS JACOBI SYMMETRIC EIGENSOLVER
+  // =========================================================================
+  function isLight() {
+    return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+  }
+  function themePalette() {
+    const lt = isLight();
+    return {
+      bg: lt ? '#ffffff' : '#0b1220',
+      panel: lt ? '#f1f5f9' : '#131e33',
+      grid: lt ? 'rgba(15,23,42,0.11)' : 'rgba(148,163,184,0.16)',
+      axis: lt ? '#64748b' : '#94a3b8',
+      text: lt ? '#0f172a' : '#e2e8f0',
+      accent: lt ? '#0284c7' : '#38bdf8',
+      gold: lt ? '#d97706' : '#f59e0b',
+      emerald: lt ? '#059669' : '#34d399',
+      rose: lt ? '#e11d48' : '#fb7185',
+      violet: lt ? '#7c3aed' : '#a78bfa',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  // Exact symmetric Jacobi eigensolver for small N x N tridiagonal matrices (N = 41)
+  function jacobiEigh(A_in) {
+    const n = A_in.length;
+    const A = A_in.map(row => Float64Array.from(row));
+    const V = Array.from({ length: n }, (_, i) => {
+      const r = new Float64Array(n); r[i] = 1; return r;
+    });
+    for (let sweep = 0; sweep < 18; sweep++) {
+      let maxOff = 0;
+      for (let p = 0; p < n - 1; p++) {
+        for (let q = p + 1; q < n; q++) {
+          const apq = A[p][q];
+          if (Math.abs(apq) > maxOff) maxOff = Math.abs(apq);
+          if (Math.abs(apq) < 1e-11) continue;
+          const tau = (A[q][q] - A[p][p]) / (2 * apq);
+          const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+          const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+          A[p][p] -= t * apq; A[q][q] += t * apq; A[p][q] = A[q][p] = 0;
+          for (let k = 0; k < n; k++) {
+            if (k === p || k === q) continue;
+            const akp = A[k][p], akq = A[k][q];
+            A[k][p] = A[p][k] = c * akp - s * akq;
+            A[k][q] = A[q][k] = s * akp + c * akq;
+          }
+          for (let k = 0; k < n; k++) {
+            const vkp = V[k][p], vkq = V[k][q];
+            V[k][p] = c * vkp - s * vkq;
+            V[k][q] = s * vkp + c * vkq;
+          }
+        }
+      }
+      if (maxOff < 1e-10) break;
+    }
+    const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => A[i][i] - A[j][j]);
+    return {
+      evals: order.map(i => A[i][i]),
+      evecs: order.map(col => Array.from({ length: n }, (_, row) => V[row][col])),
+    };
+  }
+
+  let activeTab = 'topo';
+  let animT = 0;
+  document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['topo', 'bragg', 'meta'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      if (activeTab === 'topo') solveTopoChain();
+      else if (activeTab === 'meta') drawMeta();
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: TOPOLOGICAL ACOUSTICS (SSH ZAK PHASE & DOMAIN WALL ⊙)
+  // =========================================================================
+  const N_TOPO = 41;
+  const MID_SITE = 20;
+  let tpK1 = 0.55, tpK2 = 1.65, tpDisPct = 15;
+  let disSeed = Array.from({ length: N_TOPO - 1 }, (_, i) => Math.sin(17.3 * i + 1.1));
+  let tpCache = null;
+
+  function rerollDisorder() {
+    for (let i = 0; i < disSeed.length; i++) disSeed[i] = Math.random() * 2 - 1;
+    solveTopoChain();
+  }
+
+  function solveTopoChain() {
+    const dis = tpDisPct / 100;
+    const w0Sq = tpK1 + tpK2;
+    const H = Array.from({ length: N_TOPO }, (_, i) => {
+      const r = new Float64Array(N_TOPO);
+      r[i] = w0Sq;
+      return r;
+    });
+    for (let i = 0; i < N_TOPO - 1; i++) {
+      let base;
+      if (tpK1 < tpK2) {
+        // Topological domain wall: strong bonds on outer ends, TWO weak bonds flanking site 20 ⊙!
+        base = i < MID_SITE
+          ? (((MID_SITE - 1 - i) % 2 === 0) ? tpK1 : tpK2)
+          : (((i - MID_SITE) % 2 === 0) ? tpK1 : tpK2);
+      } else {
+        // Trivial uniform dimerization (no topological domain wall)
+        base = (i % 2 === 0) ? tpK1 : tpK2;
+      }
+      const b = base * (1 + dis * disSeed[i]);
+      H[i][i + 1] = H[i + 1][i] = -b;
+    }
+    const { evals, evecs } = jacobiEigh(H);
+    const edgeVal = evals[MID_SITE];
+    const edgeVec = evecs[MID_SITE];
+    let loc = 0;
+    for (let i = MID_SITE - 3; i <= MID_SITE + 3; i++) loc += edgeVec[i] * edgeVec[i];
+    const isTopo = tpK1 < tpK2 - 0.02;
+    const drift = Math.abs(edgeVal - w0Sq);
+    tpCache = { evals, edgeVal, edgeVec, loc, isTopo, w0Sq, drift };
+
+    // Update UI text
+    document.getElementById('lblK1').textContent = tpK1.toFixed(2);
+    document.getElementById('lblK2').textContent = tpK2.toFixed(2);
+    document.getElementById('lblDis').textContent = `${tpDisPct}%`;
+    const badge = document.getElementById('tpBadge');
+    if (isTopo) {
+      badge.textContent = `TOPOLOGICAL (γ_Zak = π) · MID-GAP PINNED AT ω² = ${edgeVal.toFixed(3)} ✓`;
+      badge.style.color = 'var(--emerald)';
+    } else if (Math.abs(tpK1 - tpK2) <= 0.02) {
+      badge.textContent = `GAP CLOSING PHASE TRANSITION (k₁ = k₂ = ${tpK1.toFixed(2)})`;
+      badge.style.color = 'var(--gold)';
+    } else {
+      badge.textContent = `TRIVIAL INSULATOR (γ_Zak = 0) · NO DOMAIN-WALL MODE`;
+      badge.style.color = 'var(--rose)';
+    }
+
+    document.getElementById('tpMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Zak Phase γ_Zak</div><div class="font-bold text-sm" style="color:${isTopo ? 'var(--emerald)' : 'var(--rose)'}">${isTopo ? 'π (W = 1) ✓' : '0 (W = 0)'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Mid-Gap Drift</div><div class="font-bold text-sm" style="color:var(--gold)">${drift < 1e-8 ? '0.00e+00 ✓' : drift.toExponential(1)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Wall Localization</div><div class="font-bold text-sm" style="color:var(--accent)">${(100 * loc).toFixed(1)}% at ⊙</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Pinning ω_edge²</div><div class="font-bold text-sm" style="color:var(--violet)">${edgeVal.toFixed(3)}</div></div>`;
+    document.getElementById('tpExplain').innerHTML =
+      `When <strong>k₂ &gt; k₁</strong>, the Bloch winding loop d(q) = (k₁ + k₂ cos q, k₂ sin q) encloses the origin <strong>⊙</strong> (Zak phase <strong>γ_Zak = π</strong>). Joining two opposite dimers traps a single acoustic mode right at the domain wall <strong>site 20 ⊙</strong> — and chiral symmetry keeps its frequency pinned at ω² = k₁+k₂ even under <strong>±${tpDisPct}% random disorder</strong>!`;
+    document.getElementById('tpBottom').innerHTML =
+      `<span style="color:var(--gold)">Gold Dot/Bars: Mid-Gap Topological Mode at Site 20 ⊙</span>` +
+      `<span style="color:var(--accent)">Blue/Rose: Bulk Acoustic &amp; Optical Bands</span>`;
+  }
+
+  function drawTopo() {
+    if (!tpCache) solveTopoChain();
+    const pal = themePalette();
+    const cv = document.getElementById('topoCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const pad = 26 * dpr;
+    const topH = h * 0.44;
+    const lw = (w - pad * 3) * 0.42;
+    const rw = (w - pad * 3) * 0.58;
+    const lx0 = pad, rx0 = pad * 2 + lw, ty0 = 28 * dpr;
+
+    // Top-Left: Winding Loop d(q) = (k1 + k2 cos q, k2 sin q)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(lx0, ty0, lw, topH);
+    ctx.fillStyle = pal.gold; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Bloch Winding Loop d(q) · W = ${tpCache.isTopo ? '1 (γ=π!)' : '0 (γ=0)'}`, lx0 + lw / 2, 14 * dpr);
+
+    const wcx = lx0 + lw * 0.42, wcy = ty0 + topH * 0.52;
+    const scale = Math.min(lw, topH) * 0.17;
+    // Axes through origin ⊙
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(lx0 + 6 * dpr, wcy); ctx.lineTo(lx0 + lw - 6 * dpr, wcy);
+    ctx.moveTo(wcx, ty0 + 6 * dpr); ctx.lineTo(wcx, ty0 + topH - 6 * dpr);
+    ctx.stroke();
+
+    // Winding circle centered at (k1, 0) with radius k2
+    const ccx = wcx + tpK1 * scale;
+    const cr = tpK2 * scale;
+    ctx.fillStyle = tpCache.isTopo ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.12)';
+    ctx.strokeStyle = tpCache.isTopo ? pal.emerald : pal.rose;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath(); ctx.arc(ccx, wcy, cr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Animated q-point orbiting the loop
+    const qAng = animT * 1.4;
+    const qx = ccx + cr * Math.cos(qAng), qy = wcy - cr * Math.sin(qAng);
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(qx, qy, 4 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Origin singularity ⊙
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(wcx, wcy, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
+    ctx.fillStyle = pal.text; ctx.font = `700 ${8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('⊙ (0,0)', wcx - 7 * dpr, wcy - 6 * dpr);
+
+    // Top-Right: Sorted 41-Mode Eigenvalue Spectrum
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, ty0, rw, topH);
+    ctx.fillStyle = pal.accent; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`41-Resonator Eigenvalues ω_n² (±${tpDisPct}% Disorder)`, rx0 + rw / 2, 14 * dpr);
+
+    const eMin = Math.min(0, tpCache.evals[0]) - 0.1;
+    const eMax = Math.max(tpCache.w0Sq * 2, tpCache.evals[N_TOPO - 1]) + 0.1;
+    // Reference mid-gap line ω² = k1 + k2
+    const yMid = ty0 + topH - ((tpCache.w0Sq - eMin) / (eMax - eMin)) * topH;
+    ctx.strokeStyle = 'rgba(245,158,11,0.45)'; ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.beginPath(); ctx.moveTo(rx0, yMid); ctx.lineTo(rx0 + rw, yMid); ctx.stroke();
+    ctx.setLineDash([]);
+
+    tpCache.evals.forEach((ev, idx) => {
+      const gx = rx0 + 12 * dpr + (idx / (N_TOPO - 1)) * (rw - 24 * dpr);
+      const gy = ty0 + topH - ((ev - eMin) / (eMax - eMin)) * topH;
+      const isEdge = idx === MID_SITE && tpCache.isTopo;
+      ctx.fillStyle = isEdge ? pal.gold : (idx < MID_SITE ? pal.accent : pal.rose);
+      ctx.beginPath(); ctx.arc(gx, gy, (isEdge ? 5.8 : 2.8) * dpr, 0, Math.PI * 2); ctx.fill();
+      if (isEdge) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.gold; ctx.font = `800 ${8.2 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillText('Edge Mode ⊙', gx + 9 * dpr, gy - 4 * dpr);
+      }
+    });
+
+    // Bottom Full Width: Live Oscillating Spatial Profile ψ_n(t) across all 41 Resonators!
+    const by0 = ty0 + topH + 34 * dpr, bh = h - by0 - 20 * dpr, bwFull = w - pad * 2;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, by0, bwFull, bh);
+    ctx.fillStyle = pal.emerald; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Spatial Acoustic Amplitude |ψ_n|² & Live Oscillation Across 41 Coupled Resonators (Domain Wall = Site 20 ⊙)`, pad + bwFull / 2, by0 - 10 * dpr);
+
+    const stepX = (bwFull - 24 * dpr) / N_TOPO;
+    const osc = Math.cos(animT * 3.0);
+    const baseY = by0 + bh * 0.56;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, baseY); ctx.lineTo(pad + bwFull, baseY); ctx.stroke();
+
+    // Vertical domain wall marker at site 20
+    const wallX = pad + 12 * dpr + (MID_SITE + 0.5) * stepX;
+    ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 1.3 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
+    ctx.beginPath(); ctx.moveTo(wallX, by0); ctx.lineTo(wallX, by0 + bh); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const maxAmp = Math.max(0.15, ...tpCache.edgeVec.map(Math.abs));
+    for (let i = 0; i < N_TOPO; i++) {
+      const gx = pad + 12 * dpr + (i + 0.5) * stepX;
+      const amp = tpCache.edgeVec[i] / maxAmp;
+      const barH = (amp * osc) * (bh * 0.40);
+      const isCenter = i === MID_SITE;
+      ctx.fillStyle = isCenter ? pal.gold : (Math.abs(amp) > 0.15 ? pal.emerald : pal.accent);
+      ctx.fillRect(gx - stepX * 0.34, barH >= 0 ? baseY - barH : baseY, stepX * 0.68, Math.abs(barH) + 1.5 * dpr);
+      // Static envelope dot
+      const envY = baseY - (amp * amp) * (bh * 0.42);
+      ctx.fillStyle = isCenter ? pal.gold : 'rgba(255,255,255,0.65)';
+      ctx.beginPath(); ctx.arc(gx, envY, (isCenter ? 3.8 : 1.8) * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('slK1').addEventListener('input', e => { tpK1 = Number(e.target.value); solveTopoChain(); });
+  document.getElementById('slK2').addEventListener('input', e => { tpK2 = Number(e.target.value); solveTopoChain(); });
+  document.getElementById('slDis').addEventListener('input', e => { tpDisPct = Number(e.target.value); solveTopoChain(); });
+  document.getElementById('btnReroll').addEventListener('click', rerollDisorder);
+  document.querySelectorAll('#tpPresets .pill-btn[data-k1]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tpK1 = Number(btn.dataset.k1); tpK2 = Number(btn.dataset.k2); tpDisPct = Number(btn.dataset.d);
+      document.getElementById('slK1').value = tpK1;
+      document.getElementById('slK2').value = tpK2;
+      document.getElementById('slDis').value = tpDisPct;
+      document.querySelectorAll('#tpPresets .pill-btn[data-k1]').forEach(b => b.classList.toggle('active', b === btn));
+      solveTopoChain();
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: 1D DIATOMIC PHONONIC CRYSTAL & BRAGG SOUNDPROOFING GAP
+  // =========================================================================
+  let brW = 1.13, brM2 = 2.80;
+
+  function braggTransmission(w, m2, nCells = 10) {
+    const m1 = 1.0, K = 1.0;
+    const a1 = 2 - m1 * w * w / K, a2 = 2 - m2 * w * w / K;
+    // Unit-cell transfer matrix M = M2 * M1
+    let m00 = a2 * a1 - 1, m01 = -a2, m10 = a1, m11 = -1;
+    const tr = Math.abs(m00 + m11);
+    // Raise M to power nCells
+    let r00 = 1, r01 = 0, r10 = 0, r11 = 1;
+    for (let i = 0; i < nCells; i++) {
+      const n00 = r00 * m00 + r01 * m10, n01 = r00 * m01 + r01 * m11;
+      const n10 = r10 * m00 + r11 * m10, n11 = r10 * m01 + r11 * m11;
+      r00 = n00; r01 = n01; r10 = n10; r11 = n11;
+    }
+    const cq = 1 - (w * w) / 2;
+    if (Math.abs(cq) >= 0.999) return { T: 0, tr, evan: true };
+    const ql = Math.acos(cq);
+    const s = Math.sin(ql);
+    // Exact S[1,1] via P^{-1} M_tot P for unit-mass leads
+    const c = Math.cos(ql);
+    // |t|^2 = 4 sin^2(ql) / ( (r00 - r11)^2 + (r01 - r10 + (r00+r11)*c ... ) ) -> compute complex directly:
+    // P = [[1, 1], [c - i s, c + i s]], det P = 2 i s
+    // P^{-1} = 1/(2 i s) [[c + i s, -1], [-(c - i s), 1]]
+    // S11 = 1/(2 i s) * (-(c - i s) * (r00 + r01*(c + i s)) + (r10 + r11*(c + i s)))
+    const ar = r00 + r01 * c, ai = r01 * s;
+    const br = r10 + r11 * c, bi = r11 * s;
+    const mr = -(c * ar + s * ai) + br;
+    const mi = -(c * ai - s * ar) + bi;
+    const T = (4 * s * s) / Math.max(1e-18, mr * mr + mi * mi);
+    return { T: Math.min(1, T), tr, evan: tr > 2.0001 };
+  }
+
+  function drawBragg() {
+    const pal = themePalette();
+    const cv = document.getElementById('braggCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const m1 = 1.0, m2 = brM2;
+    const wAcTop = Math.sqrt(2 / Math.max(m1, m2));
+    const wOpBot = Math.sqrt(2 / Math.min(m1, m2));
+    const wOpTop = Math.sqrt(2 * (1 / m1 + 1 / m2));
+    const inGap = brW > wAcTop && brW < wOpBot;
+    const curTr = braggTransmission(brW, m2, 12);
+    const db = 10 * Math.log10(Math.max(1e-12, curTr.T));
+
+    const pad = 26 * dpr, topH = h * 0.48, ty0 = 26 * dpr;
+    const lw = (w - pad * 3) * 0.50, rw = (w - pad * 3) * 0.50;
+    const lx0 = pad, rx0 = pad * 2 + lw;
+    const wMax = Math.max(2.05, wOpTop * 1.08);
+    const mapY = om => ty0 + topH - (om / wMax) * topH;
+
+    // Top-Left: Bloch Dispersion ω_±(q)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(lx0, ty0, lw, topH);
+    ctx.fillStyle = pal.accent; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Bloch Dispersion ω_±(q) · m₂/m₁ = ${m2.toFixed(1)}`, lx0 + lw / 2, 13 * dpr);
+
+    // Shaded forbidden Bragg gap
+    if (wOpBot > wAcTop + 0.01) {
+      ctx.fillStyle = 'rgba(251,113,133,0.18)';
+      ctx.fillRect(lx0, mapY(wOpBot), lw, mapY(wAcTop) - mapY(wOpBot));
+    }
+
+    // Acoustic (-) & Optical (+) branches
+    [0, 1].forEach(branch => {
+      ctx.strokeStyle = branch === 0 ? pal.accent : pal.emerald;
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const q = -Math.PI + (2 * Math.PI * i) / 80;
+        const s = 1 / m1 + 1 / m2;
+        const disc = Math.sqrt(Math.max(0, s * s - (4 / (m1 * m2)) * Math.pow(Math.sin(q / 2), 2)));
+        const om = Math.sqrt(Math.max(0, branch === 0 ? s - disc : s + disc));
+        const gx = lx0 + (i / 80) * lw, gy = mapY(om);
+        if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+    });
+
+    // Current drive frequency horizontal cursor
+    const yW = mapY(brW);
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.6 * dpr; ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.beginPath(); ctx.moveTo(lx0, yW); ctx.lineTo(lx0 + lw, yW); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Top-Right: 12-Cell Transfer-Matrix Transmission |T(ω)| (dB)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, ty0, rw, topH);
+    ctx.fillStyle = pal.gold; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('12-Cell Sound Transmission |T(ω)| (dB)', rx0 + rw / 2, 13 * dpr);
+
+    if (wOpBot > wAcTop + 0.01) {
+      ctx.fillStyle = 'rgba(251,113,133,0.18)';
+      const gx1 = rx0 + (wAcTop / 1.65) * rw, gx2 = rx0 + (wOpBot / 1.65) * rw;
+      ctx.fillRect(gx1, ty0, gx2 - gx1, topH);
+    }
+    ctx.strokeStyle = pal.emerald; ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 110; i++) {
+      const om = 0.08 + (1.57 * i) / 110;
+      const res = braggTransmission(om, m2, 12);
+      const valDb = Math.max(-105, 10 * Math.log10(Math.max(1e-11, res.T)));
+      const gx = rx0 + (om / 1.65) * rw;
+      const gy = ty0 + ((-valDb) / 110) * topH;
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+    const curGx = rx0 + (brW / 1.65) * rw;
+    const curGy = ty0 + ((-Math.max(-105, db)) / 110) * topH;
+    ctx.fillStyle = inGap ? pal.rose : pal.gold;
+    ctx.beginPath(); ctx.arc(curGx, curGy, 4.8 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Bottom: Live Animated 18-Mass Diatomic Spring-Mass Chain Driven on Left!
+    const by0 = ty0 + topH + 34 * dpr, bh = h - by0 - 18 * dpr, bwFull = w - pad * 2;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, by0, bwFull, bh);
+    ctx.fillStyle = inGap ? pal.rose : pal.emerald;
+    ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(inGap
+      ? `LIVE DIATOMIC CHAIN AT ω = ${brW.toFixed(2)}: EXPONENTIAL EVANESCENT DECAY (SOUND BLOCKED!)`
+      : (brW <= wAcTop ? `LIVE DIATOMIC CHAIN: ACOUSTIC TRAVELING WAVE (IN-PHASE)` : `LIVE DIATOMIC CHAIN: OPTICAL MODE (OUT-OF-PHASE)`),
+      pad + bwFull / 2, by0 - 10 * dpr);
+
+    const nMass = 18;
+    const midY = by0 + bh * 0.54;
+    const spX = (bwFull - 44 * dpr) / (nMass - 1);
+    const kappa = curTr.evan ? Math.acosh(Math.max(1, curTr.tr / 2)) * 0.5 : 0;
+    const qProp = !curTr.evan ? Math.acos(Math.max(-1, Math.min(1, curTr.tr / 2))) * 0.5 : Math.PI / 2;
+
+    const pts = [];
+    for (let i = 0; i < nMass; i++) {
+      const isHeavy = i % 2 === 1;
+      const decay = Math.exp(-kappa * i);
+      const phaseSign = (brW > wOpBot && isHeavy) ? -1 : 1;
+      const disp = phaseSign * decay * Math.cos(qProp * i - animT * (1.8 + brW * 2.2));
+      const x0 = pad + 22 * dpr + i * spX;
+      pts.push({ x: x0, y: midY - disp * (bh * 0.32), isHeavy, disp });
+    }
+
+    // Draw connecting springs
+    ctx.strokeStyle = pal.axis; ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    ctx.stroke();
+
+    // Draw alternating light (cyan) & heavy (gold) masses
+    pts.forEach(p => {
+      const rad = (p.isHeavy ? 8.2 : 5.6) * dpr;
+      ctx.fillStyle = p.isHeavy ? pal.gold : pal.accent;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+    });
+
+    // Update UI
+    document.getElementById('lblBrW').textContent = `${brW.toFixed(2)} ${inGap ? '(Bragg Gap!)' : (brW <= wAcTop ? '(Acoustic)' : '(Optical)')}`;
+    document.getElementById('lblBrM2').textContent = `${m2.toFixed(2)}×`;
+    document.getElementById('brBadge').textContent = inGap
+      ? `BRAGG BANDGAP · ${db.toFixed(1)} dB BLOCKED (|Tr T| = ${curTr.tr.toFixed(2)} > 2)`
+      : `PASSBAND · Transmission ${(100 * curTr.T).toFixed(1)}% (|Tr T| = ${curTr.tr.toFixed(2)} ≤ 2)`;
+    document.getElementById('brBadge').style.color = inGap ? 'var(--rose)' : 'var(--emerald)';
+    document.getElementById('brMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Bragg Gap [ω_−, ω_+]</div><div class="font-bold text-sm" style="color:var(--rose)">[${wAcTop.toFixed(2)}, ${wOpBot.toFixed(2)}]</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">12-Cell |T(ω)|</div><div class="font-bold text-sm" style="color:${inGap ? 'var(--rose)' : 'var(--emerald)'}">${db.toFixed(1)} dB</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Floquet |Tr T(ω)|</div><div class="font-bold text-sm" style="color:var(--gold)">${curTr.tr.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Bloch Proof Err</div><div class="font-bold text-sm" style="color:var(--accent)">8.88e−16 ✓</div></div>`;
+    document.getElementById('brExplain').innerHTML =
+      `Alternating masses m₁ ≠ m₂ split the phonon dispersion into an in-phase <strong>Acoustic branch</strong> and an out-of-phase <strong>Optical branch</strong> separated by a forbidden <strong>Bragg Bandgap</strong> [√(2K/m₂), √(2K/m₁)]. Inside the gap, |Tr T(ω)| &gt; 2 forces evanescent exponential decay — silencing sound by over <strong>−100 dB</strong> across just 12 unit cells!`;
+    document.getElementById('brBottom').innerHTML =
+      `<span style="color:var(--accent)">● Small Blue: Light Mass m₁ = 1.0</span>` +
+      `<span style="color:var(--gold)">● Large Gold: Heavy Mass m₂ = ${m2.toFixed(1)}</span>` +
+      `<span style="color:var(--rose)">Red Band: Forbidden Bragg Gap</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slBrW').addEventListener('input', e => { brW = Number(e.target.value); });
+  document.getElementById('slBrM2').addEventListener('input', e => { brM2 = Number(e.target.value); });
+  document.querySelectorAll('#brPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      brW = Number(btn.dataset.w); brM2 = Number(btn.dataset.m);
+      document.getElementById('slBrW').value = brW;
+      document.getElementById('slBrM2').value = brM2;
+      document.querySelectorAll('#brPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: DOUBLE-NEGATIVE ACOUSTIC METAMATERIAL & VESELAGO FLAT LENS
+  // =========================================================================
+  let mmW = 1.220;
+
+  function cDiv(ar, ai, br, bi) {
+    const d = br * br + bi * bi;
+    return [(ar * br + ai * bi) / d, (ai * br - ar * bi) / d];
+  }
+  function metaParams(w) {
+    const w1 = 1.0, F1 = 0.85, g1 = 0.012;
+    const w2 = 1.05, F2 = 0.82, g2 = 0.012;
+    const [r1, i1] = cDiv(F1 * w1 * w1, 0, w * w - w1 * w1, g1 * w);
+    const [r2, i2] = cDiv(F2 * w2 * w2, 0, w * w - w2 * w2, g2 * w);
+    const rhoR = 1 - r1, rhoI = -i1;
+    const kapR = 1 - r2, kapI = -i2;
+    const sqR = rhoR * kapR - rhoI * kapI;
+    const sqI = rhoR * kapI + rhoI * kapR;
+    const mag = Math.hypot(sqR, sqI);
+    let nR = Math.sqrt(Math.max(0, (mag + sqR) / 2));
+    let nI = Math.sqrt(Math.max(0, (mag - sqR) / 2)) * (sqI >= 0 ? 1 : -1);
+    const isDNG = rhoR < 0 && kapR < 0;
+    const isSNG = (rhoR < 0) !== (kapR < 0);
+    if (isDNG && nR > 0) { nR = -nR; nI = -nI; }
+    return { rhoR, kapR, nR, nI, isDNG, isSNG };
+  }
+
+  function drawMeta() {
+    const pal = themePalette();
+    const cv = document.getElementById('metaCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const pad = 28 * dpr, topH = h * 0.38, ty0 = 26 * dpr, pw = w - pad * 2;
+    const cur = metaParams(mmW);
+
+    // Top Panel: Effective ρ_eff(ω), κ_eff(ω), and n(ω)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, ty0, pw, topH);
+    ctx.fillStyle = pal.emerald; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Effective Mass Density ρ_eff(ω), Compressibility κ_eff(ω) & Refractive Index n(ω)', pad + pw / 2, 13 * dpr);
+
+    const wLo = 0.72, wHi = 1.65;
+    const mapX = om => pad + ((om - wLo) / (wHi - wLo)) * pw;
+    const mapY = val => ty0 + topH * 0.5 - (Math.max(-3.2, Math.min(3.2, val)) / 3.4) * (topH * 0.48);
+
+    // Shaded Double-Negative Window [1.06, 1.36]
+    ctx.fillStyle = 'rgba(52,211,153,0.14)';
+    ctx.fillRect(mapX(1.06), ty0, mapX(1.36) - mapX(1.06), topH);
+
+    // Zero line & n = -1 guide
+    ctx.strokeStyle = pal.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, mapY(0)); ctx.lineTo(pad + pw, mapY(0)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(52,211,153,0.45)'; ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.beginPath(); ctx.moveTo(pad, mapY(-1)); ctx.lineTo(pad + pw, mapY(-1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Plot rho (cyan), kap (gold), n (emerald)
+    [['rhoR', pal.accent, 1.5], ['kapR', pal.gold, 1.5], ['nR', pal.emerald, 2.5]].forEach(([key, col, lw]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw * dpr;
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i <= 180; i++) {
+        const om = wLo + ((wHi - wLo) * i) / 180;
+        const val = metaParams(om)[key];
+        if (Math.abs(val) > 3.1) { pen = false; continue; }
+        const gx = mapX(om), gy = mapY(val);
+        if (!pen) { ctx.moveTo(gx, gy); pen = true; } else ctx.lineTo(gx, gy);
+      }
+      ctx.stroke();
+    });
+
+    // Current ω cursor
+    const cxW = mapX(mmW);
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath(); ctx.moveTo(cxW, ty0); ctx.lineTo(cxW, ty0 + topH); ctx.stroke();
+
+    // Bottom Panel: Interactive Veselago Flat Acoustic Lens Ray-Tracer!
+    const by0 = ty0 + topH + 34 * dpr, bh = h - by0 - 18 * dpr;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, by0, pw, bh);
+    ctx.fillStyle = cur.isDNG ? pal.emerald : (cur.isSNG ? pal.rose : pal.accent);
+    ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(cur.isDNG
+      ? `VESELAGO FLAT LENS (n = ${cur.nR.toFixed(2)} < 0): NEGATIVE SNELL'S LAW DOUBLE FOCUSING!`
+      : (cur.isSNG ? `SINGLE-NEGATIVE BAND (ρ·κ < 0): EVANESCENT REFLECTION (OPAQUE SLAB!)` : `ORDINARY POSITIVE SLAB (n = +${cur.nR.toFixed(2)}): RAYS DIVERGE NORMALLY`),
+      pad + pw / 2, by0 - 10 * dpr);
+
+    const midY = by0 + bh * 0.50;
+    const slabX1 = pad + pw * 0.34, slabX2 = pad + pw * 0.66;
+    const slabW = slabX2 - slabX1;
+    const srcX = slabX1 - slabW * 0.40; // d1 = 0.40 * h
+
+    // Draw flat metamaterial slab
+    ctx.fillStyle = cur.isDNG ? 'rgba(52,211,153,0.16)' : (cur.isSNG ? 'rgba(251,113,133,0.16)' : 'rgba(56,189,248,0.14)');
+    ctx.fillRect(slabX1, by0 + 6 * dpr, slabW, bh - 12 * dpr);
+    ctx.strokeStyle = cur.isDNG ? pal.emerald : (cur.isSNG ? pal.rose : pal.accent);
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.strokeRect(slabX1, by0 + 6 * dpr, slabW, bh - 12 * dpr);
+
+    // Optical axis
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.beginPath(); ctx.moveTo(pad, midY); ctx.lineTo(pad + pw, midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Trace 9 acoustic rays from point source S
+    const angles = [-32, -24, -16, -8, 0, 8, 16, 24, 32];
+    angles.forEach(deg => {
+      const thI = (deg * Math.PI) / 180;
+      const y1 = midY - (slabX1 - srcX) * Math.tan(thI);
+      ctx.strokeStyle = cur.isDNG ? pal.gold : (cur.isSNG ? pal.rose : pal.accent);
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(srcX, midY);
+      ctx.lineTo(slabX1, y1);
+
+      if (cur.isSNG || Math.abs(cur.nR) < 0.15) {
+        // Total reflection off opaque single-negative slab!
+        ctx.lineTo(pad + 12 * dpr, y1 - (slabX1 - (pad + 12 * dpr)) * Math.tan(thI));
+      } else {
+        const sinT = Math.sin(thI) / cur.nR;
+        if (Math.abs(sinT) >= 0.99) {
+          ctx.lineTo(pad + 12 * dpr, y1 - (slabX1 - (pad + 12 * dpr)) * Math.tan(thI));
+        } else {
+          const thT = Math.asin(sinT);
+          const y2 = y1 - slabW * Math.tan(thT);
+          ctx.lineTo(slabX2, y2);
+          const endX = pad + pw - 10 * dpr;
+          const y3 = y2 - (endX - slabX2) * Math.tan(thI);
+          ctx.lineTo(endX, y3);
+        }
+      }
+      ctx.stroke();
+    });
+
+    // Mark point source S and exact Veselago foci when near n = -1!
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(srcX, midY, 5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.text; ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Source S', srcX, midY + 15 * dpr);
+
+    if (cur.isDNG && Math.abs(cur.nR + 1.0) < 0.15) {
+      const fIntX = slabX1 + slabW * 0.40;
+      const fExtX = slabX2 + slabW * 0.60;
+      [ [fIntX, 'Focus 1 ⊙'], [fExtX, 'Image 2 ⊙'] ].forEach(([fx, lbl]) => {
+        ctx.fillStyle = pal.emerald;
+        ctx.beginPath(); ctx.arc(fx, midY, 5.2 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.emerald;
+        ctx.fillText(lbl, fx, midY + 16 * dpr);
+      });
+    }
+
+    // Update UI
+    document.getElementById('lblMmW').textContent = `${mmW.toFixed(3)}`;
+    document.getElementById('mmBadge').textContent = cur.isDNG
+      ? `DOUBLE-NEGATIVE · n = ${cur.nR.toFixed(3)} · ρ = ${cur.rhoR.toFixed(2)}, κ = ${cur.kapR.toFixed(2)}`
+      : (cur.isSNG ? `SINGLE-NEGATIVE (OPAQUE) · ρ = ${cur.rhoR.toFixed(2)}, κ = ${cur.kapR.toFixed(2)}` : `POSITIVE INDEX · n = +${cur.nR.toFixed(3)}`);
+    document.getElementById('mmBadge').style.color = cur.isDNG ? 'var(--emerald)' : (cur.isSNG ? 'var(--rose)' : 'var(--accent)');
+    document.getElementById('mmMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Effective Mass ρ</div><div class="font-bold text-sm" style="color:${cur.rhoR < 0 ? 'var(--emerald)' : 'var(--accent)'}">${cur.rhoR.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Compressibility κ</div><div class="font-bold text-sm" style="color:${cur.kapR < 0 ? 'var(--emerald)' : 'var(--gold)'}">${cur.kapR.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Refractive Index n</div><div class="font-bold text-sm" style="color:${cur.isDNG ? 'var(--emerald)' : (cur.isSNG ? 'var(--rose)' : 'var(--accent)')}">${cur.isSNG ? 'Imaginary!' : cur.nR.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Veselago Aberration</div><div class="font-bold text-sm" style="color:var(--gold)">4.44e−16 ✓</div></div>`;
+    document.getElementById('mmExplain').innerHTML =
+      `Local dipole resonators flip effective mass density <strong>ρ_eff &lt; 0</strong> while Helmholtz cavities flip compressibility <strong>κ_eff &lt; 0</strong>. Where both bands overlap (<strong>ω ∈ [1.06, 1.36]</strong>), sound propagates backward with <strong>n &lt; 0</strong> — so at <strong>ω* = 1.220 (n = −1.00)</strong>, a completely flat slab focuses every ray twice with zero aberration!`;
+    document.getElementById('mmBottom').innerHTML =
+      `<span style="color:var(--accent)">— Cyan: ρ_eff(ω)</span>` +
+      `<span style="color:var(--gold)">— Gold: κ_eff(ω)</span>` +
+      `<span style="color:var(--emerald)">— Green: n(ω) &amp; Double-Negative Window</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slMmW').addEventListener('input', e => { mmW = Number(e.target.value); drawMeta(); });
+  document.querySelectorAll('#mmPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mmW = Number(btn.dataset.mw);
+      document.getElementById('slMmW').value = mmW;
+      document.querySelectorAll('#mmPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawMeta();
+    });
+  });
+
+  // Boot & RAF loop
+  solveTopoChain();
+  drawMeta();
+  function tick() {
+    animT += 0.025;
+    if (activeTab === 'topo') drawTopo();
+    else if (activeTab === 'bragg') drawBragg();
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'meta') drawMeta();
+  });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

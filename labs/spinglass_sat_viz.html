@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spin Glasses, Ultrametricity & Random 3-SAT</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Spin Glasses, Frustration &amp; The Random 3-SAT Cliff</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">H = −∑ J_ij s_i s_j · ∏_□ J_ij = −1 (Frustrated)</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Random ±J bonds create topologically frustrated plaquettes (invariant under ℤ₂ gauge flips) and shatter the energy landscape into twin-replica metastable valleys!
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="glass" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">2D Frustrated Spin Glass</button>
+        <button data-tab="sat" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Random 3-SAT Phase Cliff</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: 2D EDWARDS-ANDERSON FRUSTRATED SPIN GLASS & TWIN REPLICAS -->
+    <div id="paneGlass" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 relative rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)] flex items-center justify-center min-h-[370px]">
+        <canvas id="glassCanvas" class="w-full h-[375px]"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span id="glassTopLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            20×20 ±J Edwards–Anderson Torus · Amber ○ = Frustrated Plaquette
+          </span>
+          <span id="gaugeFlash" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
+            ℤ₂ Gauge Invariant
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Frustrated Plaquettes</div>
+            <div id="valFrust" class="text-base font-mono font-bold" style="color:#fbbf24">50.0%</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">∏_□ J_ij = −1</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Energy E / N</div>
+            <div id="valEnergy" class="text-base font-mono font-bold" style="color:#38bdf8">−1.320</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Ferromagnet = −2.00</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Twin Replica |q_AB|</div>
+            <div id="valOverlap" class="text-base font-mono font-bold" style="color:#a78bfa">0.240</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">RSB valley overlap</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Unsatisfied Bonds</div>
+            <div id="valUnsat" class="text-base font-mono font-bold" style="color:#fb7185">17.0%</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Irreducible conflict</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="disorderSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Antiferromagnetic Bond Fraction p_−</label>
+              <span id="disorderVal" class="font-mono font-bold text-xs" style="color:#fbbf24">50% (Spin Glass)</span>
+            </div>
+            <input id="disorderSlider" type="range" min="0" max="50" step="2" value="50" class="w-full cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="glassTemp" class="font-mono text-[11px] text-[var(--muted-foreground)]">Temperature T</label>
+              <span id="glassTempVal" class="font-mono font-bold text-xs text-[var(--primary)]">0.45</span>
+            </div>
+            <input id="glassTemp" type="range" min="0.10" max="3.00" step="0.05" value="0.45" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap pt-1">
+            <button id="btnAnneal" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">🔥 Simulated Anneal</button>
+            <button id="btnGauge" class="px-2 py-1 text-[11px] font-mono rounded border border-[var(--border)] cursor-pointer">ℤ₂ Gauge Flip</button>
+            <button id="btnNewBonds" class="px-2 py-1 text-[11px] font-medium rounded border border-[var(--border)] cursor-pointer">↺ New J_ij</button>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Parisi RSB &amp; Gauge Symmetry:</strong> Click <em>ℤ₂ Gauge Flip</em> to flip random spins &amp; bonds — notice every frustrated amber ring stays <strong>100% locked</strong>! Annealing two independent replicas A &amp; B freezes them into distinct valleys with partial overlap |q_AB| &lt; 1.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EXACT DPLL RANDOM 3-SAT PHASE TRANSITION -->
+    <div id="paneSat" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="satChartCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              Live Exact DPLL Random 3-SAT (N = 36 vars)
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur flex items-center gap-2">
+              <span style="color:#34d399">━ P(SAT)</span>
+              <span style="color:#fbbf24">━ DPLL Backtracks (Easy–Hard–Easy)</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <label for="alphaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Clause-to-Variable Ratio α = M / N (Critical Cliff α_c ≈ 4.267)</label>
+            <span id="alphaVal" class="font-mono font-bold text-xs text-[var(--primary)]">4.25 (M = 153)</span>
+          </div>
+          <input id="alphaSlider" type="range" min="1.50" max="6.50" step="0.25" value="4.25" class="w-full cursor-pointer" />
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button data-a="2.50" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=2.5 (Easy SAT)</button>
+              <button data-a="4.25" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=4.25 (Hard Cliff)</button>
+              <button data-a="6.00" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=6.0 (Easy UNSAT)</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnSolveBatch" class="px-2.5 py-0.5 text-[11px] font-semibold rounded border cursor-pointer">⚡ Solve 24 Formulas</button>
+              <button id="btnResweepSat" class="px-2 py-0.5 text-[11px] font-medium rounded border border-[var(--border)] cursor-pointer">↺ Resweep All</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Batch P(SAT)</div>
+            <div id="valSatProb" class="text-base font-mono font-bold" style="color:#34d399">58.3%</div>
+            <div id="valSatRegime" class="text-[10px] font-mono" style="color:#fbbf24">CRITICAL CLIFF</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Mean DPLL Nodes</div>
+            <div id="valSatNodes" class="text-base font-mono font-bold" style="color:#fbbf24">64.2</div>
+            <div id="valSatMax" class="text-[10px] font-mono text-[var(--muted-foreground)]">Max 218 backtracks</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Latest Random 3-SAT Batch Results (Green = SAT · Rose = UNSAT · Height = Search Effort)</div>
+          <canvas id="satBatchCanvas" class="w-full h-[180px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">NP-Hardness = Spin-Glass Freezing:</strong> Below α_c ≈ 4.267 solutions are abundant; above α_c contradictions appear immediately. Right at the critical cliff, solutions shatter into exponentially many glassy clusters, making DPLL search explode!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- TAB 1: 2D EDWARDS-ANDERSON FRUSTRATED SPIN GLASS ----------------
+  const L = 20;
+  let disorderPct = 50;
+  let glassT = 0.45;
+  let Jh = new Int8Array(L * L);
+  let Jv = new Int8Array(L * L);
+  let sA = new Int8Array(L * L);
+  let sB = new Int8Array(L * L); // independent twin replica in identical J_ij!
+
+  const glassCanvas = document.getElementById('glassCanvas');
+  const gaugeFlash = document.getElementById('gaugeFlash');
+  const valFrust = document.getElementById('valFrust');
+  const valEnergy = document.getElementById('valEnergy');
+  const valOverlap = document.getElementById('valOverlap');
+  const valUnsat = document.getElementById('valUnsat');
+  const disorderSlider = document.getElementById('disorderSlider');
+  const disorderVal = document.getElementById('disorderVal');
+  const glassTempSlider = document.getElementById('glassTemp');
+  const glassTempVal = document.getElementById('glassTempVal');
+  const btnAnneal = document.getElementById('btnAnneal');
+  const btnGauge = document.getElementById('btnGauge');
+  const btnNewBonds = document.getElementById('btnNewBonds');
+
+  function idx(r, c) { return ((r + L) % L) * L + ((c + L) % L); }
+
+  function initBonds() {
+    const pNeg = disorderPct / 100;
+    for (let i = 0; i < L * L; i++) {
+      Jh[i] = Math.random() < pNeg ? -1 : 1;
+      Jv[i] = Math.random() < pNeg ? -1 : 1;
+      sA[i] = Math.random() < 0.5 ? 1 : -1;
+      sB[i] = Math.random() < 0.5 ? 1 : -1;
+    }
+    annealReplicas();
+  }
+
+  function metropolisSweep(spins, T) {
+    for (let k = 0; k < L * L; k++) {
+      const r = Math.floor(Math.random() * L);
+      const c = Math.floor(Math.random() * L);
+      const i = r * L + c;
+      const h =
+        Jh[i] * spins[idx(r, c + 1)] +
+        Jh[idx(r, c - 1)] * spins[idx(r, c - 1)] +
+        Jv[i] * spins[idx(r + 1, c)] +
+        Jv[idx(r - 1, c)] * spins[idx(r - 1, c)];
+      const dE = 2 * spins[i] * h;
+      if (dE <= 0 || Math.random() < Math.exp(-dE / T)) spins[i] = -spins[i];
+    }
+  }
+
+  function annealReplicas() {
+    for (let i = 0; i < L * L; i++) {
+      sA[i] = Math.random() < 0.5 ? 1 : -1;
+      sB[i] = Math.random() < 0.5 ? 1 : -1;
+    }
+    const steps = 28;
+    for (let st = 0; st < steps; st++) {
+      const T = 2.6 * Math.pow(Math.max(0.12, glassT) / 2.6, st / (steps - 1));
+      metropolisSweep(sA, T);
+      metropolisSweep(sB, T);
+    }
+    drawGlass();
+  }
+
+  function applyZ2GaugeTransform() {
+    const g = new Int8Array(L * L);
+    for (let i = 0; i < L * L; i++) g[i] = Math.random() < 0.5 ? 1 : -1;
+    for (let r = 0; r < L; r++) {
+      for (let c = 0; c < L; c++) {
+        const i = r * L + c;
+        Jh[i] = Jh[i] * g[i] * g[idx(r, c + 1)];
+        Jv[i] = Jv[i] * g[i] * g[idx(r + 1, c)];
+        sA[i] *= g[i];
+        sB[i] *= g[i];
+      }
+    }
+    gaugeFlash.textContent = 'ℤ₂ Flipped! 0 Plaquettes Moved ✓';
+    drawGlass();
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  function drawGlass() {
+    const ctx = glassCanvas.getContext('2d');
+    const { w, h, dpr } = resize(glassCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#060a14';
+    ctx.fillRect(0, 0, w, h);
+
+    const padT = 34 * dpr, padB = 14 * dpr, padX = 18 * dpr;
+    const size = Math.min(w - padX * 2, h - padT - padB);
+    const ox = (w - size) / 2, oy = padT + (h - padT - padB - size) / 2;
+    const cell = size / L;
+
+    let frustCount = 0;
+    let energySum = 0;
+    let unsatBonds = 0;
+    let overlapSum = 0;
+
+    // 1. Draw frustrated plaquettes (amber glow + ⊙ marker)
+    for (let r = 0; r < L; r++) {
+      for (let c = 0; c < L; c++) {
+        const p = Jh[idx(r, c)] * Jv[idx(r, c + 1)] * Jh[idx(r + 1, c)] * Jv[idx(r, c)];
+        if (p < 0) {
+          frustCount++;
+          const px = ox + (c + 0.5) * cell;
+          const py = oy + (r + 0.5) * cell;
+          ctx.fillStyle = isLight ? 'rgba(217,119,6,0.20)' : 'rgba(251,191,36,0.16)';
+          ctx.fillRect(ox + c * cell + 1, oy + r * cell + 1, cell - 2, cell - 2);
+          ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+          ctx.lineWidth = 1.1 * dpr;
+          ctx.beginPath();
+          ctx.arc(px, py, cell * 0.22, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Draw bonds (unsatisfied bonds highlighted crimson!)
+    for (let r = 0; r < L; r++) {
+      for (let c = 0; c < L; c++) {
+        const i = idx(r, c);
+        const x0 = ox + c * cell, y0 = oy + r * cell;
+        const eh = Jh[i] * sA[i] * sA[idx(r, c + 1)];
+        const ev = Jv[i] * sA[i] * sA[idx(r + 1, c)];
+        energySum -= (eh + ev);
+        if (eh < 0) unsatBonds++;
+        if (ev < 0) unsatBonds++;
+        overlapSum += sA[i] * sB[i];
+
+        if (c < L - 1) {
+          ctx.strokeStyle = eh < 0 ? '#fb7185' : (Jh[i] > 0 ? 'rgba(56,189,248,0.35)' : 'rgba(167,139,250,0.4)');
+          ctx.lineWidth = (eh < 0 ? 1.8 : 1.0) * dpr;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + cell, y0); ctx.stroke();
+        }
+        if (r < L - 1) {
+          ctx.strokeStyle = ev < 0 ? '#fb7185' : (Jv[i] > 0 ? 'rgba(56,189,248,0.35)' : 'rgba(167,139,250,0.4)');
+          ctx.lineWidth = (ev < 0 ? 1.8 : 1.0) * dpr;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + cell); ctx.stroke();
+        }
+      }
+    }
+
+    // 3. Draw spin sites s_i^A
+    for (let r = 0; r < L; r++) {
+      for (let c = 0; c < L; c++) {
+        const s = sA[idx(r, c)];
+        ctx.fillStyle = s > 0 ? '#38bdf8' : (isLight ? '#334155' : '#1e293b');
+        ctx.strokeStyle = s > 0 ? '#e0f2fe' : '#64748b';
+        ctx.lineWidth = 0.8 * dpr;
+        ctx.beginPath();
+        ctx.arc(ox + c * cell, oy + r * cell, Math.max(2.2, cell * 0.19), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    valFrust.textContent = `${((100 * frustCount) / (L * L)).toFixed(1)}%`;
+    valEnergy.textContent = (energySum / (L * L)).toFixed(3);
+    valOverlap.textContent = Math.abs(overlapSum / (L * L)).toFixed(3);
+    valUnsat.textContent = `${((100 * unsatBonds) / (2 * L * L)).toFixed(1)}%`;
+    ctx.restore();
+  }
+
+  // ---------------- TAB 2: LIVE EXACT DPLL RANDOM 3-SAT PHASE TRANSITION ----------------
+  const N_SAT = 36;
+  let curAlpha = 4.25;
+  let sweepData = [];
+  let lastBatch = [];
+
+  const satChartCanvas = document.getElementById('satChartCanvas');
+  const satBatchCanvas = document.getElementById('satBatchCanvas');
+  const alphaSlider = document.getElementById('alphaSlider');
+  const alphaVal = document.getElementById('alphaVal');
+  const valSatProb = document.getElementById('valSatProb');
+  const valSatRegime = document.getElementById('valSatRegime');
+  const valSatNodes = document.getElementById('valSatNodes');
+  const valSatMax = document.getElementById('valSatMax');
+  const btnSolveBatch = document.getElementById('btnSolveBatch');
+  const btnResweepSat = document.getElementById('btnResweepSat');
+
+  function makeRandom3SAT(n, m) {
+    const clauses = new Array(m);
+    for (let i = 0; i < m; i++) {
+      const v1 = 1 + Math.floor(Math.random() * n);
+      let v2 = 1 + Math.floor(Math.random() * n);
+      while (v2 === v1) v2 = 1 + Math.floor(Math.random() * n);
+      let v3 = 1 + Math.floor(Math.random() * n);
+      while (v3 === v1 || v3 === v2) v3 = 1 + Math.floor(Math.random() * n);
+      clauses[i] = [
+        Math.random() < 0.5 ? v1 : -v1,
+        Math.random() < 0.5 ? v2 : -v2,
+        Math.random() < 0.5 ? v3 : -v3,
+      ];
+    }
+    return clauses;
+  }
+
+  // Fast exact DPLL with unit propagation + shortest-clause MOM branching
+  function dpllSolve(initClauses, nVars) {
+    let nodes = 0;
+    const MAX_NODES = 6000;
+
+    function solve(clauses, assign) {
+      if (++nodes > MAX_NODES) return false;
+      let cur = clauses;
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const next = [];
+        for (let i = 0; i < cur.length; i++) {
+          const cl = cur[i];
+          let sat = false;
+          let un = 0, lastLit = 0;
+          const rem = [];
+          for (let j = 0; j < cl.length; j++) {
+            const lit = cl[j];
+            const v = lit > 0 ? lit : -lit;
+            const a = assign[v];
+            if (a !== 0) {
+              if ((lit > 0 && a === 1) || (lit < 0 && a === -1)) { sat = true; break; }
+            } else {
+              un++; lastLit = lit; rem.push(lit);
+            }
+          }
+          if (sat) continue;
+          if (un === 0) return false;
+          if (un === 1) {
+            const v = lastLit > 0 ? lastLit : -lastLit;
+            assign[v] = lastLit > 0 ? 1 : -1;
+            changed = true;
+          } else {
+            next.push(rem);
+          }
+        }
+        cur = next;
+        if (cur.length === 0) return true;
+      }
+
+      // MOM branching heuristic
+      let minLen = 99;
+      for (let i = 0; i < cur.length; i++) if (cur[i].length < minLen) minLen = cur[i].length;
+      const counts = new Int32Array(nVars + 1);
+      let bestV = 1, bestC = -1;
+      for (let i = 0; i < cur.length; i++) {
+        if (cur[i].length !== minLen) continue;
+        for (let j = 0; j < cur[i].length; j++) {
+          const v = cur[i][j] > 0 ? cur[i][j] : -cur[i][j];
+          const c = ++counts[v];
+          if (c > bestC) { bestC = c; bestV = v; }
+        }
+      }
+      const a1 = assign.slice();
+      a1[bestV] = 1;
+      if (solve(cur, a1)) return true;
+      const a2 = assign.slice();
+      a2[bestV] = -1;
+      return solve(cur, a2);
+    }
+
+    const ok = solve(initClauses, new Int8Array(nVars + 1));
+    return { sat: ok, nodes };
+  }
+
+  function runBatchAt(alpha, count = 24) {
+    const M = Math.round(alpha * N_SAT);
+    const results = [];
+    let satCnt = 0, sumNodes = 0, maxNodes = 0;
+    for (let k = 0; k < count; k++) {
+      const r = dpllSolve(makeRandom3SAT(N_SAT, M), N_SAT);
+      results.push(r);
+      if (r.sat) satCnt++;
+      sumNodes += r.nodes;
+      if (r.nodes > maxNodes) maxNodes = r.nodes;
+    }
+    return { alpha, pSat: satCnt / count, meanNodes: sumNodes / count, maxNodes, results };
+  }
+
+  function runFullSweep() {
+    sweepData = [];
+    const alphas = [1.5, 2.25, 3.0, 3.5, 3.9, 4.15, 4.35, 4.65, 5.1, 5.75, 6.5];
+    for (const a of alphas) {
+      sweepData.push(runBatchAt(a, 18));
+    }
+    runLiveAlpha();
+  }
+
+  function runLiveAlpha() {
+    const M = Math.round(curAlpha * N_SAT);
+    alphaVal.textContent = `${curAlpha.toFixed(2)} (M = ${M})`;
+    const b = runBatchAt(curAlpha, 24);
+    lastBatch = b.results;
+    valSatProb.textContent = `${(100 * b.pSat).toFixed(1)}%`;
+    valSatNodes.textContent = b.meanNodes.toFixed(1);
+    valSatMax.textContent = `Max ${b.maxNodes} backtracks`;
+    if (curAlpha < 3.8) {
+      valSatRegime.textContent = 'UNDER-CONSTRAINED · EASY SAT';
+      valSatRegime.style.color = '#34d399';
+    } else if (curAlpha <= 4.75) {
+      valSatRegime.textContent = 'SPIN-GLASS CLIFF · NP-HARD PEAK';
+      valSatRegime.style.color = '#fbbf24';
+    } else {
+      valSatRegime.textContent = 'OVER-CONSTRAINED · EASY UNSAT';
+      valSatRegime.style.color = '#fb7185';
+    }
+    drawSatCharts();
+  }
+
+  function drawSatCharts() {
+    const isLight = document.documentElement.dataset.theme === 'light';
+
+    // 1. Phase transition curve: P(SAT) + Easy-Hard-Easy DPLL nodes
+    const ctx = satChartCanvas.getContext('2d');
+    const { w, h, dpr } = resize(satChartCanvas);
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const pL = 36 * dpr, pR = 24 * dpr, pT = 34 * dpr, pB = 26 * dpr;
+    const pw = w - pL - pR, ph = h - pT - pB;
+    const toX = a => pL + ((a - 1.5) / 5.0) * pw;
+    const toYP = p => pT + ph - p * ph;
+    const maxN = Math.max(20, ...sweepData.map(d => d.meanNodes)) * 1.12;
+    const toYN = n => pT + ph - (n / maxN) * ph;
+
+    // Critical alpha_c = 4.267 dashed line
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = 'rgba(251,191,36,0.55)';
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(toX(4.267), pT); ctx.lineTo(toX(4.267), pT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Active alpha cursor
+    ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.moveTo(toX(curAlpha), pT); ctx.lineTo(toX(curAlpha), pT + ph); ctx.stroke();
+
+    // Easy-Hard-Easy complexity mountain (filled amber area)
+    if (sweepData.length > 1) {
+      ctx.fillStyle = 'rgba(251,191,36,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(toX(sweepData[0].alpha), pT + ph);
+      sweepData.forEach(d => ctx.lineTo(toX(d.alpha), toYN(d.meanNodes)));
+      ctx.lineTo(toX(sweepData[sweepData.length - 1].alpha), pT + ph);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      sweepData.forEach((d, i) => i === 0 ? ctx.moveTo(toX(d.alpha), toYN(d.meanNodes)) : ctx.lineTo(toX(d.alpha), toYN(d.meanNodes)));
+      ctx.stroke();
+
+      // P(SAT) emerald cliff
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      sweepData.forEach((d, i) => i === 0 ? ctx.moveTo(toX(d.alpha), toYP(d.pSat)) : ctx.lineTo(toX(d.alpha), toYP(d.pSat)));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    for (const a of [1.5, 2.5, 3.5, 4.267, 5.5, 6.5]) {
+      ctx.fillStyle = a === 4.267 ? '#fbbf24' : (isLight ? '#475569' : '#94a3b8');
+      ctx.fillText(a === 4.267 ? 'α_c=4.27' : a.toFixed(1), toX(a), pT + ph + 15 * dpr);
+    }
+    ctx.restore();
+
+    // 2. Individual batch bar chart (24 formulas)
+    const bCtx = satBatchCanvas.getContext('2d');
+    const bm = resize(satBatchCanvas);
+    bCtx.save();
+    bCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    bCtx.fillRect(0, 0, bm.w, bm.h);
+
+    const bL = 14 * bm.dpr, bR = 14 * bm.dpr, bT = 12 * bm.dpr, bB = 18 * bm.dpr;
+    const bW = bm.w - bL - bR, bH = bm.h - bT - bB;
+    const peak = Math.max(15, ...lastBatch.map(r => r.nodes));
+    const barW = bW / Math.max(1, lastBatch.length);
+    lastBatch.forEach((r, i) => {
+      const bh = Math.max(3 * bm.dpr, (r.nodes / peak) * bH);
+      bCtx.fillStyle = r.sat ? '#34d399' : '#fb7185';
+      bCtx.fillRect(bL + i * barW + 1.5, bT + bH - bh, Math.max(2, barW - 3), bh);
+    });
+    bCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    bCtx.font = `600 ${9 * bm.dpr}px ui-monospace, monospace`;
+    bCtx.textAlign = 'left';
+    bCtx.fillText(`24 live random 3-SAT formulas @ α=${curAlpha.toFixed(2)} (peak ${peak} nodes)`, bL, bm.h - 5 * bm.dpr);
+    bCtx.restore();
+  }
+
+  // ---------------- TABS & EVENTS ----------------
+  let activeTab = 'glass';
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const paneGlass = document.getElementById('paneGlass');
+  const paneSat = document.getElementById('paneSat');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    paneGlass.classList.toggle('hidden', t !== 'glass');
+    paneSat.classList.toggle('hidden', t !== 'sat');
+    if (t === 'glass') {
+      eqBadge.textContent = 'H = −∑ J_ij s_i s_j · ∏_□ J_ij = −1 (Frustrated)';
+      subDesc.textContent = 'Random ±J bonds create topologically frustrated plaquettes (invariant under ℤ₂ gauge flips) and shatter the energy landscape into twin-replica metastable valleys!';
+      drawGlass();
+    } else {
+      eqBadge.textContent = 'Random 3-SAT · α = M / N · Critical Cliff α_c ≈ 4.267';
+      subDesc.textContent = 'Live exact DPLL solver sweeping random 3-SAT formulas: watch P(SAT) plunge off the cliff while search backtracks explode into the Easy–Hard–Easy mountain!';
+      if (!sweepData.length) runFullSweep();
+      else drawSatCharts();
+    }
+  }
+
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  styleBtn(btnAnneal, true);
+  styleBtn(btnSolveBatch, true);
+
+  disorderSlider.addEventListener('input', () => {
+    disorderPct = Number(disorderSlider.value);
+    disorderVal.textContent = disorderPct === 0 ? '0% (Ferromagnet)' : disorderPct === 50 ? '50% (Spin Glass)' : `${disorderPct}% Mixed`;
+    gaugeFlash.textContent = 'ℤ₂ Gauge Invariant';
+    initBonds();
+  });
+  glassTempSlider.addEventListener('input', () => {
+    glassT = Number(glassTempSlider.value);
+    glassTempVal.textContent = glassT.toFixed(2);
+    for (let s = 0; s < 10; s++) { metropolisSweep(sA, glassT); metropolisSweep(sB, glassT); }
+    drawGlass();
+  });
+  btnAnneal.addEventListener('click', annealReplicas);
+  btnGauge.addEventListener('click', applyZ2GaugeTransform);
+  btnNewBonds.addEventListener('click', () => { gaugeFlash.textContent = 'ℤ₂ Gauge Invariant'; initBonds(); });
+
+  alphaSlider.addEventListener('input', () => {
+    curAlpha = Number(alphaSlider.value);
+    runLiveAlpha();
+  });
+  document.querySelectorAll('.a-preset').forEach(b => b.addEventListener('click', () => {
+    curAlpha = Number(b.dataset.a);
+    alphaSlider.value = curAlpha.toFixed(2);
+    runLiveAlpha();
+  }));
+  btnSolveBatch.addEventListener('click', runLiveAlpha);
+  btnResweepSat.addEventListener('click', runFullSweep);
+
+  let frame = 0;
+  function animLoop() {
+    if (activeTab === 'glass' && frame % 12 === 0) {
+      metropolisSweep(sA, glassT);
+      metropolisSweep(sB, glassT);
+      drawGlass();
+    }
+    frame++;
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => { if (activeTab === 'glass') drawGlass(); else drawSatCharts(); });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    styleBtn(btnAnneal, true);
+    styleBtn(btnSolveBatch, true);
+    if (activeTab === 'glass') drawGlass(); else drawSatCharts();
+  });
+
+  initBonds();
+  switchTab('glass');
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

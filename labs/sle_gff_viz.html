@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #50 · Radial SLE_κ &amp; The 2D Gaussian Free Field</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: EXACT RADIAL SLE_KAPPA INSIDE ⊙ (RIM -> CENTER) -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Radial SLE_κ · Conformal ○ → •</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="sleSub">κ=3 Ising · Exact Loewner slit map · D = 1 + κ/8</div>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button data-k="2" class="k-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">2</button>
+          <button data-k="3" class="k-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3</button>
+          <button data-k="4" class="k-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">4</button>
+          <button data-k="6" class="k-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">6</button>
+          <button id="btnNewSLE" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">↻</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="sleCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">κ=<span id="kVal">3.0</span></span>
+        <input id="kSlider" type="range" min="0.0" max="7.0" step="0.2" value="3.0" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="sleStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: EXACT 128x128 2D GAUSSIAN FREE FIELD & LIOUVILLE GRAVITY -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate" id="gffTitle">2D Gaussian Free Field · Zero SLE₄</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="gffSub">Exact (−Δ)⁻¹/² vacuum · C(r) ~ −(1/2π) ln r</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnGffMode" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">GFF</button>
+          <button id="btnLqgMode" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">e^{γh}</button>
+          <button id="btnNewGff" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">↻</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="gffCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">γ=<span id="gamVal">1.6</span></span>
+        <input id="gamSlider" type="range" min="0.0" max="2.6" step="0.1" value="1.6" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="gffStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // =========================================================================
+  // LEFT PANEL: EXACT RADIAL SLE_KAPPA INSIDE UNIT DISK ⊙
+  // =========================================================================
+  let kappa = 3.0;
+  const N_SLE = 240;
+  const T_SLE = 2.4;
+  let brownianIncrements = new Float64Array(N_SLE);
+  let slePts = [];
+  let revealIdx = 0;
+
+  function resampleBrownian() {
+    const dt = T_SLE / N_SLE;
+    const sq = Math.sqrt(dt);
+    for (let i = 0; i < N_SLE; i++) brownianIncrements[i] = randn() * sq;
+  }
+
+  // Complex helpers for exact Koebe inverse slit map: h(z) = exp(-dt) * h(w), h(z) = z/(1+z)^2
+  function invRadialSlit(wr, wi, expNegDt) {
+    // 1 + w
+    const pr = 1 + wr, pi = wi;
+    // (1+w)^2
+    const p2r = pr * pr - pi * pi;
+    const p2i = 2 * pr * pi;
+    const p2abs2 = p2r * p2r + p2i * p2i + 1e-30;
+    // alpha = exp(-dt) * w / (1+w)^2
+    const ar = expNegDt * (wr * p2r + wi * p2i) / p2abs2;
+    const ai = expNegDt * (wi * p2r - wr * p2i) / p2abs2;
+    // 1 - 4*alpha
+    const dr = 1 - 4 * ar, di = -4 * ai;
+    const dAbs = Math.hypot(dr, di);
+    const sqR = Math.sqrt(0.5 * (dAbs + dr));
+    const sqI = Math.sqrt(0.5 * Math.max(0, dAbs - dr)) * (di >= 0 ? 1 : -1);
+    // Two roots: (1 - 2*alpha +/- sqrt(1-4*alpha)) / (2*alpha)
+    const twoA2 = 4 * (ar * ar + ai * ai) + 1e-30;
+    const n1r = 1 - 2 * ar - sqR, n1i = -2 * ai - sqI;
+    const n2r = 1 - 2 * ar + sqR, n2i = -2 * ai + sqI;
+    const z1r = (n1r * 2 * ar + n1i * 2 * ai) / twoA2;
+    const z1i = (n1i * 2 * ar - n1r * 2 * ai) / twoA2;
+    const z2r = (n2r * 2 * ar + n2i * 2 * ai) / twoA2;
+    const z2i = (n2i * 2 * ar - n2r * 2 * ai) / twoA2;
+    if (z1r * z1r + z1i * z1i <= z2r * z2r + z2i * z2i) return [z1r, z1i];
+    return [z2r, z2i];
+  }
+
+  function buildRadialSLE() {
+    const dt = T_SLE / N_SLE;
+    const expNegDt = Math.exp(-dt);
+    const sqK = Math.sqrt(kappa);
+    const theta = new Float64Array(N_SLE);
+    let acc = 0;
+    for (let i = 0; i < N_SLE; i++) {
+      acc += sqK * brownianIncrements[i];
+      theta[i] = acc;
+    }
+
+    const ptsR = [1.0], ptsI = [0.0];
+    for (let k = N_SLE - 1; k >= 0; k--) {
+      const c = Math.cos(theta[k]), s = Math.sin(theta[k]);
+      for (let j = 0; j < ptsR.length; j++) {
+        // Rotate by -theta[k]
+        const wr = ptsR[j] * c + ptsI[j] * s;
+        const wi = ptsI[j] * c - ptsR[j] * s;
+        const [zr, zi] = invRadialSlit(wr, wi, expNegDt);
+        // Rotate back by +theta[k]
+        ptsR[j] = zr * c - zi * s;
+        ptsI[j] = zr * s + zi * c;
+      }
+      ptsR.unshift(c);
+      ptsI.unshift(s);
+    }
+    slePts = [];
+    for (let i = 0; i < ptsR.length; i++) slePts.push([ptsR[i], ptsI[i]]);
+    revealIdx = 12;
+  }
+
+  const sleCanvas = document.getElementById('sleCanvas');
+  const sctx = sleCanvas.getContext('2d');
+  const kSlider = document.getElementById('kSlider');
+  const kVal = document.getElementById('kVal');
+  const sleSub = document.getElementById('sleSub');
+  const sleStat = document.getElementById('sleStat');
+  const kBtns = [...document.querySelectorAll('.k-btn')];
+  const btnNewSLE = document.getElementById('btnNewSLE');
+
+  function sleClassName(k) {
+    if (k < 0.2) return 'Straight radial ray';
+    if (Math.abs(k - 2) < 0.25) return 'Loop-Erased RW';
+    if (Math.abs(k - 3) < 0.25) return '2D Ising Interface';
+    if (Math.abs(k - 4) < 0.25) return 'GFF Zero Contour';
+    if (Math.abs(k - 6) < 0.35) return '2D Percolation Hull';
+    return k < 4 ? 'Simple curve (no self-hit)' : 'Self-touching fractal';
+  }
+
+  function updateSLEUI() {
+    kVal.textContent = kappa.toFixed(1);
+    kBtns.forEach(b => styleBtn(b, Math.abs(parseFloat(b.dataset.k) - kappa) < 0.05));
+    styleBtn(btnNewSLE, false);
+    const D = Math.min(2.0, 1.0 + kappa / 8.0);
+    sleSub.textContent = `κ=${kappa.toFixed(1)} · ${sleClassName(kappa)}`;
+    sleStat.textContent = `D_H = ${D.toFixed(3)}`;
+  }
+
+  function drawSLE() {
+    const { w, h, dpr } = resizeCanvas(sleCanvas);
+    const t = theme();
+    sctx.save();
+    sctx.fillStyle = t.canvasBg;
+    sctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.44;
+    const toX = (x) => cx + x * R;
+    const toY = (y) => cy - y * R;
+
+    // Outer unit circle ○
+    sctx.fillStyle = t.isDark ? 'rgba(30,41,59,0.22)' : 'rgba(203,213,225,0.28)';
+    sctx.strokeStyle = t.isDark ? 'rgba(226,232,240,0.48)' : 'rgba(15,23,42,0.48)';
+    sctx.lineWidth = 1.5 * dpr;
+    sctx.beginPath();
+    sctx.arc(cx, cy, R, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+
+    // Target origin •
+    sctx.fillStyle = '#fbbf24';
+    sctx.beginPath();
+    sctx.arc(cx, cy, 3.2 * dpr, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.strokeStyle = 'rgba(251,191,36,0.45)';
+    sctx.lineWidth = 1.2 * dpr;
+    sctx.beginPath();
+    sctx.arc(cx, cy, 7.0 * dpr, 0, Math.PI * 2);
+    sctx.stroke();
+
+    // Draw SLE curve up to revealIdx, color-graded from rim (cyan) -> growing tip (gold)
+    const lim = Math.min(slePts.length, revealIdx);
+    sctx.lineWidth = 1.75 * dpr;
+    sctx.lineJoin = 'round';
+    for (let i = 1; i < lim; i++) {
+      const f = i / Math.max(1, slePts.length - 1);
+      sctx.strokeStyle = `hsl(${(195 - 150 * f + 360) % 360}, 88%, ${t.isDark ? 62 : 44}%)`;
+      sctx.beginPath();
+      sctx.moveTo(toX(slePts[i - 1][0]), toY(slePts[i - 1][1]));
+      sctx.lineTo(toX(slePts[i][0]), toY(slePts[i][1]));
+      sctx.stroke();
+    }
+
+    if (lim > 0) {
+      const tip = slePts[lim - 1];
+      sctx.fillStyle = '#fbbf24';
+      sctx.beginPath();
+      sctx.arc(toX(tip[0]), toY(tip[1]), 3.0 * dpr, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Rim launch anchor
+    sctx.fillStyle = '#38bdf8';
+    sctx.beginPath();
+    sctx.arc(toX(1), toY(0), 3.0 * dpr, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.restore();
+  }
+
+  kSlider.addEventListener('input', () => {
+    kappa = parseFloat(kSlider.value);
+    buildRadialSLE();
+    updateSLEUI();
+  });
+  kBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      kappa = parseFloat(btn.dataset.k);
+      kSlider.value = kappa.toFixed(1);
+      buildRadialSLE();
+      updateSLEUI();
+    });
+  });
+  btnNewSLE.addEventListener('click', () => {
+    resampleBrownian();
+    buildRadialSLE();
+    updateSLEUI();
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: EXACT 128x128 2D FFT GAUSSIAN FREE FIELD & LIOUVILLE GRAVITY
+  // =========================================================================
+  const MG = 128;
+  let gffMode = 'gff'; // 'gff' (with zero-contour SLE4) | 'lqg' (exp(gamma * h))
+  let gammaLQG = 1.6;
+  let gffField = new Float32Array(MG * MG);
+
+  function fft1D(re, im, inv) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (inv ? 2 : -2) * Math.PI / len;
+      const wR0 = Math.cos(ang), wI0 = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1, wI = 0;
+        const half = len >> 1;
+        for (let j = 0; j < half; j++) {
+          const uR = re[i + j], uI = im[i + j];
+          const vR = re[i + j + half] * wR - im[i + j + half] * wI;
+          const vI = re[i + j + half] * wI + im[i + j + half] * wR;
+          re[i + j] = uR + vR; im[i + j] = uI + vI;
+          re[i + j + half] = uR - vR; im[i + j + half] = uI - vI;
+          const nR = wR * wR0 - wI * wI0;
+          wI = wR * wI0 + wI * wR0;
+          wR = nR;
+        }
+      }
+    }
+    if (inv) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  function generateGFF() {
+    const re = new Float64Array(MG * MG);
+    const im = new Float64Array(MG * MG);
+    // Sample directly in Fourier space: Hermitian-symmetric Gaussian white noise divided by sqrt(lambda_k)!
+    // Even simpler: sample real white noise, 2D FFT, multiply by 1/sqrt(lam_k), inverse 2D FFT!
+    for (let i = 0; i < MG * MG; i++) re[i] = randn();
+
+    const rowR = new Float64Array(MG), rowI = new Float64Array(MG);
+    // Forward 2D FFT: rows then cols
+    for (let y = 0; y < MG; y++) {
+      const off = y * MG;
+      for (let x = 0; x < MG; x++) { rowR[x] = re[off + x]; rowI[x] = 0; }
+      fft1D(rowR, rowI, false);
+      for (let x = 0; x < MG; x++) { re[off + x] = rowR[x]; im[off + x] = rowI[x]; }
+    }
+    for (let x = 0; x < MG; x++) {
+      for (let y = 0; y < MG; y++) { rowR[y] = re[y * MG + x]; rowI[y] = im[y * MG + x]; }
+      fft1D(rowR, rowI, false);
+      for (let y = 0; y < MG; y++) { re[y * MG + x] = rowR[y]; im[y * MG + x] = rowI[y]; }
+    }
+
+    // Apply exact discrete inverse square-root Laplacian (-Delta)^(-1/2)
+    for (let y = 0; y < MG; y++) {
+      const ky = (2 * Math.PI * (y < MG / 2 ? y : y - MG)) / MG;
+      const sy = Math.sin(0.5 * ky);
+      for (let x = 0; x < MG; x++) {
+        const kx = (2 * Math.PI * (x < MG / 2 ? x : x - MG)) / MG;
+        const sx = Math.sin(0.5 * kx);
+        const lam = 4 * (sx * sx + sy * sy);
+        const idx = y * MG + x;
+        if (lam > 1e-12) {
+          const inv = 1 / Math.sqrt(lam);
+          re[idx] *= inv;
+          im[idx] *= inv;
+        } else {
+          re[idx] = 0;
+          im[idx] = 0;
+        }
+      }
+    }
+
+    // Inverse 2D FFT: cols then rows
+    for (let x = 0; x < MG; x++) {
+      for (let y = 0; y < MG; y++) { rowR[y] = re[y * MG + x]; rowI[y] = im[y * MG + x]; }
+      fft1D(rowR, rowI, true);
+      for (let y = 0; y < MG; y++) { re[y * MG + x] = rowR[y]; im[y * MG + x] = rowI[y]; }
+    }
+    for (let y = 0; y < MG; y++) {
+      const off = y * MG;
+      for (let x = 0; x < MG; x++) { rowR[x] = re[off + x]; rowI[x] = im[off + x]; }
+      fft1D(rowR, rowI, true);
+      for (let x = 0; x < MG; x++) gffField[off + x] = rowR[x];
+    }
+  }
+
+  const gffOff = document.createElement('canvas');
+  gffOff.width = MG;
+  gffOff.height = MG;
+  const gffOffCtx = gffOff.getContext('2d');
+  const gffImg = gffOffCtx.createImageData(MG, MG);
+  let top5Share = 0.05;
+
+  function renderGFFTexture() {
+    const data = gffImg.data;
+    if (gffMode === 'gff') {
+      let maxAbs = 0.5;
+      for (let i = 0; i < MG * MG; i++) {
+        const a = Math.abs(gffField[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+      for (let y = 0; y < MG; y++) {
+        for (let x = 0; x < MG; x++) {
+          const idx = y * MG + x;
+          const v = gffField[idx];
+          // Detect exact zero-level crossing h = 0 (Schramm-Sheffield SLE_4 interface!)
+          const vR = gffField[y * MG + ((x + 1) & 127)];
+          const vD = gffField[((y + 1) & 127) * MG + x];
+          const isZeroLine = (v * vR < 0) || (v * vD < 0);
+
+          let r, g, b;
+          if (isZeroLine) {
+            r = 252; g = 211; b = 77; // blazing gold SLE_4 zero-level interface!
+          } else if (v >= 0) {
+            const s = Math.pow(Math.min(1, v / maxAbs), 0.78);
+            r = Math.round(10 + 38 * s);
+            g = Math.round(18 + 185 * s);
+            b = Math.round(38 + 215 * s);
+          } else {
+            const s = Math.pow(Math.min(1, -v / maxAbs), 0.78);
+            r = Math.round(10 + 185 * s);
+            g = Math.round(14 + 34 * s);
+            b = Math.round(32 + 130 * s);
+          }
+          const k = idx * 4;
+          data[k] = r; data[k + 1] = g; data[k + 2] = b; data[k + 3] = 255;
+        }
+      }
+    } else {
+      // Liouville Quantum Gravity measure mu = exp(gamma * h)
+      const vals = new Float64Array(MG * MG);
+      let sum = 0, maxV = 0;
+      for (let i = 0; i < MG * MG; i++) {
+        const mv = Math.exp(gammaLQG * gffField[i]);
+        vals[i] = mv;
+        sum += mv;
+        if (mv > maxV) maxV = mv;
+      }
+      // Compute top-5% pixel mass concentration
+      const sorted = Float64Array.from(vals).sort();
+      let topSum = 0;
+      const nTop = Math.floor(0.05 * MG * MG);
+      for (let i = sorted.length - nTop; i < sorted.length; i++) topSum += sorted[i];
+      top5Share = topSum / sum;
+
+      // Perceptual compression to reveal multifractal peaks cleanly
+      const scaleRef = Math.max(1e-9, sorted[Math.floor(0.992 * sorted.length)]);
+      for (let i = 0; i < MG * MG; i++) {
+        const u = Math.pow(Math.min(1, vals[i] / scaleRef), 0.55);
+        let r, g, b;
+        if (u < 0.55) {
+          const s = u / 0.55;
+          r = Math.round(5 + 145 * s);
+          g = Math.round(8 + 28 * s);
+          b = Math.round(20 + 140 * s);
+        } else {
+          const s = (u - 0.55) / 0.45;
+          r = Math.round(150 + 105 * s);
+          g = Math.round(36 + 205 * s);
+          b = Math.round(160 - 70 * s);
+        }
+        const k = i * 4;
+        data[k] = r; data[k + 1] = g; data[k + 2] = b; data[k + 3] = 255;
+      }
+    }
+    gffOffCtx.putImageData(gffImg, 0, 0);
+  }
+
+  const gffCanvas = document.getElementById('gffCanvas');
+  const fctx = gffCanvas.getContext('2d');
+  const btnGffMode = document.getElementById('btnGffMode');
+  const btnLqgMode = document.getElementById('btnLqgMode');
+  const btnNewGff = document.getElementById('btnNewGff');
+  const gamSlider = document.getElementById('gamSlider');
+  const gamVal = document.getElementById('gamVal');
+  const gffTitle = document.getElementById('gffTitle');
+  const gffSub = document.getElementById('gffSub');
+  const gffStat = document.getElementById('gffStat');
+
+  function updateGFFUI() {
+    styleBtn(btnGffMode, gffMode === 'gff');
+    styleBtn(btnLqgMode, gffMode === 'lqg');
+    styleBtn(btnNewGff, false);
+    gamVal.textContent = gammaLQG.toFixed(1);
+    if (gffMode === 'gff') {
+      gffTitle.textContent = '2D Gaussian Free Field · Zero SLE₄';
+      gffSub.textContent = 'Exact (−Δ)⁻¹/² vacuum · Gold line = h=0 (SLE₄ contour)';
+      gffStat.textContent = 'Slope −1/(2π)';
+    } else {
+      gffTitle.textContent = 'Liouville Quantum Gravity · e^{γh}';
+      gffSub.textContent = 'Random 2D spacetime metric concentrates into fractal peaks';
+      gffStat.textContent = `Top 5% = ${(top5Share * 100).toFixed(0)}% mass`;
+    }
+  }
+
+  function drawGFF() {
+    const { w, h, dpr } = resizeCanvas(gffCanvas);
+    fctx.save();
+    fctx.fillStyle = '#060a14';
+    fctx.fillRect(0, 0, w, h);
+
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2, oy = (h - side) / 2;
+    fctx.imageSmoothingEnabled = false;
+    fctx.drawImage(gffOff, ox, oy, side, side);
+
+    fctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    fctx.fillStyle = '#fde68a';
+    fctx.fillText(gffMode === 'gff' ? '— h=0 (SLE₄)' : `LQG γ=${gammaLQG.toFixed(1)}`, 8 * dpr, 13 * dpr);
+    fctx.restore();
+  }
+
+  btnGffMode.addEventListener('click', () => {
+    gffMode = 'gff';
+    renderGFFTexture();
+    updateGFFUI();
+    drawGFF();
+  });
+  btnLqgMode.addEventListener('click', () => {
+    gffMode = 'lqg';
+    renderGFFTexture();
+    updateGFFUI();
+    drawGFF();
+  });
+  btnNewGff.addEventListener('click', () => {
+    generateGFF();
+    renderGFFTexture();
+    updateGFFUI();
+    drawGFF();
+  });
+  gamSlider.addEventListener('input', () => {
+    gammaLQG = parseFloat(gamSlider.value);
+    gffMode = 'lqg';
+    renderGFFTexture();
+    updateGFFUI();
+    drawGFF();
+  });
+
+  // ---------- Boot & loop ----------
+  resampleBrownian();
+  buildRadialSLE();
+  updateSLEUI();
+
+  generateGFF();
+  renderGFFTexture();
+  updateGFFUI();
+  drawGFF();
+
+  function tick() {
+    if (revealIdx < slePts.length) {
+      revealIdx = Math.min(slePts.length, revealIdx + 4);
+    }
+    drawSLE();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawSLE();
+    drawGFF();
+  });
+  window.addEventListener('themechange', () => {
+    updateSLEUI();
+    updateGFFUI();
+    drawSLE();
+    drawGFF();
+  });
+})();
+</script>
+</body>
+</html>

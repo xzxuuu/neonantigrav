@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeonAntigrav · The Grand Circumpunct Observatory ⊙</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23090d16'/><circle cx='32' cy='32' r='20' fill='none' stroke='%23fbbf24' stroke-width='4'/><circle cx='32' cy='32' r='5.5' fill='%2338bdf8'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP OBSERVATORY HEADER -->
+    <header class="topbar">
+      <div class="brand" id="brandHome" title="Return to Constellation Map">
+        <span class="circumpunct-glyph" aria-hidden="true">⊙</span>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>NEONANTIGRAV</span>
+            <span class="badge-pill" id="statsBadge">Observatory</span>
+          </div>
+          <div class="brand-sub">The Grand Circumpunct Observatory</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Observatory views">
+        <button class="mode-tab active" data-view="map" title="Constellation Map (M)">
+          <span class="tab-dot"></span>Constellation Map <kbd>M</kbd>
+        </button>
+        <button class="mode-tab" data-view="stage" title="Live Simulation Stage (S)">
+          <span class="tab-dot"></span>Simulation Stage <kbd>S</kbd>
+        </button>
+        <button class="mode-tab" data-view="grid" title="Browse all Labs (G)">
+          <span class="tab-dot"></span>Lab Index <kbd>G</kbd>
+        </button>
+        <button class="mode-tab" data-view="synthesis" title="Synthesis Engine & Dual-Lab Collider (Y)">
+          <span class="tab-dot"></span>✦ Synthesis <kbd>Y</kbd>
+        </button>
+        <button class="mode-tab" data-view="expeditions" title="Research Discoveries & Guided Expeditions (E)">
+          <span class="tab-dot"></span>◈ Research <kbd>E</kbd>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btnOracle" class="btn-oracle" title="Let the token decide — open a random lab (R)">
+          <span class="oracle-ring">⊙</span>
+          <span>Let the token decide</span>
+        </button>
+        <button id="btnTheme" class="icon-btn" title="Toggle Dark / Light theme (T)" aria-label="Toggle theme">
+          <span id="themeIcon">☀</span>
+        </button>
+        <button id="btnHelp" class="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+      </div>
+    </header>
+
+    <!-- FILTER & SPINE CONTROL BAR -->
+    <section class="filterbar" aria-label="Search and mathematical spine filters">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="Search labs, theorems, constants (e.g. Grokking, Kerr, E8, Ising, SLE, Chern)..." autocomplete="off" />
+        <kbd class="search-kbd">/</kbd>
+      </div>
+
+      <div class="spine-group" id="spineButtons" role="group" aria-label="Hidden cross-domain spines"></div>
+
+      <div class="filter-count" id="matchCount">—</div>
+    </section>
+
+    <!-- CONSTELLATION PILLS -->
+    <section class="constbar" id="constButtons" aria-label="Constellation filters"></section>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- VIEW 1: ORBITAL & SPECTRAL CONSTELLATION MAP -->
+      <section id="viewMap" class="view-pane active">
+        <div class="map-layout">
+          <div class="map-canvas-card">
+            <div class="map-overlay-top">
+              <div class="map-hint">Hover any star to inspect · Click to lock · Double-click to launch simulation</div>
+              <div class="map-top-right">
+                <div class="layout-toggle" role="group" aria-label="Graph layout mode">
+                  <button id="btnLayoutOrbital" class="layout-btn active" title="8-Constellation Orbital Ring around ⊙">Orbital ⊙</button>
+                  <button id="btnLayoutSpectral" class="layout-btn" title="Normalized Laplacian Fiedler Eigenmap (ψ₂, ψ₃)">Spectral (ψ₂,ψ₃)</button>
+                </div>
+                <div class="map-legend-mini" id="mapSpineNote">Showing all labs &amp; cross-domain bridges orbiting ⊙</div>
+              </div>
+            </div>
+            <canvas id="constellationCanvas"></canvas>
+            <div class="map-overlay-bottom" id="mapFeaturedBar"></div>
+          </div>
+
+          <aside class="inspector-card">
+            <div class="inspector-top">
+              <div class="inspector-meta">
+                <span id="inspConst" class="const-badge"></span>
+                <span id="inspNum" class="mono-dim"></span>
+              </div>
+              <h2 id="inspTitle" class="inspector-title"></h2>
+              <p id="inspProof" class="inspector-proof"></p>
+
+              <div class="inspector-spines" id="inspSpines"></div>
+
+              <div class="inspector-actions">
+                <button id="inspLaunch" class="btn-primary">Launch Live Simulation →</button>
+                <button id="inspProofBtn" class="btn-secondary">Python Proof</button>
+              </div>
+            </div>
+
+            <div class="inspector-bridges">
+              <div class="section-label">Direct Mathematical Bridges</div>
+              <div id="inspBridges" class="bridge-chips"></div>
+            </div>
+
+            <div class="inspector-footer">
+              <div class="stat-mini">
+                <span class="stat-val" id="statHtmlLoc">—</span>
+                <span class="stat-lbl">Lab LOC</span>
+              </div>
+              <div class="stat-mini">
+                <span class="stat-val" id="statPyLoc">—</span>
+                <span class="stat-lbl">Proof LOC</span>
+              </div>
+              <div class="stat-mini">
+                <span class="stat-val" id="statDeg">—</span>
+                <span class="stat-lbl">Bridges</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LIVE SIMULATION STAGE -->
+      <section id="viewStage" class="view-pane">
+        <div class="stage-layout" id="stageLayout">
+          <aside class="stage-sidebar" id="stageSidebar">
+            <div class="sidebar-head">
+              <span class="section-label" id="sidebarCount">Labs</span>
+              <button id="btnCollapseSidebar" class="tiny-btn" title="Collapse sidebar">«</button>
+            </div>
+            <div id="stageList" class="stage-list"></div>
+          </aside>
+
+          <div class="stage-main">
+            <div class="stage-header">
+              <div class="stage-title-group">
+                <button id="btnExpandSidebar" class="tiny-btn hidden" title="Show lab list">» Labs</button>
+                <span id="stageConst" class="const-badge"></span>
+                <span id="stageNum" class="mono-dim"></span>
+                <h1 id="stageTitle" class="stage-title"></h1>
+              </div>
+
+              <div class="stage-controls">
+                <button id="btnPrev" class="ctrl-btn" title="Previous lab (←)">← Prev</button>
+                <button id="btnNext" class="ctrl-btn" title="Next lab (→)">Next →</button>
+                <button id="btnViewProof" class="ctrl-btn accent" title="Inspect Python verification script (P)">{ } Python Proof</button>
+                <a id="btnPopout" class="ctrl-btn" target="_blank" rel="noopener" title="Open simulation in a dedicated tab">↗ Tab</a>
+              </div>
+            </div>
+
+            <div id="expeditionRibbon" class="expedition-ribbon hidden" role="region" aria-label="Active Guided Expedition">
+              <div class="exp-ribbon-left">
+                <span class="exp-ribbon-badge">◈ EXPEDITION</span>
+                <strong id="expRibbonTitle" class="exp-ribbon-title"></strong>
+                <span id="expRibbonStep" class="exp-ribbon-step"></span>
+              </div>
+              <div id="expRibbonDots" class="exp-ribbon-dots"></div>
+              <div class="exp-ribbon-actions">
+                <button id="btnExpPrev" class="tiny-btn" title="Previous expedition stop">← Prev Stop</button>
+                <button id="btnExpNext" class="tiny-btn accent" title="Next expedition stop">Next Stop →</button>
+                <button id="btnExpExit" class="tiny-btn" title="Exit guided expedition">✕ Exit</button>
+              </div>
+            </div>
+
+            <div class="stage-proof-strip">
+              <span class="verified-tag">✓ Verified</span>
+              <span id="stageProofText" class="stage-proof-text"></span>
+              <div id="stageSpines" class="stage-spines"></div>
+            </div>
+
+            <div class="iframe-shell">
+              <iframe id="labFrame" title="Interactive scientific simulation"></iframe>
+            </div>
+
+            <div class="stage-footer">
+              <div class="stage-bridges-wrap">
+                <span class="mono-dim">Jump across bridges:</span>
+                <div id="stageBridges" class="bridge-chips inline"></div>
+              </div>
+              <div class="mono-dim" id="stageFiles"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: LAB CATALOG GRID -->
+      <section id="viewGrid" class="view-pane">
+        <div id="gridContainer" class="lab-grid"></div>
+      </section>
+
+      <!-- VIEW 4: SYNTHESIS ENGINE & LIVE DUAL-LAB COLLIDER -->
+      <section id="viewSynthesis" class="view-pane">
+        <div class="syn-shell">
+          <!-- OBSERVATORY SELF-AUDIT & GEODESIC PATH BAR -->
+          <div class="syn-top-grid">
+            <div class="syn-card syn-metrics-card">
+              <div class="syn-card-head">
+                <span class="section-label" style="margin:0;">✦ Grand 100-Lab Centennial Spectral Self-Audit</span>
+                <span id="synUpgradePill" class="verified-tag">+90.5% Fiedler λ₂</span>
+              </div>
+              <div class="syn-metrics-row" id="synMetricsRow"></div>
+            </div>
+
+            <div class="syn-card syn-path-card">
+              <div class="syn-card-head">
+                <span class="section-label" style="margin:0;">Shortest Mathematical Geodesic (Lab A ⇄ Lab B)</span>
+                <span id="synPathHops" class="mono-dim">—</span>
+              </div>
+              <div id="synPathChain" class="syn-path-chain"></div>
+              <div class="syn-hub-wrap">
+                <span class="mono-dim" style="font-size:10px;">Top Super-Hubs:</span>
+                <div id="synHubRow" class="syn-hub-row"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DISCOVERED ISOMORPHISM PRESETS -->
+          <div class="syn-iso-strip">
+            <div class="syn-iso-head">
+              <span class="section-label" style="margin:0;">Code-DNA Discovered Cross-Domain Isomorphisms (Click to Collide Side-by-Side)</span>
+              <button id="btnSwapCollider" class="tiny-btn" title="Swap Lab A and Lab B">⇄ Swap</button>
+            </div>
+            <div id="synIsoCards" class="syn-iso-cards"></div>
+            <div id="synInsightBanner" class="syn-insight-banner"></div>
+          </div>
+
+          <!-- DUAL-LAB SPLIT-SCREEN COLLIDER -->
+          <div class="collider-grid">
+            <div class="collider-pane">
+              <div class="collider-head">
+                <span class="collider-tag">LAB A</span>
+                <select id="selectLabA" class="collider-select" aria-label="Select Lab A"></select>
+                <button id="btnProofA" class="tiny-btn">{ } Proof</button>
+                <button id="btnStageA" class="tiny-btn">↗ Stage</button>
+              </div>
+              <div class="collider-frame-wrap">
+                <iframe id="colliderFrameA" title="Synthesis Collider Lab A"></iframe>
+              </div>
+            </div>
+
+            <div class="collider-pane">
+              <div class="collider-head">
+                <span class="collider-tag b">LAB B</span>
+                <select id="selectLabB" class="collider-select" aria-label="Select Lab B"></select>
+                <button id="btnProofB" class="tiny-btn">{ } Proof</button>
+                <button id="btnStageB" class="tiny-btn">↗ Stage</button>
+              </div>
+              <div class="collider-frame-wrap">
+                <iframe id="colliderFrameB" title="Synthesis Collider Lab B"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: RESEARCH DISCOVERIES & GUIDED EXPEDITIONS -->
+      <section id="viewExpeditions" class="view-pane">
+        <div class="exp-shell">
+          <div class="exp-section-head">
+            <div>
+              <div class="exp-kicker">ORIGINAL COMPUTATIONAL RESEARCH ARCHIVE ⊙ · research/</div>
+              <h2 class="exp-heading">◈ Cross-Domain Discoveries from the 100-Lab Observatory</h2>
+            </div>
+            <span class="verified-tag">50 Verified Studies · All 8 Constellations</span>
+          </div>
+
+          <section id="researchMetaAtlas" class="meta-atlas-card" aria-label="Interactive 50-Discovery to 100-Lab Research Meta-Atlas">
+            <div class="meta-atlas-head">
+              <div>
+                <div class="exp-kicker">UNIFYING META-GRAPH · THE CIRCUMPUNCT (⊙) PRINCIPLE (• ⊥ ○)</div>
+                <div class="meta-atlas-title">50 Discoveries × 100 Labs × All 8 Constellations</div>
+              </div>
+              <div id="metaAtlasFilters" class="meta-atlas-filters">
+                <button class="tiny-btn active" data-group="all">All 50</button>
+                <button class="tiny-btn" data-group="ai">AI &amp; LLMs (#02–#07, #15–#39, #45, #50)</button>
+                <button class="tiny-btn" data-group="crypto">Crypto &amp; MDL (#08, #10, #44)</button>
+                <button class="tiny-btn" data-group="quantum">Quantum &amp; Gravity (#09, #11, #14, #40–#41, #43, #48)</button>
+                <button class="tiny-btn" data-group="complex">Primes, Sync &amp; Chaos (#01, #12–#13, #42, #46–#47, #49)</button>
+              </div>
+            </div>
+            <div class="meta-atlas-grid">
+              <div class="meta-atlas-canvas-wrap">
+                <canvas id="metaAtlasCanvas" aria-label="Bipartite orbital graph linking 50 research discoveries to 100 observatory labs"></canvas>
+                <div class="meta-atlas-hint mono-dim">Hover any inner Discovery orb (#01–#50) or outer glowing Lab star · Click to open Explorer or launch Lab</div>
+              </div>
+              <aside id="metaAtlasInspector" class="meta-atlas-inspector"></aside>
+            </div>
+          </section>
+
+          <div id="discoveryCards" class="disc-grid"></div>
+
+          <div id="discoveryReaderWrap" class="disc-reader hidden">
+            <div class="disc-reader-head">
+              <div class="disc-reader-meta">
+                <span class="collider-tag">DISCOVERY EXPLORER</span>
+                <strong id="discReaderTitle"></strong>
+                <span id="discReaderSub" class="mono-dim"></span>
+              </div>
+              <div class="disc-reader-actions">
+                <button id="btnDiscProof" class="tiny-btn">{ } Python Script</button>
+                <a id="btnDiscPopout" class="tiny-btn" target="_blank" rel="noopener">↗ Full Tab</a>
+                <button id="btnDiscClose" class="tiny-btn">✕ Close Reader</button>
+              </div>
+            </div>
+            <div class="disc-frame-wrap">
+              <iframe id="discoveryFrame" title="Interactive computational discovery explorer"></iframe>
+            </div>
+          </div>
+
+          <div class="exp-section-head" style="margin-top:6px;">
+            <div>
+              <div class="exp-kicker">CURATED 6-LAB LEARNING ROUTES ACROSS ALL 8 CONSTELLATIONS</div>
+              <h2 class="exp-heading">⊙ Guided Observatory Expeditions</h2>
+            </div>
+            <span class="mono-dim">Click any stop or launch a full 6-lab guided tour in Simulation Stage</span>
+          </div>
+
+          <div id="expeditionCards" class="exp-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- VERIFIED PYTHON PROOF DRAWER -->
+  <div id="proofBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="proofDrawer" class="proof-drawer hidden" aria-label="Verified Python proof viewer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-kicker">Verified Numerical Proof</div>
+        <div class="drawer-title-row">
+          <span id="proofFileName" class="mono-strong"></span>
+          <span id="proofLineCount" class="badge-pill"></span>
+        </div>
+      </div>
+      <div class="drawer-actions">
+        <button id="btnCopyProof" class="ctrl-btn">Copy</button>
+        <button id="btnCloseProof" class="icon-btn" title="Close (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="drawer-cmd">
+      <span class="mono-dim">Re-verify locally:</span>
+      <code id="proofRunCmd"></code>
+    </div>
+    <pre class="code-viewer"><code id="proofCode"></code></pre>
+  </aside>
+
+  <!-- KEYBOARD SHORTCUTS MODAL -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⊙ Observatory Keyboard Shortcuts</h3>
+        <button id="btnCloseHelp" class="icon-btn">✕</button>
+      </div>
+      <div class="shortcut-grid">
+        <div><kbd>M</kbd><span>Constellation &amp; Spectral Map</span></div>
+        <div><kbd>S</kbd><span>Live Simulation Stage</span></div>
+        <div><kbd>G</kbd><span>Lab Index Grid</span></div>
+        <div><kbd>Y</kbd><span>✦ Synthesis &amp; Dual-Lab Collider</span></div>
+        <div><kbd>E</kbd><span>◈ Research Discoveries &amp; Guided Expeditions</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Step previous / next lab</span></div>
+        <div><kbd>R</kbd><span>Let the token decide ⊙ (Random lab)</span></div>
+        <div><kbd>P</kbd><span>Toggle verified Python proof drawer</span></div>
+        <div><kbd>/</kbd><span>Focus live search filter</span></div>
+        <div><kbd>T</kbd><span>Switch Dark / Light theme</span></div>
+        <div><kbd>Esc</kbd><span>Close drawer or modal</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORACLE TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

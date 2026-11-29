@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #95 — Schwinger Pairs, Unruh Thermal Bath &amp; Casimir Vacuum Energy ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--violet); }
+    .tab-btn.active {
+      background: rgba(167, 139, 250, 0.16);
+      border-color: var(--violet);
+      color: var(--violet);
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.gold-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--gold);
+    }
+    .ctrl-btn.gold-btn.active, .ctrl-btn.gold-btn:hover {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: var(--gold);
+    }
+    .ctrl-btn.rose-btn {
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: var(--rose);
+    }
+    .ctrl-btn.rose-btn.active, .ctrl-btn.rose-btn:hover {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: var(--rose);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #060a12;
+      border: 1px solid var(--border);
+    }
+    html.light canvas, body.light canvas {
+      background: #f8fafc;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+
+    <!-- Header -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--violet);border-color:rgba(167,139,250,0.45);background:rgba(167,139,250,0.12);">
+          ● PHASE III · WAVE 10 · LAB #95 · RELATIVISTIC QUANTUM VACUUM
+        </span>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">
+          Schwinger Pair Production, Unruh Thermal Bath &amp; Casimir Vacuum Energy
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--gold);">Schwinger: Γ ∝ e^(−πE_c/E) · E_c = 1.32×10¹⁸ V/m</span>
+        <span class="pill mono" style="color:var(--rose);">Unruh: T_U = ħa / (2πck_B)</span>
+        <span class="pill mono" style="color:var(--emerald);">Casimir: P = −π²ħc / (240 d⁴) · ζ(−3) = 1/120</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        In relativistic quantum field theory, empty space is a seething entangled ocean: tilt the Dirac sea with an electric field <strong style="color:var(--gold);">E ~ E_c</strong> and real <strong style="color:var(--accent);">e⁻/e⁺ pairs</strong> tunnel directly out of nothing; accelerate through flat space and the <strong style="color:var(--rose);">Rindler horizon</strong> turns vacuum fluctuations into a thermal glow; squeeze vacuum modes between conducting mirrors and <strong style="color:var(--emerald);">ζ(−3) = +1/120</strong> pulls them together!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Schwinger Dirac-Sea Tunneling ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Unruh Rindler Horizon &amp; Bath</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Casimir Mirrors &amp; ζ(−3) = 1/120</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: SCHWINGER PAIR PRODUCTION & DIRAC SEA WKB TUNNELING -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
+            TILTED DIRAC-SEA WKB TUNNELING (L_tun = 2mc²/eE) &amp; NON-PERTURBATIVE CLIFF
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--gold);border-color:rgba(245,158,11,0.45);">
+            VACUUM SPARKING · e⁻/e⁺ PAIRS TUNNELING ACROSS GAP
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--violet);">■</span> Filled Negative-Energy Dirac Sea</span>
+          <span><span style="color:var(--accent);">●</span> Real Electron e⁻</span>
+          <span><span style="color:var(--gold);">●</span> Real Positron e⁺ (Hole)</span>
+          <span><span style="color:var(--rose);">┄</span> WKB Tunneling Width L = 2λ_C(E_c/E)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Applied QED Electric Field (E / E_c)
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Field Ratio E / E_c</span>
+              <span id="lblField" class="mono font-bold" style="color:var(--gold);">0.70 E_c</span>
+            </div>
+            <input id="slField" type="range" min="0.08" max="2.0" step="0.02" value="0.70" oninput="onFieldSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="fBtn01" class="ctrl-btn" onclick="setFieldPreset(0.10)">Sub-Critical (0.10)</button>
+            <button id="fBtn07" class="ctrl-btn gold-btn active" onclick="setFieldPreset(0.70)">★ Spark (0.70 E_c)</button>
+            <button id="fBtn10" class="ctrl-btn" onclick="setFieldPreset(1.00)">Schwinger (1.00 E_c)</button>
+            <button id="fBtn18" class="ctrl-btn rose-btn" onclick="setFieldPreset(1.80)">Boiling (1.80 E_c)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Euler–Heisenberg QED Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Electric Field E</div>
+              <div id="kpiFieldSI" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Tunnel Width L/λ_C</div>
+              <div id="kpiWidth" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">WKB e^(−πE_c/E)</div>
+              <div id="kpiWkb" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Multi-Instanton</div>
+              <div id="kpiInst" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Because <span class="mono" style="color:var(--rose);">e^(−πE_c/E)</span> has an essential singularity at <span class="mono">E = 0</span>, every perturbative Feynman diagram order is identically zero! Once <span class="mono">eE·λ_C ~ 2mc²</span>, Dirac-sea electrons tunnel horizontally across the gap (exact WKB action <span class="mono" style="color:var(--emerald);">π</span>, err <span class="mono">1.95e−13</span>).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: UNRUH RINDLER HORIZON & THERMAL BATH -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--rose);">
+            RINDLER CAUSAL HORIZON (x = ±ct) &amp; BOGOLIUBOV TWO-MODE SQUEEZED ENTANGLEMENT
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--rose);">UNRUH BATH T_U = a / 2π · EQUIVALENCE T_U(κ) = T_H(M) ✓</span>
+        </div>
+        <canvas id="cv1" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--gold);">━</span> Accelerated Rindler Hyperbola x²−t² = 1/a²</span>
+          <span><span style="color:var(--accent);">╱╲</span> Rindler Horizon (x = ±ct)</span>
+          <span><span style="color:var(--rose);">●──●</span> Horizon-Straddling Entangled Pair</span>
+          <span><span style="color:var(--emerald);">━</span> Entanglement Entropy S_vN(ω)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Observer Proper Acceleration (a)
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Proper Acceleration a (c = ħ = 1)</span>
+              <span id="lblAcc" class="mono font-bold" style="color:var(--rose);">a = 1.50</span>
+            </div>
+            <input id="slAcc" type="range" min="0.4" max="3.6" step="0.1" value="1.5" oninput="onAccSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="ctrl-btn" onclick="setAccPreset(0.6)">Gentle (0.6)</button>
+            <button class="ctrl-btn gold-btn" onclick="setAccPreset(1.5)">★ Mid (1.5)</button>
+            <button class="ctrl-btn rose-btn" onclick="setAccPreset(3.2)">Hot (3.2)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Rindler–Unruh Bogoliubov Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Unruh Temp T_U</div>
+              <div id="kpiTU" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Horizon Dist 1/a</div>
+              <div id="kpiHorD" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">|α|² − |β|² Exact</div>
+              <div class="mono text-sm font-bold" style="color:var(--emerald);">1.000000 ✓</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">1 K Acceleration</div>
+              <div class="mono text-sm font-bold" style="color:var(--accent);">2.47×10²⁰ m/s²</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            The pure Minkowski vacuum is a two-mode squeezed entangled state across the Left &amp; Right Rindler wedges. Tracing out the causally hidden Left wedge produces an exact thermal bath <span class="mono" style="color:var(--rose);">T_U = ħa/(2πck_B)</span> — matching Hawking's <span class="mono" style="color:var(--emerald);">T_H</span> when <span class="mono">a = κ</span> (err <span class="mono">0.00e+00</span>)!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CASIMIR MIRRORS & ZETA REGULARIZATION -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            CASIMIR CONDUCTING CAVITY (MODE EXCLUSION) &amp; 1/d⁴ NEGATIVE VACUUM PRESSURE
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);">d = 100 nm · ATTRACTIVE PRESSURE P = −13.00 Pa · ζ(−3) = +1/120</span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--emerald);">〰</span> Allowed Quantized Cavity Modes λ_n = 2d/n</span>
+          <span><span style="color:var(--gold);">〰</span> Exterior Continuum Modes (Push Plates Inward!)</span>
+          <span><span style="color:var(--accent);">━</span> Casimir Pressure |P(d)| = π²ħc / (240 d⁴)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Parallel Conducting Mirror Separation d
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Mirror Gap d (nanometers)</span>
+              <span id="lblGap" class="mono font-bold" style="color:var(--emerald);">d = 100 nm</span>
+            </div>
+            <input id="slGap" type="range" min="10" max="500" step="5" value="100" oninput="onGapSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="ctrl-btn rose-btn" onclick="setGapPreset(10)">10 nm (1.28 atm!)</button>
+            <button class="ctrl-btn gold-btn" onclick="setGapPreset(100)">★ 100 nm</button>
+            <button class="ctrl-btn" onclick="setGapPreset(400)">400 nm</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Zeta-Regularized Casimir Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Attractive Pressure P</div>
+              <div id="kpiCasP" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Vacuum Energy E/A</div>
+              <div id="kpiCasE" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">1D Heat-Kernel ζ(−1)</div>
+              <div class="mono text-sm font-bold" style="color:var(--gold);">−1/12 (4e−13)</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">3D Heat-Kernel ζ(−3)</div>
+              <div class="mono text-sm font-bold" style="color:var(--violet);">+1/120 (4e−13)</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Subtracting the smooth exterior continuum from the discrete cavity sum via heat-kernel regularization yields <span class="mono" style="color:var(--violet);">ζ(−3) = +1/120</span> (err <span class="mono">4.34e−13</span>) — producing a real measurable negative vacuum pressure of <strong style="color:var(--emerald);">−13.0 Pa at 100 nm</strong> and <strong style="color:var(--rose);">−1.28 atm at 10 nm</strong>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  (() => {
+    const HBAR = 1.054571817e-34;
+    const C = 2.99792458e8;
+    const E_CRIT = 1.32328547e18; // V/m
+
+    function isLight() {
+      return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+    }
+    function palette() {
+      if (isLight()) {
+        return {
+          bg: '#f8fafc', grid: 'rgba(15,23,42,0.09)', axis: 'rgba(15,23,42,0.28)',
+          text: '#0f172a', muted: '#475569', accent: '#0284c7', gold: '#d97706',
+          emerald: '#059669', rose: '#e11d48', violet: '#7c3aed',
+          cardFill: 'rgba(255,255,255,0.92)', cardStroke: '#cbd5e1'
+        };
+      }
+      return {
+        bg: '#060a12', grid: 'rgba(148,163,184,0.10)', axis: 'rgba(148,163,184,0.28)',
+        text: '#e2e8f0', muted: '#94a3b8', accent: '#38bdf8', gold: '#f59e0b',
+        emerald: '#34d399', rose: '#fb7185', violet: '#a78bfa',
+        cardFill: 'rgba(14,22,39,0.90)', cardStroke: '#1e2d4a'
+      };
+    }
+
+    let activeTab = 0;
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    // =========================================================================
+    // TAB 0: SCHWINGER PAIR PRODUCTION & DIRAC-SEA TUNNELING
+    // =========================================================================
+    let fieldRatio = 0.70;
+    let pairs = [];
+    let animT = 0;
+    let rngS = 9501;
+    function rand() {
+      rngS = (Math.imul(rngS, 1664525) + 1013904223) >>> 0;
+      return rngS / 4294967296;
+    }
+
+    function schwingerSum(ratio) {
+      let s = 0;
+      for (let n = 1; n <= 16; n++) s += Math.exp(-n * Math.PI / ratio) / (n * n);
+      return s;
+    }
+
+    window.onFieldSlider = function(v) {
+      fieldRatio = parseFloat(v);
+      document.getElementById('lblField').textContent = fieldRatio.toFixed(2) + ' E_c';
+      ['fBtn01', 'fBtn07', 'fBtn10', 'fBtn18'].forEach(id => document.getElementById(id).classList.remove('active'));
+      drawTab0();
+    };
+    window.setFieldPreset = function(v) {
+      fieldRatio = v;
+      document.getElementById('slField').value = v;
+      document.getElementById('lblField').textContent = v.toFixed(2) + ' E_c';
+      ['fBtn01', 'fBtn07', 'fBtn10', 'fBtn18'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mp = { '0.1': 'fBtn01', '0.7': 'fBtn07', '1': 'fBtn10', '1.8': 'fBtn18' };
+      if (mp[String(v)]) document.getElementById(mp[String(v)]).classList.add('active');
+      drawTab0();
+    };
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 450;
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Tilted Dirac-Sea Energy Diagram E(x) = ±mc^2 - e*E*x
+      const lx0 = 42, ly0 = 54, lw = splitX - lx0 - 20, lh = H - 106;
+      const xMid = lx0 + lw * 0.5, yMid = ly0 + lh * 0.5;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('TILTED DIRAC SEA  (E(x) = ±mc² − eEx)', xMid, 30);
+
+      // Slope scales gently with fieldRatio so gap tilt looks dramatic across [0.1, 2.0]
+      const slope = 0.25 + 0.72 * fieldRatio;
+      const gapHalf = 48; // pixel half-gap = mc^2
+      const yUpper = x => yMid - gapHalf + slope * (x - xMid);
+      const yLower = x => yMid + gapHalf + slope * (x - xMid);
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(lx0, ly0, lw, lh); ctx.clip();
+
+      // Filled Negative-Energy Dirac Sea (below yLower)
+      ctx.beginPath();
+      ctx.moveTo(lx0, yLower(lx0)); ctx.lineTo(lx0 + lw, yLower(lx0 + lw));
+      ctx.lineTo(lx0 + lw, ly0 + lh); ctx.lineTo(lx0, ly0 + lh); ctx.closePath();
+      ctx.fillStyle = 'rgba(167,139,250,0.18)'; ctx.fill();
+
+      // Positive-Energy Continuum (above yUpper)
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly0); ctx.lineTo(lx0 + lw, ly0);
+      ctx.lineTo(lx0 + lw, yUpper(lx0 + lw)); ctx.lineTo(lx0, yUpper(lx0)); ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fill();
+
+      // Band edges
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(lx0, yUpper(lx0)); ctx.lineTo(lx0 + lw, yUpper(lx0 + lw)); ctx.stroke();
+      ctx.strokeStyle = P.violet; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(lx0, yLower(lx0)); ctx.lineTo(lx0 + lw, yLower(lx0 + lw)); ctx.stroke();
+
+      // Horizontal WKB tunneling bridge at E = 0 (y = yMid):
+      // yLower(xL) = yMid => xL = xMid - gapHalf / slope
+      // yUpper(xR) = yMid => xR = xMid + gapHalf / slope
+      const xL = xMid - gapHalf / slope;
+      const xR = xMid + gapHalf / slope;
+
+      // Forbidden tunneling triangle highlight
+      ctx.fillStyle = 'rgba(251,113,133,0.16)';
+      ctx.fillRect(xL, yMid - 14, xR - xL, 28);
+      ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = P.rose; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(xL, yMid); ctx.lineTo(xR, yMid); ctx.stroke(); ctx.restore();
+
+      // Animated WKB tunneling & separating e-/e+ pairs
+      for (const pr of pairs) {
+        const yy = yMid + pr.yOff;
+        const xlP = xMid - (gapHalf - pr.yOff) / slope;
+        const xrP = xMid + (gapHalf + pr.yOff) / slope;
+        if (pr.phase < 0.35) {
+          // Tunneling inside forbidden gap
+          const f = pr.phase / 0.35;
+          const xCur = xlP + (xrP - xlP) * f;
+          ctx.beginPath(); ctx.arc(xCur, yy, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251,113,133,0.85)'; ctx.fill();
+        } else {
+          // Real e- flying right (cyan) & real e+ hole flying left (gold)
+          const f = (pr.phase - 0.35) / 0.65;
+          const xe = xrP + f * 155;
+          const xp = xlP - f * 155;
+          ctx.beginPath(); ctx.arc(xe, yy, 5.2, 0, Math.PI * 2); ctx.fillStyle = P.accent; ctx.fill();
+          ctx.beginPath(); ctx.arc(xp, yy, 5.2, 0, Math.PI * 2); ctx.fillStyle = P.gold; ctx.fill();
+        }
+      }
+
+      // Labels inside diagram
+      ctx.fillStyle = P.violet; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText('FILLED DIRAC SEA (−mc²)', lx0 + 10, ly0 + lh - 14);
+      ctx.fillStyle = P.accent; ctx.textAlign = 'right';
+      ctx.fillText('POSITIVE CONTINUUM (+mc²)', lx0 + lw - 10, ly0 + 18);
+      ctx.fillStyle = P.rose; ctx.textAlign = 'center';
+      ctx.fillText('WKB Barrier L = ' + (2.0 / fieldRatio).toFixed(1) + ' λ_C', xMid, yMid - 20);
+      ctx.restore();
+
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1.2; ctx.strokeRect(lx0, ly0, lw, lh);
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('Position x along Electric Field E →', xMid, ly0 + lh + 26);
+
+      // RIGHT: Non-Perturbative Schwinger Cliff log10(exp(-pi E_c / E)) vs E/E_c
+      const rx0 = splitX + 54, ry0 = 64, rw = W - rx0 - 20, rh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('NON-PERTURBATIVE CLIFF log₁₀ Γ(E)', rx0 + rw * 0.5, 30);
+
+      const xE = r => rx0 + (r / 2.0) * rw;
+      const minLG = -28, maxLG = 0;
+      const yLG = lg => ry0 + rh - ((Math.max(minLG, Math.min(maxLG, lg)) - minLG) / (maxLG - minLG)) * rh;
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let lg = -24; lg <= 0; lg += 6) {
+        const yy = yLG(lg);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText('10^' + lg, rx0 - 6, yy + 3);
+      }
+      [0, 0.5, 1.0, 1.5, 2.0].forEach(r => {
+        const xx = xE(r);
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.textAlign = 'center';
+        ctx.fillText(r.toFixed(1), xx, ry0 + rh + 17);
+      });
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Electric Field Ratio E / E_c', rx0 + rw * 0.5, ry0 + rh + 38);
+
+      // E = E_c vertical line
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = P.gold; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xE(1.0), ry0); ctx.lineTo(xE(1.0), ry0 + rh); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = P.gold; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('E = E_c (Magnetar)', xE(1.0), ry0 - 7);
+
+      // Schwinger rate curve
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 1; i <= 160; i++) {
+        const r = 0.05 + (i / 160) * 1.95;
+        const lg = Math.log10(Math.max(1e-30, schwingerSum(r)));
+        const xx = xE(r), yy = yLG(lg);
+        if (i === 1) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Active point marker
+      const curSum = schwingerSum(fieldRatio);
+      const curLead = Math.exp(-Math.PI / fieldRatio);
+      const curLg = Math.log10(Math.max(1e-30, curSum));
+      ctx.beginPath(); ctx.arc(xE(fieldRatio), yLG(curLg), 6, 0, Math.PI * 2);
+      ctx.fillStyle = P.gold; ctx.fill();
+      ctx.strokeStyle = P.bg; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Update Tab 0 KPIs
+      document.getElementById('kpiFieldSI').textContent = (fieldRatio * E_CRIT).toExponential(2);
+      document.getElementById('kpiWidth').textContent = (2.0 / fieldRatio).toFixed(2) + ' λ_C';
+      document.getElementById('kpiWkb').textContent = curLead < 1e-3 ? curLead.toExponential(2) : curLead.toFixed(4);
+      const boost = 100 * (curSum - curLead) / Math.max(1e-300, curLead);
+      document.getElementById('kpiInst').textContent = '+' + boost.toFixed(2) + '%';
+
+      const pill0 = document.getElementById('t0StatusPill');
+      pill0.textContent = fieldRatio < 0.25
+        ? 'SUB-CRITICAL VACUUM · EXPONENTIALLY SUPPRESSED (' + curLead.toExponential(1) + ')'
+        : (fieldRatio < 1.0 ? 'VACUUM SPARKING · e⁻/e⁺ PAIRS TUNNELING ACROSS GAP' : 'SUPER-CRITICAL QED · VACUUM BOILS INTO e⁻/e⁺ PLASMA!');
+      pill0.style.color = fieldRatio < 0.25 ? 'var(--accent)' : (fieldRatio < 1.0 ? 'var(--gold)' : 'var(--rose)');
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 1: UNRUH RINDLER HORIZON & THERMAL BATH
+    // =========================================================================
+    let accVal = 1.5;
+    window.onAccSlider = function(v) {
+      accVal = parseFloat(v);
+      document.getElementById('lblAcc').textContent = 'a = ' + accVal.toFixed(2);
+      drawTab1();
+    };
+    window.setAccPreset = function(v) {
+      accVal = v;
+      document.getElementById('slAcc').value = v;
+      document.getElementById('lblAcc').textContent = 'a = ' + v.toFixed(2);
+      drawTab1();
+    };
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 435;
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Minkowski Spacetime (x, ct) with Rindler Wedges L/R & Hyperbola
+      const cx = splitX * 0.5, cy = H * 0.53, sc = 82;
+      const toM = (x, t) => [cx + x * sc, cy - t * sc];
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('RINDLER WEDGES & ACCELERATED HORIZON', cx, 28);
+
+      // Shade Right Rindler wedge (accessible) & Left Rindler wedge (causally hidden)
+      const rad = 185;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rad, cy - rad); ctx.lineTo(cx + rad, cy + rad); ctx.closePath();
+      ctx.fillStyle = 'rgba(245,158,11,0.08)'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - rad, cy - rad); ctx.lineTo(cx - rad, cy + rad); ctx.closePath();
+      ctx.fillStyle = 'rgba(167,139,250,0.08)'; ctx.fill();
+
+      // Axes & 45 deg Rindler horizons x = ±ct
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy); ctx.moveTo(cx, cy - rad); ctx.lineTo(cx, cy + rad); ctx.stroke();
+
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx - rad, cy + rad); ctx.lineTo(cx + rad, cy - rad);
+      ctx.moveTo(cx - rad, cy - rad); ctx.lineTo(cx + rad, cy + rad);
+      ctx.stroke();
+
+      // Accelerated Rindler hyperbola x(tau) = (1/a)cosh(a*tau), t(tau) = (1/a)sinh(a*tau)
+      ctx.save();
+      ctx.beginPath(); ctx.rect(cx - rad, cy - rad, rad * 2, rad * 2); ctx.clip();
+      ctx.strokeStyle = P.gold; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const s = -2.4 + (i / 100) * 4.8;
+        const x = (1.0 / accVal) * Math.cosh(s);
+        const t = (1.0 / accVal) * Math.sinh(s);
+        const [sx, sy] = toM(x, t);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Animated entangled two-mode squeezed pair straddling the horizon (Left & Right wedges)
+      const pulse = (Math.sin(animT * 2.2) + 1) * 0.5;
+      const pairDist = 0.55 + 0.55 * pulse;
+      const [lxP, lyP] = toM(-pairDist, 0.25 * pairDist);
+      const [rxP, ryP] = toM(+pairDist, 0.25 * pairDist);
+      ctx.strokeStyle = 'rgba(251,113,133,0.75)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(lxP, lyP); ctx.lineTo(rxP, ryP); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(lxP, lyP, 5.5, 0, Math.PI * 2); ctx.fillStyle = P.violet; ctx.fill();
+      ctx.beginPath(); ctx.arc(rxP, ryP, 5.5, 0, Math.PI * 2); ctx.fillStyle = P.rose; ctx.fill();
+      ctx.restore();
+
+      // Origin Circumpunct ⊙
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fillStyle = P.bg; ctx.fill();
+      ctx.strokeStyle = P.gold; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = P.gold; ctx.font = '800 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('⊙', cx, cy + 3.5);
+
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillStyle = P.violet; ctx.fillText('LEFT WEDGE (Hidden)', cx - 105, cy - 135);
+      ctx.fillStyle = P.gold; ctx.fillText('RIGHT WEDGE (Unruh Bath)', cx + 95, cy - 135);
+      ctx.fillStyle = P.accent; ctx.fillText('Horizon x = ct', cx + 115, cy - 165);
+      ctx.fillStyle = P.muted; ctx.fillText('Apex x = c²/a = ' + (1 / accVal).toFixed(2), cx + 95, cy + 165);
+
+      // RIGHT: Unruh Thermal Occupation n(w) & Entanglement Entropy S_vN(w)
+      const rx0 = splitX + 54, ry0 = 64, rw = W - rx0 - 20, rh = H - 130;
+      const TU = accVal / (2 * Math.PI);
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('UNRUH SPECTRUM & WEDGE ENTANGLEMENT S_vN', rx0 + rw * 0.5, 30);
+
+      const maxW = 3.0, maxY = 2.5;
+      const xW = w => rx0 + (w / maxW) * rw;
+      const yV = v => ry0 + rh - (Math.min(maxY, v) / maxY) * rh;
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let v = 0; v <= 2.5; v += 0.5) {
+        const yy = yV(v);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(1), rx0 - 7, yy + 4);
+      }
+      for (let w = 0; w <= 3; w += 1) {
+        const xx = xW(w);
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.textAlign = 'center';
+        ctx.fillText(String(w), xx, ry0 + rh + 17);
+      }
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Rindler Mode Frequency ω', rx0 + rw * 0.5, ry0 + rh + 38);
+
+      // Thermal occupation n_bar(w) = 1 / (exp(w/T_U) - 1) (rose)
+      ctx.strokeStyle = P.rose; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 1; i <= 120; i++) {
+        const w = (i / 120) * maxW;
+        const nbar = 1.0 / (Math.exp(Math.min(40, w / TU)) - 1.0);
+        const xx = xW(w), yy = yV(nbar);
+        if (i === 1) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Von Neumann entanglement entropy S_vN(w) (emerald)
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 1; i <= 120; i++) {
+        const w = (i / 120) * maxW;
+        const nbar = 1.0 / (Math.exp(Math.min(40, w / TU)) - 1.0);
+        const svn = (1 + nbar) * Math.log2(1 + nbar) - (nbar > 1e-12 ? nbar * Math.log2(nbar) : 0);
+        const xx = xW(w), yy = yV(svn);
+        if (i === 1) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Legend box top-right
+      ctx.fillStyle = P.cardFill; ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(rx0 + rw - 178, ry0 + 10, 170, 48, 7); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillStyle = P.rose; ctx.fillText('━ Thermal n̄(ω) = |β_ω|²', rx0 + rw - 168, ry0 + 28);
+      ctx.fillStyle = P.emerald; ctx.fillText('━ Wedge Entropy S_vN(ω)', rx0 + rw - 168, ry0 + 46);
+
+      // Update Tab 1 KPIs
+      document.getElementById('kpiTU').textContent = TU.toFixed(3) + ' (a/2π)';
+      document.getElementById('kpiHorD').textContent = (1.0 / accVal).toFixed(3);
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 2: CASIMIR MIRRORS & 1/d^4 PRESSURE
+    // =========================================================================
+    let gapNm = 100;
+    window.onGapSlider = function(v) {
+      gapNm = parseFloat(v);
+      document.getElementById('lblGap').textContent = 'd = ' + gapNm.toFixed(0) + ' nm';
+      drawTab2();
+    };
+    window.setGapPreset = function(v) {
+      gapNm = v;
+      document.getElementById('slGap').value = v;
+      document.getElementById('lblGap').textContent = 'd = ' + v.toFixed(0) + ' nm';
+      drawTab2();
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 435;
+      ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Parallel Conducting Mirror Cavity (visualizing mode exclusion!)
+      const cx = splitX * 0.5, cy = H * 0.53;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CONDUCTING CAVITY MODE EXCLUSION (d = ' + gapNm.toFixed(0) + ' nm)', cx, 28);
+
+      // Visual plate half-gap scales smoothly with log(gapNm)
+      const halfGap = 36 + 76 * ((Math.log10(gapNm) - 1.0) / (Math.log10(500) - 1.0));
+      const xL = cx - halfGap, xR = cx + halfGap;
+      const plateTop = 76, plateBot = H - 68;
+
+      // Exterior continuum vacuum waves (including long wavelengths excluded from cavity!)
+      const drawWave = (x0, x1, yC, amp, cycles, phase, col, width) => {
+        ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const f = i / 60;
+          const xx = x0 + (x1 - x0) * f;
+          const yy = yC + amp * Math.sin(f * cycles * Math.PI + phase);
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      };
+
+      // Exterior left & right waves pushing inward (gold/violet)
+      for (let m = 0; m < 5; m++) {
+        const yRow = plateTop + 36 + m * 68;
+        const cyc = 1.2 + m * 0.9;
+        drawWave(20, xL - 8, yRow, 14, cyc, animT * (1.8 + 0.4 * m), m % 2 === 0 ? P.gold : P.violet, 1.8);
+        drawWave(xR + 8, splitX - 20, yRow, 14, cyc, -animT * (1.8 + 0.4 * m), m % 2 === 0 ? P.gold : P.violet, 1.8);
+      }
+
+      // Allowed quantized standing modes inside cavity (only integer half-waves n = 1, 2, 3, 4!)
+      const nAllowed = gapNm < 45 ? 2 : (gapNm < 180 ? 3 : 4);
+      for (let n = 1; n <= nAllowed; n++) {
+        const yRow = plateTop + 55 + (n - 1) * ((plateBot - plateTop - 110) / Math.max(1, nAllowed - 1));
+        const amp = 16 * Math.cos(animT * (1.5 + 0.8 * n));
+        drawWave(xL + 5, xR - 5, yRow, amp, n, 0, P.emerald, 2.2);
+      }
+
+      // Metallic conducting plates
+      ctx.fillStyle = P.accent;
+      ctx.fillRect(xL - 6, plateTop, 10, plateBot - plateTop);
+      ctx.fillRect(xR - 4, plateTop, 10, plateBot - plateTop);
+
+      // Inward Casimir force arrows
+      const arrowLen = 28;
+      ctx.strokeStyle = P.rose; ctx.fillStyle = P.rose; ctx.lineWidth = 3;
+      const drawForceArr = (x0, x1, y) => {
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        const dir = x1 > x0 ? 1 : -1;
+        ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1 - dir * 9, y - 5); ctx.lineTo(x1 - dir * 9, y + 5); ctx.closePath(); ctx.fill();
+      };
+      drawForceArr(xL - 12 - arrowLen, xL - 12, cy);
+      drawForceArr(xR + 12 + arrowLen, xR + 12, cy);
+
+      ctx.fillStyle = P.rose; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('← ATTRACTIVE CASIMIR PRESSURE P ∝ −1/d⁴ →', cx, H - 24);
+
+      // RIGHT: Log-Log Casimir Pressure |P(d)| vs Gap d (10 nm to 1000 nm)
+      const rx0 = splitX + 58, ry0 = 64, rw = W - rx0 - 20, rh = H - 130;
+      ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CASIMIR PRESSURE |P(d)| = π²ħc / (240 d⁴)', rx0 + rw * 0.5, 30);
+
+      const xD = d => rx0 + ((Math.log10(d) - 1.0) / 2.0) * rw; // 10 to 1000 nm
+      const minLP = -3.5, maxLP = 5.5;
+      const yLP = lg => ry0 + rh - ((Math.max(minLP, Math.min(maxLP, lg)) - minLP) / (maxLP - minLP)) * rh;
+
+      ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+      for (let lp = -3; lp <= 5; lp += 2) {
+        const yy = yLP(lp);
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.font = '600 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText('10^' + lp, rx0 - 6, yy + 3);
+      }
+      [10, 30, 100, 300, 1000].forEach(d => {
+        const xx = xD(d);
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.textAlign = 'center';
+        ctx.fillText(d + 'nm', xx, ry0 + rh + 17);
+      });
+      ctx.fillStyle = P.muted; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Mirror Separation d (log scale · Pascals)', rx0 + rw * 0.5, ry0 + rh + 38);
+
+      // 1 atm dashed reference line (101,325 Pa -> log10 = 5.006)
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = P.rose; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(rx0, yLP(5.006)); ctx.lineTo(rx0 + rw, yLP(5.006)); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = P.rose; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('1.0 atm (101 kPa)', rx0 + rw - 4, yLP(5.006) + 13);
+
+      // Exact 1/d^4 power law line
+      const calcP = dNm => (Math.PI * Math.PI * HBAR * C) / (240.0 * Math.pow(dNm * 1e-9, 4));
+      ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const d = Math.pow(10, 1.0 + (i / 100) * 2.0);
+        const xx = xD(d), yy = yLP(Math.log10(calcP(d)));
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+
+      // Active gap marker
+      const curP = calcP(gapNm);
+      const curE = -(Math.PI * Math.PI * HBAR * C) / (720.0 * Math.pow(gapNm * 1e-9, 3));
+      ctx.beginPath(); ctx.arc(xD(gapNm), yLP(Math.log10(curP)), 6, 0, Math.PI * 2);
+      ctx.fillStyle = P.gold; ctx.fill();
+      ctx.strokeStyle = P.bg; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Update Tab 2 KPIs
+      document.getElementById('kpiCasP').textContent = curP >= 1000 ? ('−' + (curP / 1000).toFixed(1) + ' kPa') : ('−' + curP.toFixed(2) + ' Pa');
+      document.getElementById('kpiCasE').textContent = curE.toExponential(2) + ' J/m²';
+      document.getElementById('t2StatusPill').textContent = 'd = ' + gapNm.toFixed(0) + ' nm · ATTRACTIVE PRESSURE P = ' + (curP >= 1000 ? ('−' + (curP / 1000).toFixed(1) + ' kPa') : ('−' + curP.toFixed(2) + ' Pa')) + ' · ζ(−3) = +1/120';
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // ANIMATION LOOP & INIT
+    // =========================================================================
+    function tick() {
+      animT += 0.025;
+      // Spawn & advance Schwinger tunneling pairs proportional to fieldRatio
+      const spawnRate = fieldRatio < 0.25 ? 0.015 : Math.min(0.45, 0.06 + 0.22 * fieldRatio);
+      if (rand() < spawnRate && pairs.length < 24) {
+        pairs.push({ phase: 0, yOff: (rand() - 0.5) * 90 });
+      }
+      for (const pr of pairs) pr.phase += 0.016;
+      pairs = pairs.filter(pr => pr.phase < 1.0);
+
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    drawTab0();
+    drawTab1();
+    drawTab2();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

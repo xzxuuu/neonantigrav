@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gematria, Greek Isopsephy &amp; Mathematics Encoded in Letters ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--gold); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(167,139,250,0.22));
+      color: var(--text);
+      border-color: var(--gold);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(251, 191, 36, 0.20);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #d97706, #7c3aed);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      width: 100%;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--gold); }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+    .glyph-tile {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 44px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(167,139,250,0.16); color: #a78bfa;">⊙ Lab #65 · Algebraic Alphabets</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Gematria, Greek Isopsephy &amp; Mathematics Encoded in Letters</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Explore the shared 27-symbol decimal-decade homomorphism of Hebrew &amp; Greek, Archimedes' 10⁶³ Sand Reckoner, exact Rényi-2 Birthday-Paradox collision physics, and the 231 Gates (K₂₂) &amp; 3-Root × 7-Binyan tensor.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="encoder">Gematria &amp; Greek Math</button>
+        <button class="tab-btn" data-tab="collision">Collision Physics (Rényi-2)</button>
+        <button class="tab-btn" data-tab="gates">231 Gates (K₂₂) &amp; Binyan Tensor</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: GEMATRIA, GREEK ISOPSEPHY & ARCHIMEDES             -->
+    <!-- ========================================================= -->
+    <div id="tab-encoder" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Live Additive Monoid Homomorphism · g(w₁w₂) = g(w₁) + g(w₂)</div>
+          <div class="flex gap-1.5">
+            <button class="pill-btn active" id="btnModeHeb">Hebrew Gematria (א–ת)</button>
+            <button class="pill-btn" id="btnModeGrk">Greek Isopsephy (Α–Ω)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <input type="text" id="inpWord" value="אהבה אחד" dir="rtl" aria-label="Word to encode" />
+            <span class="mono text-xl font-bold px-3 py-1.5 rounded-lg whitespace-nowrap" id="valEncSum" style="background: rgba(251,191,36,0.16); color: var(--gold);">= 26</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="presetBar"></div>
+          <div id="tileStrip" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="lblMetric1">Standard (Hechrachi)</div>
+            <div class="mono text-lg font-bold" id="valEncStd" style="color: var(--gold);">26</div>
+            <div class="mono text-[10px]" id="valEncNote" style="color: var(--emerald);">13 + 13 = יהוה (26)</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="lblMetric2">Gadol (Sofit 500–900)</div>
+            <div class="mono text-lg font-bold" id="valEncGadol" style="color: var(--accent);">26</div>
+            <div class="mono text-[10px]" id="valEncKatan" style="color: var(--muted);">Katan (mod 9): 26</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="lblMetric3">Atbash Involution</div>
+            <div class="mono text-lg font-bold" id="valEncAtbash" style="color: var(--violet);">תצשצ תסק</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">f(f(w)) ≡ w exact</div>
+          </div>
+        </div>
+
+        <!-- Archimedes Sand Reckoner & Diophantus Card -->
+        <div class="subcard p-3 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent);">Greek Math in Letters · Archimedes' Sand Reckoner &amp; Diophantus</span>
+            <span class="mono text-[11px] font-bold" id="valArchBound" style="color: var(--emerald);">Order 8 → 10⁶³ grains</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] whitespace-nowrap" style="color: var(--muted);">Octad Order p (base 10⁸):</span>
+            <input type="range" id="slArchP" min="1" max="8" step="1" value="8" />
+            <span class="mono text-xs font-bold whitespace-nowrap" id="lblArchP" style="color: var(--gold);">p = 8</span>
+          </div>
+          <div class="text-[11px] leading-snug" style="color: var(--muted);" id="archDesc">
+            Greek Milesian letters reach M = 10⁴ (myriad) and M² = 10⁸ (1st order). Archimedes stacked orders (10⁸)^p recursively, proving the Aristarchan cosmos holds fewer than <strong>10⁷ × (10⁸)⁷ = 10⁶³</strong> grains of sand — while Diophantus turned final sigma <strong>ς</strong> into the first algebraic unknown <em>x</em>!
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 27-Symbol Shared Decimal-Decade Table -->
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-2.5">
+        <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">The Shared 3×9 Decimal-Decade Isomorphism</div>
+        <p class="text-[11px]" style="color: var(--muted);">
+          Both Hebrew (22 + 5 final <em>sofit</em>) and Milesian Greek (24 + archaic ϛ, ϟ, ϡ) map 27 letters identically onto Units (1–9), Tens (10–90), and Hundreds (100–900).
+        </p>
+        <div id="decadeGrid" class="grid grid-cols-3 gap-1.5 text-[11px] mono flex-1"></div>
+        <div class="subcard p-2.5 text-[11px] leading-snug" style="color: var(--muted);">
+          <strong>Aleph (א) &amp; Cantor (ℵ₀):</strong> Structurally, Aleph splits into diagonal <span class="mono">ו (6)</span> + upper/lower <span class="mono">י (10) + י (10) = 26</span>. In 1893, Georg Cantor chose <span class="mono">ℵ₀</span> for countable infinity, linking the oldest alphabet's unit directly to transfinite set theory.
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: STATISTICAL PHYSICS OF GEMATRIA COLLISIONS         -->
+    <!-- ========================================================= -->
+    <div id="tab-collision" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact L-Fold Convolution Distribution P(Gematria Sum = s)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="collNeffBadge" style="background: rgba(251,113,133,0.16); color: var(--rose);">N_eff = 417.6 (3.8× tighter!)</span>
+        </div>
+        <canvas id="distCanvas" style="height: 195px;"></canvas>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Birthday-Paradox Collision Probability P(≥1 Match Among M Words)</span>
+          <span class="mono text-[10px]" id="lblMcRes" style="color: var(--gold);">MC Empirical: —</span>
+        </div>
+        <canvas id="bdayCanvas" style="height: 155px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Effective Hash Space N_eff</div>
+            <div class="mono text-lg font-bold" id="valCollNeff" style="color: var(--rose);">417.6</div>
+            <div class="mono text-[10px]" id="valCollH2" style="color: var(--muted);">Rényi-2 H₂ = 8.706 bits</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">50% Collision Threshold</div>
+            <div class="mono text-lg font-bold" id="valCollM50" style="color: var(--gold);">24.1 words</div>
+            <div class="mono text-[10px]" id="valCollProbM" style="color: var(--emerald);">P(M=24) = 50.0%</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Hebrew Word Length L (letters)</span>
+              <span class="mono font-bold" id="lblCollL" style="color: var(--accent);">L = 4 letters</span>
+            </div>
+            <input type="range" id="slCollL" min="2" max="6" step="1" value="4" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Lexicon Sample Size M (words)</span>
+              <span class="mono font-bold" id="lblCollM" style="color: var(--gold);">M = 24 words</span>
+            </div>
+            <input type="range" id="slCollM" min="4" max="80" step="1" value="24" />
+          </div>
+          <button class="pill-btn primary w-full" id="btnRunCollMC">⚡ Run Live 500-Trial Birthday Monte Carlo</button>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Why Gematria Collisions Happen So Often</div>
+          <p>
+            Frequent Hebrew letters (<span class="mono">י=10, ו=6, ה=5, א=1, ל=30, מ=40</span>) cluster in the low decades, while <span class="mono">ש=300</span> and <span class="mono">ת=400</span> create secondary spectral humps.
+          </p>
+          <p>
+            By exact Rényi-2 collision entropy (<span class="mono">N_eff = 1 / ∑ p(s)²</span>), a 4-letter word's effective space is only <strong>~418 bins</strong> instead of 1,597 — so just <strong>24 random words</strong> already exceed a <strong>50% chance</strong> of sharing an exact Gematria value!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: SEFER YETZIRAH 231 GATES (K_22) & BINYAN TENSOR    -->
+    <!-- ========================================================= -->
+    <div id="tab-gates" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-6 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Sefer Yetzirah 231 Gates · Complete Graph K₂₂ (⊙)</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="gatesSpecBadge" style="background: rgba(251,191,36,0.15); color: var(--gold);">C(22,2) = 231 · λ₂ = 22/21</span>
+        </div>
+        <canvas id="gatesCanvas" style="height: 350px; cursor: pointer;"></canvas>
+        <div class="flex flex-wrap gap-1.5" id="gateFilterBtns">
+          <button class="pill-btn active" data-gf="all">All 231 Gates</button>
+          <button class="pill-btn" data-gf="mothers">3 Mothers (3)</button>
+          <button class="pill-btn" data-gf="doubles">7 Doubles (21)</button>
+          <button class="pill-btn" data-gf="elementals">12 Elementals (66)</button>
+          <button class="pill-btn" data-gf="atbash">Atbash Mirrors (11)</button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 card p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Semitic Tensor Code · 3-Consonant Root ⊗ 7 Binyanim</div>
+          <span class="mono text-[10px] px-2 py-0.5 rounded-md" style="background: rgba(52,211,153,0.14); color: var(--emerald);">9,702 × 7 = 67,914 Verb Slots</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="rootBtns">
+          <button class="pill-btn active" data-root="shlm">ש-ל-ם (Whole/Peace)</button>
+          <button class="pill-btn" data-root="ktv">כ-ת-ב (Write)</button>
+          <button class="pill-btn" data-root="zkr">ז-כ-ר (Remember)</button>
+          <button class="pill-btn" data-root="qdsh">ק-ד-ש (Sacred)</button>
+        </div>
+
+        <div id="binyanTable" class="space-y-1.5 flex-1"></div>
+
+        <div class="subcard p-2.5 text-[11px] leading-snug" style="color: var(--muted);" id="gateSelectedNote">
+          Click any of the 22 letters around ⊙ on the left to inspect its 21 incident gates, class (Mother / Double / Elemental), and exact Atbash mirror partner!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'encoder';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    encoder: document.getElementById('tab-encoder'),
+    collision: document.getElementById('tab-collision'),
+    gates: document.getElementById('tab-gates'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'collision') drawCollisionTab();
+    if (t === 'gates') drawGatesCanvas();
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: GEMATRIA, GREEK ISOPSEPHY & ARCHIMEDES
+  // =========================================================================
+  const HEB_ALPHA = [...'אבגדהוזחטיכלמנסעפצקרשת'];
+  const HEB_STD = {
+    'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,
+    'י':10,'כ':20,'ל':30,'מ':40,'נ':50,'ס':60,'ע':70,'פ':80,'צ':90,
+    'ק':100,'ר':200,'ש':300,'ת':400,
+    'ך':20,'ם':40,'ן':50,'ף':80,'ץ':90,
+  };
+  const HEB_GADOL = { ...HEB_STD, 'ך':500, 'ם':600, 'ן':700, 'ף':800, 'ץ':900 };
+  const SOFIT_BASE = { 'ך':'כ', 'ם':'מ', 'ן':'נ', 'ף':'פ', 'ץ':'צ' };
+
+  const GRK_ISO = {
+    'Α':1,'Β':2,'Γ':3,'Δ':4,'Ε':5,'Ϛ':6,'Ζ':7,'Η':8,'Θ':9,
+    'Ι':10,'Κ':20,'Λ':30,'Μ':40,'Ν':50,'Ξ':60,'Ο':70,'Π':80,'Ϟ':90,
+    'Ρ':100,'Σ':200,'Τ':300,'Υ':400,'Φ':500,'Χ':600,'Ψ':700,'Ω':800,'Ϡ':900,
+  };
+
+  const HEB_PRESETS = [
+    { txt: 'אהבה אחד', lbl: 'אהבה + אחד (26)', note: 'Love (13) + One (13) = יהוה (26)' },
+    { txt: 'יוי', lbl: 'Aleph י+ו+י (26)', note: 'Aleph calligraphic strokes = 26' },
+    { txt: 'אלהים', lbl: 'אלהים (86)', note: 'Elohim = הטבע (Nature = 86!)' },
+    { txt: 'הטבע', lbl: 'הטבע (86)', note: 'Nature = אלהים (Elohim = 86!)' },
+    { txt: 'נחש', lbl: 'נחש (358)', note: 'Serpent = משיח (Messiah = 358)' },
+    { txt: 'משיח', lbl: 'משיח (358)', note: 'Messiah = נחש (Serpent = 358)' },
+    { txt: 'שלום', lbl: 'שלום (376)', note: 'Shalom (Peace/Wholeness)' },
+    { txt: 'אמת', lbl: 'אמת (441)', note: 'Emet (Truth) = 21² (First+Mid+Last!)' },
+    { txt: 'בבל', lbl: 'בבל (Atbash→ששך)', note: 'Jeremiah 25:26 exact Atbash cipher!' },
+  ];
+
+  const GRK_PRESETS = [
+    { txt: 'ΑΛΗΘΕΙΑ', lbl: 'ΑΛΗΘΕΙΑ (64)', note: 'Aletheia (Truth) = 2⁶ = 64!' },
+    { txt: 'ΛΟΓΟΣ', lbl: 'ΛΟΓΟΣ (373)', note: 'Logos (Word/Ratio) = prime 373' },
+    { txt: 'ΚΟΣΜΟΣ', lbl: 'ΚΟΣΜΟΣ (600)', note: 'Cosmos (Order/Universe = 600)' },
+    { txt: 'ΣΟΦΙΑ', lbl: 'ΣΟΦΙΑ (781)', note: 'Sophia (Wisdom = 781)' },
+    { txt: 'ΑΩ', lbl: 'ΑΩ (801)', note: 'Alpha (1) + Omega (800) = 801' },
+    { txt: 'ΙΗΣΟΥΣ', lbl: 'ΙΗΣΟΥΣ (888)', note: 'Classic Greek Isopsephy (888)' },
+  ];
+
+  let encMode = 'hebrew';
+  let activeNote = HEB_PRESETS[0].note;
+  const inpWord = document.getElementById('inpWord');
+  const presetBar = document.getElementById('presetBar');
+  const tileStrip = document.getElementById('tileStrip');
+
+  function atbashStr(s) {
+    return [...s].map(ch => {
+      const b = SOFIT_BASE[ch] || ch;
+      const idx = HEB_ALPHA.indexOf(b);
+      return idx >= 0 ? HEB_ALPHA[21 - idx] : ch;
+    }).join('');
+  }
+
+  function renderPresets() {
+    presetBar.innerHTML = '';
+    const list = encMode === 'hebrew' ? HEB_PRESETS : GRK_PRESETS;
+    list.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn' + (inpWord.value.trim() === p.txt ? ' active' : '');
+      b.textContent = p.lbl;
+      b.onclick = () => {
+        inpWord.value = p.txt;
+        activeNote = p.note;
+        updateEncoder();
+      };
+      presetBar.appendChild(b);
+    });
+  }
+
+  function updateEncoder() {
+    const raw = inpWord.value;
+    tileStrip.innerHTML = '';
+    tileStrip.dir = encMode === 'hebrew' ? 'rtl' : 'ltr';
+    inpWord.dir = encMode === 'hebrew' ? 'rtl' : 'ltr';
+
+    let stdSum = 0, gadolSum = 0, katanSum = 0;
+    const chars = encMode === 'hebrew' ? [...raw] : [...raw.replace(/ς/g, 'Σ').toUpperCase()];
+
+    chars.forEach(ch => {
+      if (ch === ' ') {
+        const sp = document.createElement('span');
+        sp.className = 'px-1.5 self-center mono text-sm font-bold';
+        sp.style.color = 'var(--muted)';
+        sp.textContent = '+';
+        tileStrip.appendChild(sp);
+        return;
+      }
+      const val = encMode === 'hebrew' ? HEB_STD[ch] : GRK_ISO[ch];
+      if (!val) return;
+      const gval = encMode === 'hebrew' ? HEB_GADOL[ch] : val;
+      const kval = ((val - 1) % 9) + 1;
+      stdSum += val;
+      gadolSum += gval;
+      katanSum += kval;
+
+      const tile = document.createElement('div');
+      tile.className = 'glyph-tile';
+      tile.innerHTML = `<span class="text-lg font-bold" style="color:var(--gold)">${ch}</span><span class="mono text-[11px] font-bold" style="color:var(--accent)">${val}</span>`;
+      tileStrip.appendChild(tile);
+    });
+
+    document.getElementById('valEncSum').textContent = `= ${stdSum}`;
+    document.getElementById('valEncStd').textContent = stdSum;
+    document.getElementById('valEncNote').textContent = activeNote;
+
+    if (encMode === 'hebrew') {
+      document.getElementById('lblMetric1').textContent = 'Standard (Hechrachi)';
+      document.getElementById('lblMetric2').textContent = 'Gadol (Sofit 500–900)';
+      document.getElementById('lblMetric3').textContent = 'Atbash Involution';
+      document.getElementById('valEncGadol').textContent = gadolSum;
+      document.getElementById('valEncKatan').textContent = `Katan (mod 9): ${katanSum}`;
+      document.getElementById('valEncAtbash').textContent = atbashStr(raw);
+    } else {
+      document.getElementById('lblMetric1').textContent = 'Milesian Isopsephy';
+      document.getElementById('lblMetric2').textContent = 'Digital Root (Katan)';
+      document.getElementById('lblMetric3').textContent = 'Prime / Factor Note';
+      document.getElementById('valEncGadol').textContent = katanSum;
+      document.getElementById('valEncKatan').textContent = `Mod 9 residue: ${stdSum % 9 || 9}`;
+      document.getElementById('valEncAtbash').textContent = isPrime(stdSum) ? `${stdSum} (Prime!)` : factorStr(stdSum);
+    }
+    renderPresets();
+  }
+
+  function isPrime(n) {
+    if (n < 2) return false;
+    for (let i = 2; i * i <= n; i++) if (n % i === 0) return false;
+    return true;
+  }
+  function factorStr(n) {
+    if (n < 2) return String(n);
+    const f = [];
+    let x = n;
+    for (let d = 2; d * d <= x; d++) {
+      while (x % d === 0) { f.push(d); x /= d; }
+    }
+    if (x > 1) f.push(x);
+    return f.join('×');
+  }
+
+  document.getElementById('btnModeHeb').addEventListener('click', () => {
+    encMode = 'hebrew';
+    document.getElementById('btnModeHeb').classList.add('active');
+    document.getElementById('btnModeGrk').classList.remove('active');
+    inpWord.value = HEB_PRESETS[0].txt;
+    activeNote = HEB_PRESETS[0].note;
+    updateEncoder();
+  });
+  document.getElementById('btnModeGrk').addEventListener('click', () => {
+    encMode = 'greek';
+    document.getElementById('btnModeGrk').classList.add('active');
+    document.getElementById('btnModeHeb').classList.remove('active');
+    inpWord.value = GRK_PRESETS[0].txt;
+    activeNote = GRK_PRESETS[0].note;
+    updateEncoder();
+  });
+  inpWord.addEventListener('input', () => { activeNote = 'Custom algebraic sum'; updateEncoder(); });
+
+  // Render 3x9 Decimal-Decade Table
+  const DECADE_ROWS = [
+    [1,'א','Α'],[2,'ב','Β'],[3,'ג','Γ'],[4,'ד','Δ'],[5,'ה','Ε'],[6,'ו','Ϛ'],[7,'ז','Ζ'],[8,'ח','Η'],[9,'ט','Θ'],
+    [10,'י','Ι'],[20,'כ','Κ'],[30,'ל','Λ'],[40,'מ','Μ'],[50,'נ','Ν'],[60,'ס','Ξ'],[70,'ע','Ο'],[80,'פ','Π'],[90,'צ','Ϟ'],
+    [100,'ק','Ρ'],[200,'ר','Σ'],[300,'ש','Τ'],[400,'ת','Υ'],[500,'ך','Φ'],[600,'ם','Χ'],[700,'ן','Ψ'],[800,'ף','Ω'],[900,'ץ','Ϡ'],
+  ];
+  function buildDecadeGrid() {
+    const el = document.getElementById('decadeGrid');
+    el.innerHTML = '';
+    const titles = ['Units (1–9)', 'Tens (10–90)', 'Hundreds (100–900)'];
+    for (let col = 0; col < 3; col++) {
+      const box = document.createElement('div');
+      box.className = 'subcard p-2 space-y-1';
+      box.innerHTML = `<div class="text-[9.5px] uppercase tracking-wider font-bold mb-1" style="color:var(--accent)">${titles[col]}</div>`;
+      for (let r = 0; r < 9; r++) {
+        const [v, h, g] = DECADE_ROWS[col * 9 + r];
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center px-1 py-0.5 rounded';
+        row.style.background = r % 2 === 0 ? 'rgba(148,163,184,0.06)' : 'transparent';
+        row.innerHTML = `<span style="color:var(--muted)">${v}</span><span class="font-bold" style="color:var(--gold)">${h}</span><span class="font-bold" style="color:var(--violet)">${g}</span>`;
+        box.appendChild(row);
+      }
+      el.appendChild(box);
+    }
+  }
+
+  // Archimedes Sand Reckoner slider
+  const slArchP = document.getElementById('slArchP');
+  function updateArchimedes() {
+    const p = parseInt(slArchP.value, 10);
+    const exp = p === 8 ? 63 : 8 * p;
+    document.getElementById('lblArchP').textContent = `p = ${p}`;
+    document.getElementById('valArchBound').textContent =
+      p === 8 ? 'Order 8 → 10⁶³ (Cosmos Bound!)' : `Order ${p} → 10^${exp} (M^${2 * p})`;
+  }
+  slArchP.addEventListener('input', updateArchimedes);
+
+  // =========================================================================
+  // TAB 2: STATISTICAL PHYSICS OF GEMATRIA COLLISIONS (RENYI-2 & BIRTHDAY)
+  // =========================================================================
+  const HEB_FREQ_RAW = {
+    'י':11.1,'ו':10.6,'ה':9.8,'א':7.6,'ל':7.1,'מ':6.9,'ר':6.1,
+    'ב':5.3,'נ':5.2,'ת':5.1,'ש':4.8,'ע':3.5,'כ':3.3,'ד':3.0,
+    'ח':2.4,'ק':2.1,'פ':1.9,'ס':1.4,'צ':1.3,'ג':1.2,'ז':0.9,'ט':0.7,
+  };
+  const FREQ_SUM = Object.values(HEB_FREQ_RAW).reduce((a, b) => a + b, 0);
+  const LETTER_VALS = HEB_ALPHA.map(c => HEB_STD[c]);
+  const LETTER_PROBS = HEB_ALPHA.map(c => HEB_FREQ_RAW[c] / FREQ_SUM);
+  const LETTER_CDF = [];
+  { let acc = 0; for (const p of LETTER_PROBS) { acc += p; LETTER_CDF.push(acc); } }
+
+  const convCache = {};
+  function getExactConv(L) {
+    if (convCache[L]) return convCache[L];
+    const p1 = new Float64Array(401);
+    for (let i = 0; i < LETTER_VALS.length; i++) p1[LETTER_VALS[i]] += LETTER_PROBS[i];
+    let dist = p1;
+    for (let step = 1; step < L; step++) {
+      const nxt = new Float64Array(dist.length + 400);
+      for (let i = 0; i < dist.length; i++) {
+        if (dist[i] === 0) continue;
+        for (let k = 0; k < LETTER_VALS.length; k++) {
+          nxt[i + LETTER_VALS[k]] += dist[i] * LETTER_PROBS[k];
+        }
+      }
+      dist = nxt;
+    }
+    let mean = 0, p2 = 0;
+    for (let s = 0; s < dist.length; s++) {
+      mean += s * dist[s];
+      p2 += dist[s] * dist[s];
+    }
+    let vari = 0;
+    for (let s = 0; s < dist.length; s++) vari += (s - mean) ** 2 * dist[s];
+    const H2 = -Math.log2(p2);
+    const Neff = 1.0 / p2;
+    const M50 = Math.sqrt(2 * Neff * Math.log(2));
+    convCache[L] = { dist, mean, std: Math.sqrt(vari), H2, Neff, M50, range: 400 * L - L + 1 };
+    return convCache[L];
+  }
+
+  function bdayProb(M, N) {
+    return 1 - Math.exp(-(M * (M - 1)) / (2 * N));
+  }
+
+  const slCollL = document.getElementById('slCollL');
+  const slCollM = document.getElementById('slCollM');
+  const distCanvas = document.getElementById('distCanvas');
+  const bdayCanvas = document.getElementById('bdayCanvas');
+  let lastMcEmp = null;
+
+  function runCollisionMC() {
+    const L = parseInt(slCollL.value, 10);
+    const M = parseInt(slCollM.value, 10);
+    const trials = 500;
+    let hits = 0;
+    for (let tr = 0; tr < trials; tr++) {
+      const seen = new Set();
+      let collided = false;
+      for (let w = 0; w < M; w++) {
+        let sum = 0;
+        for (let j = 0; j < L; j++) {
+          const u = Math.random();
+          let k = 0;
+          while (k < LETTER_CDF.length - 1 && u > LETTER_CDF[k]) k++;
+          sum += LETTER_VALS[k];
+        }
+        if (seen.has(sum)) { collided = true; break; }
+        seen.add(sum);
+      }
+      if (collided) hits++;
+    }
+    lastMcEmp = { L, M, prob: hits / trials };
+    drawCollisionTab();
+  }
+
+  function drawCollisionTab() {
+    const pal = themePalette();
+    const L = parseInt(slCollL.value, 10);
+    const M = parseInt(slCollM.value, 10);
+    const info = getExactConv(L);
+    const pM = bdayProb(M, info.Neff);
+
+    document.getElementById('lblCollL').textContent = `L = ${L} letters`;
+    document.getElementById('lblCollM').textContent = `M = ${M} words`;
+    document.getElementById('valCollNeff').textContent = info.Neff.toFixed(1);
+    document.getElementById('valCollH2').textContent = `Rényi-2 H₂ = ${info.H2.toFixed(3)} bits`;
+    document.getElementById('valCollM50').textContent = `${info.M50.toFixed(1)} words`;
+    document.getElementById('valCollProbM').textContent = `P(M=${M}) = ${(100 * pM).toFixed(1)}%`;
+    document.getElementById('collNeffBadge').textContent = `N_eff = ${info.Neff.toFixed(1)} (${(info.range / info.Neff).toFixed(1)}× tighter!)`;
+    document.getElementById('lblMcRes').textContent =
+      (lastMcEmp && lastMcEmp.L === L && lastMcEmp.M === M)
+        ? `MC Empirical (500 trials): ${(100 * lastMcEmp.prob).toFixed(1)}%`
+        : `Theory at M=${M}: ${(100 * pM).toFixed(1)}%`;
+
+    // --- Distribution Canvas (binned cleanly into 120 buckets) ---
+    const dCtx = distCanvas.getContext('2d');
+    const dm = resizeCanvas(distCanvas);
+    dCtx.save();
+    dCtx.fillStyle = pal.bg;
+    dCtx.fillRect(0, 0, dm.w, dm.h);
+    const padL = 36 * dm.dpr, padR = 14 * dm.dpr, padT = 14 * dm.dpr, padB = 24 * dm.dpr;
+    const pw = dm.w - padL - padR, ph = dm.h - padT - padB;
+    const maxS = Math.min(info.dist.length - 1, Math.round(info.mean + 3.2 * info.std));
+    const nBins = 96;
+    const bins = new Float64Array(nBins);
+    for (let s = 0; s <= maxS; s++) {
+      const bi = Math.min(nBins - 1, Math.floor((s / (maxS + 1)) * nBins));
+      bins[bi] += info.dist[s];
+    }
+    const maxB = Math.max(1e-6, ...bins);
+    const bw = pw / nBins;
+    for (let i = 0; i < nBins; i++) {
+      const bh = (bins[i] / maxB) * ph;
+      dCtx.fillStyle = pal.rose;
+      dCtx.globalAlpha = 0.78;
+      dCtx.fillRect(padL + i * bw, padT + ph - bh, Math.max(1, bw - 0.8), bh);
+    }
+    dCtx.globalAlpha = 1;
+    // Mean line
+    const mx = padL + (info.mean / (maxS + 1)) * pw;
+    dCtx.strokeStyle = pal.gold;
+    dCtx.setLineDash([4 * dm.dpr, 3 * dm.dpr]);
+    dCtx.lineWidth = 1.6 * dm.dpr;
+    dCtx.beginPath(); dCtx.moveTo(mx, padT); dCtx.lineTo(mx, padT + ph); dCtx.stroke();
+    dCtx.setLineDash([]);
+    dCtx.fillStyle = pal.gold;
+    dCtx.font = `700 ${8.5 * dm.dpr}px ui-monospace, monospace`;
+    dCtx.textAlign = 'left';
+    dCtx.fillText(`μ = ${info.mean.toFixed(0)}`, mx + 5 * dm.dpr, padT + 11 * dm.dpr);
+
+    dCtx.fillStyle = pal.axis;
+    dCtx.textAlign = 'center';
+    for (let k = 0; k <= 4; k++) {
+      const sv = Math.round((k / 4) * maxS);
+      dCtx.fillText(String(sv), padL + (k / 4) * pw, dm.h - 6 * dm.dpr);
+    }
+    dCtx.restore();
+
+    // --- Birthday Paradox Curve Canvas ---
+    const bCtx = bdayCanvas.getContext('2d');
+    const bm = resizeCanvas(bdayCanvas);
+    bCtx.save();
+    bCtx.fillStyle = pal.bg;
+    bCtx.fillRect(0, 0, bm.w, bm.h);
+    const bL = 36 * bm.dpr, bR = 14 * bm.dpr, bT = 12 * bm.dpr, bB = 22 * bm.dpr;
+    const bwTot = bm.w - bL - bR, bhTot = bm.h - bT - bB;
+    const maxM = 80;
+    const bx = m => bL + (m / maxM) * bwTot;
+    const by = p => bT + bhTot - p * bhTot;
+
+    // 50% horizontal line
+    bCtx.strokeStyle = pal.grid;
+    bCtx.lineWidth = 1 * bm.dpr;
+    bCtx.beginPath(); bCtx.moveTo(bL, by(0.5)); bCtx.lineTo(bL + bwTot, by(0.5)); bCtx.stroke();
+
+    // Uniform naive range curve (dashed cyan)
+    bCtx.strokeStyle = pal.accent;
+    bCtx.setLineDash([4 * bm.dpr, 3 * bm.dpr]);
+    bCtx.lineWidth = 1.6 * bm.dpr;
+    bCtx.beginPath();
+    for (let mv = 1; mv <= maxM; mv++) {
+      const p = bdayProb(mv, info.range);
+      mv === 1 ? bCtx.moveTo(bx(mv), by(p)) : bCtx.lineTo(bx(mv), by(p));
+    }
+    bCtx.stroke();
+    bCtx.setLineDash([]);
+
+    // Exact Renyi-2 Hebrew curve (solid rose)
+    bCtx.strokeStyle = pal.rose;
+    bCtx.lineWidth = 2.4 * bm.dpr;
+    bCtx.beginPath();
+    for (let mv = 1; mv <= maxM; mv++) {
+      const p = bdayProb(mv, info.Neff);
+      mv === 1 ? bCtx.moveTo(bx(mv), by(p)) : bCtx.lineTo(bx(mv), by(p));
+    }
+    bCtx.stroke();
+
+    // Current M dot
+    bCtx.fillStyle = pal.gold;
+    bCtx.beginPath(); bCtx.arc(bx(M), by(pM), 5 * bm.dpr, 0, Math.PI * 2); bCtx.fill();
+
+    // Labels
+    bCtx.fillStyle = pal.axis;
+    bCtx.font = `600 ${8 * bm.dpr}px ui-monospace, monospace`;
+    bCtx.textAlign = 'right';
+    bCtx.fillText('100%', bL - 4 * bm.dpr, bT + 8 * bm.dpr);
+    bCtx.fillText('50%', bL - 4 * bm.dpr, by(0.5) + 3 * bm.dpr);
+    bCtx.fillText('0%', bL - 4 * bm.dpr, bT + bhTot);
+    bCtx.textAlign = 'center';
+    for (const mv of [10, 25, 40, 60, 80]) bCtx.fillText(`M=${mv}`, bx(mv), bm.h - 5 * bm.dpr);
+    bCtx.textAlign = 'right';
+    bCtx.fillStyle = pal.rose;
+    bCtx.fillText('━━ Hebrew (Rényi-2)', bL + bwTot - 4 * bm.dpr, bT + 11 * bm.dpr);
+    bCtx.fillStyle = pal.accent;
+    bCtx.fillText('--- Uniform Range', bL + bwTot - 4 * bm.dpr, bT + 23 * bm.dpr);
+    bCtx.restore();
+  }
+
+  slCollL.addEventListener('input', () => { lastMcEmp = null; drawCollisionTab(); });
+  slCollM.addEventListener('input', () => { lastMcEmp = null; drawCollisionTab(); });
+  document.getElementById('btnRunCollMC').addEventListener('click', runCollisionMC);
+
+  // =========================================================================
+  // TAB 3: SEFER YETZIRAH 231 GATES (K_22) & 3-ROOT x 7-BINYAN TENSOR
+  // =========================================================================
+  const MOTHERS = new Set(['א', 'מ', 'ש']);
+  const DOUBLES = new Set(['ב', 'ג', 'ד', 'כ', 'פ', 'ר', 'ת']);
+  let gateFilter = 'all';
+  let selectedLetterIdx = 0; // Aleph selected by default!
+  const gatesCanvas = document.getElementById('gatesCanvas');
+
+  function letterClass(ch) {
+    if (MOTHERS.has(ch)) return 'mothers';
+    if (DOUBLES.has(ch)) return 'doubles';
+    return 'elementals';
+  }
+
+  let gateNodeCoords = [];
+  function drawGatesCanvas() {
+    const pal = themePalette();
+    const ctx = gatesCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(gatesCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const rad = Math.min(w, h) * 0.40;
+    gateNodeCoords = HEB_ALPHA.map((ch, i) => {
+      const ang = -Math.PI / 2 + (2 * Math.PI * i) / 22;
+      return { ch, i, x: cx + rad * Math.cos(ang), y: cy + rad * Math.sin(ang), cls: letterClass(ch) };
+    });
+
+    // Subtle circumpunct center dot
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(cx, cy, 3 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Draw edges according to filter
+    for (let i = 0; i < 22; i++) {
+      for (let j = i + 1; j < 22; j++) {
+        const a = gateNodeCoords[i], b = gateNodeCoords[j];
+        const isAtb = (i + j === 21);
+        const sameCls = a.cls === b.cls;
+        let show = false;
+        let col = pal.light ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.13)';
+        let lw = 0.8 * dpr;
+
+        if (gateFilter === 'all') { show = true; }
+        else if (gateFilter === 'mothers' && sameCls && a.cls === 'mothers') { show = true; col = pal.gold; lw = 2.0 * dpr; }
+        else if (gateFilter === 'doubles' && sameCls && a.cls === 'doubles') { show = true; col = pal.accent; lw = 1.4 * dpr; }
+        else if (gateFilter === 'elementals' && sameCls && a.cls === 'elementals') { show = true; col = pal.violet; lw = 1.1 * dpr; }
+        else if (gateFilter === 'atbash' && isAtb) { show = true; col = pal.emerald; lw = 2.0 * dpr; }
+
+        if (show) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+
+    // Highlight selected letter's 21 incident gates + Atbash mirror chord!
+    if (selectedLetterIdx >= 0) {
+      const sel = gateNodeCoords[selectedLetterIdx];
+      const mir = gateNodeCoords[21 - selectedLetterIdx];
+      for (let j = 0; j < 22; j++) {
+        if (j === selectedLetterIdx) continue;
+        const nb = gateNodeCoords[j];
+        ctx.strokeStyle = (j === 21 - selectedLetterIdx) ? pal.emerald : 'rgba(251,191,36,0.42)';
+        ctx.lineWidth = (j === 21 - selectedLetterIdx) ? 2.6 * dpr : 1.15 * dpr;
+        ctx.beginPath(); ctx.moveTo(sel.x, sel.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
+      }
+      document.getElementById('gateSelectedNote').innerHTML =
+        `Selected: <strong style="color:var(--gold)">${sel.ch}</strong> (Gematria = <span class="mono">${HEB_STD[sel.ch]}</span>, class: <span class="mono">${sel.cls}</span>) · ` +
+        `21 incident gates · Exact Atbash mirror: <strong style="color:var(--emerald)">${sel.ch} ↔ ${mir.ch}</strong> (sum = ${HEB_STD[sel.ch] + HEB_STD[mir.ch]})`;
+    }
+
+    // Draw 22 nodes
+    gateNodeCoords.forEach(nd => {
+      const col = nd.cls === 'mothers' ? pal.gold : nd.cls === 'doubles' ? pal.accent : pal.violet;
+      const isSel = nd.i === selectedLetterIdx;
+      const isMir = nd.i === (21 - selectedLetterIdx);
+      const nr = (isSel ? 13 : isMir ? 11.5 : 10) * dpr;
+      ctx.fillStyle = isSel ? pal.gold : pal.bg;
+      ctx.strokeStyle = isMir ? pal.emerald : col;
+      ctx.lineWidth = (isSel || isMir ? 2.4 : 1.6) * dpr;
+      ctx.beginPath(); ctx.arc(nd.x, nd.y, nr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = isSel ? '#080d18' : col;
+      ctx.font = `700 ${11 * dpr}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(nd.ch, nd.x, nd.y + 0.5 * dpr);
+    });
+    ctx.restore();
+  }
+
+  gatesCanvas.addEventListener('click', (e) => {
+    const rect = gatesCanvas.getBoundingClientRect();
+    const dpr = gatesCanvas.width / rect.width;
+    const mx = (e.clientX - rect.left) * dpr;
+    const my = (e.clientY - rect.top) * dpr;
+    let best = -1, bestD = 26 * dpr;
+    for (const nd of gateNodeCoords) {
+      const d = Math.hypot(nd.x - mx, nd.y - my);
+      if (d < bestD) { bestD = d; best = nd.i; }
+    }
+    if (best >= 0) { selectedLetterIdx = best; drawGatesCanvas(); }
+  });
+
+  document.querySelectorAll('#gateFilterBtns [data-gf]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gateFilter = btn.dataset.gf;
+      document.querySelectorAll('#gateFilterBtns [data-gf]').forEach(b => b.classList.toggle('active', b === btn));
+      drawGatesCanvas();
+    });
+  });
+
+  // Semitic 3-Root x 7-Binyan Tensor Data
+  const BINYAN_DATA = {
+    shlm: [
+      { b: "Pa'al (Simple Active)", heb: 'שלם', tr: 'shalem', m: 'to be whole / complete', g: 370 },
+      { b: "Nif'al (Simple Passive)", heb: 'נשלם', tr: 'nishlam', m: 'to be completed', g: 420 },
+      { b: "Pi'el (Intensive Active)", heb: 'שלם', tr: 'shilem', m: 'to pay / make whole', g: 370 },
+      { b: "Pu'al (Intensive Passive)", heb: 'שלם', tr: 'shulam', m: 'to be paid in full', g: 370 },
+      { b: "Hif'il (Causative Active)", heb: 'השלים', tr: 'hishlim', m: 'to complete / make peace', g: 385 },
+      { b: "Huf'al (Causative Passive)", heb: 'הושלם', tr: 'hushlam', m: 'to be brought to completion', g: 381 },
+      { b: "Hitpa'el (Reflexive)", heb: 'השתלם', tr: 'hishtalem', m: 'to become perfected / pay off', g: 775 },
+    ],
+    ktv: [
+      { b: "Pa'al (Simple Active)", heb: 'כתב', tr: 'katav', m: 'to write', g: 422 },
+      { b: "Nif'al (Simple Passive)", heb: 'נכתב', tr: 'nikhtav', m: 'to be written', g: 472 },
+      { b: "Pi'el (Intensive Active)", heb: 'כתב', tr: 'kitev', m: 'to inscribe / engrave', g: 422 },
+      { b: "Pu'al (Intensive Passive)", heb: 'כתב', tr: 'kutav', m: 'to be inscribed', g: 422 },
+      { b: "Hif'il (Causative Active)", heb: 'הכתיב', tr: 'hikhtiv', m: 'to dictate (cause to write)', g: 437 },
+      { b: "Huf'al (Causative Passive)", heb: 'הוכתב', tr: 'hukhtav', m: 'to be dictated', g: 433 },
+      { b: "Hitpa'el (Reflexive)", heb: 'התכתב', tr: 'hitkatev', m: 'to correspond with each other', g: 827 },
+    ],
+    zkr: [
+      { b: "Pa'al (Simple Active)", heb: 'זכר', tr: 'zakhar', m: 'to remember', g: 227 },
+      { b: "Nif'al (Simple Passive)", heb: 'נזכר', tr: 'nizkar', m: 'to recall / be remembered', g: 277 },
+      { b: "Pi'el (Intensive Active)", heb: 'זכר', tr: 'ziker', m: 'to commemorate (arch.)', g: 227 },
+      { b: "Pu'al (Intensive Passive)", heb: 'זכר', tr: 'zukar', m: 'to be commemorated', g: 227 },
+      { b: "Hif'il (Causative Active)", heb: 'הזכיר', tr: 'hizkir', m: 'to remind (cause to remember)', g: 242 },
+      { b: "Huf'al (Causative Passive)", heb: 'הוזכר', tr: 'huzkar', m: 'to be mentioned / reminded', g: 238 },
+      { b: "Hitpa'el (Reflexive)", heb: 'התזכר', tr: 'hitazker', m: 'to refresh memory', g: 632 },
+    ],
+    qdsh: [
+      { b: "Pa'al (Simple Active)", heb: 'קדש', tr: 'kadash', m: 'to be set apart / sacred', g: 404 },
+      { b: "Nif'al (Simple Passive)", heb: 'נקדש', tr: 'nikdash', m: 'to be sanctified', g: 454 },
+      { b: "Pi'el (Intensive Active)", heb: 'קדש', tr: 'kidesh', m: 'to sanctify / consecrate', g: 404 },
+      { b: "Pu'al (Intensive Passive)", heb: 'קדש', tr: 'kudash', m: 'to be consecrated', g: 404 },
+      { b: "Hif'il (Causative Active)", heb: 'הקדיש', tr: 'hikdish', m: 'to dedicate', g: 419 },
+      { b: "Huf'al (Causative Passive)", heb: 'הוקדש', tr: 'hukdash', m: 'to be dedicated', g: 415 },
+      { b: "Hitpa'el (Reflexive)", heb: 'התקדש', tr: 'hitkadesh', m: 'to sanctify oneself', g: 809 },
+    ],
+  };
+
+  function renderBinyanTable(rootKey) {
+    const el = document.getElementById('binyanTable');
+    el.innerHTML = '';
+    BINYAN_DATA[rootKey].forEach(row => {
+      const div = document.createElement('div');
+      div.className = 'subcard px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs';
+      div.innerHTML = `
+        <div>
+          <span class="font-bold" style="color:var(--accent)">${row.b}</span>
+          <span class="ml-1.5" style="color:var(--muted)">— ${row.m}</span>
+        </div>
+        <div class="flex items-center gap-2 whitespace-nowrap">
+          <span class="mono text-[11px]" style="color:var(--muted)">${row.tr}</span>
+          <span class="font-bold text-sm" style="color:var(--gold)">${row.heb}</span>
+          <span class="mono text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(167,139,250,0.16);color:var(--violet)">=${row.g}</span>
+        </div>
+      `;
+      el.appendChild(div);
+    });
+  }
+
+  document.querySelectorAll('#rootBtns [data-root]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#rootBtns [data-root]').forEach(b => b.classList.toggle('active', b === btn));
+      renderBinyanTable(btn.dataset.root);
+    });
+  });
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'collision') drawCollisionTab();
+    if (activeTab === 'gates') drawGatesCanvas();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'collision') drawCollisionTab();
+    if (activeTab === 'gates') drawGatesCanvas();
+  });
+
+  // Boot
+  buildDecadeGrid();
+  updateArchimedes();
+  updateEncoder();
+  renderBinyanTable('shlm');
+})();
+</script>
+</body>
+</html>

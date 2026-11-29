@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-tori="1" class="tori-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">1 Torus</button>
+        <button data-tori="2" class="tori-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">2 Nested Tori</button>
+        <button data-tori="3" class="tori-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">3 Tori</button>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Bloch θ</span>
+          <input id="thetaSlider" type="range" min="15" max="165" step="1" value="90" class="w-24 accent-[var(--primary)]" />
+          <span id="thetaVal" class="text-[var(--foreground)] w-8">90°</span>
+        </label>
+        <button id="eqBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Equator (e^iπ=−1)</button>
+      </div>
+    </div>
+
+    <!-- Dual 3D Canvases -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 3D Hopf Fibration -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">3D Hopf Fibration S¹ ↪ S³ → S² (Drag)</span>
+          <span class="font-mono text-[var(--muted-foreground)]">Lk(γ₁,γ₂) = +1</span>
+        </div>
+        <canvas id="hopfCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 280px;"></canvas>
+      </div>
+
+      <!-- Right: 3D Bloch / Riemann Sphere + Berry Phase Dial -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Bloch / Riemann Sphere &amp; Berry Phase</span>
+          <span id="berryReadout" class="font-mono text-[var(--muted-foreground)]">γ_B = −π · e^iγ = −1.00</span>
+        </div>
+        <canvas id="blochCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Sweep θ to morph the live Hopf torus · North |0⟩ → unit circle ○ · South |1⟩ → axis •</span>
+      <span>Dirac Monopole c₁ = 1 · γ_B = −Ω/2</span>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      toriCount: 2,
+      thetaDeg: 90,
+      rotY: 0.45,
+      rotX: 0.52,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      precess: 0
+    };
+
+    const hopfCanvas = document.getElementById('hopfCanvas');
+    const blochCanvas = document.getElementById('blochCanvas');
+    const thetaSlider = document.getElementById('thetaSlider');
+    const thetaVal = document.getElementById('thetaVal');
+    const berryReadout = document.getElementById('berryReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.10)',
+        axis: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // 3D rotation + perspective projection
+    function proj3D(x, y, z, cx, cy, scale, rX, rY) {
+      const cy1 = Math.cos(rY), sy1 = Math.sin(rY);
+      const cx1 = Math.cos(rX), sx1 = Math.sin(rX);
+      const x1 = x * cy1 + z * sy1;
+      const z1 = -x * sy1 + z * cy1;
+      const y2 = y * cx1 - z1 * sx1;
+      const z2 = y * sx1 + z1 * cx1;
+      const persp = 4.6 / (4.6 - z2 * 0.65);
+      return [cx + x1 * scale * persp, cy - y2 * scale * persp, z2];
+    }
+
+    // Exact stereographic projection of Hopf fiber for point (theta, phi) on S^2
+    // Rotated so symmetry axis is vertical Y in screen space!
+    function sampleHopfFiber(theta, phi, N = 56) {
+      const c = Math.cos(theta / 2), s = Math.sin(theta / 2);
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const psi = (i / N) * Math.PI * 2;
+        const x1 = c * Math.cos(psi + 0.5 * phi);
+        const x2 = c * Math.sin(psi + 0.5 * phi);
+        const x3 = s * Math.cos(psi - 0.5 * phi);
+        const x4 = s * Math.sin(psi - 0.5 * phi);
+        // Stereographic projection from (0,0,0,1) -> (X, Z, Y) so torus axis is vertical Y
+        const den = Math.max(0.18, 1.0 - x4);
+        // Smooth radial compression via tanh-like damping for extreme south-pole fibers
+        const X = x1 / den, Z = x2 / den, Y = x3 / den;
+        const r = Math.hypot(X, Y, Z);
+        const clamp = r > 2.4 ? (2.4 + Math.tanh((r - 2.4) * 0.4) * 0.7) / r : 1.0;
+        pts.push([X * clamp, Y * clamp, Z * clamp]);
+      }
+      return pts;
+    }
+
+    function drawHopf() {
+      const { ctx, w, h } = prep(hopfCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.22;
+
+      // Central axial fiber (South pole |1>, passes through 0 -> infinity!)
+      ctx.save();
+      ctx.strokeStyle = c.axis; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+      const [ax1, ay1] = proj3D(0, -2.0, 0, cx, cy, scale, state.rotX, state.rotY);
+      const [ax2, ay2] = proj3D(0,  2.0, 0, cx, cy, scale, state.rotX, state.rotY);
+      ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
+      ctx.restore();
+
+      // Build active tori: always include the live user-selected theta torus (amber/gold),
+      // plus 1 or 2 complementary nested tori!
+      const liveTh = state.thetaDeg * Math.PI / 180;
+      const tori = [{ th: liveTh, col: c.c3, nFib: 16, lw: 1.55, alpha: 0.92 }];
+      if (state.toriCount >= 2) {
+        const compTh = Math.max(0.45, Math.min(2.6, liveTh < 1.57 ? liveTh + 0.78 : liveTh - 0.78));
+        tori.push({ th: compTh, col: c.c1, nFib: 14, lw: 1.15, alpha: 0.55 });
+      }
+      if (state.toriCount >= 3) {
+        tori.push({ th: 0.42, col: c.c5, nFib: 10, lw: 1.0, alpha: 0.48 });
+      }
+
+      // Collect fiber polylines with mean depth for clean back-to-front rendering
+      const drawList = [];
+      for (const T of tori) {
+        for (let k = 0; k < T.nFib; k++) {
+          const phi = (k / T.nFib) * Math.PI * 2;
+          const pts3 = sampleHopfFiber(T.th, phi, 52);
+          let avgZ = 0;
+          const proj = pts3.map(([x, y, z]) => {
+            const p = proj3D(x, y, z, cx, cy, scale, state.rotX, state.rotY);
+            avgZ += p[2];
+            return p;
+          });
+          drawList.push({ proj, z: avgZ / proj.length, col: T.col, lw: T.lw, alpha: T.alpha, isLive: T.col === c.c3 && k === 0 });
+        }
+      }
+      drawList.sort((a, b) => a.z - b.z);
+
+      for (const f of drawList) {
+        ctx.save();
+        ctx.strokeStyle = f.isLive ? c.c4 : f.col;
+        ctx.lineWidth = f.isLive ? 2.5 : f.lw;
+        ctx.globalAlpha = f.isLive ? 1.0 : f.alpha;
+        ctx.beginPath();
+        f.proj.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('live fiber (pink) · θ-torus (gold)', 10, h - 8);
+    }
+
+    function drawBloch() {
+      const { ctx, w, h } = prep(blochCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.40, cy = h * 0.50, R = Math.min(w * 0.30, h * 0.37);
+      const rX = 0.36, rY = 0.35;
+      const pr = (x, y, z) => proj3D(x, y, z, cx, cy, R, rX, rY);
+
+      // Sphere silhouette
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, Math.PI * 2); ctx.stroke();
+
+      // Equator circle
+      ctx.save(); ctx.strokeStyle = c.grid; ctx.setLineDash([3, 3]); ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const [px, py] = pr(Math.cos(a), 0, Math.sin(a));
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Vertical Z axis (|0> North to |1> South)
+      const [nx, ny] = pr(0, 1, 0), [sx, sy] = pr(0, -1, 0);
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(sx, sy); ctx.stroke();
+
+      // Solid angle spherical cap shading from North Pole down to latitude theta
+      const th = state.thetaDeg * Math.PI / 180;
+      const sinT = Math.sin(th), cosT = Math.cos(th);
+      ctx.save();
+      ctx.fillStyle = c.c3; ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const [px, py] = pr(sinT * Math.cos(a), cosT, sinT * Math.sin(a));
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      // Closed holonomy loop C(theta)
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = c.c3; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.restore();
+
+      // Precessing Bloch state vector |psi(t)>
+      const bx = sinT * Math.cos(state.precess);
+      const by = cosT;
+      const bz = sinT * Math.sin(state.precess);
+      const [vx, vy] = pr(bx, by, bz);
+      ctx.strokeStyle = c.c4; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
+      ctx.fillStyle = c.c4; ctx.beginPath(); ctx.arc(vx, vy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Labels |0>, |1>
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('|0⟩ (∞)', nx - 16, ny - 7);
+      ctx.fillText('|1⟩ (0)', sx - 16, sy + 13);
+
+      // Right side: Live Hopf Fiber Phase Dial e^{i gamma_B}
+      const dx = w * 0.80, dy = h * 0.50, dR = Math.min(w * 0.14, h * 0.24);
+      const omega = 2 * Math.PI * (1 - cosT);
+      const gamma = -0.5 * omega; // Exact Berry phase!
+
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(dx, dy, dR, 0, Math.PI * 2); ctx.stroke();
+      // Reference +1 and -1 ticks
+      ctx.fillStyle = c.muted;
+      ctx.fillText('+1', dx + dR + 4, dy + 3);
+      ctx.fillText('−1', dx - dR - 17, dy + 3);
+      ctx.fillText('S¹ Phase', dx - 22, dy - dR - 8);
+
+      // Berry phase arc from 0 to gamma
+      ctx.save();
+      ctx.strokeStyle = c.c2; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(dx, dy, dR, 0, -gamma, false); ctx.stroke();
+      // Phase needle e^{i gamma}
+      const phX = dx + Math.cos(gamma) * dR;
+      const phY = dy - Math.sin(gamma) * dR;
+      ctx.strokeStyle = c.c2; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(phX, phY); ctx.stroke();
+      ctx.fillStyle = c.c2; ctx.beginPath(); ctx.arc(phX, phY, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      const re = Math.cos(gamma), im = Math.sin(gamma);
+      const piFrac = (gamma / Math.PI).toFixed(2);
+      berryReadout.textContent = `γ_B = ${piFrac}π · e^iγ = ${re.toFixed(2)}${im >= 0 ? '+' : '−'}${Math.abs(im).toFixed(2)}i`;
+    }
+
+    document.querySelectorAll('.tori-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.toriCount = parseInt(btn.dataset.tori, 10);
+        document.querySelectorAll('.tori-btn').forEach((b) => {
+          const on = parseInt(b.dataset.tori, 10) === state.toriCount;
+          b.className = on
+            ? 'tori-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'tori-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        drawHopf();
+      });
+    });
+
+    thetaSlider.addEventListener('input', () => {
+      state.thetaDeg = parseInt(thetaSlider.value, 10);
+      thetaVal.textContent = `${state.thetaDeg}°`;
+      drawHopf(); drawBloch();
+    });
+    document.getElementById('eqBtn').addEventListener('click', () => {
+      state.thetaDeg = 90; thetaSlider.value = '90'; thetaVal.textContent = '90°';
+      drawHopf(); drawBloch();
+    });
+
+    hopfCanvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY;
+      hopfCanvas.setPointerCapture(e.pointerId);
+    });
+    hopfCanvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      state.rotY += (e.clientX - state.lastX) * 0.011;
+      state.rotX += (e.clientY - state.lastY) * 0.011;
+      state.lastX = e.clientX; state.lastY = e.clientY;
+      drawHopf();
+    });
+    hopfCanvas.addEventListener('pointerup', () => { state.dragging = false; });
+
+    window.addEventListener('resize', () => { drawHopf(); drawBloch(); });
+    window.addEventListener('themechange', () => { drawHopf(); drawBloch(); });
+
+    function tick() {
+      if (!state.dragging) state.rotY += 0.006;
+      state.precess += 0.032;
+      drawHopf();
+      drawBloch();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

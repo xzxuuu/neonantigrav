@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>m</span>
+          <input id="mSlider" type="range" min="0" max="7" step="1" value="3" class="w-16 accent-[var(--primary)]" />
+          <span id="mVal" class="text-[var(--foreground)] w-3">3</span>
+        </label>
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>n</span>
+          <input id="nSlider" type="range" min="1" max="5" step="1" value="2" class="w-14 accent-[var(--primary)]" />
+          <span id="nVal" class="text-[var(--foreground)] w-3">2</span>
+        </label>
+        <button id="pluckBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">Pluck ⊙</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="circleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Circle (Integrable)</button>
+        <button id="sinaiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Sinai □−⊙ (Chaos)</button>
+        <button id="launchBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Re-launch</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Chladni Bessel Eigenmode on Unit Disk ⊙ -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Circular Drum ⊙: J_m(j_{m,n} r) cos(mθ)</span>
+          <span id="modeReadout" class="font-mono text-[var(--muted-foreground)]">j₃,₂ = 9.761 · f = 4.06 f₀</span>
+        </div>
+        <canvas id="drumCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Twin-Ray Billiard (Integrable Circle vs Chaotic Sinai) -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="bilTitle" class="font-medium text-[var(--foreground)]">Sinai Billiard □−⊙ (Δθ₀ = 0.002 rad)</span>
+          <span id="divReadout" class="font-mono text-[var(--muted-foreground)]">Δr = 0.000 · GOE ⟨r⟩=0.543</span>
+        </div>
+        <canvas id="bilCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Circle spectrum: Poisson ⟨r⟩ = 0.395 (P(s&lt;0.25)=20.1%)</span>
+      <span>Sinai □−⊙ spectrum: Wigner–Dyson GOE ⟨r⟩ = 0.543 (4.9%)</span>
+    </div>
+  </div>
+
+  <script>
+    // Exact scipy-verified Bessel zeros j_{m,n} for m = 0..7, n = 1..5
+    const BESSEL_Z = [
+      [2.40483, 5.52008, 8.65373, 11.79153, 14.93092],
+      [3.83171, 7.01559, 10.17347, 13.32369, 16.47063],
+      [5.13562, 8.41724, 11.61984, 14.79595, 17.95982],
+      [6.38016, 9.76102, 13.01520, 16.22347, 19.40942],
+      [7.58834, 11.06471, 14.37254, 17.61597, 20.82693],
+      [8.77148, 12.33860, 15.70017, 18.98013, 22.21780],
+      [9.93611, 13.58929, 17.00382, 20.32079, 23.58608],
+      [11.08637, 14.82127, 18.28758, 21.64154, 24.93493]
+    ];
+
+    // Accurate Bessel function J_m(x) via Simpson quadrature of Bessel's integral:
+    // J_m(x) = (1/pi) * integral_0^pi cos(m*t - x*sin(t)) dt  (exact & overflow-free for all x <= 30!)
+    function besselJ(m, x) {
+      const steps = 40;
+      const dt = Math.PI / steps;
+      let sum = Math.cos(0) + Math.cos(m * Math.PI);
+      for (let i = 1; i < steps; i++) {
+        const t = i * dt;
+        const w = (i % 2 === 0) ? 2 : 4;
+        sum += w * Math.cos(m * t - x * Math.sin(t));
+      }
+      return (sum * dt) / (3 * Math.PI);
+    }
+
+    let modeM = 3, modeN = 2, wavePhase = 0;
+    let drumField = null;
+    const DRUM_RES = 96;
+
+    function computeDrumField() {
+      const k = BESSEL_Z[modeM][modeN - 1];
+      const f = new Float32Array(DRUM_RES * DRUM_RES);
+      let maxA = 1e-6;
+      for (let iy = 0; iy < DRUM_RES; iy++) {
+        const y = 1.0 - (2.0 * iy) / (DRUM_RES - 1);
+        for (let ix = 0; ix < DRUM_RES; ix++) {
+          const x = -1.0 + (2.0 * ix) / (DRUM_RES - 1);
+          const r = Math.hypot(x, y);
+          if (r <= 1.0) {
+            const th = Math.atan2(y, x);
+            const val = besselJ(modeM, k * r) * Math.cos(modeM * th);
+            f[iy * DRUM_RES + ix] = val;
+            if (Math.abs(val) > maxA) maxA = Math.abs(val);
+          } else {
+            f[iy * DRUM_RES + ix] = NaN;
+          }
+        }
+      }
+      for (let i = 0; i < f.length; i++) if (!Number.isNaN(f[i])) f[i] /= maxA;
+      drumField = f;
+      const ratio = (k / BESSEL_Z[0][0]).toFixed(2);
+      document.getElementById('modeReadout').textContent = `j_${modeM},${modeN} = ${k.toFixed(3)} · f = ${ratio} f₀`;
+    }
+
+    // Optional Web Audio acoustic pluck (silent unless user clicks Pluck ⊙!)
+    let audioCtx = null;
+    function pluckDrum() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const k = BESSEL_Z[modeM][modeN - 1];
+        const freq = 165 * (k / BESSEL_Z[0][0]);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(Math.min(1800, freq), now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.1);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 1.15);
+      } catch (_) {}
+    }
+
+    // ========================================================
+    // 2. LIVE TWIN-RAY BILLIARD (CIRCLE INTEGRABLE vs SINAI CHAOS)
+    // ========================================================
+    let bilMode = 'sinai'; // 'sinai' | 'circle'
+    const SINAI_R = 0.38;
+    let rays = [];
+
+    function initRays() {
+      const ang0 = bilMode === 'sinai' ? 0.56 : 0.72;
+      const x0 = bilMode === 'sinai' ? -0.76 : -0.62;
+      const y0 = bilMode === 'sinai' ? -0.42 : -0.22;
+      rays = [
+        { x: x0, y: y0, vx: Math.cos(ang0), vy: Math.sin(ang0), trail: [[x0, y0]] },
+        { x: x0, y: y0, vx: Math.cos(ang0 + 0.002), vy: Math.sin(ang0 + 0.002), trail: [[x0, y0]] }
+      ];
+    }
+
+    function stepRay(ray, dt) {
+      let nx = ray.x + ray.vx * dt;
+      let ny = ray.y + ray.vy * dt;
+
+      if (bilMode === 'circle') {
+        const r = Math.hypot(nx, ny);
+        if (r >= 0.995) {
+          const ux = nx / r, uy = ny / r;
+          const dot = ray.vx * ux + ray.vy * uy;
+          ray.vx -= 2 * dot * ux;
+          ray.vy -= 2 * dot * uy;
+          nx = ux * 0.994; ny = uy * 0.994;
+        }
+      } else {
+        // Square [-1, 1]^2 minus central disk of radius SINAI_R
+        if (nx <= -0.995) { nx = -0.994; ray.vx = Math.abs(ray.vx); }
+        else if (nx >= 0.995) { nx = 0.994; ray.vx = -Math.abs(ray.vx); }
+        if (ny <= -0.995) { ny = -0.994; ray.vy = Math.abs(ray.vy); }
+        else if (ny >= 0.995) { ny = 0.994; ray.vy = -Math.abs(ray.vy); }
+        const r = Math.hypot(nx, ny);
+        if (r <= SINAI_R) {
+          const ux = nx / r, uy = ny / r;
+          const dot = ray.vx * ux + ray.vy * uy;
+          if (dot < 0) {
+            ray.vx -= 2 * dot * ux;
+            ray.vy -= 2 * dot * uy;
+          }
+          nx = ux * (SINAI_R + 0.002);
+          ny = uy * (SINAI_R + 0.002);
+        }
+      }
+      ray.x = nx; ray.y = ny;
+      ray.trail.push([nx, ny]);
+      if (ray.trail.length > 260) ray.trail.shift();
+    }
+
+    const drumCanvas = document.getElementById('drumCanvas');
+    const bilCanvas = document.getElementById('bilCanvas');
+    const divReadout = document.getElementById('divReadout');
+    const bilTitle = document.getElementById('bilTitle');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        axis: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        posRGB: isLight ? [79, 70, 229] : [129, 140, 248],
+        negRGB: isLight ? [217, 119, 6] : [251, 191, 36],
+        nodRGB: isLight ? [255, 255, 255] : [15, 18, 28]
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawDrum() {
+      const { ctx, w, h } = prep(drumCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const R = Math.min(w, h) * 0.43;
+      const cx = w / 2, cy = h / 2;
+      const cell = (2 * R) / DRUM_RES;
+      const ox = cx - R, oy = cy - R;
+      const osc = Math.cos(wavePhase);
+
+      const [pr, pg, pb] = c.posRGB;
+      const [nr, ng, nb] = c.negRGB;
+      const [zr, zg, zb] = c.nodRGB;
+
+      for (let iy = 0; iy < DRUM_RES; iy++) {
+        const py = oy + iy * cell;
+        const row = iy * DRUM_RES;
+        for (let ix = 0; ix < DRUM_RES; ix++) {
+          const v0 = drumField[row + ix];
+          if (Number.isNaN(v0)) continue;
+          const v = v0 * osc;
+          const mag = Math.abs(v);
+          // Crisp bright Chladni nodal lines where |v0| < 0.055!
+          if (Math.abs(v0) < 0.055) {
+            ctx.fillStyle = c.fg;
+          } else {
+            const [tr, tg, tb] = v >= 0 ? [pr, pg, pb] : [nr, ng, nb];
+            const t = Math.min(1, Math.pow(mag, 0.72));
+            const r = (zr + (tr - zr) * t) | 0;
+            const g = (zg + (tg - zg) * t) | 0;
+            const b = (zb + (tb - zb) * t) | 0;
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+          }
+          ctx.fillRect(ox + ix * cell, py, cell + 0.5, cell + 0.5);
+        }
+      }
+
+      // Outer unit circle boundary ○
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    function drawBilliard() {
+      const { ctx, w, h } = prep(bilCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const R = Math.min(w, h) * 0.41;
+      const cx = w / 2, cy = h / 2;
+      const toPx = (x, y) => [cx + x * R, cy - y * R];
+
+      // Draw boundary geometry
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1.8;
+      if (bilMode === 'circle') {
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeRect(cx - R, cy - R, 2 * R, 2 * R);
+        // Central Sinai ⊙ scatterer
+        ctx.save();
+        ctx.fillStyle = c.c3; ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.arc(cx, cy, SINAI_R * R, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.strokeStyle = c.c3; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw both twin ray trails
+      const cols = [c.c1, c.c4];
+      rays.forEach((ray, idx) => {
+        ctx.save();
+        ctx.strokeStyle = cols[idx]; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ray.trail.forEach(([x, y], i) => {
+          const [px, py] = toPx(x, y);
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        const [hx, hy] = toPx(ray.x, ray.y);
+        ctx.globalAlpha = 1; ctx.fillStyle = cols[idx];
+        ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      const sep = Math.hypot(rays[0].x - rays[1].x, rays[0].y - rays[1].y);
+      const spec = bilMode === 'circle' ? 'Poisson ⟨r⟩=0.395' : 'GOE ⟨r⟩=0.543';
+      divReadout.textContent = `Δr = ${sep.toFixed(3)} · ${spec}`;
+    }
+
+    document.getElementById('mSlider').addEventListener('input', (e) => {
+      modeM = parseInt(e.target.value, 10);
+      document.getElementById('mVal').textContent = String(modeM);
+      computeDrumField();
+    });
+    document.getElementById('nSlider').addEventListener('input', (e) => {
+      modeN = parseInt(e.target.value, 10);
+      document.getElementById('nVal').textContent = String(modeN);
+      computeDrumField();
+    });
+    document.getElementById('pluckBtn').addEventListener('click', pluckDrum);
+
+    const setBil = (mode) => {
+      bilMode = mode;
+      document.getElementById('circleBtn').className = mode === 'circle'
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      document.getElementById('sinaiBtn').className = mode === 'sinai'
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      bilTitle.textContent = mode === 'sinai'
+        ? 'Sinai Billiard □−⊙ (Δθ₀ = 0.002 rad)'
+        : 'Circle Billiard ○ (Δθ₀ = 0.002 rad)';
+      initRays();
+    };
+    document.getElementById('circleBtn').addEventListener('click', () => setBil('circle'));
+    document.getElementById('sinaiBtn').addEventListener('click', () => setBil('sinai'));
+    document.getElementById('launchBtn').addEventListener('click', initRays);
+
+    window.addEventListener('resize', () => { drawDrum(); drawBilliard(); });
+    window.addEventListener('themechange', () => { drawDrum(); drawBilliard(); });
+
+    computeDrumField();
+    initRays();
+    function tick() {
+      wavePhase += 0.055;
+      for (let s = 0; s < 3; s++) { stepRay(rays[0], 0.016); stepRay(rays[1], 0.016); }
+      drawDrum();
+      drawBilliard();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

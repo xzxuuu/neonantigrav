@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-op="s1" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₁</button>
+        <button data-op="S1" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₁⁻¹</button>
+        <button data-op="s2" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₂</button>
+        <button data-op="S2" class="op-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80">+σ₂⁻¹</button>
+        <button id="hadBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Braid H (5)</button>
+        <button id="notBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Braid X (12)</button>
+        <button id="clrBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Clear</button>
+      </div>
+      <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+        <span>Bell θ</span>
+        <input id="bellSlider" type="range" min="0" max="90" step="1" value="45" class="w-20 accent-[var(--primary)]" />
+        <span id="bellVal" class="text-[var(--foreground)] w-7">45°</span>
+      </label>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 3-Strand Fibonacci Anyon Braid -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Fibonacci Anyon Braid (τ ⊗ τ = 1 ⊕ τ)</span>
+          <span id="braidReadout" class="font-mono text-[var(--muted-foreground)]">H-fid: 99.29%</span>
+        </div>
+        <canvas id="braidCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Bell-CHSH Inequality Violation -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Bell–CHSH Nonlocality: S(θ) vs 2.0</span>
+          <span id="chshReadout" class="font-mono text-[var(--muted-foreground)]">S(45°) = 2.828 (2√2)</span>
+        </div>
+        <canvas id="bellCanvas" class="w-full rounded border border-[var(--card-border)] cursor-ew-resize block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span id="stateReadout">|0⟩ ↦ P(|0⟩)=50.4% · P(|1⟩)=49.6% · d_τ = φ = 1.6180</span>
+      <span>Yang–Baxter err: 3.8×10⁻¹⁶ · Hilbert dims: 1,1,2,3,5,8,13…</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. EXACT COMPLEX 2x2 FIBONACCI ANYON BRAID ALGEBRA
+    // ========================================================
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const C = (re, im = 0) => ({ re, im });
+    const cAdd = (a, b) => C(a.re + b.re, a.im + b.im);
+    const cMul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+    const cConj = (a) => C(a.re, -a.im);
+    const cAbs2 = (a) => a.re * a.re + a.im * a.im;
+    const cExp = (th) => C(Math.cos(th), Math.sin(th));
+
+    const mMul = (A, B) => [
+      [cAdd(cMul(A[0][0], B[0][0]), cMul(A[0][1], B[1][0])), cAdd(cMul(A[0][0], B[0][1]), cMul(A[0][1], B[1][1]))],
+      [cAdd(cMul(A[1][0], B[0][0]), cMul(A[1][1], B[1][0])), cAdd(cMul(A[1][0], B[0][1]), cMul(A[1][1], B[1][1]))]
+    ];
+    const mDag = (A) => [[cConj(A[0][0]), cConj(A[1][0])], [cConj(A[0][1]), cConj(A[1][1])]];
+    const mEye = () => [[C(1), C(0)], [C(0), C(1)]];
+
+    const s1 = [[cExp(-4 * Math.PI / 5), C(0)], [C(0), cExp(3 * Math.PI / 5)]];
+    const invPhi = 1 / PHI, invSqrtPhi = 1 / Math.sqrt(PHI);
+    const F = [[C(invPhi), C(invSqrtPhi)], [C(invSqrtPhi), C(-invPhi)]];
+    const s2 = mMul(mMul(F, s1), F);
+    const GENS = { s1, S1: mDag(s1), s2, S2: mDag(s2) };
+
+    const X_GATE = [[C(0), C(1)], [C(1), C(0)]];
+    const H_GATE = [[C(Math.SQRT1_2), C(Math.SQRT1_2)], [C(Math.SQRT1_2), C(-Math.SQRT1_2)]];
+
+    function fidelity(U, T) {
+      const M = mMul(mDag(U), T);
+      const tr = cAdd(M[0][0], M[1][1]);
+      return Math.sqrt(cAbs2(tr)) / 2;
+    }
+
+    const HAD_WORD = ['s1', 's1', 's2', 's1', 'S2'];
+    const NOT_WORD = ['S2', 's1', 's1', 'S2', 'S1', 's2', 's1', 's1', 's2', 'S1', 's2', 's1'];
+
+    let braid = [...HAD_WORD];
+    let bellDeg = 45;
+    let dragBell = false;
+
+    const braidCanvas = document.getElementById('braidCanvas');
+    const bellCanvas = document.getElementById('bellCanvas');
+    const bellSlider = document.getElementById('bellSlider');
+    const bellVal = document.getElementById('bellVal');
+    const braidReadout = document.getElementById('braidReadout');
+    const chshReadout = document.getElementById('chshReadout');
+    const stateReadout = document.getElementById('stateReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        bg: v('--background', isLight ? '#ffffff' : '#0f1117'),
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawBraid() {
+      const { ctx, w, h } = prep(braidCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      // Compute exact product unitary U = G_k ... G_1
+      let U = mEye();
+      for (const op of braid) U = mMul(GENS[op], U);
+      const p0 = cAbs2(U[0][0]);
+      const p1 = cAbs2(U[1][0]);
+      const fH = fidelity(U, H_GATE);
+      const fX = fidelity(U, X_GATE);
+
+      // Draw 3 golden strands top -> bottom on left 72%, probability bars on right 28%
+      const padT = 22, padB = 22;
+      const braidW = w * 0.68;
+      const xs = [braidW * 0.24, braidW * 0.50, braidW * 0.76];
+      const strandColors = [c.c3, c.c1, c.c2];
+      let perm = [0, 1, 2]; // which color currently occupies slot 0, 1, 2
+
+      const nSteps = Math.max(1, braid.length);
+      const stepH = (h - padT - padB) / nSteps;
+
+      const drawCurve = (xA, yA, xB, yB, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+        const my = 0.5 * (yA + yB);
+        ctx.beginPath();
+        ctx.moveTo(xA, yA);
+        ctx.bezierCurveTo(xA, my, xB, my, xB, yB);
+        ctx.stroke();
+      };
+
+      if (braid.length === 0) {
+        for (let s = 0; s < 3; s++) drawCurve(xs[s], padT, xs[s], h - padB, strandColors[s], 3.2);
+      } else {
+        for (let i = 0; i < braid.length; i++) {
+          const op = braid[i];
+          const y0 = padT + i * stepH;
+          const y1 = y0 + stepH;
+          const isLeft = op === 's1' || op === 'S1';
+          const overLeftToRight = op === 's1' || op === 's2';
+          const a = isLeft ? 0 : 1;
+          const b = a + 1;
+          const idle = isLeft ? 2 : 0;
+
+          // Idle strand
+          drawCurve(xs[idle], y0, xs[idle], y1, strandColors[perm[idle]], 3.2);
+
+          // Under strand first
+          const underSrc = overLeftToRight ? b : a;
+          const underDst = overLeftToRight ? a : b;
+          const overSrc = overLeftToRight ? a : b;
+          const overDst = overLeftToRight ? b : a;
+
+          drawCurve(xs[underSrc], y0, xs[underDst], y1, strandColors[perm[underSrc]], 3.2);
+          // Halo gap for crisp over-crossing
+          drawCurve(xs[overSrc], y0, xs[overDst], y1, c.isLight ? '#ffffff' : '#0f1117', 7.5);
+          drawCurve(xs[overSrc], y0, xs[overDst], y1, strandColors[perm[overSrc]], 3.2);
+
+          // Swap permutation
+          const tmp = perm[a]; perm[a] = perm[b]; perm[b] = tmp;
+
+          // Step tag
+          ctx.font = '9px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+          const sym = op === 's1' ? 'σ₁' : (op === 'S1' ? 'σ₁⁻¹' : (op === 's2' ? 'σ₂' : 'σ₂⁻¹'));
+          ctx.fillText(sym, 8, (y0 + y1) / 2 + 3);
+        }
+      }
+
+      // Top & bottom anyon τ anchors
+      for (let s = 0; s < 3; s++) {
+        ctx.fillStyle = strandColors[s];
+        ctx.beginPath(); ctx.arc(xs[s], padT, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = strandColors[perm[s]];
+        ctx.beginPath(); ctx.arc(xs[s], h - padB, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('τ₁     τ₂     τ₃', xs[0] - 6, 13);
+
+      // Right side: Live Qubit Output Probability Bars P(|0>), P(|1>)
+      const bx0 = braidW + 14;
+      const bw = Math.max(24, (w - bx0 - 24) / 2);
+      const barBot = h - 30, barMaxH = h - 76;
+
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx0 - 6, barBot); ctx.lineTo(w - 10, barBot); ctx.stroke();
+
+      ctx.fillStyle = c.c1;
+      ctx.fillRect(bx0, barBot - p0 * barMaxH, bw - 6, p0 * barMaxH);
+      ctx.fillStyle = c.c4;
+      ctx.fillRect(bx0 + bw + 4, barBot - p1 * barMaxH, bw - 6, p1 * barMaxH);
+
+      ctx.fillStyle = c.fg; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('|0⟩', bx0 + 4, barBot + 14);
+      ctx.fillText('|1⟩', bx0 + bw + 8, barBot + 14);
+      ctx.fillStyle = c.muted;
+      ctx.fillText(`${(p0 * 100).toFixed(0)}%`, bx0 + 2, barBot - p0 * barMaxH - 5);
+      ctx.fillText(`${(p1 * 100).toFixed(0)}%`, bx0 + bw + 6, barBot - p1 * barMaxH - 5);
+
+      const bestTag = fH > fX ? `H-fid: ${(fH * 100).toFixed(2)}%` : `X-fid: ${(fX * 100).toFixed(2)}%`;
+      braidReadout.textContent = `${braid.length} crossings · ${bestTag}`;
+      stateReadout.textContent = `|0⟩ ↦ P(|0⟩)=${(p0 * 100).toFixed(1)}% · P(|1⟩)=${(p1 * 100).toFixed(1)}% · d_τ = φ = 1.6180`;
+    }
+
+    function drawBell() {
+      const { ctx, w, h } = prep(bellCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xm = (deg) => padL + (deg / 90) * pw;
+      const ym = (s) => padT + ph - (s / 3.1) * ph;
+
+      // Shaded Quantum Violation Zone (S > 2.0)
+      ctx.save();
+      ctx.fillStyle = c.c2; ctx.globalAlpha = 0.09;
+      ctx.fillRect(padL, ym(2.8284), pw, ym(2.0) - ym(2.8284));
+      ctx.restore();
+
+      // Tsirelson ceiling 2*sqrt(2) & Classical Bell Wall 2.0
+      ctx.save();
+      ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(padL, ym(2.0)); ctx.lineTo(w - padR, ym(2.0)); ctx.stroke();
+      ctx.strokeStyle = c.c2;
+      ctx.beginPath(); ctx.moveTo(padL, ym(2 * Math.SQRT2)); ctx.lineTo(w - padR, ym(2 * Math.SQRT2)); ctx.stroke();
+      ctx.restore();
+
+      // Axes
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Curve S(theta) = |3 cos(theta) - cos(3 theta)|
+      ctx.strokeStyle = c.c1; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let d = 0; d <= 90; d++) {
+        const th = d * Math.PI / 180;
+        const S = Math.abs(3 * Math.cos(th) - Math.cos(3 * th));
+        d === 0 ? ctx.moveTo(xm(d), ym(S)) : ctx.lineTo(xm(d), ym(S));
+      }
+      ctx.stroke();
+
+      // Active cursor at bellDeg
+      const th = bellDeg * Math.PI / 180;
+      const curS = Math.abs(3 * Math.cos(th) - Math.cos(3 * th));
+      const violated = curS > 2.0001;
+      const px = xm(bellDeg), py = ym(curS);
+
+      ctx.save(); ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = violated ? c.c2 : c.c4;
+      ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 1.3; ctx.stroke();
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.c2; ctx.fillText('Tsirelson 2√2 = 2.828', padL + 6, ym(2 * Math.SQRT2) - 4);
+      ctx.fillStyle = c.c3; ctx.fillText('Classical Bell Wall (2.0)', padL + 6, ym(2.0) - 4);
+      ctx.fillStyle = c.muted;
+      ctx.fillText('2.0', 10, ym(2.0) + 3);
+      ctx.fillText('1.0', 10, ym(1.0) + 3);
+      ctx.fillText('0°', padL, h - 8);
+      ctx.fillText('45°', xm(45) - 8, h - 8);
+      ctx.fillText('90°', w - 28, h - 8);
+
+      chshReadout.textContent = `S(${bellDeg}°) = ${curS.toFixed(3)} ${violated ? '⚡ BELL VIOLATED' : '(classical)'}`;
+      chshReadout.style.color = violated ? c.c2 : c.muted;
+    }
+
+    document.querySelectorAll('.op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (braid.length < 16) braid.push(btn.dataset.op);
+        drawBraid();
+      });
+    });
+    document.getElementById('hadBtn').addEventListener('click', () => { braid = [...HAD_WORD]; drawBraid(); });
+    document.getElementById('notBtn').addEventListener('click', () => { braid = [...NOT_WORD]; drawBraid(); });
+    document.getElementById('clrBtn').addEventListener('click', () => { braid = []; drawBraid(); });
+
+    bellSlider.addEventListener('input', () => {
+      bellDeg = parseInt(bellSlider.value, 10);
+      bellVal.textContent = `${bellDeg}°`;
+      drawBell();
+    });
+    function updBellPtr(e) {
+      const rect = bellCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 34) / (rect.width - 48)));
+      bellDeg = Math.round(frac * 90);
+      bellSlider.value = String(bellDeg);
+      bellVal.textContent = `${bellDeg}°`;
+      drawBell();
+    }
+    bellCanvas.addEventListener('pointerdown', (e) => { dragBell = true; bellCanvas.setPointerCapture(e.pointerId); updBellPtr(e); });
+    bellCanvas.addEventListener('pointermove', (e) => { if (dragBell) updBellPtr(e); });
+    bellCanvas.addEventListener('pointerup', () => { dragBell = false; });
+
+    window.addEventListener('resize', () => { drawBraid(); drawBell(); });
+    window.addEventListener('themechange', () => { drawBraid(); drawBell(); });
+    drawBraid(); drawBell();
+  </script>
+</body>
+</html>

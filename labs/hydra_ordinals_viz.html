@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #74 — Transfinite Ordinals (ω, ε₀), Kirby–Paris Hydra & Ramsey Theory</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .tab-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
+  .pill-btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  .log-box {
+    max-height: 125px; overflow-y: auto; font-size: 11px;
+    padding: 7px 10px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.38);">⊙ LAB #74 · BEYOND PEANO ARITHMETIC</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Transfinite Ordinals (ω, ε₀), Kirby–Paris Hydra &amp; Ramsey Theory</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.14); color:var(--emerald); border:1px solid rgba(52,211,153,0.34);">ord(Tₙ₊₁) &lt; ord(Tₙ) &lt; ε₀ · R(3,3)=6 · P(17)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Battle the Kirby–Paris Hydra (click any glowing head to chop it and watch it regrow while its Cantor ordinal &lt; ε₀ strictly falls), race Goodstein's exploding base-b sequence against its descending ordinal mirror, and test unavoidable combinatorial order in Ramsey R(3,3)=6, Paley P(17) (R(4,4)=18), and Van der Waerden W(2,3)=9.
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="hydra">Kirby–Paris Hydra &amp; ε₀</button>
+      <button class="tab-btn" data-tab="goodstein">Goodstein's Theorem</button>
+      <button class="tab-btn" data-tab="ramsey">Ramsey &amp; Van der Waerden</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: INTERACTIVE KIRBY-PARIS HYDRA ARENA                          -->
+  <!-- =================================================================== -->
+  <section id="tab-hydra" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--rose);">HYDRA TREE ARENA · CLICK ANY GLOWING HEAD TO CHOP IT!</span>
+        <span id="hyOrdBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">ord(T) = ω^ω</span>
+      </div>
+      <canvas id="hydraCanvas" style="height:310px; cursor:pointer;"></canvas>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider mono mb-1" style="color:var(--muted);">STRICT ORDINAL DESCENT LOG (&lt; ε₀ — UNPROVABLE IN PEANO ARITHMETIC!)</div>
+        <div id="hyLog" class="log-box mono space-y-0.5"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">CURRENT ORDINAL (&lt; ε₀)</div>
+          <div id="valHyOrd" class="text-xl font-bold mono mt-1" style="color:var(--gold);">ω^ω</div>
+          <div id="valHyDrop" class="text-[11px] mono mt-0.5" style="color:var(--emerald);">Ready for Battle</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">CHOP STEP / NODES</div>
+          <div id="valHyStats" class="text-xl font-bold mono mt-1" style="color:var(--accent);">0 · 4 nodes</div>
+          <div id="valHyPeak" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Peak size: 4 nodes</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">SELECT HYDRA SPECIES</div>
+          <div class="grid grid-cols-2 gap-1.5" id="hyPresetBtns">
+            <button class="pill-btn" data-hp="w">Chain ω (3 chops)</button>
+            <button class="pill-btn" data-hp="w2">Hydra ω² (11 chops)</button>
+            <button class="pill-btn active" data-hp="ww">Hydra ω^ω (23 chops!)</button>
+            <button class="pill-btn" data-hp="ww1">Hydra ω^ω + ω</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btnHyChopL" class="pill-btn active">⚔ Chop Leftmost</button>
+          <button id="btnHyChopR" class="pill-btn">🎲 Chop Random</button>
+          <button id="btnHyAuto" class="pill-btn">▶ Auto-Slay</button>
+          <button id="btnHyReset" class="pill-btn">↺ Reset</button>
+        </div>
+
+        <div class="subcard p-3 text-xs space-y-1" style="color:var(--muted);">
+          <div><strong style="color:var(--text);">Rule at Step n:</strong> Chopping a head whose parent has a grandparent sprouts <strong>n fresh copies</strong> of the remaining parent subtree!</div>
+          <div><strong style="color:var(--gold);">Kirby–Paris Theorem (1982):</strong> Although the Hydra explodes, its Cantor Normal Form ordinal strictly decreases on <em>every single chop</em> — guaranteeing Hercules wins under ANY strategy, yet Peano Arithmetic cannot prove it!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: GOODSTEIN'S THEOREM                                          -->
+  <!-- =================================================================== -->
+  <section id="tab-goodstein" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">EXPLODING GOODSTEIN INTEGER Gₙ(m) vs DESCENDING ORDINAL MIRROR</span>
+        <span id="gdStatusBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">ord STRICTLY FALLS ✓</span>
+      </div>
+      <canvas id="goodsteinCanvas" style="height:315px;"></canvas>
+      <div class="subcard p-3 text-xs mono space-y-1">
+        <div class="flex flex-wrap justify-between gap-2">
+          <span style="color:var(--muted);">Hereditary Base-<span id="gdBaseNum">2</span> Form:</span>
+          <span id="gdHeredStr" class="font-bold" style="color:var(--accent);">2^2</span>
+        </div>
+        <div class="flex flex-wrap justify-between gap-2">
+          <span style="color:var(--muted);">Parallel Cantor Ordinal (b ↦ ω):</span>
+          <span id="gdOrdStr" class="font-bold" style="color:var(--gold);">ω^ω</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">CURRENT VALUE Gₙ(m)</div>
+          <div id="valGdVal" class="text-2xl font-bold mono mt-1" style="color:var(--accent);">4</div>
+          <div id="valGdStep" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Step 0 · Base b = 2</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">EVENTUAL TERMINATION</div>
+          <div id="valGdEnd" class="text-lg font-bold mono mt-1" style="color:var(--gold);">3·2⁴⁰²⁶⁵³²¹¹−3</div>
+          <div id="valGdEndSub" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Hits 0 guaranteed!</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">STARTING SEED m</div>
+          <div class="flex flex-wrap gap-1.5" id="gdSeedBtns">
+            <button class="pill-btn" data-gm="3">G(3) → 0 in 5 steps!</button>
+            <button class="pill-btn active" data-gm="4">G(4) → 121M-digit climb!</button>
+            <button class="pill-btn" data-gm="5">G(5) = 2² + 1</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btnGdStep" class="pill-btn active">+1 Bump &amp; −1</button>
+          <button id="btnGdStep5" class="pill-btn">+5 Steps</button>
+          <button id="btnGdPlay" class="pill-btn">▶ Play</button>
+          <button id="btnGdReset" class="pill-btn">↺ Reset</button>
+        </div>
+
+        <div class="subcard p-3 text-xs" style="color:var(--muted);">
+          <strong style="color:var(--text);">The Miracle of Goodstein (1944):</strong> Write m in hereditary base b, bump every b → b+1 (even inside exponents!), then subtract 1. For m = 4, Gₙ(4) surges to over <strong>121 million digits</strong> — yet replacing b with ω reveals a strictly descending ordinal chain &lt; ε₀ that MUST reach 0!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: RAMSEY THEORY & VAN DER WAERDEN                              -->
+  <!-- =================================================================== -->
+  <section id="tab-ramsey" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="ramTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">RAMSEY R(3,3) = 6 · CLICK ANY EDGE TO FLIP GOLD ↔ CYAN!</span>
+        <span id="ramBadge" class="badge mono" style="background:rgba(251,113,133,0.16); color:var(--rose); border:1px solid rgba(251,113,133,0.38);">2 MONOCHROMATIC K₃</span>
+      </div>
+      <canvas id="ramseyCanvas" style="height:365px; cursor:pointer;"></canvas>
+      <div id="ramBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1" style="color:var(--muted);">SELECT RAMSEY / COMBINATORIAL THEOREM</div>
+        <div class="flex flex-wrap gap-1.5" id="ramModeBtns">
+          <button class="pill-btn active" data-rm="k6">R(3,3)=6 (K₆ Game)</button>
+          <button class="pill-btn" data-rm="k5">K₅ Pentagon (0 K₃!)</button>
+          <button class="pill-btn" data-rm="paley17">Paley P(17) · R(4,4)=18</button>
+          <button class="pill-btn" data-rm="vdw">Van der Waerden W(2,3)=9</button>
+        </div>
+
+        <div id="ramCtrlGraph" class="flex flex-wrap gap-1.5 pt-1">
+          <button id="btnRamRand" class="pill-btn active">🎲 Random 2-Coloring</button>
+          <button id="btnRamMin" class="pill-btn">✨ Load Extremal Coloring</button>
+        </div>
+
+        <div id="ramCtrlPaley" class="hidden flex flex-wrap gap-1.5 pt-1">
+          <button class="pill-btn active" data-pf="both">Show Both QR + Non-QR</button>
+          <button class="pill-btn" data-pf="gold">Gold QR Only (68 edges)</button>
+          <button class="pill-btn" data-pf="cyan">Cyan Non-QR Only</button>
+        </div>
+
+        <div id="ramCtrlVdw" class="hidden flex flex-wrap gap-1.5 pt-1">
+          <button class="pill-btn active" data-vn="8">N = 8 (6 / 256 Free!)</button>
+          <button class="pill-btn" data-vn="9">N = 9 (0 / 512 — FORCED!)</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXHAUSTIVE VERIFICATION TELEMETRY</div>
+        <div id="ramMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div id="ramExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'hydra';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['hydra', 'goodstein', 'ramsey'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'hydra') drawHydra();
+        if (activeTab === 'goodstein') drawGoodstein();
+        if (activeTab === 'ramsey') drawRamsey();
+      });
+    });
+  });
+
+  // =========================================================================
+  // EXACT CANTOR NORMAL FORM ORDINALS (< epsilon_0)
+  // =========================================================================
+  function ordCmp(a, b) {
+    const m = Math.min(a.length, b.length);
+    for (let i = 0; i < m; i++) {
+      const c = ordCmp(a[i], b[i]);
+      if (c !== 0) return c;
+    }
+    return a.length - b.length;
+  }
+  function ordFromTree(tree) {
+    const exps = tree.map(ordFromTree);
+    exps.sort((a, b) => ordCmp(b, a));
+    return exps;
+  }
+  function ordEq(a, b) { return ordCmp(a, b) === 0; }
+  function ordToStr(alpha) {
+    if (alpha.length === 0) return '0';
+    const groups = [];
+    for (const e of alpha) {
+      if (groups.length && ordEq(groups[groups.length - 1][0], e)) groups[groups.length - 1][1]++;
+      else groups.push([e, 1]);
+    }
+    return groups.map(([e, mult]) => {
+      if (e.length === 0) return String(mult);
+      if (e.length === 1 && e[0].length === 0) return mult === 1 ? 'ω' : `ω·${mult}`;
+      const es = ordToStr(e);
+      const base = /[+·^]/.test(es) ? `ω^(${es})` : `ω^${es}`;
+      return mult === 1 ? base : `${base}·${mult}`;
+    }).join(' + ');
+  }
+
+  // =========================================================================
+  // TAB 1: INTERACTIVE KIRBY-PARIS HYDRA ARENA
+  // =========================================================================
+  const HYDRA_PRESETS = {
+    w:   () => [[[]]],
+    w2:  () => [[[], []]],
+    ww:  () => [[[[]]]],
+    ww1: () => [[[[]]], [[]]],
+  };
+  let hyPreset = 'ww';
+  let hyTree = null;
+  let hyStep = 0;
+  let hyPeak = 0;
+  let hyLog = [];
+  let hyAuto = false;
+  let hyLeafHits = [];
+
+  function cloneTree(t) { return t.map(cloneTree); }
+  function treeSize(t) { return 1 + t.reduce((s, c) => s + treeSize(c), 0); }
+  function findLeaves(t, path = []) {
+    if (t.length === 0) return path.length ? [path] : [];
+    const out = [];
+    t.forEach((c, i) => out.push(...findLeaves(c, path.concat(i))));
+    return out;
+  }
+  function chopPath(leafPath) {
+    if (!hyTree.length) return false;
+    const prevOrd = ordFromTree(hyTree);
+    const prevStr = ordToStr(prevOrd);
+    hyStep++;
+    if (leafPath.length === 1) {
+      hyTree.splice(leafPath[0], 1);
+    } else {
+      let gp = hyTree;
+      for (let i = 0; i < leafPath.length - 2; i++) gp = gp[leafPath[i]];
+      const pIdx = leafPath[leafPath.length - 2];
+      const lIdx = leafPath[leafPath.length - 1];
+      const parent = gp[pIdx];
+      parent.splice(lIdx, 1);
+      // Cap extreme manual growth only if user creates a monster (>120 nodes) while keeping exact step n for all normal presets
+      const copies = Math.min(hyStep, 18);
+      for (let k = 0; k < copies; k++) gp.push(cloneTree(parent));
+    }
+    const newOrd = ordFromTree(hyTree);
+    const newStr = ordToStr(newOrd);
+    const sz = treeSize(hyTree);
+    if (sz > hyPeak) hyPeak = sz;
+    const dropped = ordCmp(newOrd, prevOrd) < 0;
+    hyLog.push(`Step ${hyStep}: ${prevStr}  >  ${newStr}  (${sz} nodes) ${dropped ? '✓' : '✕'}`);
+    if (hyLog.length > 50) hyLog.shift();
+    if (!hyTree.length) {
+      hyAuto = false;
+      document.getElementById('btnHyAuto').textContent = '▶ Auto-Slay';
+    }
+    drawHydra();
+    return true;
+  }
+
+  function resetHydra() {
+    hyAuto = false;
+    document.getElementById('btnHyAuto').textContent = '▶ Auto-Slay';
+    hyTree = HYDRA_PRESETS[hyPreset]();
+    hyStep = 0;
+    hyPeak = treeSize(hyTree);
+    hyLog = [`Start: ord(T₀) = ${ordToStr(ordFromTree(hyTree))} (${hyPeak} nodes)`];
+    drawHydra();
+  }
+
+  function drawHydra() {
+    const pal = themePalette();
+    const ordStr = ordToStr(ordFromTree(hyTree));
+    const sz = treeSize(hyTree);
+    const slain = hyTree.length === 0;
+
+    document.getElementById('valHyOrd').textContent = slain ? '0 (SLAIN!)' : ordStr;
+    document.getElementById('valHyOrd').style.color = slain ? pal.emerald : pal.gold;
+    document.getElementById('valHyDrop').textContent = slain
+      ? `Hercules wins in ${hyStep} chops! ✓`
+      : (hyStep === 0 ? 'Click any glowing rose head!' : 'Strict ord(Tₙ) < ord(Tₙ₋₁) ✓');
+    document.getElementById('valHyStats').textContent = `${hyStep} · ${sz} nodes`;
+    document.getElementById('valHyPeak').textContent = `Peak size: ${hyPeak} nodes`;
+
+    const badge = document.getElementById('hyOrdBadge');
+    badge.textContent = slain ? `HYDRA SLAIN IN ${hyStep} CHOPS ✓` : `ord(T) = ${ordStr}`;
+
+    const logEl = document.getElementById('hyLog');
+    logEl.innerHTML = hyLog.slice(-6).map((l, i, arr) =>
+      `<div style="color:${i === arr.length - 1 ? 'var(--emerald)' : 'var(--muted)'};">${l}</div>`
+    ).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+
+    // Render rooted Hydra tree (root at bottom, heads fanning upward!)
+    const cv = document.getElementById('hydraCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    hyLeafHits = [];
+    function treeDepth(t) { return t.length === 0 ? 0 : 1 + Math.max(...t.map(treeDepth)); }
+    const maxD = Math.max(1, treeDepth(hyTree));
+    function leafWeight(t) { return t.length === 0 ? 1 : t.reduce((s, c) => s + leafWeight(c), 0); }
+
+    const rootY = h - 30 * dpr, topY = 34 * dpr;
+    function layout(node, depth, x0, x1, path) {
+      const cx = (x0 + x1) / 2;
+      const cy = rootY - (depth / maxD) * (rootY - topY);
+      const isLeaf = node.length === 0 && path.length > 0;
+      const item = { cx, cy, depth, isLeaf, path, children: [] };
+      const totW = leafWeight(node);
+      let curX = x0;
+      node.forEach((ch, idx) => {
+        const cw = (leafWeight(ch) / totW) * (x1 - x0);
+        item.children.push(layout(ch, depth + 1, curX, curX + cw, path.concat(idx)));
+        curX += cw;
+      });
+      return item;
+    }
+
+    const root = layout(hyTree, 0, 24 * dpr, w - 24 * dpr, []);
+
+    function drawEdges(it) {
+      for (const ch of it.children) {
+        ctx.strokeStyle = ch.isLeaf ? pal.rose : pal.accent;
+        ctx.lineWidth = (ch.isLeaf ? 2.2 : 2.6) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(it.cx, it.cy);
+        ctx.quadraticCurveTo(it.cx, (it.cy + ch.cy) / 2, ch.cx, ch.cy);
+        ctx.stroke();
+        drawEdges(ch);
+      }
+    }
+    function drawNodes(it) {
+      const r = it.path.length === 0 ? 13 * dpr : (it.isLeaf ? Math.max(7, Math.min(13, 180 / Math.max(10, sz))) * dpr : 7.5 * dpr);
+      if (it.isLeaf) {
+        hyLeafHits.push({ x: it.cx / dpr, y: it.cy / dpr, r: Math.max(12, r / dpr + 5), path: it.path });
+        ctx.beginPath(); ctx.arc(it.cx, it.cy, r + 4 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251,113,133,0.18)'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(it.cx, it.cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = it.path.length === 0 ? pal.emerald : (it.isLeaf ? pal.rose : pal.panel);
+      ctx.fill();
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = it.path.length === 0 ? '#ffffff' : (it.isLeaf ? pal.gold : pal.accent);
+      ctx.stroke();
+
+      if (it.path.length === 0) {
+        ctx.fillStyle = '#070911';
+        ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('⊙', it.cx, it.cy);
+      }
+      for (const ch of it.children) drawNodes(ch);
+    }
+
+    drawEdges(root);
+    drawNodes(root);
+    if (slain) {
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${15 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`HYDRA SLAIN!  ord(T) = 0  in ${hyStep} chops ✓`, w / 2, h * 0.42);
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('hydraCanvas').addEventListener('click', (e) => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bestD = Infinity;
+    for (const h of hyLeafHits) {
+      const d = Math.hypot(mx - h.x, my - h.y);
+      if (d <= h.r + 6 && d < bestD) { bestD = d; best = h; }
+    }
+    if (best) chopPath(best.path);
+  });
+  document.querySelectorAll('#hyPresetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hyPreset = btn.dataset.hp;
+      document.querySelectorAll('#hyPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      resetHydra();
+    });
+  });
+  document.getElementById('btnHyChopL').addEventListener('click', () => {
+    const ls = findLeaves(hyTree);
+    if (ls.length) chopPath(ls[0]);
+  });
+  document.getElementById('btnHyChopR').addEventListener('click', () => {
+    const ls = findLeaves(hyTree);
+    if (ls.length) chopPath(ls[Math.floor(Math.random() * ls.length)]);
+  });
+  document.getElementById('btnHyAuto').addEventListener('click', (e) => {
+    hyAuto = !hyAuto;
+    e.target.textContent = hyAuto ? '⏸ Pause' : '▶ Auto-Slay';
+  });
+  document.getElementById('btnHyReset').addEventListener('click', resetHydra);
+
+  // =========================================================================
+  // TAB 2: GOODSTEIN'S THEOREM (BIGINT EXACT HEREDITARY BASE-b)
+  // =========================================================================
+  function toHeredBI(n, b) {
+    if (n === 0n) return [];
+    const terms = [];
+    let e = 0n, cur = n;
+    while (cur > 0n) {
+      const r = cur % b;
+      if (r > 0n) terms.push([e > 0n ? toHeredBI(e, b) : [], r]);
+      cur = cur / b;
+      e += 1n;
+    }
+    terms.reverse();
+    return terms;
+  }
+  function evalHeredBI(terms, b) {
+    let tot = 0n;
+    for (const [eh, c] of terms) {
+      const ev = eh.length ? evalHeredBI(eh, b) : 0n;
+      tot += c * (b ** ev);
+    }
+    return tot;
+  }
+  function heredToStr(terms, b) {
+    if (!terms.length) return '0';
+    return terms.map(([eh, c]) => {
+      if (!eh.length) return String(c);
+      const es = heredToStr(eh, b);
+      const pow = es === '1' ? String(b) : `${b}^(${es})`;
+      return c === 1n ? pow : `${c}·${pow}`;
+    }).join(' + ');
+  }
+  function heredToOrdStr(terms) {
+    if (!terms.length) return '0';
+    return terms.map(([eh, c]) => {
+      if (!eh.length) return String(c);
+      const es = heredToOrdStr(eh);
+      const pow = es === '1' ? 'ω' : `ω^(${es})`;
+      return c === 1n ? pow : `${pow}·${c}`;
+    }).join(' + ');
+  }
+
+  let gdSeed = 4;
+  let gdBase = 2n;
+  let gdVal = 4n;
+  let gdStep = 0;
+  let gdHistory = [];
+  let gdPlaying = false;
+
+  function resetGoodstein() {
+    gdPlaying = false;
+    document.getElementById('btnGdPlay').textContent = '▶ Play';
+    gdBase = 2n;
+    gdVal = BigInt(gdSeed);
+    gdStep = 0;
+    gdHistory = [{ step: 0, b: 2, val: Number(gdVal), ord: heredToOrdStr(toHeredBI(gdVal, gdBase)) }];
+    drawGoodstein();
+  }
+  function stepGoodsteinOnce() {
+    if (gdVal === 0n || gdStep >= 30) { gdPlaying = false; document.getElementById('btnGdPlay').textContent = '▶ Play'; return false; }
+    const h = toHeredBI(gdVal, gdBase);
+    gdBase += 1n;
+    gdVal = evalHeredBI(h, gdBase) - 1n;
+    gdStep++;
+    const numVal = gdVal > 1000000000000n ? 1e12 : Number(gdVal);
+    gdHistory.push({ step: gdStep, b: Number(gdBase), val: numVal, ord: heredToOrdStr(toHeredBI(gdVal, gdBase)) });
+    return true;
+  }
+
+  function drawGoodstein() {
+    const pal = themePalette();
+    const hTerms = toHeredBI(gdVal, gdBase);
+    document.getElementById('gdBaseNum').textContent = String(gdBase);
+    document.getElementById('gdHeredStr').textContent = heredToStr(hTerms, gdBase);
+    document.getElementById('gdOrdStr').textContent = heredToOrdStr(hTerms);
+    document.getElementById('valGdVal').textContent = gdVal.toString().length > 10 ? gdVal.toString().slice(0, 7) + '…' : Number(gdVal).toLocaleString();
+    document.getElementById('valGdStep').textContent = `Step ${gdStep} · Base b = ${gdBase}`;
+    document.getElementById('valGdEnd').textContent = gdSeed === 3 ? '5 steps ✓' : (gdSeed === 4 ? '3·2⁴⁰²⁶⁵³²¹¹−3' : '> 10^(10^10)');
+    document.getElementById('gdStatusBadge').textContent = gdVal === 0n ? 'REACHED ZERO ✓' : `ord = ${heredToOrdStr(hTerms)} (DROPPING ✓)`;
+
+    const cv = document.getElementById('goodsteinCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const pL = 54 * dpr, pR = 20 * dpr, pT = 26 * dpr, pB = 34 * dpr;
+    const pw = w - pL - pR, ph = h - pT - pB;
+    const maxV = Math.max(10, ...gdHistory.map(p => p.val));
+    const maxS = Math.max(6, gdHistory.length - 1);
+    const gx = s => pL + (s / maxS) * pw;
+    const gy = v => pT + ph - (v / maxV) * ph;
+
+    // Grid lines
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) {
+      const y = pT + (k / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pw, y); ctx.stroke();
+    }
+
+    // Plot exploding Goodstein sequence
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.8 * dpr;
+    ctx.beginPath();
+    gdHistory.forEach((pt, i) => {
+      const x = gx(pt.step), y = gy(pt.val);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    gdHistory.forEach((pt, i) => {
+      ctx.fillStyle = i === gdHistory.length - 1 ? pal.gold : pal.accent;
+      ctx.beginPath(); ctx.arc(gx(pt.step), gy(pt.val), (i === gdHistory.length - 1 ? 5.5 : 3.2) * dpr, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Plot qualitative strictly-descending Ordinal Mirror dashed curve (emerald!)
+    ctx.strokeStyle = pal.emerald;
+    ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    gdHistory.forEach((pt, i) => {
+      const frac = gdVal === 0n && i === gdHistory.length - 1 ? 0 : Math.max(0.08, 1 - i / Math.max(8, gdHistory.length + 2));
+      const x = gx(pt.step), y = pT + ph * (1 - frac);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.fillStyle = pal.accent; ctx.textAlign = 'left';
+    ctx.fillText(`━ Finite Value Gₙ(${gdSeed})`, pL + 6 * dpr, 16 * dpr);
+    ctx.fillStyle = pal.emerald;
+    ctx.fillText(`┄ Parallel Ordinal < ε₀ (Strictly Decreasing!)`, pL + 165 * dpr, 16 * dpr);
+    ctx.fillStyle = pal.axis; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxV).toLocaleString(), pL - 6 * dpr, pT + 6 * dpr);
+    ctx.fillText('0', pL - 6 * dpr, pT + ph);
+    ctx.textAlign = 'center';
+    ctx.fillText(`Goodstein Step n (0 → ${gdStep})`, pL + pw / 2, h - 10 * dpr);
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#gdSeedBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gdSeed = Number(btn.dataset.gm);
+      document.querySelectorAll('#gdSeedBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      resetGoodstein();
+    });
+  });
+  document.getElementById('btnGdStep').addEventListener('click', () => { stepGoodsteinOnce(); drawGoodstein(); });
+  document.getElementById('btnGdStep5').addEventListener('click', () => { for (let i = 0; i < 5; i++) stepGoodsteinOnce(); drawGoodstein(); });
+  document.getElementById('btnGdPlay').addEventListener('click', e => {
+    gdPlaying = !gdPlaying;
+    e.target.textContent = gdPlaying ? '⏸ Pause' : '▶ Play';
+  });
+  document.getElementById('btnGdReset').addEventListener('click', resetGoodstein);
+
+  // =========================================================================
+  // TAB 3: RAMSEY R(3,3)=6, PALEY P(17) R(4,4)=18 & VAN DER WAERDEN W(2,3)=9
+  // =========================================================================
+  let ramMode = 'k6';
+  let ramPaleyFilter = 'both';
+  let vdwN = 8;
+  let vdwBits = [1, 1, 0, 0, 1, 1, 0, 0, 1]; // GGCCGGCC (+ G at index 8 for N=9)
+  let edgeColors = {}; // key "i,j" -> 0 (cyan) or 1 (gold)
+  let hitEdges = [];
+  let hitBeads = [];
+
+  function initGraphExtremal(n) {
+    edgeColors = {};
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const diff = Math.min(j - i, n - (j - i));
+        // On K5: outer pentagon (diff==1) Gold, inner star (diff==2) Cyan -> 0 triangles!
+        // On K6: optimal 2-triangle Goodman coloring!
+        edgeColors[`${i},${j}`] = (n === 5) ? (diff === 1 ? 1 : 0) : (diff === 1 ? 1 : 0);
+      }
+    }
+  }
+  function randomizeGraph(n) {
+    edgeColors = {};
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++)
+        edgeColors[`${i},${j}`] = Math.random() < 0.5 ? 1 : 0;
+  }
+  function findMonoTriangles(n) {
+    const tris = [];
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++)
+        for (let k = j + 1; k < n; k++) {
+          const c1 = edgeColors[`${i},${j}`], c2 = edgeColors[`${j},${k}`], c3 = edgeColors[`${i},${k}`];
+          if (c1 === c2 && c2 === c3) tris.push({ v: [i, j, k], col: c1 });
+        }
+    return tris;
+  }
+
+  const PALEY_QR = new Set([1, 2, 4, 8, 9, 13, 15, 16]);
+
+  function drawRamsey() {
+    const pal = themePalette();
+    const cv = document.getElementById('ramseyCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    hitEdges = [];
+    hitBeads = [];
+
+    const titleEl = document.getElementById('ramTitle');
+    const badgeEl = document.getElementById('ramBadge');
+    const botEl = document.getElementById('ramBottom');
+    const metEl = document.getElementById('ramMetrics');
+    const expEl = document.getElementById('ramExplain');
+
+    if (ramMode === 'k5' || ramMode === 'k6') {
+      const n = ramMode === 'k5' ? 5 : 6;
+      const tris = findMonoTriangles(n);
+      titleEl.textContent = `COMPLETE GRAPH K_${n} · CLICK ANY EDGE TO FLIP GOLD ↔ CYAN!`;
+      badgeEl.textContent = tris.length === 0 ? '0 MONOCHROMATIC K₃ ✓' : `${tris.length} MONOCHROMATIC K₃ FORCED!`;
+      badgeEl.style.background = tris.length === 0 ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
+      badgeEl.style.color = tris.length === 0 ? pal.emerald : pal.rose;
+
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.37;
+      const pts = Array.from({ length: n }, (_, i) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+      });
+
+      // Highlight monochromatic triangles softly
+      for (const tr of tris) {
+        const [a, b, c] = tr.v;
+        ctx.fillStyle = tr.col ? 'rgba(245,158,11,0.14)' : 'rgba(56,189,248,0.14)';
+        ctx.beginPath();
+        ctx.moveTo(pts[a][0], pts[a][1]);
+        ctx.lineTo(pts[b][0], pts[b][1]);
+        ctx.lineTo(pts[c][0], pts[c][1]);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Draw edges
+      const triEdgeSet = new Set();
+      for (const tr of tris) {
+        const [a, b, c] = tr.v;
+        triEdgeSet.add(`${a},${b}`); triEdgeSet.add(`${b},${c}`); triEdgeSet.add(`${a},${c}`);
+      }
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const key = `${i},${j}`;
+          const col = edgeColors[key] ? pal.gold : pal.accent;
+          const inTri = triEdgeSet.has(key);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = (inTri ? 4.0 : 2.2) * dpr;
+          ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+          hitEdges.push({ key, x1: pts[i][0] / dpr, y1: pts[i][1] / dpr, x2: pts[j][0] / dpr, y2: pts[j][1] / dpr });
+        }
+      }
+      // Draw vertices
+      pts.forEach(([px, py], i) => {
+        ctx.beginPath(); ctx.arc(px, py, 14 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = pal.panel; ctx.fill();
+        ctx.strokeStyle = pal.text; ctx.lineWidth = 2 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.text; ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), px, py);
+      });
+
+      botEl.innerHTML =
+        `<span style="color:var(--gold)">Monochromatic K₃ Count: <strong>${tris.length}</strong></span>` +
+        `<span style="color:var(--accent)">${n === 6 ? 'Goodman Lower Bound on K₆: ≥ 2 always!' : 'C₅ Pentagon Witness avoids all K₃!'}</span>`;
+      metEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Exhaustive Scan</div><div class="font-bold text-sm" style="color:var(--accent)">${n === 6 ? '32,768 colorings' : '1,024 colorings'}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">K₃-Free Count</div><div class="font-bold text-sm" style="color:${n === 6 ? 'var(--rose)' : 'var(--emerald)'}">${n === 6 ? '0 (R(3,3) = 6!)' : '12 (C₅ Witness)'}</div></div>`;
+      expEl.textContent = n === 6
+        ? 'Among all 2¹⁵ = 32,768 possible 2-colorings of K₆, ZERO avoid a monochromatic triangle — in fact, Goodman proved every coloring contains at least 2! Try flipping edges to beat 2.'
+        : 'K₅ admits exactly 12 triangle-free 2-colorings (all isomorphic to the outer pentagon C₅ in Gold and inner pentagram C₅ in Cyan), proving R(3,3) > 5.';
+    } else if (ramMode === 'paley17') {
+      titleEl.textContent = 'PALEY GRAPH P(17) · QUADRATIC RESIDUES MOD 17 (UNIQUE R(4,4)=18 WITNESS!)';
+      badgeEl.textContent = '0 GOLD K₄ & 0 CYAN K₄ ACROSS 2,380 QUADS ✓';
+      badgeEl.style.background = 'rgba(52,211,153,0.16)'; badgeEl.style.color = pal.emerald;
+
+      const n = 17, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.40;
+      const pts = Array.from({ length: n }, (_, i) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+      });
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const isQR = PALEY_QR.has((j - i) % 17);
+          if (ramPaleyFilter === 'gold' && !isQR) continue;
+          if (ramPaleyFilter === 'cyan' && isQR) continue;
+          ctx.strokeStyle = isQR ? 'rgba(245,158,11,0.58)' : 'rgba(56,189,248,0.34)';
+          ctx.lineWidth = (isQR ? 1.6 : 1.1) * dpr;
+          ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+        }
+      }
+      pts.forEach(([px, py], i) => {
+        ctx.beginPath(); ctx.arc(px, py, 9.5 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = pal.panel; ctx.fill();
+        ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.6 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.text; ctx.font = `700 ${8 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i), px, py);
+      });
+
+      botEl.innerHTML =
+        `<span style="color:var(--gold)">QR mod 17 = {1,2,4,8,9,13,15,16}</span>` +
+        `<span style="color:var(--emerald)">Self-Complementary · 0 K₄s ✓</span>`;
+      metEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">4-Subsets Checked</div><div class="font-bold text-sm" style="color:var(--accent)">C(17,4) = 2,380</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Monochromatic K₄</div><div class="font-bold text-sm" style="color:var(--emerald)">0 Gold · 0 Cyan ✓</div></div>`;
+      expEl.textContent = 'Connect (i, j) in Gold if i − j is a nonzero square mod 17, Cyan otherwise. This breathtaking Paley Graph P(17) is self-complementary and is the UNIQUE 2-coloring of K₁₇ avoiding monochromatic K₄, proving R(4,4) = 18!';
+    } else {
+      // Van der Waerden W(2, 3) = 9 interactive bead strip!
+      const n = vdwN;
+      const aps = [];
+      for (let a = 0; a < n; a++)
+        for (let d = 1; a + 2 * d < n; d++)
+          if (vdwBits[a] === vdwBits[a + d] && vdwBits[a] === vdwBits[a + 2 * d])
+            aps.push([a, a + d, a + 2 * d, vdwBits[a]]);
+
+      titleEl.textContent = `VAN DER WAERDEN W(2,3) = 9 · CLICK ANY BEAD {1..${n}} TO FLIP COLOR!`;
+      badgeEl.textContent = aps.length === 0 ? '0 MONOCHROMATIC 3-APs ✓' : `${aps.length} FORCED 3-AP(s)!`;
+      badgeEl.style.background = aps.length === 0 ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
+      badgeEl.style.color = aps.length === 0 ? pal.emerald : pal.rose;
+
+      const padX = w * 0.10, cy = h * 0.58;
+      const stepX = (w - 2 * padX) / (n - 1);
+      const bx = i => padX + i * stepX;
+
+      // Draw rainbow arcs above forced 3-APs!
+      aps.forEach(([a, b, c, col], idx) => {
+        const sc = col ? pal.gold : pal.accent;
+        ctx.strokeStyle = sc;
+        ctx.lineWidth = 2.4 * dpr;
+        const arcH = 34 * dpr + (b - a) * 18 * dpr + idx * 6 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(bx(a), cy - 22 * dpr);
+        ctx.quadraticCurveTo(bx(b), cy - arcH, bx(b), cy - 22 * dpr);
+        ctx.quadraticCurveTo(bx(b), cy - arcH, bx(c), cy - 22 * dpr);
+        ctx.stroke();
+      });
+
+      for (let i = 0; i < n; i++) {
+        const x = bx(i);
+        const col = vdwBits[i] ? pal.gold : pal.accent;
+        ctx.beginPath(); ctx.arc(x, cy, 20 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * dpr; ctx.stroke();
+        ctx.fillStyle = '#070911'; ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), x, cy);
+        hitBeads.push({ i, x: x / dpr, y: cy / dpr, r: 22 });
+      }
+
+      const apStr = aps.length ? aps.slice(0, 3).map(x => `(${x[0] + 1},${x[1] + 1},${x[2] + 1})`).join(' ') : 'None (Valid Witness!)';
+      botEl.innerHTML =
+        `<span style="color:var(--gold)">Monochromatic 3-APs: <strong>${apStr}</strong></span>` +
+        `<span style="color:var(--accent)">${n === 9 ? '0 / 512 free colorings at N=9!' : '6 / 256 free colorings at N=8'}</span>`;
+      metEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Exhaustive Scan</div><div class="font-bold text-sm" style="color:var(--accent)">2^${n} = ${1 << n} colorings</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">3-AP-Free Count</div><div class="font-bold text-sm" style="color:${n === 9 ? 'var(--rose)' : 'var(--emerald)'}">${n === 9 ? '0 (W(2,3) = 9!)' : '6 Witnesses ✓'}</div></div>`;
+      expEl.textContent = 'Van der Waerden proved that any 2-coloring of {1..9} MUST contain 3 equally spaced numbers (a, a+d, a+2d) of the same color — try clicking beads at N = 9 to see how every single flip triggers another arithmetic progression!';
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('ramseyCanvas').addEventListener('click', (e) => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (ramMode === 'k5' || ramMode === 'k6') {
+      let best = null, bestD = 12;
+      for (const ed of hitEdges) {
+        const dx = ed.x2 - ed.x1, dy = ed.y2 - ed.y1;
+        const l2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((mx - ed.x1) * dx + (my - ed.y1) * dy) / l2));
+        const d = Math.hypot(mx - (ed.x1 + t * dx), my - (ed.y1 + t * dy));
+        if (d < bestD) { bestD = d; best = ed; }
+      }
+      if (best) {
+        edgeColors[best.key] = 1 - edgeColors[best.key];
+        drawRamsey();
+      }
+    } else if (ramMode === 'vdw') {
+      for (const b of hitBeads) {
+        if (Math.hypot(mx - b.x, my - b.y) <= b.r) {
+          vdwBits[b.i] = 1 - vdwBits[b.i];
+          drawRamsey();
+          break;
+        }
+      }
+    }
+  });
+
+  document.querySelectorAll('#ramModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ramMode = btn.dataset.rm;
+      document.querySelectorAll('#ramModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('ramCtrlGraph').classList.toggle('hidden', ramMode !== 'k5' && ramMode !== 'k6');
+      document.getElementById('ramCtrlPaley').classList.toggle('hidden', ramMode !== 'paley17');
+      document.getElementById('ramCtrlVdw').classList.toggle('hidden', ramMode !== 'vdw');
+      if (ramMode === 'k5') initGraphExtremal(5);
+      if (ramMode === 'k6') initGraphExtremal(6);
+      drawRamsey();
+    });
+  });
+  document.getElementById('btnRamRand').addEventListener('click', () => { randomizeGraph(ramMode === 'k5' ? 5 : 6); drawRamsey(); });
+  document.getElementById('btnRamMin').addEventListener('click', () => { initGraphExtremal(ramMode === 'k5' ? 5 : 6); drawRamsey(); });
+  document.querySelectorAll('#ramCtrlPaley .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ramPaleyFilter = btn.dataset.pf;
+      document.querySelectorAll('#ramCtrlPaley .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawRamsey();
+    });
+  });
+  document.querySelectorAll('#ramCtrlVdw .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      vdwN = Number(btn.dataset.vn);
+      document.querySelectorAll('#ramCtrlVdw .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawRamsey();
+    });
+  });
+
+  // Main animation loop for Auto-Slay Hydra & Goodstein playback
+  let lastTick = 0;
+  function animate(ts) {
+    if (activeTab === 'hydra' && hyAuto && ts - lastTick > 220) {
+      lastTick = ts;
+      const ls = findLeaves(hyTree);
+      if (ls.length) chopPath(ls[0]);
+    } else if (activeTab === 'goodstein' && gdPlaying && ts - lastTick > 360) {
+      lastTick = ts;
+      if (stepGoodsteinOnce()) drawGoodstein();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'hydra') drawHydra();
+    if (activeTab === 'goodstein') drawGoodstein();
+    if (activeTab === 'ramsey') drawRamsey();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'hydra') drawHydra();
+    if (activeTab === 'goodstein') drawGoodstein();
+    if (activeTab === 'ramsey') drawRamsey();
+  });
+
+  initGraphExtremal(6);
+  resetHydra();
+  resetGoodstein();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

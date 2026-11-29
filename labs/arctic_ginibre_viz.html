@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Arctic Circle Theorem &amp; Ginibre Random Matrices</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: ARCTIC CIRCLE THEOREM (AZTEC DIAMOND) -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Arctic Circle · Aztec Diamond Dominoes</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Exact Propp shuffling · Frozen corners vs liquid center ⊙</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnGrow" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Grow</button>
+          <button id="btnResampleAz" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">New</button>
+          <button id="btnArcticCirc" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">⊙</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="aztecCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">
+          <span style="color:#38bdf8">■N</span> <span style="color:#fbbf24">■S</span> <span style="color:#34d399">■W</span> <span style="color:#fb7185">■E</span>
+        </div>
+        <div id="azStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right truncate"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: GINIBRE CIRCULAR & ELLIPTIC LAW -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Ginibre Circular &amp; Elliptic Law (N=72)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Random eigenvalues fill ⊙ · Drag τ from Circle to Semicircle</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnGaussM" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">Gauss</button>
+          <button id="btnCoinM" class="px-1.5 py-0.5 text-[10.5px] font-mono rounded border cursor-pointer">±1</button>
+          <button id="btnNewM" class="px-1.5 py-0.5 text-[10.5px] font-medium rounded border cursor-pointer">New</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="rmtCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">τ=<span id="tauVal">0.00</span></span>
+        <input id="tauSlider" type="range" min="-1.0" max="1.0" step="0.05" value="0.00" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="rmtStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#070b14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: EXACT JOCKUSCH-PROPP-SHOR DOMINO SHUFFLING (AZTEC DIAMOND)
+  // =========================================================================
+  // kind: 0=N, 1=S, 2=W, 3=E
+  const MAX_AZ = 36;
+  let azOrder = 0;
+  let azDominoes = [];
+  let showArcticCircle = true;
+  let growingAz = false;
+
+  function inAztec(r, c, k) {
+    return Math.abs(r - (k - 0.5)) + Math.abs(c - (k - 0.5)) <= k + 1e-6;
+  }
+
+  function azStepOnce() {
+    const k = azOrder + 1;
+    const M = 2 * k;
+    // Build lookup grid of shifted dominoes (kind stored as bitmask at anchor (r+1, c+1))
+    const occ = new Uint8Array(M * M);
+    for (let i = 0; i < azDominoes.length; i++) {
+      const d = azDominoes[i];
+      occ[(d.r + 1) * M + (d.c + 1)] |= (1 << d.k);
+    }
+
+    const survivors = [];
+    const filled = new Uint8Array(M * M);
+
+    for (let i = 0; i < azDominoes.length; i++) {
+      const r = azDominoes[i].r + 1;
+      const c = azDominoes[i].c + 1;
+      const kind = azDominoes[i].k;
+      // Delete colliding pairs: S above N, or E left of W
+      if (kind === 0 && r > 0 && (occ[(r - 1) * M + c] & 2)) continue;
+      if (kind === 1 && r + 1 < M && (occ[(r + 1) * M + c] & 1)) continue;
+      if (kind === 2 && c > 0 && (occ[r * M + (c - 1)] & 8)) continue;
+      if (kind === 3 && c + 1 < M && (occ[r * M + (c + 1)] & 4)) continue;
+
+      let nr = r, nc = c;
+      if (kind === 0) nr--;
+      else if (kind === 1) nr++;
+      else if (kind === 2) nc--;
+      else nc++;
+
+      survivors.push({ r: nr, c: nc, k: kind });
+      filled[nr * M + nc] = 1;
+      if (kind < 2) filled[nr * M + nc + 1] = 1;
+      else filled[(nr + 1) * M + nc] = 1;
+    }
+
+    // Fill every empty active 2x2 block of A_k
+    const par = (k - 1) & 1;
+    for (let r = 0; r < M - 1; r++) {
+      for (let c = 0; c < M - 1; c++) {
+        if (((r + c) & 1) !== par) continue;
+        if (!inAztec(r, c, k) || !inAztec(r, c + 1, k) || !inAztec(r + 1, c, k) || !inAztec(r + 1, c + 1, k)) continue;
+        if (filled[r * M + c] === 0) {
+          if (Math.random() < 0.5) {
+            survivors.push({ r, c, k: 0 });
+            survivors.push({ r: r + 1, c, k: 1 });
+          } else {
+            survivors.push({ r, c, k: 2 });
+            survivors.push({ r, c: c + 1, k: 3 });
+          }
+          filled[r * M + c] = 1;
+          filled[r * M + c + 1] = 1;
+          filled[(r + 1) * M + c] = 1;
+          filled[(r + 1) * M + c + 1] = 1;
+        }
+      }
+    }
+
+    azDominoes = survivors;
+    azOrder = k;
+  }
+
+  function resetAztec(instant) {
+    azOrder = 0;
+    azDominoes = [];
+    if (instant) {
+      growingAz = false;
+      for (let i = 0; i < MAX_AZ; i++) azStepOnce();
+    } else {
+      growingAz = true;
+      azStepOnce();
+    }
+    updateAzUI();
+    drawAztec();
+  }
+
+  const azCanvas = document.getElementById('aztecCanvas');
+  const actx = azCanvas.getContext('2d');
+  const azStat = document.getElementById('azStat');
+  const btnGrow = document.getElementById('btnGrow');
+  const btnResampleAz = document.getElementById('btnResampleAz');
+  const btnArcticCirc = document.getElementById('btnArcticCirc');
+
+  function updateAzUI() {
+    styleBtn(btnGrow, growingAz);
+    styleBtn(btnResampleAz, false);
+    styleBtn(btnArcticCirc, showArcticCircle);
+    const log10Cnt = ((azOrder * (azOrder + 1)) / 2) * Math.log10(2);
+    azStat.textContent = `n=${azOrder} · 10^${log10Cnt.toFixed(0)} tilings`;
+  }
+
+  function drawAztec() {
+    const { w, h, dpr } = resizeCanvas(azCanvas);
+    const t = theme();
+    actx.save();
+    actx.fillStyle = t.canvasBg;
+    actx.fillRect(0, 0, w, h);
+
+    if (azOrder === 0) { actx.restore(); return; }
+
+    const M = 2 * azOrder;
+    const pad = 10 * dpr;
+    const cell = Math.min(w - pad * 2, h - pad * 2) / M;
+    const ox = (w - M * cell) / 2;
+    const oy = (h - M * cell) / 2;
+
+    const colors = t.isDark
+      ? ['#38bdf8', '#fbbf24', '#34d399', '#fb7185']
+      : ['#0284c7', '#d97706', '#059669', '#e11d48'];
+    const gap = Math.max(0.35 * dpr, cell * 0.08);
+
+    for (let i = 0; i < azDominoes.length; i++) {
+      const d = azDominoes[i];
+      const x = ox + d.c * cell + gap * 0.5;
+      const y = oy + d.r * cell + gap * 0.5;
+      const dw = (d.k < 2 ? 2 * cell : cell) - gap;
+      const dh = (d.k < 2 ? cell : 2 * cell) - gap;
+      actx.fillStyle = colors[d.k];
+      actx.fillRect(x, y, dw, dh);
+    }
+
+    // Exact Arctic Circle overlay: radius R = n / sqrt(2) centered at diamond center
+    if (showArcticCircle) {
+      const cx = ox + azOrder * cell;
+      const cy = oy + azOrder * cell;
+      const rArc = (azOrder / Math.SQRT2) * cell;
+      actx.strokeStyle = t.isDark ? '#ffffff' : '#0f172a';
+      actx.lineWidth = 1.6 * dpr;
+      actx.setLineDash([4 * dpr, 3 * dpr]);
+      actx.beginPath();
+      actx.arc(cx, cy, rArc, 0, Math.PI * 2);
+      actx.stroke();
+      actx.setLineDash([]);
+    }
+
+    actx.restore();
+  }
+
+  btnGrow.addEventListener('click', () => resetAztec(false));
+  btnResampleAz.addEventListener('click', () => resetAztec(true));
+  btnArcticCirc.addEventListener('click', () => {
+    showArcticCircle = !showArcticCircle;
+    updateAzUI();
+    drawAztec();
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: COMPLEX HESSENBERG + WILKINSON QR RANDOM MATRIX EIGENSOLVER
+  // =========================================================================
+  const N_RMT = 72;
+  let rmtDist = 'gauss';
+  let tau = 0.0;
+  // Store base independent Hermitian matrices H, K (real & imag parts) so dragging tau is continuous!
+  let Hr, Hi, Kr, Ki;
+  let curEigs = [];
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function generateBaseMatrices() {
+    const n = N_RMT;
+    const scale = 1 / Math.sqrt(2 * n);
+    Hr = new Float64Array(n * n); Hi = new Float64Array(n * n);
+    Kr = new Float64Array(n * n); Ki = new Float64Array(n * n);
+
+    const sample = () => (rmtDist === 'gauss' ? randn() : (Math.random() < 0.5 ? -1 : 1));
+    const fillHerm = (Ar, Ai) => {
+      for (let i = 0; i < n; i++) {
+        // Diagonal must be real with variance 1/N
+        Ar[i * n + i] = sample() * Math.sqrt(1 / n);
+        Ai[i * n + i] = 0;
+        for (let j = i + 1; j < n; j++) {
+          const re = sample() * scale;
+          const im = sample() * scale;
+          Ar[i * n + j] = re; Ai[i * n + j] = im;
+          Ar[j * n + i] = re; Ai[j * n + i] = -im;
+        }
+      }
+    };
+    fillHerm(Hr, Hi);
+    fillHerm(Kr, Ki);
+  }
+
+  // Complex Householder Hessenberg + Wilkinson-shifted Givens QR eigenvalue solver
+  function complexEigvals(Ar, Ai, n) {
+    // 1) Reduce A to upper Hessenberg via Householder reflections
+    for (let k = 0; k < n - 2; k++) {
+      let norm2 = 0;
+      for (let i = k + 1; i < n; i++) {
+        const re = Ar[i * n + k], im = Ai[i * n + k];
+        norm2 += re * re + im * im;
+      }
+      const norm = Math.sqrt(norm2);
+      if (norm < 1e-14) continue;
+
+      const x0r = Ar[(k + 1) * n + k], x0i = Ai[(k + 1) * n + k];
+      const abs0 = Math.hypot(x0r, x0i);
+      const pr = abs0 > 1e-15 ? x0r / abs0 : 1;
+      const pi = abs0 > 1e-15 ? x0i / abs0 : 0;
+
+      // v = x + norm * e^{i arg(x0)} e_1
+      const m = n - k - 1;
+      const vr = new Float64Array(m), vi = new Float64Array(m);
+      vr[0] = x0r + norm * pr;
+      vi[0] = x0i + norm * pi;
+      let v2 = vr[0] * vr[0] + vi[0] * vi[0];
+      for (let i = 1; i < m; i++) {
+        vr[i] = Ar[(k + 1 + i) * n + k];
+        vi[i] = Ai[(k + 1 + i) * n + k];
+        v2 += vr[i] * vr[i] + vi[i] * vi[i];
+      }
+      if (v2 < 1e-30) continue;
+      const beta = 2 / v2;
+
+      // Left apply: A[k+1:, k:] -= beta * v * (v^H * A[k+1:, k:])
+      for (let j = k; j < n; j++) {
+        let sr = 0, si = 0;
+        for (let i = 0; i < m; i++) {
+          const ar = Ar[(k + 1 + i) * n + j], ai = Ai[(k + 1 + i) * n + j];
+          sr += vr[i] * ar + vi[i] * ai;
+          si += vr[i] * ai - vi[i] * ar;
+        }
+        sr *= beta; si *= beta;
+        for (let i = 0; i < m; i++) {
+          Ar[(k + 1 + i) * n + j] -= vr[i] * sr - vi[i] * si;
+          Ai[(k + 1 + i) * n + j] -= vr[i] * si + vi[i] * sr;
+        }
+      }
+      // Right apply: A[:, k+1:] -= beta * (A[:, k+1:] * v) * v^H
+      for (let i = 0; i < n; i++) {
+        let sr = 0, si = 0;
+        for (let j = 0; j < m; j++) {
+          const ar = Ar[i * n + (k + 1 + j)], ai = Ai[i * n + (k + 1 + j)];
+          sr += ar * vr[j] - ai * vi[j];
+          si += ar * vi[j] + ai * vr[j];
+        }
+        sr *= beta; si *= beta;
+        for (let j = 0; j < m; j++) {
+          Ar[i * n + (k + 1 + j)] -= sr * vr[j] + si * vi[j];
+          Ai[i * n + (k + 1 + j)] -= si * vr[j] - sr * vi[j];
+        }
+      }
+    }
+
+    // 2) Implicit/Explicit Wilkinson-shifted Givens QR iteration on upper Hessenberg H
+    const eigs = [];
+    let m = n;
+    let iter = 0;
+    const cs = new Float64Array(n);
+    const snr = new Float64Array(n), sni = new Float64Array(n);
+
+    while (m > 0) {
+      if (m === 1) {
+        eigs.push([Ar[0], Ai[0]]);
+        break;
+      }
+      // Check deflation from bottom
+      let l = m - 1;
+      while (l > 0) {
+        const sub = Math.hypot(Ar[l * n + (l - 1)], Ai[l * n + (l - 1)]);
+        const diag = Math.hypot(Ar[(l - 1) * n + (l - 1)], Ai[(l - 1) * n + (l - 1)])
+          + Math.hypot(Ar[l * n + l], Ai[l * n + l]);
+        if (sub <= 1e-11 * Math.max(1e-12, diag)) {
+          Ar[l * n + (l - 1)] = 0; Ai[l * n + (l - 1)] = 0;
+          break;
+        }
+        l--;
+      }
+      if (l === m - 1) {
+        eigs.push([Ar[(m - 1) * n + (m - 1)], Ai[(m - 1) * n + (m - 1)]]);
+        m--;
+        iter = 0;
+        continue;
+      }
+      if (iter > 60) {
+        // Safety fallback
+        eigs.push([Ar[(m - 1) * n + (m - 1)], Ai[(m - 1) * n + (m - 1)]]);
+        m--;
+        iter = 0;
+        continue;
+      }
+      iter++;
+
+      // Wilkinson shift from bottom 2x2 block
+      let sr, si;
+      if (iter % 15 === 0) {
+        // Exceptional shift to escape symmetry cycles
+        sr = Math.hypot(Ar[(m - 1) * n + (m - 2)], Ai[(m - 1) * n + (m - 2)]) * 0.75;
+        si = sr * 0.43;
+      } else {
+        const a = m - 2, b = m - 1;
+        const a11r = Ar[a * n + a], a11i = Ai[a * n + a];
+        const a12r = Ar[a * n + b], a12i = Ai[a * n + b];
+        const a21r = Ar[b * n + a], a21i = Ai[b * n + a];
+        const a22r = Ar[b * n + b], a22i = Ai[b * n + b];
+        const trR = a11r + a22r, trI = a11i + a22i;
+        const dR = a11r - a22r, dI = a11i - a22i;
+        const discR = dR * dR - dI * dI + 4 * (a12r * a21r - a12i * a21i);
+        const discI = 2 * dR * dI + 4 * (a12r * a21i + a12i * a21r);
+        const rD = Math.hypot(discR, discI);
+        const sqR = Math.sqrt(0.5 * (rD + discR));
+        const sqI = Math.sqrt(0.5 * Math.max(0, rD - discR)) * (discI >= 0 ? 1 : -1);
+        const l1r = 0.5 * (trR + sqR), l1i = 0.5 * (trI + sqI);
+        const l2r = 0.5 * (trR - sqR), l2i = 0.5 * (trI - sqI);
+        if (Math.hypot(l1r - a22r, l1i - a22i) < Math.hypot(l2r - a22r, l2i - a22i)) {
+          sr = l1r; si = l1i;
+        } else {
+          sr = l2r; si = l2i;
+        }
+      }
+
+      // Shift diagonal: H[l:m, l:m] -= s I
+      for (let i = l; i < m; i++) {
+        Ar[i * n + i] -= sr;
+        Ai[i * n + i] -= si;
+      }
+
+      // QR step via Givens rotations on rows k, k+1 for k = l .. m-2
+      for (let k = l; k < m - 1; k++) {
+        const xr = Ar[k * n + k], xi = Ai[k * n + k];
+        const yr = Ar[(k + 1) * n + k], yi = Ai[(k + 1) * n + k];
+        const r = Math.hypot(xr, xi, yr, yi);
+        if (r < 1e-30) {
+          cs[k] = 1; snr[k] = 0; sni[k] = 0;
+          continue;
+        }
+        const ax = Math.hypot(xr, xi);
+        let c, sRe, sIm;
+        if (ax < 1e-30) {
+          c = 0; sRe = 1; sIm = 0;
+        } else {
+          c = ax / r;
+          // s = (x / |x|) * conj(y) / r so that c*x + s*y = r*(x/|x|) and -conj(s)*x + c*y = 0
+          const px = xr / ax, py = xi / ax;
+          sRe = (px * yr + py * yi) / r;
+          sIm = (py * yr - px * yi) / r;
+        }
+        cs[k] = c; snr[k] = sRe; sni[k] = sIm;
+
+        // Left multiply rows k, k+1 across cols k .. m-1
+        for (let j = k; j < m; j++) {
+          const uR = Ar[k * n + j], uI = Ai[k * n + j];
+          const vR = Ar[(k + 1) * n + j], vI = Ai[(k + 1) * n + j];
+          Ar[k * n + j] = c * uR + (sRe * vR - sIm * vI);
+          Ai[k * n + j] = c * uI + (sRe * vI + sIm * vR);
+          Ar[(k + 1) * n + j] = -(sRe * uR + sIm * uI) + c * vR;
+          Ai[(k + 1) * n + j] = -(sRe * uI - sIm * uR) + c * vI;
+        }
+      }
+
+      // Right multiply R * Q across cols k, k+1 (using G^H = [[c, -s], [conj(s), c]])
+      for (let k = l; k < m - 1; k++) {
+        const c = cs[k], sRe = snr[k], sIm = sni[k];
+        const rowLim = Math.min(m - 1, k + 2);
+        for (let i = l; i <= rowLim; i++) {
+          const uR = Ar[i * n + k], uI = Ai[i * n + k];
+          const vR = Ar[i * n + (k + 1)], vI = Ai[i * n + (k + 1)];
+          Ar[i * n + k] = c * uR + (sRe * vR + sIm * vI);
+          Ai[i * n + k] = c * uI + (sRe * vI - sIm * vR);
+          Ar[i * n + (k + 1)] = -(sRe * uR - sIm * uI) + c * vR;
+          Ai[i * n + (k + 1)] = -(sRe * uI + sIm * uR) + c * vI;
+        }
+      }
+
+      // Unshift diagonal
+      for (let i = l; i < m; i++) {
+        Ar[i * n + i] += sr;
+        Ai[i * n + i] += si;
+      }
+    }
+    return eigs;
+  }
+
+  function solveRMT() {
+    const n = N_RMT;
+    const cH = Math.sqrt(0.5 * (1 + tau));
+    const cK = Math.sqrt(0.5 * (1 - tau));
+    const Mr = new Float64Array(n * n);
+    const Mi = new Float64Array(n * n);
+    // M = cH * H + i * cK * K
+    for (let idx = 0; idx < n * n; idx++) {
+      Mr[idx] = cH * Hr[idx] - cK * Ki[idx];
+      Mi[idx] = cH * Hi[idx] + cK * Kr[idx];
+    }
+    curEigs = complexEigvals(Mr, Mi, n);
+  }
+
+  const rmtCanvas = document.getElementById('rmtCanvas');
+  const rctx = rmtCanvas.getContext('2d');
+  const tauSlider = document.getElementById('tauSlider');
+  const tauVal = document.getElementById('tauVal');
+  const rmtStat = document.getElementById('rmtStat');
+  const btnGaussM = document.getElementById('btnGaussM');
+  const btnCoinM = document.getElementById('btnCoinM');
+  const btnNewM = document.getElementById('btnNewM');
+
+  function updateRMTUI() {
+    tauVal.textContent = (tau > 0 ? '+' : '') + tau.toFixed(2);
+    styleBtn(btnGaussM, rmtDist === 'gauss');
+    styleBtn(btnCoinM, rmtDist === 'coin');
+    styleBtn(btnNewM, false);
+    if (Math.abs(tau) < 0.03) rmtStat.textContent = 'Circular Law (r=1)';
+    else if (Math.abs(tau) > 0.97) rmtStat.textContent = 'Wigner Semicircle';
+    else rmtStat.textContent = `a=${(1 + tau).toFixed(2)}, b=${(1 - tau).toFixed(2)}`;
+  }
+
+  function drawRMT() {
+    const { w, h, dpr } = resizeCanvas(rmtCanvas);
+    const t = theme();
+    rctx.save();
+    rctx.fillStyle = t.canvasBg;
+    rctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const scale = Math.min(w, h) * 0.215; // [-2.2, 2.2] fits cleanly
+
+    // Axes Re(z), Im(z)
+    rctx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+    rctx.lineWidth = 1 * dpr;
+    rctx.beginPath();
+    rctx.moveTo(10 * dpr, cy); rctx.lineTo(w - 10 * dpr, cy);
+    rctx.moveTo(cx, 10 * dpr); rctx.lineTo(cx, h - 10 * dpr);
+    rctx.stroke();
+
+    // Theoretical Girko-Sommers Elliptic Law boundary: semi-axes a = 1 + tau, b = 1 - tau
+    const a = Math.max(0.015, 1 + tau);
+    const b = Math.max(0.015, 1 - tau);
+    rctx.save();
+    rctx.strokeStyle = t.isDark ? 'rgba(251,191,36,0.72)' : 'rgba(217,119,6,0.78)';
+    rctx.fillStyle = t.isDark ? 'rgba(251,191,36,0.06)' : 'rgba(217,119,6,0.06)';
+    rctx.lineWidth = 1.4 * dpr;
+    rctx.setLineDash([4 * dpr, 3 * dpr]);
+    rctx.beginPath();
+    rctx.ellipse(cx, cy, a * scale, b * scale, 0, 0, Math.PI * 2);
+    rctx.fill();
+    rctx.stroke();
+    rctx.restore();
+
+    // When near Wigner Semicircle (|tau| > 0.96), draw exact Wigner semicircle density curve!
+    if (Math.abs(tau) > 0.96) {
+      const horiz = tau > 0;
+      rctx.strokeStyle = t.isDark ? 'rgba(56,189,248,0.65)' : 'rgba(2,132,199,0.65)';
+      rctx.fillStyle = t.isDark ? 'rgba(56,189,248,0.12)' : 'rgba(2,132,199,0.10)';
+      rctx.lineWidth = 1.5 * dpr;
+      rctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = -2 + (4 * i) / 80;
+        const rho = Math.sqrt(Math.max(0, 4 - u * u)) * 0.55;
+        const px = horiz ? cx + u * scale : cx + rho * scale;
+        const py = horiz ? cy - rho * scale : cy - u * scale;
+        if (i === 0) rctx.moveTo(px, py); else rctx.lineTo(px, py);
+      }
+      rctx.closePath();
+      rctx.fill();
+      rctx.stroke();
+    }
+
+    // Plot all N_RMT complex eigenvalues
+    for (let i = 0; i < curEigs.length; i++) {
+      const [re, im] = curEigs[i];
+      const sx = cx + re * scale;
+      const sy = cy - im * scale;
+      const normR = Math.hypot(re / Math.max(0.1, a), im / Math.max(0.1, b));
+      rctx.fillStyle = normR <= 1.06
+        ? (rmtDist === 'gauss' ? '#38bdf8' : '#34d399')
+        : '#fbbf24';
+      rctx.beginPath();
+      rctx.arc(sx, sy, 2.5 * dpr, 0, Math.PI * 2);
+      rctx.fill();
+    }
+
+    // HUD labels
+    rctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    rctx.fillStyle = rmtDist === 'gauss' ? '#38bdf8' : '#34d399';
+    rctx.fillText(rmtDist === 'gauss' ? 'Gaussian i.i.d.' : '±1 Coin Flips (Tao–Vu)', 8 * dpr, 14 * dpr);
+    rctx.fillStyle = t.muted;
+    rctx.textAlign = 'right';
+    rctx.fillText('Re(λ) / Im(λ)', w - 8 * dpr, 14 * dpr);
+    rctx.textAlign = 'left';
+
+    rctx.restore();
+  }
+
+  tauSlider.addEventListener('input', () => {
+    tau = parseFloat(tauSlider.value);
+    solveRMT();
+    updateRMTUI();
+    drawRMT();
+  });
+  btnGaussM.addEventListener('click', () => {
+    rmtDist = 'gauss';
+    generateBaseMatrices();
+    solveRMT();
+    updateRMTUI();
+    drawRMT();
+  });
+  btnCoinM.addEventListener('click', () => {
+    rmtDist = 'coin';
+    generateBaseMatrices();
+    solveRMT();
+    updateRMTUI();
+    drawRMT();
+  });
+  btnNewM.addEventListener('click', () => {
+    generateBaseMatrices();
+    solveRMT();
+    drawRMT();
+  });
+
+  // ---------- Boot ----------
+  resetAztec(true);
+  generateBaseMatrices();
+  solveRMT();
+  updateRMTUI();
+  drawRMT();
+
+  let frame = 0;
+  function tick() {
+    frame++;
+    if (growingAz && frame % 3 === 0) {
+      azStepOnce();
+      if (azOrder >= MAX_AZ) growingAz = false;
+      updateAzUI();
+      drawAztec();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawAztec();
+    drawRMT();
+  });
+  window.addEventListener('themechange', () => {
+    updateAzUI();
+    updateRMTUI();
+    drawAztec();
+    drawRMT();
+  });
+})();
+</script>
+</body>
+</html>

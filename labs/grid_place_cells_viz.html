@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entorhinal Grid Cells &amp; Hippocampal Place Cells (2014 Nobel)</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: LIVE 32x32 MEXICAN-HAT GRID-CELL ATTRACTOR SHEET -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Grid-Cell Cortical Torus · Mexican Hat ⊙</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Noise self-organizes into hexagonal lattice · Drag to path-integrate</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnNoiseSheet" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Noise</button>
+          <button id="btnDrift" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Drift</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="gridCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">32×32 T² · σₑ=1.75, σᵢ=3.5</div>
+        <div id="gridStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: MULTI-SCALE GRID-TO-PLACE-CELL INTERFERENCE -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Place-Cell Decoder · 3-Scale Interference</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Drag animal in 6×6 room · 3 Moser scales kill all 35 false ghosts</div>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button data-m="1" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">1 Mod</button>
+          <button data-m="2" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">2 Mod</button>
+          <button data-m="3" class="mod-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3 Mod ⊙</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="placeCanvas" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">Scales 1 : 1.42 : 2.02 (CRT)</div>
+        <div id="placeStat" class="font-mono text-[10.5px] font-medium text-right shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: LIVE 32x32 BURAK-FIETE MEXICAN-HAT GRID-CELL ATTRACTOR SHEET
+  // =========================================================================
+  const N = 32;
+  const sigE = 1.75, sigI = 3.5;
+  const ampE = 0.65, ampI = 0.50;
+  let sheet = new Float32Array(N * N);
+  let tmpX = new Float32Array(N * N);
+  let excBuf = new Float32Array(N * N);
+  let inhBuf = new Float32Array(N * N);
+  let stepCount = 0;
+  let driftOn = false;
+  let vx = 0, vy = 0;
+
+  // Separable 1D periodic Gaussian convolution with fractional shift (exact Burak-Fiete velocity shift!)
+  function build1DKernel(sigma, shift) {
+    const rad = Math.min(11, Math.ceil(sigma * 3.1));
+    const k = new Float32Array(2 * rad + 1);
+    for (let d = -rad; d <= rad; d++) {
+      const u = d - shift;
+      k[d + rad] = Math.exp(-(u * u) / (2 * sigma * sigma));
+    }
+    return { k, rad };
+  }
+
+  function conv2DSeparable(src, dst, sigma, shiftX, shiftY) {
+    const kx = build1DKernel(sigma, shiftX);
+    const ky = build1DKernel(sigma, shiftY);
+    // Horizontal pass
+    for (let y = 0; y < N; y++) {
+      const row = y * N;
+      for (let x = 0; x < N; x++) {
+        let sum = 0;
+        for (let d = -kx.rad; d <= kx.rad; d++) {
+          const sx = (x - d + N) & 31;
+          sum += src[row + sx] * kx.k[d + kx.rad];
+        }
+        tmpX[row + x] = sum;
+      }
+    }
+    // Vertical pass
+    for (let y = 0; y < N; y++) {
+      const row = y * N;
+      for (let x = 0; x < N; x++) {
+        let sum = 0;
+        for (let d = -ky.rad; d <= ky.rad; d++) {
+          const sy = (y - d + N) & 31;
+          sum += tmpX[sy * N + x] * ky.k[d + ky.rad];
+        }
+        dst[row + x] = sum;
+      }
+    }
+  }
+
+  function seedNoise() {
+    for (let i = 0; i < N * N; i++) {
+      sheet[i] = 0.5 + (Math.random() - 0.5) * 0.14;
+    }
+    stepCount = 0;
+  }
+
+  function stepAttractor(iters) {
+    const dt = 0.15;
+    const sx = driftOn ? 0.22 : vx;
+    const sy = driftOn ? 0.12 : vy;
+    for (let it = 0; it < iters; it++) {
+      conv2DSeparable(sheet, excBuf, sigE, sx, sy);
+      conv2DSeparable(sheet, inhBuf, sigI, sx, sy);
+      for (let i = 0; i < N * N; i++) {
+        const inp = ampE * excBuf[i] - ampI * inhBuf[i] + 1.0;
+        const relu = inp > 0 ? inp : 0;
+        let ns = sheet[i] + dt * (-sheet[i] + relu);
+        if (ns < 0) ns = 0; else if (ns > 20) ns = 20;
+        sheet[i] = ns;
+      }
+      stepCount++;
+    }
+    vx *= 0.82;
+    vy *= 0.82;
+  }
+
+  const gridOff = document.createElement('canvas');
+  gridOff.width = N;
+  gridOff.height = N;
+  const gridOffCtx = gridOff.getContext('2d');
+  const gridImg = gridOffCtx.createImageData(N, N);
+
+  const gridCanvas = document.getElementById('gridCanvas');
+  const gctx = gridCanvas.getContext('2d');
+  const gridStat = document.getElementById('gridStat');
+  const btnNoiseSheet = document.getElementById('btnNoiseSheet');
+  const btnDrift = document.getElementById('btnDrift');
+
+  function updateGridUI() {
+    styleBtn(btnNoiseSheet, false);
+    styleBtn(btnDrift, driftOn);
+  }
+
+  function drawGridSheet() {
+    const { w, h, dpr } = resizeCanvas(gridCanvas);
+    let maxV = 0.2;
+    for (let i = 0; i < N * N; i++) if (sheet[i] > maxV) maxV = sheet[i];
+
+    const data = gridImg.data;
+    for (let i = 0; i < N * N; i++) {
+      const u = Math.pow(sheet[i] / maxV, 0.78);
+      // Deep neural indigo -> electric cyan -> glowing gold peak
+      let r, g, b;
+      if (u < 0.58) {
+        const s = u / 0.58;
+        r = Math.round(7 + 30 * s);
+        g = Math.round(11 + 175 * s);
+        b = Math.round(24 + 225 * s);
+      } else {
+        const s = (u - 0.58) / 0.42;
+        r = Math.round(37 + 218 * s);
+        g = Math.round(186 + 56 * s);
+        b = Math.round(249 - 140 * s);
+      }
+      const k = i * 4;
+      data[k] = r; data[k + 1] = g; data[k + 2] = b; data[k + 3] = 255;
+    }
+    gridOffCtx.putImageData(gridImg, 0, 0);
+
+    gctx.save();
+    gctx.fillStyle = '#070b16';
+    gctx.fillRect(0, 0, w, h);
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2, oy = (h - side) / 2;
+    gctx.imageSmoothingEnabled = true;
+    gctx.drawImage(gridOff, ox, oy, side, side);
+
+    gctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    gctx.fillStyle = 'rgba(248,250,252,0.82)';
+    gctx.fillText(stepCount < 45 ? 'Crystallizing...' : 'Hex Lattice (6-fold)', 8 * dpr, 13 * dpr);
+    gridStat.textContent = driftOn ? 'Path integrating ↗' : `Step ${stepCount}`;
+    gctx.restore();
+  }
+
+  let dragGrid = false, lastGX = 0, lastGY = 0;
+  gridCanvas.addEventListener('pointerdown', (e) => {
+    dragGrid = true; lastGX = e.clientX; lastGY = e.clientY;
+    gridCanvas.setPointerCapture(e.pointerId);
+  });
+  gridCanvas.addEventListener('pointermove', (e) => {
+    if (!dragGrid) return;
+    vx = Math.max(-0.55, Math.min(0.55, (e.clientX - lastGX) * 0.045));
+    vy = Math.max(-0.55, Math.min(0.55, (e.clientY - lastGY) * 0.045));
+    lastGX = e.clientX; lastGY = e.clientY;
+  });
+  gridCanvas.addEventListener('pointerup', () => { dragGrid = false; });
+  gridCanvas.addEventListener('pointercancel', () => { dragGrid = false; });
+
+  btnNoiseSheet.addEventListener('click', () => { seedNoise(); });
+  btnDrift.addEventListener('click', () => { driftOn = !driftOn; updateGridUI(); });
+
+  // =========================================================================
+  // RIGHT PANEL: 3-SCALE MOSER GRID-TO-PLACE-CELL INTERFERENCE (6x6 ARENA)
+  // =========================================================================
+  const PG = 140;
+  const L_ROOM = 6.0;
+  let numMods = 3;
+  let animalX = 0.85, animalY = -0.60;
+
+  const MODS = [
+    { lam: 1.00, rot: (7 * Math.PI) / 180 },
+    { lam: 1.42, rot: (23 * Math.PI) / 180 },
+    { lam: 2.02, rot: (41 * Math.PI) / 180 },
+  ].map(m => {
+    const kmag = (4 * Math.PI) / (Math.sqrt(3) * m.lam);
+    return {
+      k: [0, 1, 2].map(j => [
+        kmag * Math.cos(m.rot + (j * Math.PI) / 3),
+        kmag * Math.sin(m.rot + (j * Math.PI) / 3),
+      ]),
+    };
+  });
+
+  const placeOff = document.createElement('canvas');
+  placeOff.width = PG;
+  placeOff.height = PG;
+  const placeOffCtx = placeOff.getContext('2d');
+  const placeImg = placeOffCtx.createImageData(PG, PG);
+
+  let maxAlias = 0;
+
+  function renderPlaceField() {
+    const data = placeImg.data;
+    maxAlias = 0;
+
+    for (let j = 0; j < PG; j++) {
+      const y = (L_ROOM / 2) - (L_ROOM * j) / (PG - 1);
+      const dy = y - animalY;
+      for (let i = 0; i < PG; i++) {
+        const x = -(L_ROOM / 2) + (L_ROOM * i) / (PG - 1);
+        const dx = x - animalX;
+
+        let prod = 1.0;
+        for (let m = 0; m < numMods; m++) {
+          const kv = MODS[m].k;
+          const acc = Math.cos(kv[0][0] * dx + kv[0][1] * dy)
+                    + Math.cos(kv[1][0] * dx + kv[1][1] * dy)
+                    + Math.cos(kv[2][0] * dx + kv[2][1] * dy);
+          let g = (acc + 1.5) / 4.5;
+          if (g < 0) g = 0; else if (g > 1) g = 1;
+          prod *= g;
+        }
+
+        // Hippocampal ReLU dendritic threshold sharpens 3-module coincidence into 1 pure spike!
+        const val = numMods === 3 ? Math.max(0, (prod - 0.16) / 0.84) : prod;
+        if (Math.hypot(dx, dy) > 0.55 && val > maxAlias) maxAlias = val;
+
+        const u = Math.pow(val, 0.72);
+        let r, g, b;
+        if (u < 0.55) {
+          const s = u / 0.55;
+          r = Math.round(6 + 24 * s);
+          g = Math.round(10 + 160 * s);
+          b = Math.round(22 + 225 * s);
+        } else {
+          const s = (u - 0.55) / 0.45;
+          r = Math.round(30 + 225 * s);
+          g = Math.round(170 + 75 * s);
+          b = Math.round(247 - 155 * s);
+        }
+        const idx = (j * PG + i) * 4;
+        data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = 255;
+      }
+    }
+    placeOffCtx.putImageData(placeImg, 0, 0);
+  }
+
+  const placeCanvas = document.getElementById('placeCanvas');
+  const pctx = placeCanvas.getContext('2d');
+  const modBtns = [...document.querySelectorAll('.mod-btn')];
+  const placeStat = document.getElementById('placeStat');
+
+  function updatePlaceUI() {
+    modBtns.forEach(b => styleBtn(b, parseInt(b.dataset.m, 10) === numMods));
+    if (numMods === 1) {
+      placeStat.style.color = '#fb7185';
+      placeStat.textContent = '36 ambiguous clones!';
+    } else if (numMods === 2) {
+      placeStat.style.color = '#fbbf24';
+      placeStat.textContent = `Max ghost: ${(maxAlias * 100).toFixed(0)}%`;
+    } else {
+      placeStat.style.color = '#34d399';
+      placeStat.textContent = `Unique ⊙ (ghost ${(maxAlias * 100).toFixed(0)}%)`;
+    }
+  }
+
+  function drawPlace() {
+    const { w, h, dpr } = resizeCanvas(placeCanvas);
+    pctx.save();
+    pctx.fillStyle = '#060a16';
+    pctx.fillRect(0, 0, w, h);
+
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2, oy = (h - side) / 2;
+    pctx.imageSmoothingEnabled = true;
+    pctx.drawImage(placeOff, ox, oy, side, side);
+
+    // True animal position crosshair ⊙
+    const ax = ox + ((animalX + L_ROOM / 2) / L_ROOM) * side;
+    const ay = oy + ((L_ROOM / 2 - animalY) / L_ROOM) * side;
+    pctx.strokeStyle = '#ffffff';
+    pctx.lineWidth = 1.5 * dpr;
+    pctx.beginPath();
+    pctx.arc(ax, ay, 7.5 * dpr, 0, Math.PI * 2);
+    pctx.stroke();
+
+    pctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    pctx.fillStyle = 'rgba(248,250,252,0.85)';
+    pctx.fillText(`True pos (${animalX.toFixed(1)}, ${animalY.toFixed(1)})`, 8 * dpr, 13 * dpr);
+
+    updatePlaceUI();
+    pctx.restore();
+  }
+
+  let dragPlace = false;
+  function moveAnimal(e) {
+    const rect = placeCanvas.getBoundingClientRect();
+    const side = Math.min(rect.width, rect.height);
+    const ox = (rect.width - side) / 2, oy = (rect.height - side) / 2;
+    animalX = Math.max(-2.7, Math.min(2.7, -L_ROOM / 2 + ((e.clientX - rect.left - ox) / side) * L_ROOM));
+    animalY = Math.max(-2.7, Math.min(2.7, L_ROOM / 2 - ((e.clientY - rect.top - oy) / side) * L_ROOM));
+    renderPlaceField();
+    drawPlace();
+  }
+  placeCanvas.addEventListener('pointerdown', (e) => {
+    dragPlace = true; placeCanvas.setPointerCapture(e.pointerId); moveAnimal(e);
+  });
+  placeCanvas.addEventListener('pointermove', (e) => { if (dragPlace) moveAnimal(e); });
+  placeCanvas.addEventListener('pointerup', () => { dragPlace = false; });
+  placeCanvas.addEventListener('pointercancel', () => { dragPlace = false; });
+
+  modBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      numMods = parseInt(btn.dataset.m, 10);
+      renderPlaceField();
+      drawPlace();
+    });
+  });
+
+  // ---------- Boot & animation ----------
+  seedNoise();
+  stepAttractor(65); // pre-warm slightly so hexagonal spots are already emerging on frame 1!
+  updateGridUI();
+  renderPlaceField();
+  drawPlace();
+
+  function tick() {
+    stepAttractor(2);
+    drawGridSheet();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawGridSheet();
+    drawPlace();
+  });
+  window.addEventListener('themechange', () => {
+    updateGridUI();
+    updatePlaceUI();
+  });
+})();
+</script>
+</body>
+</html>

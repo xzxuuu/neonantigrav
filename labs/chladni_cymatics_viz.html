@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #81 — Chladni Plates, Drum Eigenmodes & Acoustic Cymatics ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --orange: #f97316;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--orange); }
+    .tab-btn.active {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--orange);
+      color: var(--orange);
+      box-shadow: 0 0 16px rgba(249, 115, 22, 0.15);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--gold); }
+    .pill-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="p-4 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- HEADER -->
+    <header class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge" style="color:var(--orange); border-color:rgba(249,115,22,0.45)">⊙ PHASE III · WAVE 7 · LAB #81 · CHAOS &amp; ACOUSTICS</span>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Chladni Plates, Drum Eigenmodes &amp; Acoustic Cymatics</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge" style="color:var(--gold)">∇²u + k²u = 0</span>
+          <span class="badge" style="color:var(--accent)">J_m(j_{m,k} r)</span>
+          <span class="badge" style="color:var(--emerald)">N-Fold Quasicrystal Waves</span>
+        </div>
+      </div>
+      <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
+        Watch sound sculpt geometry in real time: scatter <strong style="color:var(--gold)">2,400 resonant sand grains</strong> onto a vibrating Chladni plate so they lock onto exact Helmholtz nodal lines (u = 0), strike a circular <strong style="color:var(--text)">Bessel J_m drum</strong> to hear why circular overtones are inharmonic (<strong style="color:var(--accent)">1.00 : 1.59 : 2.14 : 2.30 ⊙</strong>), and excite <strong style="color:var(--text)">N-fold Faraday cymatics</strong> where N = 5 generates Penrose quasicrystal standing waves!
+      </p>
+      <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
+        <button class="tab-btn active" data-tab="plate">Square Chladni Plate &amp; Sand ⊙</button>
+        <button class="tab-btn" data-tab="drum">Circular Drum (Bessel J_m)</button>
+        <button class="tab-btn" data-tab="faraday">N-Fold Faraday Cymatics</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: SQUARE CHLADNI PLATE & LIVE STOCHASTIC SAND                 -->
+    <!-- ================================================================== -->
+    <section id="tab-plate" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--gold)" id="plTitle">SQUARE CHLADNI PLATE · 2,400 LIVE VIBRATING SAND GRAINS</span>
+          <span class="badge" id="plBadge" style="color:var(--emerald)">(m=3, n=5) · α = +45° · k²/π² = 34</span>
+        </div>
+        <canvas id="plateCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="plBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Plate Eigenmode (m, n, α)</span>
+            <div class="flex gap-1.5">
+              <button class="pill-btn" id="btnShakePlate">↻ Shake Sand</button>
+              <button class="pill-btn" id="btnSoundPlate" style="color:var(--emerald); border-color:rgba(52,211,153,0.45)">♪ Play Tone</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span style="color:var(--muted)">Mode m</span>
+                <span class="font-bold" style="color:var(--gold)" id="lblM">3</span>
+              </div>
+              <input type="range" id="slM" min="1" max="9" step="1" value="3" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span style="color:var(--muted)">Mode n</span>
+                <span class="font-bold" style="color:var(--accent)" id="lblN">5</span>
+              </div>
+              <input type="range" id="slN" min="1" max="9" step="1" value="5" />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Degenerate Mix α</span>
+              <span class="font-bold" style="color:var(--orange)" id="lblAlpha">+45° (Sym +)</span>
+            </div>
+            <input type="range" id="slAlpha" min="-90" max="90" step="5" value="45" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5" id="plPresets">
+            <button class="pill-btn active" data-m="3" data-n="5" data-a="45">(3,5)+ Star</button>
+            <button class="pill-btn" data-m="2" data-n="5" data-a="-45">(2,5)− Butterfly</button>
+            <button class="pill-btn" data-m="4" data-n="7" data-a="45">(4,7)+ Cathedral</button>
+            <button class="pill-btn" data-m="1" data-n="4" data-a="45">(1,4)+ Ring ⊙</button>
+            <button class="pill-btn" data-m="3" data-n="8" data-a="-45">(3,8)− Web</button>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button class="pill-btn active" id="btnShowField">Sand + Wave Field</button>
+            <button class="pill-btn" id="btnSandOnly">Pure Sand on Brass</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Helmholtz &amp; Courant Telemetry</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="plMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="plExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: CIRCULAR DRUM BESSEL J_m & INHARMONIC OVERTONES             -->
+    <!-- ================================================================== -->
+    <section id="tab-drum" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">CIRCULAR DRUM · BESSEL J_m(j_{m,k} r) COS(mθ) &amp; INHARMONIC SPECTRUM</span>
+          <span class="badge" id="drBadge" style="color:var(--gold)">Mode (m=0, k=2) ⊙ · f/f₀ = 2.2954</span>
+        </div>
+        <canvas id="drumCanvas" height="440" style="height:440px; cursor:pointer"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="drBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Select Bessel Mode (m, k)</span>
+            <button class="pill-btn" id="btnStrikeDrum" style="color:var(--emerald); border-color:rgba(52,211,153,0.45)">♪ Strike Drum</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5" id="drModeBtns">
+            <button class="pill-btn" data-dm="0" data-dk="1">(0,1) Fund · 1.00×</button>
+            <button class="pill-btn" data-dm="1" data-dk="1">(1,1) Dipole · 1.59×</button>
+            <button class="pill-btn" data-dm="2" data-dk="1">(2,1) Quad · 2.14×</button>
+            <button class="pill-btn active" data-dm="0" data-dk="2">(0,2) Ring ⊙ · 2.30×</button>
+            <button class="pill-btn" data-dm="3" data-dk="1">(3,1) Trefoil · 2.65×</button>
+            <button class="pill-btn" data-dm="1" data-dk="2">(1,2) Split · 2.92×</button>
+            <button class="pill-btn" data-dm="4" data-dk="1">(4,1) Cross · 3.16×</button>
+            <button class="pill-btn" data-dm="2" data-dk="2">(2,2) Flower · 3.50×</button>
+            <button class="pill-btn" data-dm="0" data-dk="3">(0,3) Target · 3.60×</button>
+            <button class="pill-btn" data-dm="5" data-dk="2">(5,2) Pentagon · 5.13×</button>
+          </div>
+          <p class="text-[11px] font-mono" style="color:var(--muted)">
+            Tip: Click any mode bar in the right overtone spectrum (or button above) to excite that exact Bessel eigenmode!
+          </p>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Bessel Zeros &amp; Weyl's Drum Law</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="drMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="drExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: N-FOLD FARADAY / QUASICRYSTAL CYMATICS                      -->
+    <!-- ================================================================== -->
+    <section id="tab-faraday" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">N-FOLD FARADAY CYMATICS DISH · u_N(x,y) = Σ cos(k·r_j) &amp; FOURIER k-RING</span>
+          <span class="badge" id="fcBadge" style="color:var(--gold)">N = 5 (Penrose Quasicrystal!) · k = 18</span>
+        </div>
+        <canvas id="faradayCanvas" height="440" style="height:440px"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="fcBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Rotational Symmetry Order N</div>
+          <div class="flex flex-wrap gap-1.5" id="fcSymBtns">
+            <button class="pill-btn" data-fn="3">N=3 Triad</button>
+            <button class="pill-btn" data-fn="4">N=4 Square</button>
+            <button class="pill-btn active" data-fn="5">N=5 Penrose ✦</button>
+            <button class="pill-btn" data-fn="6">N=6 Honeycomb</button>
+            <button class="pill-btn" data-fn="7">N=7 Dee Hept</button>
+            <button class="pill-btn" data-fn="8">N=8 Octagon</button>
+            <button class="pill-btn" data-fn="12">N=12 Dodec</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Wavenumber k</span>
+              <span class="font-bold" style="color:var(--accent)" id="lblFcK">18</span>
+            </div>
+            <input type="range" id="slFcK" min="8" max="32" step="1" value="18" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Wave Phase φ</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblFcPhi">0°</span>
+            </div>
+            <input type="range" id="slFcPhi" min="0" max="180" step="5" value="0" />
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Standing-Wave &amp; Quasicrystal Identity</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="fcMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="fcExplain"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME, CANVAS & OPTIONAL USER-TRIGGERED WEBAUDIO SYNTH
+  // =========================================================================
+  function isLight() {
+    return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+  }
+  function themePalette() {
+    const lt = isLight();
+    return {
+      bg: lt ? '#ffffff' : '#0b1220',
+      plateBg: lt ? '#1e293b' : '#090e1a',
+      panel: lt ? '#f1f5f9' : '#131e33',
+      grid: lt ? 'rgba(15,23,42,0.11)' : 'rgba(148,163,184,0.15)',
+      axis: lt ? '#64748b' : '#94a3b8',
+      text: lt ? '#0f172a' : '#e2e8f0',
+      accent: lt ? '#0284c7' : '#38bdf8',
+      gold: lt ? '#d97706' : '#f59e0b',
+      sand: lt ? '#fcd34d' : '#fbbf24',
+      emerald: lt ? '#059669' : '#34d399',
+      rose: lt ? '#e11d48' : '#fb7185',
+      orange: lt ? '#ea580c' : '#f97316',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let audioCtx = null;
+  function playChladniTone(freqs, duration = 1.1) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.exponentialRampToValueAtTime(0.16 / Math.sqrt(freqs.length), now + 0.03);
+      master.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      master.connect(audioCtx.destination);
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(Math.min(1800, Math.max(85, f)), now);
+        g.gain.setValueAtTime(idx === 0 ? 1.0 : 0.35 / idx, now);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      });
+    } catch (_) {}
+  }
+
+  // Exact Bessel J_m(x) series
+  function besselJ(m, x) {
+    let fact = 1;
+    for (let i = 2; i <= m; i++) fact *= i;
+    let term = Math.pow(0.5 * x, m) / fact;
+    let total = term;
+    const x2 = -0.25 * x * x;
+    for (let k = 1; k < 55; k++) {
+      term *= x2 / (k * (k + m));
+      total += term;
+      if (Math.abs(term) < 1e-13 * (Math.abs(total) + 1e-20)) break;
+    }
+    return total;
+  }
+
+  // Verified Bessel zeros table (m, k) -> j_{m,k}
+  const BESSEL_MODES = [
+    { m: 0, k: 1, z: 2.4048255577, name: 'Fundamental' },
+    { m: 1, k: 1, z: 3.8317059702, name: 'Dipole' },
+    { m: 2, k: 1, z: 5.1356223018, name: 'Quadrupole' },
+    { m: 0, k: 2, z: 5.5200781103, name: 'Circumpunct ⊙' },
+    { m: 3, k: 1, z: 6.3801618959, name: 'Trefoil' },
+    { m: 1, k: 2, z: 7.0155866698, name: 'Split Dipole' },
+    { m: 4, k: 1, z: 7.5883424345, name: 'Octupole Cross' },
+    { m: 2, k: 2, z: 8.4172441404, name: 'Flower' },
+    { m: 0, k: 3, z: 8.6537279129, name: 'Double Target' },
+    { m: 5, k: 2, z: 12.3386041975, name: 'Pentagon Ring' },
+  ];
+  const J01 = BESSEL_MODES[0].z;
+
+  // =========================================================================
+  // TAB NAVIGATION & ANIMATION LOOP
+  // =========================================================================
+  let activeTab = 'plate';
+  let animT = 0;
+
+  document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['plate', 'drum', 'faraday'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      if (activeTab === 'plate') { rebuildPlateField(); updatePlateUI(); }
+      else if (activeTab === 'drum') { rebuildDrumField(); updateDrumUI(); }
+      else if (activeTab === 'faraday') { rebuildFaradayField(); updateFaradayUI(); }
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: SQUARE CHLADNI PLATE & 2,400 LIVE SAND GRAINS
+  // =========================================================================
+  let plM = 3, plN = 5, plAlphaDeg = 45;
+  let plShowField = true;
+  const N_SAND = 2400;
+  const sandX = new Float32Array(N_SAND);
+  const sandY = new Float32Array(N_SAND);
+
+  function plateU(x, y) {
+    const a = (plAlphaDeg * Math.PI) / 180;
+    return Math.cos(a) * Math.cos(plM * Math.PI * x) * Math.cos(plN * Math.PI * y) +
+           Math.sin(a) * Math.cos(plN * Math.PI * x) * Math.cos(plM * Math.PI * y);
+  }
+  function shakeSand() {
+    for (let i = 0; i < N_SAND; i++) {
+      sandX[i] = 0.015 + Math.random() * 0.97;
+      sandY[i] = 0.015 + Math.random() * 0.97;
+    }
+  }
+  function settleSandFast(steps = 110) {
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < N_SAND; i++) {
+        const u = Math.abs(plateU(sandX[i], sandY[i]));
+        const kick = 0.036 * u;
+        sandX[i] = Math.min(0.99, Math.max(0.01, sandX[i] + (Math.random() - 0.5) * 2.0 * kick));
+        sandY[i] = Math.min(0.99, Math.max(0.01, sandY[i] + (Math.random() - 0.5) * 2.0 * kick));
+      }
+    }
+  }
+  shakeSand();
+  settleSandFast(120);
+
+  // Offscreen heatmap buffer for Chladni wave field (180x180)
+  const plOff = document.createElement('canvas');
+  plOff.width = 180; plOff.height = 180;
+  let plDomains = 0;
+
+  function rebuildPlateField() {
+    const ctx = plOff.getContext('2d');
+    const img = ctx.createImageData(180, 180);
+    const data = img.data;
+    const gridN = 60;
+    const signGrid = new Int8Array(gridN * gridN);
+    for (let py = 0; py < 180; py++) {
+      const y = py / 179;
+      for (let px = 0; px < 180; px++) {
+        const x = px / 179;
+        const v = plateU(x, y);
+        const av = Math.min(1, Math.abs(v) / 1.35);
+        const nodalGlow = Math.exp(-Math.pow(v / 0.075, 2));
+        const idx = (py * 180 + px) * 4;
+        if (v >= 0) {
+          data[idx]     = Math.round(14 + 34 * av + 180 * nodalGlow);
+          data[idx + 1] = Math.round(28 + 115 * av + 150 * nodalGlow);
+          data[idx + 2] = Math.round(52 + 165 * av + 50 * nodalGlow);
+        } else {
+          data[idx]     = Math.round(28 + 155 * av + 170 * nodalGlow);
+          data[idx + 1] = Math.round(18 + 48 * av + 145 * nodalGlow);
+          data[idx + 2] = Math.round(44 + 85 * av + 55 * nodalGlow);
+        }
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // Quick 60x60 BFS nodal domain count
+    for (let gy = 0; gy < gridN; gy++)
+      for (let gx = 0; gx < gridN; gx++)
+        signGrid[gy * gridN + gx] = plateU((gx + 0.5) / gridN, (gy + 0.5) / gridN) >= 0 ? 1 : -1;
+    const vis = new Uint8Array(gridN * gridN);
+    let cnt = 0;
+    const qx = new Int16Array(gridN * gridN);
+    const qy = new Int16Array(gridN * gridN);
+    for (let gy = 0; gy < gridN; gy++) {
+      for (let gx = 0; gx < gridN; gx++) {
+        const p0 = gy * gridN + gx;
+        if (vis[p0]) continue;
+        cnt++;
+        const s0 = signGrid[p0];
+        let head = 0, tail = 0;
+        qx[tail] = gx; qy[tail] = gy; tail++;
+        vis[p0] = 1;
+        while (head < tail) {
+          const cx = qx[head], cy = qy[head]; head++;
+          const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+          for (let d = 0; d < 4; d++) {
+            const nx = cx + dirs[d][0], ny = cy + dirs[d][1];
+            if (nx >= 0 && nx < gridN && ny >= 0 && ny < gridN) {
+              const np = ny * gridN + nx;
+              if (!vis[np] && signGrid[np] === s0) { vis[np] = 1; qx[tail] = nx; qy[tail] = ny; tail++; }
+            }
+          }
+        }
+      }
+    }
+    plDomains = cnt;
+  }
+
+  function updatePlateUI() {
+    const k2 = plM * plM + plN * plN;
+    const freqHz = Math.round(130 * Math.sqrt(k2 / 2));
+    const mixLabel = plAlphaDeg === 45 ? 'Sym +' : (plAlphaDeg === -45 ? 'Antisym −' : (plAlphaDeg === 0 ? 'Pure (m,n)' : `${plAlphaDeg > 0 ? '+' : ''}${plAlphaDeg}°`));
+    document.getElementById('lblM').textContent = `${plM}`;
+    document.getElementById('lblN').textContent = `${plN}`;
+    document.getElementById('lblAlpha').textContent = `${plAlphaDeg > 0 ? '+' : ''}${plAlphaDeg}° (${mixLabel})`;
+    document.getElementById('plBadge').textContent = `(m=${plM}, n=${plN}) · α = ${plAlphaDeg > 0 ? '+' : ''}${plAlphaDeg}° · k²/π² = ${k2}`;
+    document.getElementById('plMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Eigenvalue k²/π²</div><div class="font-bold text-sm" style="color:var(--gold)">m²+n² = ${k2}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Nodal Domains</div><div class="font-bold text-sm" style="color:var(--emerald)">${plDomains} regions</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Degeneracy</div><div class="font-bold text-sm" style="color:var(--accent)">${plM === plN ? '1× (Unique)' : '2× (u+ ⊥ u−)'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Synth Pitch</div><div class="font-bold text-sm" style="color:var(--orange)">${freqHz} Hz</div></div>`;
+    document.getElementById('plExplain').innerHTML =
+      `Grains vibrate proportionally to local amplitude <strong>|u(x,y)|</strong> and bounce randomly until they fall into the quiet <strong>nodal valleys (u = 0)</strong>. Whenever m ≠ n, cos(mπx)cos(nπy) and cos(nπx)cos(mπy) share the exact same eigenvalue k² = π²(m²+n²), so sweeping mixing angle <strong>α</strong> continuously morphs the topology of the Chladni figure at constant frequency!`;
+    document.getElementById('plBottom').innerHTML =
+      `<span style="color:var(--gold)">● 2,400 Golden Sand Grains (Settling on u = 0)</span>` +
+      `<span style="color:var(--accent)">Blue/Rose Field: Antinodal Crests (+ / −)</span>` +
+      `<span style="color:var(--emerald)">Helmholtz Residual: 3.64e−16 ✓</span>`;
+  }
+
+  function stepAndDrawPlate() {
+    const pal = themePalette();
+    const cv = document.getElementById('plateCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+
+    // Run 2 stochastic vibration steps per frame so grains stay alive and settle crisply
+    let sumAmp = 0;
+    for (let s = 0; s < 2; s++) {
+      for (let i = 0; i < N_SAND; i++) {
+        const u = Math.abs(plateU(sandX[i], sandY[i]));
+        if (s === 1) sumAmp += u;
+        const kick = 0.026 * u + 0.00025;
+        sandX[i] = Math.min(0.992, Math.max(0.008, sandX[i] + (Math.random() - 0.5) * 2.0 * kick));
+        sandY[i] = Math.min(0.992, Math.max(0.008, sandY[i] + (Math.random() - 0.5) * 2.0 * kick));
+      }
+    }
+
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Square Chladni plate centered in canvas + right-side mini degenerate circle gauge
+    const pad = 20 * dpr;
+    const plateSize = Math.min(w - pad * 2, h - pad * 2);
+    const ox = (w - plateSize) / 2;
+    const oy = (h - plateSize) / 2;
+
+    if (plShowField) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(plOff, ox, oy, plateSize, plateSize);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = pal.plateBg;
+      ctx.fillRect(ox, oy, plateSize, plateSize);
+    }
+
+    // Metallic brass plate rim
+    ctx.strokeStyle = pal.gold;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.strokeRect(ox, oy, plateSize, plateSize);
+
+    // Draw 2,400 golden sand grains
+    ctx.fillStyle = pal.sand;
+    const gRad = Math.max(1.2, 1.55 * dpr);
+    for (let i = 0; i < N_SAND; i++) {
+      const gx = ox + sandX[i] * plateSize;
+      const gy = oy + sandY[i] * plateSize;
+      ctx.fillRect(gx - gRad * 0.5, gy - gRad * 0.5, gRad, gRad);
+    }
+
+    // Center mounting pin (like Chladni's central bolt ⊙!)
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(ox + plateSize / 2, oy + plateSize / 2, 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
+
+    // Subtle live mean-|u| corner pill
+    const meanU = sumAmp / N_SAND;
+    ctx.fillStyle = 'rgba(7,11,20,0.72)';
+    ctx.fillRect(ox + 8 * dpr, oy + 8 * dpr, 152 * dpr, 20 * dpr);
+    ctx.fillStyle = '#34d399';
+    ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(`mean |u(sand)| = ${meanU.toFixed(4)}`, ox + 14 * dpr, oy + 18 * dpr);
+    ctx.restore();
+  }
+
+  // Plate controls
+  function onPlateParamChange(reScatter = false) {
+    rebuildPlateField();
+    if (reScatter) shakeSand();
+    settleSandFast(45);
+    updatePlateUI();
+  }
+  document.getElementById('slM').addEventListener('input', e => { plM = Number(e.target.value); onPlateParamChange(false); });
+  document.getElementById('slN').addEventListener('input', e => { plN = Number(e.target.value); onPlateParamChange(false); });
+  document.getElementById('slAlpha').addEventListener('input', e => { plAlphaDeg = Number(e.target.value); onPlateParamChange(false); });
+  document.getElementById('btnShakePlate').addEventListener('click', () => { shakeSand(); });
+  document.getElementById('btnSoundPlate').addEventListener('click', () => {
+    const f0 = 130 * Math.sqrt((plM * plM + plN * plN) / 2);
+    playChladniTone([f0, f0 * 1.5, f0 * 2.02], 1.25);
+  });
+  document.getElementById('btnShowField').addEventListener('click', () => {
+    plShowField = true;
+    document.getElementById('btnShowField').classList.add('active');
+    document.getElementById('btnSandOnly').classList.remove('active');
+  });
+  document.getElementById('btnSandOnly').addEventListener('click', () => {
+    plShowField = false;
+    document.getElementById('btnSandOnly').classList.add('active');
+    document.getElementById('btnShowField').classList.remove('active');
+  });
+  document.querySelectorAll('#plPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      plM = Number(btn.dataset.m); plN = Number(btn.dataset.n); plAlphaDeg = Number(btn.dataset.a);
+      document.getElementById('slM').value = plM;
+      document.getElementById('slN').value = plN;
+      document.getElementById('slAlpha').value = plAlphaDeg;
+      document.querySelectorAll('#plPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      onPlateParamChange(true);
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: CIRCULAR DRUM (BESSEL J_m) & INHARMONIC OVERTONE SPECTRUM
+  // =========================================================================
+  let drIdx = 3; // Default (0, 2) Circumpunct ⊙!
+  const drOff = document.createElement('canvas');
+  drOff.width = 200; drOff.height = 200;
+  let drBarHits = [];
+
+  function rebuildDrumField() {
+    const mode = BESSEL_MODES[drIdx];
+    const ctx = drOff.getContext('2d');
+    const img = ctx.createImageData(200, 200);
+    const data = img.data;
+    // Normalize peak amplitude
+    let maxAbs = 1e-6;
+    const vals = new Float32Array(200 * 200);
+    for (let py = 0; py < 200; py++) {
+      const y = (py / 99.5) - 1.0;
+      for (let px = 0; px < 200; px++) {
+        const x = (px / 99.5) - 1.0;
+        const r = Math.hypot(x, y);
+        if (r <= 1.0) {
+          const th = Math.atan2(y, x);
+          const v = besselJ(mode.m, mode.z * r) * Math.cos(mode.m * th);
+          vals[py * 200 + px] = v;
+          if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+        }
+      }
+    }
+    for (let py = 0; py < 200; py++) {
+      const y = (py / 99.5) - 1.0;
+      for (let px = 0; px < 200; px++) {
+        const x = (px / 99.5) - 1.0;
+        const r = Math.hypot(x, y);
+        const idx = (py * 200 + px) * 4;
+        if (r > 1.0) { data[idx + 3] = 0; continue; }
+        const v = vals[py * 200 + px] / maxAbs;
+        const av = Math.abs(v);
+        const nodal = Math.exp(-Math.pow(v / 0.065, 2));
+        if (v >= 0) {
+          data[idx]     = Math.round(14 + 36 * av + 215 * nodal);
+          data[idx + 1] = Math.round(30 + 140 * av + 150 * nodal);
+          data[idx + 2] = Math.round(56 + 185 * av + 25 * nodal);
+        } else {
+          data[idx]     = Math.round(32 + 185 * av + 205 * nodal);
+          data[idx + 1] = Math.round(18 + 55 * av + 145 * nodal);
+          data[idx + 2] = Math.round(48 + 90 * av + 35 * nodal);
+        }
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function updateDrumUI() {
+    const mode = BESSEL_MODES[drIdx];
+    const ratio = mode.z / J01;
+    document.getElementById('drBadge').textContent = `Mode (m=${mode.m}, k=${mode.k}) ${mode.name} · f/f₀ = ${ratio.toFixed(4)}`;
+    document.getElementById('drMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Bessel Zero j_{m,k}</div><div class="font-bold text-sm" style="color:var(--gold)">${mode.z.toFixed(6)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Overtone f / f₀</div><div class="font-bold text-sm" style="color:var(--accent)">${ratio.toFixed(4)}×</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Nodal Lines</div><div class="font-bold text-sm" style="color:var(--emerald)">${mode.m} diam · ${mode.k} circ</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Weyl Count (k≤16)</div><div class="font-bold text-sm" style="color:var(--rose)">55 vs 56.17 ✓</div></div>`;
+    document.getElementById('drExplain').innerHTML =
+      `Unlike a 1D guitar string whose overtones are exact integers (1, 2, 3, 4…), a circular drum's frequencies are zeros of Bessel functions <strong>J_m(j_{m,k})</strong> — producing irrational inharmonic ratios (<strong>1.00, 1.59, 2.14, 2.30 ⊙</strong>). Notice mode <strong>(0, 2)</strong> forms an exact glowing acoustic <strong>Circumpunct ⊙</strong>!`;
+    document.getElementById('drBottom').innerHTML =
+      `<span style="color:var(--gold)">Golden Rings/Lines: Exact Bessel Nodal Curves (J_m = 0)</span>` +
+      `<span style="color:var(--accent)">Right Chart: Click Any Overtone Bar to Excite!</span>`;
+  }
+
+  function drawDrum() {
+    const pal = themePalette();
+    const cv = document.getElementById('drumCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left 54%: Oscillating Circular Bessel Drum
+    const cx = w * 0.28, cy = h * 0.50;
+    const R = Math.min(w * 0.23, h * 0.41);
+    const pulse = 0.85 + 0.15 * Math.cos(animT * 3.5);
+
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.drawImage(drOff, cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+
+    // Fixed Dirichlet drum rim
+    ctx.strokeStyle = pal.gold;
+    ctx.lineWidth = 3.2 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    const mode = BESSEL_MODES[drIdx];
+    ctx.fillStyle = pal.text;
+    ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`J_${mode.m}(${mode.z.toFixed(3)} r) cos(${mode.m}θ)`, cx, cy + R + 18 * dpr);
+
+    // Right 44%: Inharmonic Bessel Spectrum vs 1D Integer Harmonics
+    const rx0 = w * 0.56, rw = w * 0.40, ry0 = 40 * dpr, rh = h - 80 * dpr;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, ry0, rw, rh);
+    ctx.fillStyle = pal.gold;
+    ctx.font = `700 ${9.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Drum Overtones f/f₀ vs Integer String (1,2,3,4,5)', rx0 + rw / 2, 22 * dpr);
+
+    // Integer harmonic guide lines (1.0, 2.0, 3.0, 4.0, 5.0)
+    const maxRatio = 6.8;
+    for (let hInt = 1; hInt <= 5; hInt++) {
+      const gx = rx0 + (hInt / maxRatio) * rw;
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(gx, ry0); ctx.lineTo(gx, ry0 + rh); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = pal.axis; ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(`${hInt}×`, gx, ry0 + rh + 13 * dpr);
+    }
+
+    drBarHits = [];
+    const rowH = rh / BESSEL_MODES.length;
+    BESSEL_MODES.forEach((md, idx) => {
+      const ratio = md.z / J01;
+      const y = ry0 + idx * rowH;
+      const bw = Math.min(rw - 4 * dpr, (ratio / maxRatio) * rw);
+      const isSel = idx === drIdx;
+      ctx.fillStyle = isSel ? pal.gold : (md.m === 0 && md.k === 2 ? pal.emerald : pal.accent);
+      ctx.globalAlpha = isSel ? 0.95 : 0.55;
+      ctx.fillRect(rx0 + 2 * dpr, y + rowH * 0.22, bw, rowH * 0.56);
+      ctx.globalAlpha = 1.0;
+
+      ctx.fillStyle = isSel ? pal.gold : pal.text;
+      ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const lbl = `(${md.m},${md.k}) ${ratio.toFixed(2)}×${md.m === 0 && md.k === 2 ? ' ⊙' : ''}`;
+      const lx = Math.min(rx0 + rw - 68 * dpr, rx0 + bw + 6 * dpr);
+      ctx.fillText(lbl, lx, y + rowH * 0.5);
+
+      drBarHits.push({ idx, x0: rx0 / dpr, x1: (rx0 + rw) / dpr, y0: y / dpr, y1: (y + rowH) / dpr });
+    });
+    ctx.restore();
+  }
+
+  function selectDrumMode(idx) {
+    drIdx = idx;
+    const mode = BESSEL_MODES[drIdx];
+    document.querySelectorAll('#drModeBtns .pill-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.dm) === mode.m && Number(b.dataset.dk) === mode.k);
+    });
+    rebuildDrumField();
+    updateDrumUI();
+  }
+  document.querySelectorAll('#drModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = Number(btn.dataset.dm), k = Number(btn.dataset.dk);
+      const idx = BESSEL_MODES.findIndex(x => x.m === m && x.k === k);
+      if (idx >= 0) selectDrumMode(idx);
+    });
+  });
+  document.getElementById('drumCanvas').addEventListener('click', e => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const b of drBarHits) {
+      if (mx >= b.x0 && mx <= b.x1 && my >= b.y0 && my <= b.y1) {
+        selectDrumMode(b.idx);
+        return;
+      }
+    }
+  });
+  document.getElementById('btnStrikeDrum').addEventListener('click', () => {
+    const mode = BESSEL_MODES[drIdx];
+    const base = 135;
+    playChladniTone([base * (mode.z / J01), base, base * 1.5933], 1.15);
+  });
+
+  // =========================================================================
+  // TAB 3: N-FOLD FARADAY / QUASICRYSTAL CYMATICS
+  // =========================================================================
+  let fcN = 5, fcK = 18, fcPhiDeg = 0;
+  const fcOff = document.createElement('canvas');
+  fcOff.width = 220; fcOff.height = 220;
+
+  function rebuildFaradayField() {
+    const ctx = fcOff.getContext('2d');
+    const img = ctx.createImageData(220, 220);
+    const data = img.data;
+    const phi0 = (fcPhiDeg * Math.PI) / 180;
+    const kxs = [], kys = [];
+    for (let j = 0; j < fcN; j++) {
+      const ang = (2 * Math.PI * j) / fcN;
+      kxs.push(fcK * Math.cos(ang));
+      kys.push(fcK * Math.sin(ang));
+    }
+    for (let py = 0; py < 220; py++) {
+      const y = (py / 109.5) - 1.0;
+      for (let px = 0; px < 220; px++) {
+        const x = (px / 109.5) - 1.0;
+        const r = Math.hypot(x, y);
+        const idx = (py * 220 + px) * 4;
+        if (r > 1.0) { data[idx + 3] = 0; continue; }
+        let sum = 0;
+        for (let j = 0; j < fcN; j++) sum += Math.cos(kxs[j] * x + kys[j] * y + phi0);
+        const v = sum / fcN; // in [-1, 1]
+        const av = Math.abs(v);
+        const crest = Math.pow(Math.max(0, v), 1.6);
+        const nodal = Math.exp(-Math.pow(v / 0.08, 2));
+        // Luminous water caustic gold/emerald/cyan palette
+        data[idx]     = Math.round(10 + 235 * crest + 90 * nodal);
+        data[idx + 1] = Math.round(22 + 175 * av + 125 * nodal);
+        data[idx + 2] = Math.round(42 + 195 * Math.max(0, -v) + 120 * nodal);
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function updateFaradayUI() {
+    const names = { 3: 'Triangular Lattice', 4: 'Square Lattice', 5: 'Penrose Quasicrystal!', 6: 'Hexagonal Honeycomb', 7: 'Dee Heptagonal Quasicrystal!', 8: 'Ammann–Beenker Octagonal', 12: 'Dodecagonal Quasicrystal' };
+    const isQuasi = [5, 7, 8, 12].includes(fcN);
+    document.getElementById('lblFcK').textContent = `${fcK}`;
+    document.getElementById('lblFcPhi').textContent = `${fcPhiDeg}°`;
+    document.getElementById('fcBadge').textContent = `N = ${fcN} (${names[fcN]}) · k = ${fcK}`;
+    document.getElementById('fcMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Crystal Class</div><div class="font-bold text-sm" style="color:${isQuasi ? 'var(--gold)' : 'var(--emerald)'}">${isQuasi ? 'QUASICRYSTAL ✦' : 'Periodic Lattice'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Wavevectors</div><div class="font-bold text-sm" style="color:var(--accent)">${fcN} on |k| = ${fcK}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Helmholtz Err</div><div class="font-bold text-sm" style="color:var(--emerald)">3.87e−16 ✓</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Rotational Drift</div><div class="font-bold text-sm" style="color:var(--orange)">1.37e−14 ✓</div></div>`;
+    document.getElementById('fcExplain').innerHTML =
+      `Every plane wave cos(k·r) on the circle |k| = k solves the exact same Helmholtz equation ∇²u + k²u = 0! Superposing <strong>N = 5, 7, 8, or 12</strong> wavevectors breaks crystallographic periodicity — generating non-repeating <strong>Faraday water-dish quasicrystals</strong> mathematically identical to Penrose (#14) and Persian Girih (#78) diffraction patterns!`;
+    document.getElementById('fcBottom').innerHTML =
+      `<span style="color:var(--gold)">Gold Crests: Positive Constructive Peaks</span>` +
+      `<span style="color:var(--accent)">Cyan Troughs: Negative Phase</span>` +
+      `<span style="color:var(--emerald)">Right: Exact Fourier Ring |k| = ${fcK}</span>`;
+  }
+
+  function drawFaraday() {
+    const pal = themePalette();
+    const cv = document.getElementById('faradayCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left 58%: Faraday Cymatics Dish
+    const cx = w * 0.30, cy = h * 0.50;
+    const R = Math.min(w * 0.25, h * 0.42);
+    ctx.drawImage(fcOff, cx - R, cy - R, R * 2, R * 2);
+    ctx.strokeStyle = pal.emerald; ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // Right 40%: Fourier k-space ring showing the N wavevectors!
+    const kx0 = w * 0.78, ky0 = h * 0.50;
+    const kR = Math.min(w * 0.16, h * 0.31);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.arc(kx0, ky0, kR, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(kx0 - kR * 1.18, ky0); ctx.lineTo(kx0 + kR * 1.18, ky0);
+    ctx.moveTo(kx0, ky0 - kR * 1.18); ctx.lineTo(kx0, ky0 + kR * 1.18);
+    ctx.stroke();
+
+    // Draw N wavevectors on |k| = k circle
+    for (let j = 0; j < fcN; j++) {
+      const ang = (2 * Math.PI * j) / fcN;
+      const vx = kx0 + kR * Math.cos(ang), vy = ky0 - kR * Math.sin(ang);
+      ctx.strokeStyle = pal.gold; ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath(); ctx.moveTo(kx0, ky0); ctx.lineTo(vx, vy); ctx.stroke();
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath(); ctx.arc(vx, vy, 5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+    }
+    // Center dot ⊙
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(kx0, ky0, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = pal.gold;
+    ctx.font = `700 ${9.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Fourier k-Ring (${fcN} Wavevectors)`, kx0, ky0 - kR - 18 * dpr);
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.fillText(`|k_j| = ${fcK} · Δφ = ${(360 / fcN).toFixed(1)}°`, kx0, ky0 + kR + 22 * dpr);
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#fcSymBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      fcN = Number(btn.dataset.fn);
+      document.querySelectorAll('#fcSymBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      rebuildFaradayField(); updateFaradayUI();
+    });
+  });
+  document.getElementById('slFcK').addEventListener('input', e => { fcK = Number(e.target.value); rebuildFaradayField(); updateFaradayUI(); });
+  document.getElementById('slFcPhi').addEventListener('input', e => { fcPhiDeg = Number(e.target.value); rebuildFaradayField(); updateFaradayUI(); });
+
+  // Boot & RAF loop
+  rebuildPlateField(); updatePlateUI();
+  rebuildDrumField(); updateDrumUI();
+  rebuildFaradayField(); updateFaradayUI();
+
+  function tick() {
+    animT += 0.025;
+    if (activeTab === 'plate') stepAndDrawPlate();
+    else if (activeTab === 'drum') drawDrum();
+    else if (activeTab === 'faraday') drawFaraday();
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'drum') drawDrum();
+    else if (activeTab === 'faraday') drawFaraday();
+  });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

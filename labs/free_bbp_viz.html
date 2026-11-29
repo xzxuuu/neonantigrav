@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Probability & BBP Phase Transition</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Free Probability &amp; The BBP Phase Transition</span>
+          <span id="eqPill" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">M(θ) = W_GOE + θ u uᵀ</span>
+        </div>
+        <div id="modeSub" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          Below θ_c = 1, a rank-1 signal is 100% invisible inside the random Wigner bulk; above θ_c = 1, a lone star snaps free to θ + 1/θ.
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="bbp" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">BBP Signal Escape</button>
+        <button data-tab="free" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Voiculescu Free CLT</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: BBP PHASE TRANSITION -->
+    <div id="paneBBP" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <!-- LEFT: SPECTRUM + OUTLIER ESCAPE CANVAS -->
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="bbpSpecCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span id="bbpBadge" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              N = 260 exact Dumitriu–Edelman GOE + rank-1 secular solver
+            </span>
+            <span id="phasePill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
+              SUBCRITICAL · HIDDEN
+            </span>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="thetaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Signal Spike Strength θ (critical θ_c = 1.00)</label>
+            <span id="thetaVal" class="font-mono font-bold text-xs text-[var(--primary)]">1.65</span>
+          </div>
+          <input id="thetaSlider" type="range" min="0.00" max="2.80" step="0.02" value="1.65" class="w-full cursor-pointer" />
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+            <div class="flex items-center gap-1">
+              <button data-th="0.50" class="preset-th px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">θ=0.5 (Hidden)</button>
+              <button data-th="1.00" class="preset-th px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">θ=1.0 (Critical)</button>
+              <button data-th="1.80" class="preset-th px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">θ=1.8 (Popped)</button>
+              <button data-th="2.50" class="preset-th px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">θ=2.5 (Locked)</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnSweep" class="px-2 py-0.5 text-[11px] font-semibold rounded border border-[var(--border)] cursor-pointer">▶ Sweep θ</button>
+              <button id="btnResampleGOE" class="px-2 py-0.5 text-[11px] font-medium rounded border border-[var(--border)] cursor-pointer">↺ New Matrix</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: PHASE CURVE + TELEMETRY -->
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Top Eigenvalue λ_max</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="valLamEmp" class="text-base font-mono font-bold" style="color:#fbbf24">2.256</span>
+              <span id="valLamTh" class="text-[10px] font-mono text-[var(--muted-foreground)]">th 2.256</span>
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Signal Overlap |⟨v₁,u⟩|²</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="valOvEmp" class="text-base font-mono font-bold" style="color:#38bdf8">0.633</span>
+              <span id="valOvTh" class="text-[10px] font-mono text-[var(--muted-foreground)]">th 0.633</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>BBP Phase Diagram vs θ</span>
+            <span class="flex items-center gap-2">
+              <span style="color:#fbbf24">━ λ_max(θ)</span>
+              <span style="color:#38bdf8">━ |⟨v₁,u⟩|²</span>
+            </span>
+          </div>
+          <canvas id="bbpPhaseCanvas" class="w-full h-[215px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Why it matters:</strong> In high-dimensional PCA, attention heads, and quantum spectra, a signal weaker than the random bulk edge (θ ≤ 1) leaves <em>zero</em> trace in the top eigenvector. Crossing θ = 1 triggers a sharp second-order phase transition where meaning snaps free of noise.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VOICULESCU FREE CONVOLUTION & FREE CLT -->
+    <div id="paneFree" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <!-- LEFT: FREE SPECTRUM CANVAS -->
+      <div class="lg:col-span-7 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="freeCanvas" class="w-full h-[270px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span id="freeOverlayLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              K = 2 freely rotated ±1 matrices (N = 96, exact QR eigensolver)
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur flex items-center gap-2">
+              <span style="color:#fbbf24">━ Arcsine/Semicircle</span>
+              <span style="color:#f472b6">┄ Gaussian CLT</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="kSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Summands K</label>
+                <span id="kVal" class="font-mono font-bold text-xs text-[var(--primary)]">2</span>
+              </div>
+              <input id="kSlider" type="range" min="1" max="12" step="1" value="2" class="w-full cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="psiSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Non-Commutativity ψ</label>
+                <span id="psiVal" class="font-mono font-bold text-xs" style="color:#a78bfa">100% Free</span>
+              </div>
+              <input id="psiSlider" type="range" min="0" max="100" step="2" value="100" class="w-full cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+            <div class="flex items-center gap-1">
+              <button data-k="2" data-psi="0" class="free-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Classical 2 Coins</button>
+              <button data-k="2" data-psi="100" class="free-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Free Arcsine (K=2)</button>
+              <button data-k="12" data-psi="100" class="free-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Free CLT Semicircle (K=12)</button>
+            </div>
+            <button id="btnResampleFree" class="px-2 py-0.5 text-[11px] font-medium rounded border border-[var(--border)] cursor-pointer">↺ New Haar Rotations</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CATALAN MOMENTS & FREE VS CLASSICAL METER -->
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">4th Moment m₄</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="valM4" class="text-base font-mono font-bold" style="color:#34d399">1.500</span>
+              <span id="valM4Th" class="text-[10px] font-mono text-[var(--muted-foreground)]">2−1/K = 1.50</span>
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">6th Moment m₆</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="valM6" class="text-base font-mono font-bold" style="color:#a78bfa">2.500</span>
+              <span class="text-[10px] font-mono text-[var(--muted-foreground)]">C₃ = 5 vs 15</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>4th Moment Kurtosis: Free (2−1/K → C₂=2) vs Classical (3−2/K → 3)</span>
+          </div>
+          <canvas id="momentCanvas" class="w-full h-[215px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">Non-crossing miracle:</strong> Drag <em>Non-Commutativity ψ</em> from 0% to 100% at K = 2 to watch three classical coin spikes melt into the twin-horned <strong>Arcsine Law</strong> 1/(π√(4−x²)). Increase K to watch Free CLT converge to Catalan moments C₁=1, C₂=2, C₃=5 — never Gaussian!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- MATH CORE: FAST EXACT SYMMETRIC EIGENSOLVER ----------------
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randN(rng) {
+    return Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
+  }
+  function randChi(df, rng) {
+    // Marsaglia-Tsang Gamma(df/2, 1) -> sqrt(2 * Gamma)
+    const alpha = df * 0.5;
+    if (alpha < 1) {
+      return Math.sqrt(2 * randGamma(alpha + 1, rng) * Math.pow(rng(), 1 / alpha));
+    }
+    return Math.sqrt(2 * randGamma(alpha, rng));
+  }
+  function randGamma(a, rng) {
+    const d = a - 1 / 3;
+    const c = 1 / Math.sqrt(9 * d);
+    while (true) {
+      let x, v;
+      do { x = randN(rng); v = 1 + c * x; } while (v <= 0);
+      v = v * v * v;
+      const u = rng();
+      if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+    }
+  }
+
+  // Symmetric tridiagonal implicit QL eigenvalues (EISPACK tql1) - O(N^2)
+  function tridiagEigs(dIn, eIn) {
+    const n = dIn.length;
+    const d = Float64Array.from(dIn);
+    const e = new Float64Array(n);
+    for (let i = 1; i < n; i++) e[i - 1] = eIn[i];
+    e[n - 1] = 0;
+
+    let f = 0, tst1 = 0;
+    const eps = 2.220446049250313e-16;
+    for (let l = 0; l < n; l++) {
+      tst1 = Math.max(tst1, Math.abs(d[l]) + Math.abs(e[l]));
+      let m = l;
+      while (m < n) {
+        if (Math.abs(e[m]) <= eps * tst1) break;
+        m++;
+      }
+      if (m > l) {
+        let iter = 0;
+        do {
+          iter++;
+          let g = d[l];
+          let p = (d[l + 1] - g) / (2 * e[l]);
+          let r = Math.hypot(p, 1);
+          if (p < 0) r = -r;
+          d[l] = e[l] / (p + r);
+          d[l + 1] = e[l] * (p + r);
+          const dl1 = d[l + 1];
+          let h = g - d[l];
+          for (let i = l + 2; i < n; i++) d[i] -= h;
+          f += h;
+
+          p = d[m];
+          let c = 1, c2 = 1, c3 = 1, el1 = e[l + 1], s = 0, s2 = 0;
+          for (let i = m - 1; i >= l; i--) {
+            c3 = c2; c2 = c; s2 = s;
+            g = c * e[i];
+            h = c * p;
+            r = Math.hypot(p, e[i]);
+            e[i + 1] = s * r;
+            s = e[i] / r;
+            c = p / r;
+            p = c * d[i] - s * g;
+            d[i + 1] = h + s * (c * g + s * d[i]);
+          }
+          p = -s * s2 * c3 * el1 * e[l] / dl1;
+          e[l] = s * p;
+          d[l] = c * p;
+          if (iter > 40) break;
+        } while (Math.abs(e[l]) > eps * tst1);
+      }
+      d[l] += f;
+      e[l] = 0;
+    }
+    return Array.from(d).sort((a, b) => a - b);
+  }
+
+  // Householder tridiagonalization of dense NxN symmetric matrix A (flat Float64Array)
+  function symmetricEigs(A, n) {
+    const z = Float64Array.from(A);
+    const d = new Float64Array(n);
+    const e = new Float64Array(n);
+    for (let i = n - 1; i > 0; i--) {
+      let scale = 0, h = 0;
+      for (let k = 0; k < i; k++) scale += Math.abs(z[i * n + k]);
+      if (scale === 0) {
+        e[i] = z[i * n + (i - 1)];
+      } else {
+        for (let k = 0; k < i; k++) {
+          z[i * n + k] /= scale;
+          h += z[i * n + k] * z[i * n + k];
+        }
+        let f = z[i * n + (i - 1)];
+        let g = f >= 0 ? -Math.sqrt(h) : Math.sqrt(h);
+        e[i] = scale * g;
+        h -= f * g;
+        z[i * n + (i - 1)] = f - g;
+        f = 0;
+        for (let j = 0; j < i; j++) {
+          let g2 = 0;
+          for (let k = 0; k <= j; k++) g2 += z[j * n + k] * z[i * n + k];
+          for (let k = j + 1; k < i; k++) g2 += z[k * n + j] * z[i * n + k];
+          e[j] = g2 / h;
+          f += e[j] * z[i * n + j];
+        }
+        const hh = f / (h + h);
+        for (let j = 0; j < i; j++) {
+          f = z[i * n + j];
+          g = e[j] - hh * f;
+          e[j] = g;
+          for (let k = 0; k <= j; k++) {
+            z[j * n + k] -= f * e[k] + g * z[i * n + k];
+          }
+        }
+      }
+      d[i] = h;
+    }
+    e[0] = 0;
+    for (let i = 0; i < n; i++) d[i] = z[i * n + i];
+    return tridiagEigs(d, e);
+  }
+
+  // Exact Dumitriu-Edelman GOE eigenvalues (N = 260 in ~2ms!) + Haar random unit vector w
+  let goeSeed = 11;
+  const N_GOE = 260;
+  let goeEigs = [];
+  let goeW2 = [];
+
+  function sampleGOE() {
+    const rng = mulberry32(goeSeed * 1337 + 42);
+    const d = new Float64Array(N_GOE);
+    const e = new Float64Array(N_GOE);
+    const scale = 1 / Math.sqrt(N_GOE);
+    for (let i = 0; i < N_GOE; i++) {
+      d[i] = randN(rng) * Math.sqrt(2) * scale;
+      if (i > 0) e[i] = randChi(N_GOE - i, rng) * scale;
+    }
+    goeEigs = tridiagEigs(d, e);
+    // In eigenbasis of GOE, random unit vector u has Haar-uniform coordinates w
+    const w2 = new Float64Array(N_GOE);
+    let sum = 0;
+    for (let i = 0; i < N_GOE; i++) {
+      const x = randN(rng);
+      w2[i] = x * x;
+      sum += w2[i];
+    }
+    for (let i = 0; i < N_GOE; i++) w2[i] /= sum;
+    goeW2 = w2;
+  }
+
+  // Exact Golub-Bunch-Nielsen-Sorensen Secular Equation for lambda_max(W + theta u u^T)
+  function solveBBP(theta) {
+    const lamN = goeEigs[N_GOE - 1];
+    if (theta <= 1e-6) {
+      return { lam1: lamN, overlap: goeW2[N_GOE - 1] };
+    }
+    // Root lies strictly in (lamN, lamN + theta]
+    let lo = lamN + 1e-11;
+    let hi = lamN + theta + 1e-6;
+    function f(x) {
+      let s = 0;
+      for (let i = 0; i < N_GOE; i++) s += goeW2[i] / (x - goeEigs[i]);
+      return 1 - theta * s;
+    }
+    // Ensure lo has f(lo) < 0
+    while (f(lo) > 0 && lo > lamN + 1e-15) lo = lamN + (lo - lamN) * 0.1;
+    for (let it = 0; it < 64; it++) {
+      const mid = 0.5 * (lo + hi);
+      if (f(mid) < 0) lo = mid;
+      else hi = mid;
+    }
+    const lam1 = 0.5 * (lo + hi);
+    let denom = 0;
+    for (let i = 0; i < N_GOE; i++) {
+      const diff = lam1 - goeEigs[i];
+      denom += goeW2[i] / (diff * diff);
+    }
+    const overlap = Math.min(1, Math.max(0, 1 / (theta * theta * denom)));
+    return { lam1, overlap };
+  }
+
+  // ---------------- FREE CONVOLUTION ENGINE (N = 76 exact QR) ----------------
+  const N_FREE = 76;
+  let freeSeed = 3;
+  let freeBases = []; // 12 random Haar orthogonal matrices (each N x N)
+
+  function haarOrthogonal(n, rng) {
+    // Gram-Schmidt QR on Gaussian matrix
+    const Q = new Float64Array(n * n);
+    for (let i = 0; i < n * n; i++) Q[i] = randN(rng);
+    for (let j = 0; j < n; j++) {
+      for (let k = 0; k < j; k++) {
+        let dot = 0;
+        for (let i = 0; i < n; i++) dot += Q[i * n + k] * Q[i * n + j];
+        for (let i = 0; i < n; i++) Q[i * n + j] -= dot * Q[i * n + k];
+      }
+      let norm = 0;
+      for (let i = 0; i < n; i++) norm += Q[i * n + j] * Q[i * n + j];
+      const inv = 1 / (Math.sqrt(norm) || 1);
+      for (let i = 0; i < n; i++) Q[i * n + j] *= inv;
+    }
+    return Q;
+  }
+
+  // Generate 12 pairs: classical commuting diagonal sign vectors + rotated rank-half matrices
+  let freeSignVecs = [];
+  let freeRotMats = [];
+  function buildFreeEnsemble() {
+    const rng = mulberry32(freeSeed * 8191 + 9);
+    freeSignVecs = [];
+    freeRotMats = [];
+    const half = N_FREE >> 1;
+    for (let k = 0; k < 12; k++) {
+      // Shuffled +-1 diagonal for classical commuting sum (independent across coordinates!)
+      const s = new Float64Array(N_FREE);
+      for (let i = 0; i < half; i++) s[i] = 1;
+      for (let i = half; i < N_FREE; i++) s[i] = -1;
+      for (let i = N_FREE - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = s[i]; s[i] = s[j]; s[j] = tmp;
+      }
+      freeSignVecs.push(s);
+
+      // Haar-rotated B_k = Q diag(s) Q^T
+      const Q = haarOrthogonal(N_FREE, rng);
+      const M = new Float64Array(N_FREE * N_FREE);
+      for (let i = 0; i < N_FREE; i++) {
+        for (let j = i; j < N_FREE; j++) {
+          let sum = 0;
+          for (let r = 0; r < N_FREE; r++) sum += Q[i * N_FREE + r] * s[r] * Q[j * N_FREE + r];
+          M[i * N_FREE + j] = sum;
+          M[j * N_FREE + i] = sum;
+        }
+      }
+      freeRotMats.push(M);
+    }
+  }
+
+  let freeEigs = [];
+  let freeMoments = { m2: 1, m4: 1.5, m6: 2.5 };
+
+  function computeFreeSpectrum(K, psiPct) {
+    const n = N_FREE;
+    const t = psiPct / 100; // 0 = classical commuting, 1 = full Haar free
+    const c = Math.cos(t * Math.PI * 0.5);
+    const s = Math.sin(t * Math.PI * 0.5);
+    const invSqrtK = 1 / Math.sqrt(K);
+    const S = new Float64Array(n * n);
+
+    // k=0 stays diagonal (reference basis), k=1..K-1 blend classical diagonal & free rotated
+    for (let i = 0; i < n; i++) S[i * n + i] += freeSignVecs[0][i];
+    for (let k = 1; k < K; k++) {
+      const sv = freeSignVecs[k];
+      const Rm = freeRotMats[k];
+      for (let i = 0; i < n; i++) {
+        S[i * n + i] += c * sv[i];
+        const row = i * n;
+        for (let j = 0; j < n; j++) S[row + j] += s * Rm[row + j];
+      }
+    }
+    for (let i = 0; i < n * n; i++) S[i] *= invSqrtK;
+    freeEigs = symmetricEigs(S, n);
+
+    let m2 = 0, m4 = 0, m6 = 0;
+    for (const x of freeEigs) {
+      const x2 = x * x;
+      m2 += x2;
+      m4 += x2 * x2;
+      m6 += x2 * x2 * x2;
+    }
+    freeMoments = { m2: m2 / n, m4: m4 / n, m6: m6 / n };
+  }
+
+  // ---------------- UI STATE & DRAWING ----------------
+  let activeTab = 'bbp';
+  let theta = 1.65;
+  let sweeping = false;
+  let sweepDir = 1;
+  let freeK = 2;
+  let freePsi = 100;
+
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const paneBBP = document.getElementById('paneBBP');
+  const paneFree = document.getElementById('paneFree');
+  const eqPill = document.getElementById('eqPill');
+  const modeSub = document.getElementById('modeSub');
+
+  const bbpSpecCanvas = document.getElementById('bbpSpecCanvas');
+  const bbpPhaseCanvas = document.getElementById('bbpPhaseCanvas');
+  const phasePill = document.getElementById('phasePill');
+  const thetaSlider = document.getElementById('thetaSlider');
+  const thetaVal = document.getElementById('thetaVal');
+  const valLamEmp = document.getElementById('valLamEmp');
+  const valLamTh = document.getElementById('valLamTh');
+  const valOvEmp = document.getElementById('valOvEmp');
+  const valOvTh = document.getElementById('valOvTh');
+  const btnSweep = document.getElementById('btnSweep');
+  const btnResampleGOE = document.getElementById('btnResampleGOE');
+
+  const freeCanvas = document.getElementById('freeCanvas');
+  const momentCanvas = document.getElementById('momentCanvas');
+  const freeOverlayLeft = document.getElementById('freeOverlayLeft');
+  const kSlider = document.getElementById('kSlider');
+  const kVal = document.getElementById('kVal');
+  const psiSlider = document.getElementById('psiSlider');
+  const psiVal = document.getElementById('psiVal');
+  const valM4 = document.getElementById('valM4');
+  const valM4Th = document.getElementById('valM4Th');
+  const valM6 = document.getElementById('valM6');
+  const btnResampleFree = document.getElementById('btnResampleFree');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  function drawBBP() {
+    const { lam1, overlap } = solveBBP(theta);
+    const thLam = theta <= 1 ? 2.0 : theta + 1 / theta;
+    const thOv = theta <= 1 ? 0.0 : 1 - 1 / (theta * theta);
+
+    thetaVal.textContent = theta.toFixed(2);
+    valLamEmp.textContent = lam1.toFixed(3);
+    valLamTh.textContent = `th ${thLam.toFixed(3)}`;
+    valOvEmp.textContent = overlap.toFixed(3);
+    valOvTh.textContent = `th ${thOv.toFixed(3)}`;
+
+    if (theta < 0.98) {
+      phasePill.textContent = 'SUBCRITICAL · SIGNAL HIDDEN';
+      phasePill.style.color = '#94a3b8';
+      phasePill.style.borderColor = 'rgba(148,163,184,0.4)';
+    } else if (theta <= 1.04) {
+      phasePill.textContent = 'CRITICAL THRESHOLD θ_c = 1';
+      phasePill.style.color = '#fbbf24';
+      phasePill.style.borderColor = 'rgba(251,191,36,0.7)';
+    } else {
+      phasePill.textContent = 'SUPERCRITICAL · STAR ESCAPED ⊙';
+      phasePill.style.color = '#34d399';
+      phasePill.style.borderColor = 'rgba(52,211,153,0.7)';
+    }
+
+    // --- 1. SPECTRUM HISTOGRAM + OUTLIER STAR ---
+    const ctx = bbpSpecCanvas.getContext('2d');
+    const { w, h, dpr } = resize(bbpSpecCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 34 * dpr, padR = 20 * dpr, padT = 34 * dpr, padB = 28 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const xMin = -2.4, xMax = 3.55;
+    const toX = x => padL + ((x - xMin) / (xMax - xMin)) * pw;
+    const toY = y => padT + ph - (y / 0.42) * ph;
+
+    // Axis & critical edge x = 2
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph);
+    ctx.lineTo(w - padR, padT + ph);
+    ctx.stroke();
+
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(toX(2), padT);
+    ctx.lineTo(toX(2), padT + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Histogram of bulk eigenvalues (first N-1)
+    const nBins = 36;
+    const bMin = -2.15, bMax = 2.15;
+    const bw = (bMax - bMin) / nBins;
+    const counts = new Float64Array(nBins);
+    for (let i = 0; i < N_GOE - 1; i++) {
+      const idx = Math.floor((goeEigs[i] - bMin) / bw);
+      if (idx >= 0 && idx < nBins) counts[idx]++;
+    }
+    ctx.fillStyle = isLight ? 'rgba(2,132,199,0.26)' : 'rgba(56,189,248,0.28)';
+    ctx.strokeStyle = isLight ? 'rgba(2,132,199,0.55)' : 'rgba(56,189,248,0.55)';
+    ctx.lineWidth = 1 * dpr;
+    for (let b = 0; b < nBins; b++) {
+      const density = counts[b] / ((N_GOE - 1) * bw);
+      const x0 = toX(bMin + b * bw);
+      const x1 = toX(bMin + (b + 1) * bw);
+      const y0 = toY(density);
+      ctx.fillRect(x0 + 1, y0, Math.max(1, x1 - x0 - 2), padT + ph - y0);
+    }
+
+    // Exact Wigner Semicircle curve
+    ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const x = -2 + (4 * i) / 160;
+      const rho = Math.sqrt(Math.max(0, 4 - x * x)) / (2 * Math.PI);
+      const px = toX(x), py = toY(rho);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Escaped / pinned top eigenvalue marker (glowing Circumpunct star!)
+    const ox = toX(lam1);
+    const oy = padT + ph - 26 * dpr;
+    const escaped = lam1 > 2.04;
+    if (escaped) {
+      // Glowing escape arc from edge x=2 to lam1
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)';
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(toX(2), padT + ph);
+      ctx.quadraticCurveTo(0.5 * (toX(2) + ox), oy - 36 * dpr, ox, oy);
+      ctx.stroke();
+    }
+    // Vertical pin to x-axis
+    ctx.strokeStyle = escaped ? '#fbbf24' : '#94a3b8';
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(ox, padT + ph);
+    ctx.lineTo(ox, oy);
+    ctx.stroke();
+
+    // Circumpunct star ⊙
+    ctx.strokeStyle = escaped ? '#fbbf24' : '#94a3b8';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 8 * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = escaped ? '#34d399' : '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(ox, oy, 3 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Labels
+    ctx.fillStyle = isLight ? '#334155' : '#cbd5e1';
+    ctx.font = `600 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    for (const tick of [-2, -1, 0, 1, 2, 3]) {
+      ctx.fillText(String(tick), toX(tick), padT + ph + 15 * dpr);
+    }
+    ctx.fillStyle = escaped ? '#fbbf24' : (isLight ? '#475569' : '#94a3b8');
+    ctx.fillText(`λ_max = ${lam1.toFixed(2)}`, Math.min(w - 46 * dpr, ox), oy - 14 * dpr);
+    ctx.restore();
+
+    // --- 2. BBP PHASE DIAGRAM CURVE ---
+    const pCtx = bbpPhaseCanvas.getContext('2d');
+    const pm = resize(bbpPhaseCanvas);
+    pCtx.save();
+    pCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    pCtx.fillRect(0, 0, pm.w, pm.h);
+
+    const pL = 32 * pm.dpr, pR = 14 * pm.dpr, pT = 14 * pm.dpr, pB = 24 * pm.dpr;
+    const pW = pm.w - pL - pR, pH = pm.h - pT - pB;
+    const gx = th => pL + (th / 2.8) * pW;
+    const gyLam = l => pT + pH - ((l - 1.8) / 1.6) * pH;
+    const gyOv = o => pT + pH - o * pH;
+
+    // Critical vertical wall theta = 1
+    pCtx.setLineDash([4 * pm.dpr, 4 * pm.dpr]);
+    pCtx.strokeStyle = 'rgba(251,191,36,0.5)';
+    pCtx.lineWidth = 1.2 * pm.dpr;
+    pCtx.beginPath();
+    pCtx.moveTo(gx(1), pT);
+    pCtx.lineTo(gx(1), pT + pH);
+    pCtx.stroke();
+    pCtx.setLineDash([]);
+
+    // Theory overlap 1 - 1/theta^2
+    pCtx.strokeStyle = '#38bdf8';
+    pCtx.lineWidth = 2 * pm.dpr;
+    pCtx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const th = (2.8 * i) / 140;
+      const ov = th <= 1 ? 0 : 1 - 1 / (th * th);
+      if (i === 0) pCtx.moveTo(gx(th), gyOv(ov));
+      else pCtx.lineTo(gx(th), gyOv(ov));
+    }
+    pCtx.stroke();
+
+    // Theory lambda_max = max(2, theta + 1/theta)
+    pCtx.strokeStyle = '#fbbf24';
+    pCtx.lineWidth = 2 * pm.dpr;
+    pCtx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const th = (2.8 * i) / 140;
+      const l = th <= 1 ? 2 : th + 1 / th;
+      if (i === 0) pCtx.moveTo(gx(th), gyLam(l));
+      else pCtx.lineTo(gx(th), gyLam(l));
+    }
+    pCtx.stroke();
+
+    // Live empirical dots on top of theoretical curves!
+    pCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.2)' : 'rgba(255,255,255,0.2)';
+    pCtx.lineWidth = 1 * pm.dpr;
+    pCtx.beginPath();
+    pCtx.moveTo(gx(theta), pT);
+    pCtx.lineTo(gx(theta), pT + pH);
+    pCtx.stroke();
+
+    pCtx.fillStyle = '#fbbf24';
+    pCtx.beginPath();
+    pCtx.arc(gx(theta), gyLam(lam1), 4.5 * pm.dpr, 0, Math.PI * 2);
+    pCtx.fill();
+
+    pCtx.fillStyle = '#38bdf8';
+    pCtx.beginPath();
+    pCtx.arc(gx(theta), gyOv(overlap), 4.5 * pm.dpr, 0, Math.PI * 2);
+    pCtx.fill();
+
+    // Axis ticks
+    pCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    pCtx.font = `600 ${9.5 * pm.dpr}px ui-monospace, monospace`;
+    pCtx.textAlign = 'center';
+    for (const t of [0, 0.5, 1.0, 1.5, 2.0, 2.5]) {
+      pCtx.fillText(t.toFixed(1), gx(t), pT + pH + 14 * pm.dpr);
+    }
+    pCtx.fillStyle = '#fbbf24';
+    pCtx.fillText('θ_c=1', gx(1) + 20 * pm.dpr, pT + 10 * pm.dpr);
+    pCtx.restore();
+  }
+
+  function drawFree() {
+    kVal.textContent = String(freeK);
+    psiVal.textContent = freePsi === 0 ? '0% Classical' : freePsi === 100 ? '100% Free' : `${freePsi}% Blended`;
+    freeOverlayLeft.textContent = `K = ${freeK} rotated ±1 matrices · ψ = ${freePsi}% (N = ${N_FREE}, exact QR)`;
+    valM4.textContent = freeMoments.m4.toFixed(3);
+    const thFreeM4 = 2 - 1 / freeK;
+    valM4Th.textContent = `2−1/K = ${thFreeM4.toFixed(2)}`;
+    valM6.textContent = freeMoments.m6.toFixed(3);
+
+    const ctx = freeCanvas.getContext('2d');
+    const { w, h, dpr } = resize(freeCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 32 * dpr, padR = 18 * dpr, padT = 34 * dpr, padB = 26 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const xMin = -2.6, xMax = 2.6;
+    const toX = x => padL + ((x - xMin) / (xMax - xMin)) * pw;
+    const yMax = 0.85;
+    const toY = y => padT + ph - (Math.min(yMax, y) / yMax) * ph;
+
+    // Axis
+    ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph);
+    ctx.lineTo(w - padR, padT + ph);
+    ctx.stroke();
+
+    // Smooth KDE / fine histogram of eigenvalues
+    const nBins = 38;
+    const bw = (xMax - xMin) / nBins;
+    const counts = new Float64Array(nBins);
+    for (const ev of freeEigs) {
+      const idx = Math.floor((ev - xMin) / bw);
+      if (idx >= 0 && idx < nBins) counts[idx]++;
+    }
+    ctx.fillStyle = isLight ? 'rgba(124,58,237,0.26)' : 'rgba(167,139,250,0.32)';
+    for (let b = 0; b < nBins; b++) {
+      const dens = counts[b] / (freeEigs.length * bw);
+      const x0 = toX(xMin + b * bw), x1 = toX(xMin + (b + 1) * bw);
+      const y0 = toY(dens);
+      ctx.fillRect(x0 + 1, y0, Math.max(1, x1 - x0 - 2), padT + ph - y0);
+    }
+
+    // Classical Gaussian CLT dashed ghost N(0, 1)
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const x = xMin + ((xMax - xMin) * i) / 140;
+      const g = Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+      if (i === 0) ctx.moveTo(toX(x), toY(g));
+      else ctx.lineTo(toX(x), toY(g));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Theoretical Free curve: K=2 scaled Arcsine on (-sqrt(2), sqrt(2)), else Wigner Semicircle on [-2, 2]
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath();
+    let started = false;
+    if (freeK === 2) {
+      const R = Math.SQRT2;
+      for (let i = 1; i < 160; i++) {
+        const x = -R * 0.992 + (2 * R * 0.992 * i) / 160;
+        const rho = 1 / (Math.PI * Math.sqrt(Math.max(1e-6, 2 - x * x)));
+        if (!started) { ctx.moveTo(toX(x), toY(rho)); started = true; }
+        else ctx.lineTo(toX(x), toY(rho));
+      }
+    } else if (freeK > 2) {
+      for (let i = 0; i <= 160; i++) {
+        const x = -2 + (4 * i) / 160;
+        const rho = Math.sqrt(Math.max(0, 4 - x * x)) / (2 * Math.PI);
+        if (!started) { ctx.moveTo(toX(x), toY(rho)); started = true; }
+        else ctx.lineTo(toX(x), toY(rho));
+      }
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    for (const t of [-2, -1, 0, 1, 2]) ctx.fillText(String(t), toX(t), padT + ph + 15 * dpr);
+    ctx.restore();
+
+    // --- MOMENT COMPARISON CHART (m4 vs K: Free 2-1/K vs Classical 3-2/K) ---
+    const mCtx = momentCanvas.getContext('2d');
+    const mm = resize(momentCanvas);
+    mCtx.save();
+    mCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    mCtx.fillRect(0, 0, mm.w, mm.h);
+
+    const pL = 32 * mm.dpr, pR = 14 * mm.dpr, pT = 14 * mm.dpr, pB = 24 * mm.dpr;
+    const pW = mm.w - pL - pR, pH = mm.h - pT - pB;
+    const gx = k => pL + ((k - 1) / 11) * pW;
+    const gy = v => pT + pH - ((v - 0.8) / 2.4) * pH;
+
+    // Reference asymptotes y=2 (Catalan C2) & y=3 (Gaussian)
+    mCtx.setLineDash([3 * mm.dpr, 3 * mm.dpr]);
+    mCtx.strokeStyle = 'rgba(244,114,182,0.45)';
+    mCtx.beginPath(); mCtx.moveTo(pL, gy(3)); mCtx.lineTo(pL + pW, gy(3)); mCtx.stroke();
+    mCtx.strokeStyle = 'rgba(52,211,153,0.45)';
+    mCtx.beginPath(); mCtx.moveTo(pL, gy(2)); mCtx.lineTo(pL + pW, gy(2)); mCtx.stroke();
+    mCtx.setLineDash([]);
+
+    // Classical 3 - 2/K
+    mCtx.strokeStyle = '#f472b6';
+    mCtx.lineWidth = 2 * mm.dpr;
+    mCtx.beginPath();
+    for (let k = 1; k <= 12; k++) {
+      const v = 3 - 2 / k;
+      if (k === 1) mCtx.moveTo(gx(k), gy(v));
+      else mCtx.lineTo(gx(k), gy(v));
+    }
+    mCtx.stroke();
+
+    // Free 2 - 1/K
+    mCtx.strokeStyle = '#34d399';
+    mCtx.lineWidth = 2.2 * mm.dpr;
+    mCtx.beginPath();
+    for (let k = 1; k <= 12; k++) {
+      const v = 2 - 1 / k;
+      if (k === 1) mCtx.moveTo(gx(k), gy(v));
+      else mCtx.lineTo(gx(k), gy(v));
+    }
+    mCtx.stroke();
+
+    // Live empirical dot
+    mCtx.fillStyle = '#fbbf24';
+    mCtx.beginPath();
+    mCtx.arc(gx(freeK), gy(freeMoments.m4), 5.2 * mm.dpr, 0, Math.PI * 2);
+    mCtx.fill();
+
+    mCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    mCtx.font = `600 ${9.5 * mm.dpr}px ui-monospace, monospace`;
+    mCtx.textAlign = 'center';
+    for (const k of [1, 2, 4, 6, 8, 10, 12]) mCtx.fillText(`K=${k}`, gx(k), pT + pH + 14 * mm.dpr);
+    mCtx.textAlign = 'left';
+    mCtx.fillStyle = '#f472b6'; mCtx.fillText('Gaussian 3.0', pL + 6 * mm.dpr, gy(3) - 5 * mm.dpr);
+    mCtx.fillStyle = '#34d399'; mCtx.fillText('Catalan C₂ = 2.0', pL + 6 * mm.dpr, gy(2) - 5 * mm.dpr);
+    mCtx.restore();
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    paneBBP.classList.toggle('hidden', t !== 'bbp');
+    paneFree.classList.toggle('hidden', t !== 'free');
+    if (t === 'bbp') {
+      eqPill.textContent = 'M(θ) = W_GOE + θ u uᵀ';
+      modeSub.textContent = 'Below θ_c = 1, a rank-1 signal is 100% invisible inside the random Wigner bulk; above θ_c = 1, a lone star snaps free to θ + 1/θ.';
+      drawBBP();
+    } else {
+      eqPill.textContent = 'C_K = K⁻¹ᐟ² ∑ U_k B U_kᵀ';
+      modeSub.textContent = 'Non-commuting random sums obey Voiculescu Free Probability: 2 coins give the twin-horned Arcsine Law, and K→∞ gives the Catalan Semicircle.';
+      computeFreeSpectrum(freeK, freePsi);
+      drawFree();
+    }
+  }
+
+  // Events
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  thetaSlider.addEventListener('input', () => {
+    sweeping = false;
+    btnSweep.textContent = '▶ Sweep θ';
+    theta = Number(thetaSlider.value);
+    drawBBP();
+  });
+  document.querySelectorAll('.preset-th').forEach(b => b.addEventListener('click', () => {
+    sweeping = false;
+    btnSweep.textContent = '▶ Sweep θ';
+    theta = Number(b.dataset.th);
+    thetaSlider.value = String(theta);
+    drawBBP();
+  }));
+  btnSweep.addEventListener('click', () => {
+    sweeping = !sweeping;
+    btnSweep.textContent = sweeping ? '⏸ Stop' : '▶ Sweep θ';
+  });
+  btnResampleGOE.addEventListener('click', () => {
+    goeSeed++;
+    sampleGOE();
+    drawBBP();
+  });
+
+  kSlider.addEventListener('input', () => {
+    freeK = Number(kSlider.value);
+    computeFreeSpectrum(freeK, freePsi);
+    drawFree();
+  });
+  psiSlider.addEventListener('input', () => {
+    freePsi = Number(psiSlider.value);
+    computeFreeSpectrum(freeK, freePsi);
+    drawFree();
+  });
+  document.querySelectorAll('.free-preset').forEach(b => b.addEventListener('click', () => {
+    freeK = Number(b.dataset.k);
+    freePsi = Number(b.dataset.psi);
+    kSlider.value = String(freeK);
+    psiSlider.value = String(freePsi);
+    computeFreeSpectrum(freeK, freePsi);
+    drawFree();
+  }));
+  btnResampleFree.addEventListener('click', () => {
+    freeSeed++;
+    buildFreeEnsemble();
+    computeFreeSpectrum(freeK, freePsi);
+    drawFree();
+  });
+
+  function animLoop() {
+    if (sweeping && activeTab === 'bbp') {
+      theta += sweepDir * 0.014;
+      if (theta >= 2.75) { theta = 2.75; sweepDir = -1; }
+      if (theta <= 0.05) { theta = 0.05; sweepDir = 1; }
+      thetaSlider.value = theta.toFixed(2);
+      drawBBP();
+    }
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => { if (activeTab === 'bbp') drawBBP(); else drawFree(); });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    if (activeTab === 'bbp') drawBBP(); else drawFree();
+  });
+
+  sampleGOE();
+  buildFreeEnsemble();
+  switchTab('bbp');
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

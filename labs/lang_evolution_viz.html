@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evolutionary Divergence: PIE, Latin → Romance, Germanic &amp; Shakespeare ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--emerald); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(52,211,153,0.22), rgba(56,189,248,0.22));
+      color: var(--text);
+      border-color: var(--emerald);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(52, 211, 153, 0.20);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(52,211,153,0.16); color: #34d399;">⊙ Lab #66 · Evolutionary Linguistics</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">PIE Phylogeny, Latin → Romance, Great Vowel Shift &amp; Shakespeare</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Reconstruct Indo-European clades directly via Neighbor-Joining on Swadesh edit distances, animate the 300-year Great Vowel Shift in (F1, F2) formant space, and measure Shakespeare's Zipf, Heaps' Law &amp; Germanic/Latinate strata.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="tree">PIE &amp; Latin→Romance Tree</button>
+        <button class="tab-btn" data-tab="gvs">Great Vowel Shift (1400→1700)</button>
+        <button class="tab-btn" data-tab="shakespeare">Shakespeare Zipf &amp; Strata</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: PIE GRIMM'S LAW & EXACT NEIGHBOR-JOINING TREE      -->
+    <!-- ========================================================= -->
+    <div id="tab-tree" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);" id="treeCanvasTitle">Exact Saitou–Nei Neighbor-Joining Tree (20 Swadesh Cognates)</div>
+          <div class="flex gap-1.5">
+            <button class="pill-btn active" id="btnViewClado">Cladogram Tree</button>
+            <button class="pill-btn" id="btnViewMatrix">9×9 Distance Matrix</button>
+          </div>
+        </div>
+        <canvas id="treeCanvas" style="height: 365px;"></canvas>
+        <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#34d399;"></span>Romance (ES/PT/IT/FR)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fbbf24;"></span>Classical Latin Ancestor</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic (Grimm-Shifted EN/DE)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#a78bfa;"></span>Ancient PIE (Greek / Sanskrit)</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wide" style="color: var(--gold);">Grimm's Law &amp; Romance Compression</span>
+          <span class="mono text-[10px] px-2 py-0.5 rounded" style="background: rgba(56,189,248,0.14); color: var(--accent);">d(ES,PT)=0.305 · d(DE,EN)=0.410</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1" id="cognateBtns"></div>
+
+        <div class="subcard p-2.5 space-y-1.5 flex-1">
+          <div class="flex justify-between items-center pb-1" style="border-bottom: 1px solid var(--border);">
+            <span class="font-bold text-xs" id="cogTitle" style="color: var(--gold);">Concept: father (*pH₂tḗr)</span>
+            <span class="mono text-[10px]" id="cogLaw" style="color: var(--accent);">Grimm's Law: *p → f</span>
+          </div>
+          <div id="cogGrid" class="grid grid-cols-3 gap-1.5 pt-1 text-xs"></div>
+          <p class="text-[11px] pt-2 leading-snug" id="cogNote" style="color: var(--muted); border-top: 1px solid var(--border);"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: GREAT VOWEL SHIFT (1400 -> 1700) & SHAKESPEARE OP  -->
+    <!-- ========================================================= -->
+    <div id="tab-gvs" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Acoustic (F1, F2) Formant Space · Cyclic Push/Pull Vowel Chain</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="gvsYearBadge" style="background: rgba(251,191,36,0.16); color: var(--gold);">Year 1600 · Shakespeare (OP)</span>
+        </div>
+        <canvas id="gvsCanvas" style="height: 325px;"></canvas>
+        <div class="subcard p-2.5 space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span style="color: var(--muted);">Timeline: Chaucer (1400) → Shakespeare OP (1600) → Modern (1700+)</span>
+            <span class="mono font-bold" id="lblGvsYear" style="color: var(--gold);">1600 CE</span>
+          </div>
+          <input type="range" id="slGvsYear" min="1400" max="1700" step="2" value="1600" />
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-yr="1400">1400 Chaucer</button>
+            <button class="pill-btn active" data-yr="1600">1600 Shakespeare OP</button>
+            <button class="pill-btn" data-yr="1700">1700+ Modern English</button>
+            <button class="pill-btn primary" id="btnAnimGvs">▶ Animate 300-Year Shift</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Mean Formant Drift</div>
+            <div class="mono text-lg font-bold" style="color: var(--accent);">460.0 Hz</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">Across 7 ME long vowels</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">meat vs meet Gap</div>
+            <div class="mono text-lg font-bold" id="valMeatGap" style="color: var(--emerald);">175 Hz</div>
+            <div class="mono text-[10px]" id="valMeatStatus" style="color: var(--emerald);">DISTINCT in 1600 OP ✓</div>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 flex flex-col gap-2">
+          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Shakespeare Rhymes &amp; Puns Unlocked by 1600 OP</div>
+          <div id="rhymeList" class="space-y-1.5 text-xs flex-1"></div>
+          <p class="text-[11px] pt-2 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);">
+            <strong>Why English Spelling Looks Crazy:</strong> Printing presses (Caxton, 1476) froze English spelling mid-shift! The vowels kept rotating around the (F1, F2) triangle for 200 more years while the letters stayed locked in 15th-century positions.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: SHAKESPEARE ZIPF, HEAPS' LAW & DUAL STRATA         -->
+    <!-- ========================================================= -->
+    <div id="tab-shakespeare" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">Shakespeare Corpus Physics · Zipf's Law &amp; Heaps' Vocabulary Growth</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(167,139,250,0.16); color: var(--violet);">N = 572 words · V = 306 types</span>
+        </div>
+        <canvas id="zipfCanvas" style="height: 185px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Heaps' Law V(N) = K N^β (Sublinear Lexical Expansion · R² = 0.9975)</div>
+        <canvas id="heapsCanvas" style="height: 150px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Germanic vs Latinate</div>
+            <div class="mono text-lg font-bold" style="color: var(--gold);">1.85×</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">4.33 vs 8.00 chars/word</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Heaps' Law Fit</div>
+            <div class="mono text-lg font-bold" id="valHeapsBeta" style="color: var(--emerald);">β = 0.905</div>
+            <div class="mono text-[10px]" id="valHeapsR2" style="color: var(--muted);">R² = 0.9975 · Zipf R² = 0.95</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent);">Live Etymological Strata Highlighter</span>
+            <span class="mono text-[10px]" id="strataRatio" style="color: var(--gold);">Germanic / Latinate</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="strataBtns">
+            <button class="pill-btn active" data-st="macbeth">Macbeth (Incarnadine!)</button>
+            <button class="pill-btn" data-st="hamlet">Hamlet (Consummation)</button>
+            <button class="pill-btn" data-st="tempest">The Tempest (Palaces)</button>
+          </div>
+          <div id="strataText" class="p-2.5 rounded-lg text-xs leading-relaxed" style="background: var(--bg); border: 1px solid var(--border);"></div>
+          <div class="flex gap-3 text-[10px] mono" style="color: var(--muted);">
+            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic Substrate (short, visceral)</span>
+            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>Latin / French / Greek Superstrate</span>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 flex flex-col">
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Classic English Dual-Register Doublets (Menzerath–Altmann Split)</div>
+          <div id="doubletGrid" class="grid grid-cols-2 gap-1 text-[11px] mono"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'tree';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    tree: document.getElementById('tab-tree'),
+    gvs: document.getElementById('tab-gvs'),
+    shakespeare: document.getElementById('tab-shakespeare'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'tree') drawTreeCanvas();
+    if (t === 'gvs') drawGVS();
+    if (t === 'shakespeare') drawShakespeareCharts();
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: PIE GRIMM'S LAW, SWADESH MATRIX & EXACT NEIGHBOR-JOINING TREE
+  // =========================================================================
+  const LANGS = ['Sanskrit', 'Greek', 'Latin', 'Italian', 'Spanish', 'Portuguese', 'French', 'German', 'English'];
+  const LANG_GROUP = {
+    Sanskrit: 'pie', Greek: 'pie', Latin: 'latin',
+    Italian: 'romance', Spanish: 'romance', Portuguese: 'romance', French: 'romance',
+    German: 'germanic', English: 'germanic',
+  };
+
+  const SWADESH = {
+    father:  { pie: '*pH₂tḗr', law: "Grimm's Law: *p → f", note: 'PIE *p stays p in Sanskrit/Greek/Latin/Romance (pater/padre/père) but shifts cleanly to f in Germanic (vater/father)!', w: ['pitar','pater','pater','padre','padre','pai','père','Vater','father'] },
+    water:   { pie: '*akʷā / *wódr̥', law: 'French 75% compression: aqua → /o/', note: 'Latin aqua (4 phonemes) → Italian acqua → Spanish agua → French eau (/o/, ONE single vowel phoneme while fossilizing 3 historical letters!).', w: ['ap','hydor','aqua','acqua','agua','água','eau','Wasser','water'] },
+    night:   { pie: '*nókʷts', law: 'Latin noctem → nuit / night', note: 'Latin noctem (6 phonemes) compresses to notte (IT), noche (ES), nuit (FR, /nɥi/) while Germanic preserves -ht (Nacht / night)!', w: ['nakt','nykt','noctem','notte','noche','noite','nuit','Nacht','night'] },
+    hundred: { pie: '*ḱm̥tóm', law: "Grimm *k → h + Centum/Satem", note: 'Shows BOTH the Centum/Satem split (Sanskrit śatam vs Latin centum) AND Grimm\'s Law (*k → h in German hundert / English hundred)!', w: ['satam','hekaton','centum','cento','ciento','cento','cent','hundert','hundred'] },
+    three:   { pie: '*tréyes', law: "Grimm's Law: *t → θ (th)", note: 'PIE *t stays t across Sanskrit/Greek/Latin/Romance (tres/tre/trois), shifts to th in English (three), and High German shifts again to d (drei)!', w: ['tri','treis','tres','tre','tres','três','trois','drei','three'] },
+    heart:   { pie: '*ḱḗr', law: "Grimm's Law: *k → h", note: 'Greek kardia & Latin cordis give English borrowed cardiac/cordial, while native Germanic Grimm-shifted *k → h into heart / Herz!', w: ['hrd','kardia','cordis','cuore','corazón','coração','cœur','Herz','heart'] },
+    foot:    { pie: '*pṓds', law: "Grimm's Law: *p → f, *d → t", note: 'DOUBLE Grimm shift! Latin pedis (borrowed into pedal/pedestrian) undergoes *p→f and *d→t to produce native English foot / German Fuß!', w: ['pad','podos','pedis','piede','pie','pé','pied','Fuß','foot'] },
+    two:     { pie: '*dwóh₁', law: "Grimm's Law: *d → t", note: 'PIE *d stays d in Sanskrit/Greek/Latin/Romance (duo/dos/deux), shifts to t in English (two), and undergoes 2nd Germanic shift to z in German (zwei)!', w: ['dva','duo','duo','due','dos','dois','deux','zwei','two'] },
+    know:    { pie: '*ǵneh₃-', law: "Grimm's Law: *g → k", note: 'PIE *g stays g/c in Greek gignōskō & Latin gnōscere (conoscere/conocer), and shifts cleanly to k in English know (silent k!) & German kennen!', w: ['jna','gignosko','gnoscere','conoscere','conocer','conhecer','connaître','kennen','know'] },
+    star:    { pie: '*h₂stḗr', law: 'French s-loss → étoile', note: 'Latin stella adds prothetic e- in Spanish estrella, then French drops s → étoile (marked by acute é!), while Greek astēr gives astronomy!', w: ['tar','aster','stella','stella','estrella','estrela','étoile','Stern','star'] },
+  };
+
+  // Extra 10 cognates used inside distance matrix calculation (matching Python 20-cognate matrix exactly!)
+  const EXTRA_SWADESH = [
+    ['matar','meter','mater','madre','madre','mae','mere','mutter','mother'],
+    ['bhratar','phrater','frater','fratello','hermano','irmao','frere','bruder','brother'],
+    ['naman','onoma','nomen','nome','nombre','nome','nom','name','name'],
+    ['danta','odont','dentis','dente','diente','dente','dent','zahn','tooth'],
+    ['matsya','ichthys','piscis','pesce','pez','peixe','poisson','fisch','fish'],
+    ['srnga','keras','cornu','corno','cuerno','corno','corne','horn','horn'],
+    ['janu','gonu','genu','ginocchio','rodilla','joelho','genou','knie','knee'],
+    ['nava','neos','novus','nuovo','nuevo','novo','nouveau','neu','new'],
+    ['vata','anemos','ventus','vento','viento','vento','vent','wind','wind'],
+    ['surya','helios','sol','sole','sol','sol','soleil','sonne','sun'],
+  ];
+
+  function cleanStr(s) {
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/œ/g, 'oe').toLowerCase();
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      let prev = dp[0];
+      dp[0] = i;
+      for (let j = 1; j <= n; j++) {
+        const cur = dp[j];
+        dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+    }
+    return dp[n];
+  }
+
+  // Compute exact 9x9 normalized edit distance matrix
+  const ALL_ROWS = [
+    ...Object.values(SWADESH).map(o => o.w.map(cleanStr)),
+    ...EXTRA_SWADESH,
+  ];
+  const DIST_MAT = Array.from({ length: 9 }, () => new Float64Array(9));
+  for (let i = 0; i < 9; i++) {
+    for (let j = i + 1; j < 9; j++) {
+      let s = 0;
+      for (const row of ALL_ROWS) {
+        const a = row[i], b = row[j];
+        s += levenshtein(a, b) / Math.max(a.length, b.length, 1);
+      }
+      DIST_MAT[i][j] = DIST_MAT[j][i] = s / ALL_ROWS.length;
+    }
+  }
+
+  // Run exact Saitou-Nei Neighbor-Joining in JS to get exact tree structure & branch lengths!
+  function runNJ() {
+    let D = DIST_MAT.map(r => Array.from(r));
+    let nodes = LANGS.map(name => ({ name, leaf: true, children: [], len: 0 }));
+    while (nodes.length > 2) {
+      const n = nodes.length;
+      const r = D.map(row => row.reduce((a, b) => a + b, 0));
+      let bestQ = Infinity, bi = 0, bj = 1;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const q = (n - 2) * D[i][j] - r[i] - r[j];
+          if (q < bestQ) { bestQ = q; bi = i; bj = j; }
+        }
+      }
+      const dij = D[bi][bj];
+      const li = Math.max(0.01, 0.5 * dij + (r[bi] - r[bj]) / (2 * (n - 2)));
+      const lj = Math.max(0.01, dij - li);
+      nodes[bi].len = li;
+      nodes[bj].len = lj;
+      const merged = { name: '', leaf: false, children: [nodes[bi], nodes[bj]], len: 0 };
+
+      const rem = [];
+      for (let k = 0; k < n; k++) if (k !== bi && k !== bj) rem.push(k);
+      const newD = Array.from({ length: n - 1 }, () => new Array(n - 1).fill(0));
+      for (let a = 0; a < rem.length; a++) {
+        for (let b = 0; b < rem.length; b++) newD[a][b] = D[rem[a]][rem[b]];
+        const du = Math.max(0.005, 0.5 * (D[bi][rem[a]] + D[bj][rem[a]] - dij));
+        newD[a][n - 2] = newD[n - 2][a] = du;
+      }
+      nodes = [...rem.map(k => nodes[k]), merged];
+      D = newD;
+    }
+    nodes[0].len = Math.max(0.02, D[0][1] / 2);
+    nodes[1].len = Math.max(0.02, D[0][1] / 2);
+    return { name: 'PIE', leaf: false, children: [nodes[0], nodes[1]], len: 0 };
+  }
+
+  const NJ_ROOT = runNJ();
+  let treeViewMode = 'clado'; // 'clado' | 'matrix'
+  let activeCognate = 'father';
+  const treeCanvas = document.getElementById('treeCanvas');
+
+  function groupColor(name, pal) {
+    const g = LANG_GROUP[name];
+    if (g === 'romance') return pal.emerald;
+    if (g === 'latin') return pal.gold;
+    if (g === 'germanic') return pal.accent;
+    return pal.violet;
+  }
+
+  function drawTreeCanvas() {
+    const pal = themePalette();
+    const ctx = treeCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(treeCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (treeViewMode === 'clado') {
+      document.getElementById('treeCanvasTitle').textContent = 'Exact Saitou–Nei Neighbor-Joining Tree (20 Swadesh Cognates)';
+      // Assign y to leaves cleanly in tree traversal order, x by cumulative branch length
+      const leaves = [];
+      function collectLeaves(nd) {
+        if (nd.leaf) leaves.push(nd);
+        else nd.children.forEach(collectLeaves);
+      }
+      collectLeaves(NJ_ROOT);
+
+      let maxDepth = 0.01;
+      function assignDepth(nd, d) {
+        nd.depth = d;
+        if (d > maxDepth) maxDepth = d;
+        if (!nd.leaf) nd.children.forEach(c => assignDepth(c, d + c.len));
+      }
+      assignDepth(NJ_ROOT, 0);
+
+      const padL = 44 * dpr, padR = 94 * dpr, padT = 26 * dpr, padB = 24 * dpr;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      leaves.forEach((lf, idx) => { lf.y = padT + (idx / Math.max(1, leaves.length - 1)) * ph; });
+      function assignInternalY(nd) {
+        if (nd.leaf) return nd.y;
+        const ys = nd.children.map(assignInternalY);
+        nd.y = ys.reduce((a, b) => a + b, 0) / ys.length;
+        return nd.y;
+      }
+      assignInternalY(NJ_ROOT);
+
+      const mx = d => padL + (d / maxDepth) * pw;
+
+      function drawBranch(nd) {
+        if (nd.leaf) return;
+        const px = mx(nd.depth);
+        nd.children.forEach(ch => {
+          const cx = mx(ch.depth);
+          ctx.strokeStyle = ch.leaf ? groupColor(ch.name, pal) : pal.axis;
+          ctx.lineWidth = (ch.leaf ? 2.2 : 1.7) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(px, nd.y);
+          ctx.lineTo(px, ch.y);
+          ctx.lineTo(cx, ch.y);
+          ctx.stroke();
+
+          // Branch length label
+          if (cx - px > 28 * dpr) {
+            ctx.fillStyle = pal.axis;
+            ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(ch.len.toFixed(2), (px + cx) / 2, ch.y - 4 * dpr);
+          }
+          drawBranch(ch);
+        });
+      }
+      drawBranch(NJ_ROOT);
+
+      // Root marker
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath(); ctx.arc(mx(0), NJ_ROOT.y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText('PIE ⊙', mx(0) - 8 * dpr, NJ_ROOT.y + 3 * dpr);
+
+      // Leaf nodes & labels
+      leaves.forEach(lf => {
+        const x = mx(lf.depth);
+        const col = groupColor(lf.name, pal);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, lf.y, 5 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `700 ${10.5 * dpr}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(lf.name, x + 9 * dpr, lf.y + 3.5 * dpr);
+      });
+    } else {
+      document.getElementById('treeCanvasTitle').textContent = '9×9 Normalized Swadesh Edit-Distance Matrix (Darker = Closer)';
+      const padL = 74 * dpr, padT = 36 * dpr, padR = 16 * dpr, padB = 14 * dpr;
+      const size = Math.min(w - padL - padR, h - padT - padB);
+      const x0 = padL + ((w - padL - padR) - size) / 2;
+      const y0 = padT;
+      const cell = size / 9;
+      for (let i = 0; i < 9; i++) {
+        for (let j = 0; j < 9; j++) {
+          const d = DIST_MAT[i][j];
+          const sim = Math.max(0, 1 - d);
+          ctx.fillStyle = i === j
+            ? 'rgba(251,191,36,0.22)'
+            : `rgba(52,211,153,${0.08 + 0.85 * Math.pow(sim, 1.4)})`;
+          ctx.fillRect(x0 + j * cell + 1, y0 + i * cell + 1, cell - 2, cell - 2);
+          ctx.fillStyle = pal.text;
+          ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(d.toFixed(2), x0 + (j + 0.5) * cell, y0 + (i + 0.6) * cell);
+        }
+        ctx.fillStyle = groupColor(LANGS[i], pal);
+        ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'right';
+        ctx.fillText(LANGS[i], x0 - 6 * dpr, y0 + (i + 0.6) * cell);
+        ctx.textAlign = 'center';
+        ctx.fillText(LANGS[i].slice(0, 3), x0 + (i + 0.5) * cell, y0 - 8 * dpr);
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderCognates() {
+    const btns = document.getElementById('cognateBtns');
+    btns.innerHTML = '';
+    Object.keys(SWADESH).forEach(k => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn' + (k === activeCognate ? ' active' : '');
+      b.textContent = k;
+      b.onclick = () => { activeCognate = k; renderCognates(); };
+      btns.appendChild(b);
+    });
+
+    const item = SWADESH[activeCognate];
+    document.getElementById('cogTitle').textContent = `Concept: ${activeCognate} (${item.pie})`;
+    document.getElementById('cogLaw').textContent = item.law;
+    document.getElementById('cogNote').textContent = item.note;
+
+    const pal = themePalette();
+    const grid = document.getElementById('cogGrid');
+    grid.innerHTML = '';
+    LANGS.forEach((lang, idx) => {
+      const card = document.createElement('div');
+      card.className = 'p-1.5 rounded-lg';
+      card.style.background = 'var(--bg)';
+      card.style.border = '1px solid var(--border)';
+      const col = groupColor(lang, pal);
+      card.innerHTML = `<div class="text-[9.5px] uppercase tracking-wider font-bold" style="color:${col}">${lang}</div><div class="mono text-xs font-bold mt-0.5">${item.w[idx]}</div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  document.getElementById('btnViewClado').addEventListener('click', () => {
+    treeViewMode = 'clado';
+    document.getElementById('btnViewClado').classList.add('active');
+    document.getElementById('btnViewMatrix').classList.remove('active');
+    drawTreeCanvas();
+  });
+  document.getElementById('btnViewMatrix').addEventListener('click', () => {
+    treeViewMode = 'matrix';
+    document.getElementById('btnViewMatrix').classList.add('active');
+    document.getElementById('btnViewClado').classList.remove('active');
+    drawTreeCanvas();
+  });
+
+  // =========================================================================
+  // TAB 2: GREAT VOWEL SHIFT (1400 -> 1700) IN (F1, F2) FORMANT SPACE
+  // =========================================================================
+  const GVS_VOWELS = [
+    { word: 'bite',  i1: 'iː', p1: [280, 2250], i2: 'əɪ', p2: [500, 1750], i3: 'aɪ', p3: [700, 1300], col: '#fb7185' },
+    { word: 'meet',  i1: 'eː', p1: [390, 2100], i2: 'iː', p2: [295, 2220], i3: 'iː', p3: [280, 2250], col: '#38bdf8' },
+    { word: 'meat',  i1: 'ɛː', p1: [540, 1900], i2: 'eː', p2: [400, 2080], i3: 'iː', p3: [280, 2250], col: '#34d399' },
+    { word: 'mate',  i1: 'aː', p1: [750, 1480], i2: 'ɛː', p2: [550, 1880], i3: 'eɪ', p3: [420, 2040], col: '#fbbf24' },
+    { word: 'house', i1: 'uː', p1: [310,  860], i2: 'əʊ', p2: [520, 1180], i3: 'aʊ', p3: [720, 1250], col: '#a78bfa' },
+    { word: 'boot',  i1: 'oː', p1: [430,  900], i2: 'uː', p2: [320,  870], i3: 'uː', p3: [310,  860], col: '#2dd4bf' },
+    { word: 'boat',  i1: 'ɔː', p1: [580,  960], i2: 'oː', p2: [440,  905], i3: 'oʊ', p3: [460,  930], col: '#f97316' },
+  ];
+
+  const SHAK_RHYMES = [
+    { pair: 'prove / love', play: 'Sonnet 116', op: '/pruːv / lʊv/ (exact!)', mod: '/pruːv / lʌv/ (split)' },
+    { pair: 'reason / raisin', play: 'Henry IV Pt.1 pun', op: 'both /reːzən/ (identical!)', mod: '/riːzən/ vs /reɪzən/' },
+    { pair: 'tea / obey', play: 'Early Modern rhyme', op: 'both /eː/ (exact!)', mod: '/tiː/ vs /əʊbeɪ/' },
+    { pair: 'wind / find', play: 'As You Like It', op: 'both /əɪ/ (exact!)', mod: '/wɪnd/ vs /faɪnd/' },
+    { pair: 'great / state', play: 'Sonnets', op: 'both /eː/ (survived!)', mod: 'escaped meat→iː merger!' },
+  ];
+
+  const slGvsYear = document.getElementById('slGvsYear');
+  const gvsCanvas = document.getElementById('gvsCanvas');
+  let gvsAnim = false;
+
+  function interpVowel(v, year) {
+    if (year <= 1600) {
+      const t = (year - 1400) / 200;
+      return [lerp(v.p1[0], v.p2[0], t), lerp(v.p1[1], v.p2[1], t), t < 0.5 ? v.i1 : v.i2];
+    } else {
+      const t = (year - 1600) / 100;
+      return [lerp(v.p2[0], v.p3[0], t), lerp(v.p2[1], v.p3[1], t), t < 0.5 ? v.i2 : v.i3];
+    }
+  }
+
+  function drawGVS() {
+    const pal = themePalette();
+    const yr = parseFloat(slGvsYear.value);
+    document.getElementById('lblGvsYear').textContent = `${Math.round(yr)} CE`;
+    const era = yr < 1490 ? 'Chaucer (Middle English)' : yr < 1650 ? 'Shakespeare (Original Pronunciation)' : 'Modern English (Post-Shift)';
+    document.getElementById('gvsYearBadge').textContent = `Year ${Math.round(yr)} · ${era}`;
+    document.querySelectorAll('#tab-gvs [data-yr]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.yr) - yr) < 12);
+    });
+
+    const pMeet = interpVowel(GVS_VOWELS[1], yr);
+    const pMeat = interpVowel(GVS_VOWELS[2], yr);
+    const gap = Math.hypot(pMeat[0] - pMeet[0], pMeat[1] - pMeet[1]);
+    document.getElementById('valMeatGap').textContent = `${gap.toFixed(0)} Hz`;
+    document.getElementById('valMeatGap').style.color = gap > 30 ? pal.emerald : pal.rose;
+    document.getElementById('valMeatStatus').textContent = gap > 30 ? 'DISTINCT (reason = raisin!)' : 'MERGED into /iː/!';
+    document.getElementById('valMeatStatus').style.color = gap > 30 ? pal.emerald : pal.rose;
+
+    // Render rhyme cards
+    const rEl = document.getElementById('rhymeList');
+    rEl.innerHTML = '';
+    const isOP = yr <= 1635;
+    SHAK_RHYMES.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'p-2 rounded-lg flex justify-between items-center gap-2';
+      div.style.background = 'var(--bg)';
+      div.style.border = '1px solid var(--border)';
+      div.innerHTML = `
+        <div>
+          <span class="font-bold" style="color:var(--gold)">${r.pair}</span>
+          <span class="ml-1 text-[10px]" style="color:var(--muted)">(${r.play})</span>
+        </div>
+        <span class="mono text-[10.5px] font-bold" style="color:${isOP ? pal.emerald : pal.rose}">${isOP ? r.op : r.mod}</span>
+      `;
+      rEl.appendChild(div);
+    });
+
+    // Draw (F1, F2) Formant Triangle Canvas (Phonetics standard: F2 right-to-left, F1 top-to-bottom!)
+    const ctx = gvsCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(gvsCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const padL = 48 * dpr, padR = 22 * dpr, padT = 26 * dpr, padB = 34 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const minF2 = 700, maxF2 = 2450; // left = 2450 (Front), right = 700 (Back)
+    const minF1 = 220, maxF1 = 830;  // top = 220 (High/Close), bottom = 830 (Low/Open)
+    const fx = f2 => padL + ((maxF2 - f2) / (maxF2 - minF2)) * pw;
+    const fy = f1 => padT + ((f1 - minF1) / (maxF1 - minF1)) * ph;
+
+    // Grid
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1 * dpr;
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    for (const f2 of [2400, 2000, 1600, 1200, 800]) {
+      const x = fx(f2);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillText(`${f2}`, x, padT - 7 * dpr);
+    }
+    for (const f1 of [300, 500, 700]) {
+      const y = fy(f1);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(`${f1}`, padL - 6 * dpr, y + 3 * dpr);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillText('← FRONT (High F2 Hz)         BACK (Low F2 Hz) →', padL + pw / 2, h - 8 * dpr);
+
+    // Draw full 1400->1600->1700 curved trajectories + live moving dots
+    GVS_VOWELS.forEach(v => {
+      const x1 = fx(v.p1[1]), y1 = fy(v.p1[0]);
+      const x2 = fx(v.p2[1]), y2 = fy(v.p2[0]);
+      const x3 = fx(v.p3[1]), y3 = fy(v.p3[0]);
+
+      // Faint full track
+      ctx.strokeStyle = v.col;
+      ctx.globalAlpha = 0.34;
+      ctx.lineWidth = 2.0 * dpr;
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Start hollow ring (1400)
+      ctx.strokeStyle = v.col;
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.arc(x1, y1, 4 * dpr, 0, Math.PI * 2); ctx.stroke();
+
+      // Current position dot
+      const [cf1, cf2, cipa] = interpVowel(v, yr);
+      const cx = fx(cf2), cy = fy(cf1);
+      ctx.fillStyle = v.col;
+      ctx.beginPath(); ctx.arc(cx, cy, 6.8 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = pal.bg;
+      ctx.stroke();
+
+      // Label
+      ctx.fillStyle = pal.text;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`${v.word} /${cipa}/`, cx + 9 * dpr, cy + 3 * dpr);
+    });
+    ctx.restore();
+  }
+
+  slGvsYear.addEventListener('input', () => { gvsAnim = false; drawGVS(); });
+  document.querySelectorAll('#tab-gvs [data-yr]').forEach(btn => {
+    btn.addEventListener('click', () => { gvsAnim = false; slGvsYear.value = btn.dataset.yr; drawGVS(); });
+  });
+  document.getElementById('btnAnimGvs').addEventListener('click', () => {
+    slGvsYear.value = '1400';
+    gvsAnim = true;
+  });
+
+  // =========================================================================
+  // TAB 3: SHAKESPEARE ZIPF, HEAPS' LAW & GERMANIC/LATINATE STRATA
+  // =========================================================================
+  const SHAK_TEXT = (
+    "to be or not to be that is the question whether tis nobler in the mind to suffer " +
+    "the slings and arrows of outrageous fortune or to take arms against a sea of troubles " +
+    "and by opposing end them to die to sleep no more and by a sleep to say we end " +
+    "the heartache and the thousand natural shocks that flesh is heir to tis a consummation " +
+    "devoutly to be wished to die to sleep to sleep perchance to dream ay theres the rub " +
+    "for in that sleep of death what dreams may come when we have shuffled off this mortal coil " +
+    "must give us pause theres the respect that makes calamity of so long life " +
+    "shall i compare thee to a summers day thou art more lovely and more temperate " +
+    "rough winds do shake the darling buds of may and summers lease hath all too short a date " +
+    "sometime too hot the eye of heaven shines and often is his gold complexion dimmed " +
+    "and every fair from fair sometime declines by chance or natures changing course untrimmed " +
+    "but thy eternal summer shall not fade nor lose possession of that fair thou owest " +
+    "nor shall death brag thou wanderst in his shade when in eternal lines to time thou growest " +
+    "so long as men can breathe or eyes can see so long lives this and this gives life to thee " +
+    "tomorrow and tomorrow and tomorrow creeps in this petty pace from day to day " +
+    "to the last syllable of recorded time and all our yesterdays have lighted fools " +
+    "the way to dusty death out out brief candle lifes but a walking shadow a poor player " +
+    "that struts and frets his hour upon the stage and then is heard no more it is a tale " +
+    "told by an idiot full of sound and fury signifying nothing " +
+    "our revels now are ended these our actors as i foretold you were all spirits and " +
+    "are melted into air into thin air and like the baseless fabric of this vision " +
+    "the cloud capped towers the gorgeous palaces the solemn temples the great globe itself " +
+    "yea all which it inherit shall dissolve and like this insubstantial pageant faded " +
+    "leave not a rack behind we are such stuff as dreams are made on and our little life " +
+    "is rounded with a sleep " +
+    "let me not to the marriage of true minds admit impediments love is not love " +
+    "which alters when it alteration finds or bends with the remover to remove " +
+    "o no it is an ever fixed mark that looks on tempests and is never shaken " +
+    "it is the star to every wandering bark whose worths unknown although his height be taken " +
+    "loves not times fool though rosy lips and cheeks within his bending sickles compass come " +
+    "love alters not with his brief hours and weeks but bears it out even to the edge of doom " +
+    "friends romans countrymen lend me your ears i come to bury caesar not to praise him " +
+    "the evil that men do lives after them the good is oft interred with their bones " +
+    "so let it be with caesar the noble brutus hath told you caesar was ambitious " +
+    "if it were so it was a grievous fault and grievously hath caesar answered it " +
+    "all the worlds a stage and all the men and women merely players " +
+    "they have their exits and their entrances and one man in his time plays many parts"
+  ).split(/\s+/);
+
+  // Precompute Zipf & Heaps stats
+  const countsMap = new Map();
+  const seenSet = new Set();
+  const heapsPts = [];
+  SHAK_TEXT.forEach((w, idx) => {
+    countsMap.set(w, (countsMap.get(w) || 0) + 1);
+    seenSet.add(w);
+    if ((idx + 1) >= 15 && (idx + 1) % 6 === 0) heapsPts.push([idx + 1, seenSet.size]);
+  });
+  const zipfFreqs = [...countsMap.values()].sort((a, b) => b - a);
+
+  function olsFit(xs, ys) {
+    const n = xs.length;
+    let mx = 0, my = 0;
+    for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; }
+    mx /= n; my /= n;
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+    const slope = num / den;
+    const inter = my - slope * mx;
+    let sse = 0, sst = 0;
+    for (let i = 0; i < n; i++) { sse += (ys[i] - (slope * xs[i] + inter)) ** 2; sst += (ys[i] - my) ** 2; }
+    return { slope, inter, r2: 1 - sse / sst };
+  }
+
+  const nonHapax = zipfFreqs.map((f, i) => [i + 1, f]).filter(p => p[1] >= 2);
+  const zipfFit = olsFit(nonHapax.map(p => Math.log(p[0])), nonHapax.map(p => Math.log(p[1])));
+  const heapsFit = olsFit(heapsPts.map(p => Math.log(p[0])), heapsPts.map(p => Math.log(p[1])));
+
+  const zipfCanvas = document.getElementById('zipfCanvas');
+  const heapsCanvas = document.getElementById('heapsCanvas');
+
+  function drawShakespeareCharts() {
+    const pal = themePalette();
+    document.getElementById('valHeapsBeta').textContent = `β = ${heapsFit.slope.toFixed(3)}`;
+    document.getElementById('valHeapsR2').textContent = `R² = ${heapsFit.r2.toFixed(4)} · Zipf R² = ${zipfFit.r2.toFixed(3)}`;
+
+    // --- Zipf Log-Log Canvas ---
+    const zCtx = zipfCanvas.getContext('2d');
+    const zm = resizeCanvas(zipfCanvas);
+    zCtx.save();
+    zCtx.fillStyle = pal.bg;
+    zCtx.fillRect(0, 0, zm.w, zm.h);
+    const zL = 38 * zm.dpr, zR = 16 * zm.dpr, zT = 14 * zm.dpr, zB = 22 * zm.dpr;
+    const zw = zm.w - zL - zR, zh = zm.h - zT - zB;
+    const maxLR = Math.log(zipfFreqs.length);
+    const maxLF = Math.log(zipfFreqs[0] * 1.15);
+    const zx = r => zL + (Math.log(r) / maxLR) * zw;
+    const zy = f => zT + zh - (Math.log(f) / maxLF) * zh;
+
+    zCtx.strokeStyle = pal.grid;
+    zCtx.lineWidth = 1 * zm.dpr;
+    for (const fv of [1, 3, 10, 30]) {
+      if (fv <= zipfFreqs[0]) {
+        zCtx.beginPath(); zCtx.moveTo(zL, zy(fv)); zCtx.lineTo(zL + zw, zy(fv)); zCtx.stroke();
+        zCtx.fillStyle = pal.axis;
+        zCtx.font = `600 ${8 * zm.dpr}px ui-monospace, monospace`;
+        zCtx.textAlign = 'right';
+        zCtx.fillText(String(fv), zL - 5 * zm.dpr, zy(fv) + 3 * zm.dpr);
+      }
+    }
+
+    // Power-law fit line
+    zCtx.strokeStyle = pal.gold;
+    zCtx.setLineDash([4 * zm.dpr, 3 * zm.dpr]);
+    zCtx.lineWidth = 1.8 * zm.dpr;
+    zCtx.beginPath();
+    zCtx.moveTo(zx(1), zy(Math.exp(zipfFit.inter)));
+    zCtx.lineTo(zx(nonHapax.length), zy(Math.exp(zipfFit.slope * Math.log(nonHapax.length) + zipfFit.inter)));
+    zCtx.stroke();
+    zCtx.setLineDash([]);
+
+    // Empirical dots
+    zipfFreqs.forEach((f, i) => {
+      zCtx.fillStyle = f >= 2 ? pal.violet : pal.axis;
+      zCtx.beginPath(); zCtx.arc(zx(i + 1), zy(f), (f >= 2 ? 2.6 : 1.7) * zm.dpr, 0, Math.PI * 2); zCtx.fill();
+    });
+    zCtx.fillStyle = pal.gold;
+    zCtx.font = `700 ${9 * zm.dpr}px ui-monospace, monospace`;
+    zCtx.textAlign = 'right';
+    zCtx.fillText(`Zipf α = ${(-zipfFit.slope).toFixed(2)} (R² = ${zipfFit.r2.toFixed(3)})`, zL + zw - 4 * zm.dpr, zT + 11 * zm.dpr);
+    zCtx.fillStyle = pal.axis;
+    zCtx.textAlign = 'center';
+    zCtx.fillText('Rank r (log scale) · "the" (r=1, f=35) → hapax legomena', zL + zw / 2, zm.h - 5 * zm.dpr);
+    zCtx.restore();
+
+    // --- Heaps' Law Canvas ---
+    const hCtx = heapsCanvas.getContext('2d');
+    const hm = resizeCanvas(heapsCanvas);
+    hCtx.save();
+    hCtx.fillStyle = pal.bg;
+    hCtx.fillRect(0, 0, hm.w, hm.h);
+    const hL = 38 * hm.dpr, hR = 16 * hm.dpr, hT = 12 * hm.dpr, hB = 22 * hm.dpr;
+    const hw = hm.w - hL - hR, hh = hm.h - hT - hB;
+    const maxN = SHAK_TEXT.length, maxV = seenSet.size * 1.06;
+    const hx = n => hL + (n / maxN) * hw;
+    const hy = v => hT + hh - (v / maxV) * hh;
+
+    // Fitted K * N^beta curve
+    const K = Math.exp(heapsFit.inter);
+    hCtx.strokeStyle = pal.gold;
+    hCtx.setLineDash([4 * hm.dpr, 3 * hm.dpr]);
+    hCtx.lineWidth = 1.8 * hm.dpr;
+    hCtx.beginPath();
+    heapsPts.forEach(([n], i) => {
+      const pv = K * Math.pow(n, heapsFit.slope);
+      i === 0 ? hCtx.moveTo(hx(n), hy(pv)) : hCtx.lineTo(hx(n), hy(pv));
+    });
+    hCtx.stroke();
+    hCtx.setLineDash([]);
+
+    // Empirical V(N)
+    hCtx.strokeStyle = pal.emerald;
+    hCtx.lineWidth = 2.4 * hm.dpr;
+    hCtx.beginPath();
+    heapsPts.forEach(([n, v], i) => i === 0 ? hCtx.moveTo(hx(n), hy(v)) : hCtx.lineTo(hx(n), hy(v)));
+    hCtx.stroke();
+
+    hCtx.fillStyle = pal.axis;
+    hCtx.font = `600 ${8 * hm.dpr}px ui-monospace, monospace`;
+    hCtx.textAlign = 'right';
+    hCtx.fillText(`${seenSet.size}`, hL - 5 * hm.dpr, hy(seenSet.size) + 3 * hm.dpr);
+    hCtx.fillText('0', hL - 5 * hm.dpr, hT + hh);
+    hCtx.textAlign = 'center';
+    hCtx.fillText(`Running Words N (0 → ${maxN})`, hL + hw / 2, hm.h - 5 * hm.dpr);
+    hCtx.restore();
+  }
+
+  // Dual-Strata Passage Highlighter & Doublets
+  const STRATA_PASSAGES = {
+    macbeth: [
+      ['No,', 'g'], ['this', 'g'], ['my', 'g'], ['hand', 'g'], ['will', 'g'], ['rather', 'g'],
+      ['the', 'g'], ['multitudinous', 'l'], ['seas', 'g'], ['incarnadine,', 'l'],
+      ['making', 'g'], ['the', 'g'], ['green', 'g'], ['one', 'g'], ['red.', 'g'],
+    ],
+    hamlet: [
+      ['Whether', 'g'], ["'tis", 'g'], ['nobler', 'l'], ['in', 'g'], ['the', 'g'], ['mind', 'g'], ['to', 'g'], ['suffer', 'l'],
+      ['the', 'g'], ['slings', 'g'], ['and', 'g'], ['arrows', 'g'], ['of', 'g'], ['outrageous', 'l'], ['fortune,', 'l'],
+      ['...tis', 'g'], ['a', 'g'], ['consummation', 'l'], ['devoutly', 'l'], ['to', 'g'], ['be', 'g'], ['wished.', 'g'],
+    ],
+    tempest: [
+      ['The', 'g'], ['cloud-capped', 'g'], ['towers,', 'l'], ['the', 'g'], ['gorgeous', 'l'], ['palaces,', 'l'],
+      ['the', 'g'], ['solemn', 'l'], ['temples,', 'l'], ['the', 'g'], ['great', 'g'], ['globe', 'l'], ['itself,', 'g'],
+      ['yea,', 'g'], ['all', 'g'], ['which', 'g'], ['it', 'g'], ['inherit,', 'l'], ['shall', 'g'], ['dissolve.', 'l'],
+    ],
+  };
+
+  function renderStrata(key) {
+    const pal = themePalette();
+    const toks = STRATA_PASSAGES[key];
+    const el = document.getElementById('strataText');
+    el.innerHTML = '';
+    let gCnt = 0, lCnt = 0;
+    toks.forEach(([w, cls]) => {
+      if (cls === 'g') gCnt++; else lCnt++;
+      const sp = document.createElement('span');
+      sp.className = 'inline-block px-1 py-0.5 m-0.5 rounded font-semibold';
+      sp.style.background = cls === 'g' ? 'rgba(56,189,248,0.14)' : 'rgba(251,191,36,0.20)';
+      sp.style.color = cls === 'g' ? pal.accent : pal.gold;
+      sp.textContent = w;
+      el.appendChild(sp);
+    });
+    document.getElementById('strataRatio').textContent = `${gCnt} Germanic · ${lCnt} Latinate`;
+  }
+
+  const DOUBLETS = [
+    ['kingly', 'royal'], ['ask', 'interrogate'], ['begin', 'commence'], ['freedom', 'liberty'],
+    ['cow', 'beef'], ['house', 'mansion'], ['deep', 'profound'], ['red', 'incarnadine'],
+  ];
+  function renderDoublets() {
+    const el = document.getElementById('doubletGrid');
+    el.innerHTML = '';
+    DOUBLETS.forEach(([g, l]) => {
+      const div = document.createElement('div');
+      div.className = 'px-2 py-1 rounded flex justify-between';
+      div.style.background = 'var(--bg)';
+      div.innerHTML = `<span style="color:var(--accent)">${g}</span><span style="color:var(--muted)">↔</span><span style="color:var(--gold)">${l}</span>`;
+      el.appendChild(div);
+    });
+  }
+
+  document.querySelectorAll('#strataBtns [data-st]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#strataBtns [data-st]').forEach(b => b.classList.toggle('active', b === btn));
+      renderStrata(btn.dataset.st);
+    });
+  });
+
+  // Animation loop for Great Vowel Shift
+  function animate() {
+    if (activeTab === 'gvs' && gvsAnim) {
+      let yr = parseFloat(slGvsYear.value) + 1.4;
+      if (yr >= 1700) { yr = 1700; gvsAnim = false; }
+      slGvsYear.value = String(yr);
+      drawGVS();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'tree') { drawTreeCanvas(); renderCognates(); }
+    if (activeTab === 'gvs') drawGVS();
+    if (activeTab === 'shakespeare') { drawShakespeareCharts(); }
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'tree') drawTreeCanvas();
+    if (activeTab === 'gvs') drawGVS();
+    if (activeTab === 'shakespeare') drawShakespeareCharts();
+  });
+
+  // Boot
+  renderCognates();
+  drawTreeCanvas();
+  renderStrata('macbeth');
+  renderDoublets();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="gunBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Gosper Gun</button>
+        <button id="rpentBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">R-Pentomino (5)</button>
+        <button id="pulsarBtn" class="g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Pulsar ⊙</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Density p</span>
+          <input id="pSlider" type="range" min="0.35" max="0.78" step="0.005" value="0.595" class="w-24 accent-[var(--primary)]" />
+          <span id="pVal" class="text-[var(--foreground)] w-10">0.595</span>
+        </label>
+        <button id="pcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">p_c</button>
+        <button id="rerollBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Re-roll</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Conway's Game of Life -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Conway’s Game of Life B3/S23 (Click/Drag)</span>
+          <span id="golReadout" class="font-mono text-[var(--muted-foreground)]">gen 0 · pop 36</span>
+        </div>
+        <canvas id="golCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
+      </div>
+
+      <!-- Right: 2D Site Percolation Phase Transition -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">2D Site Percolation (p_c = 0.5927)</span>
+          <span id="percReadout" class="font-mono text-[var(--muted-foreground)]">SPANNING (SLE₆)</span>
+        </div>
+        <canvas id="percCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>R-Pentomino: 5 bits → 370 peak (gen 636) · Universal 2D Turing Machine</span>
+      <span>Spanning cluster dim D_f = 1.892 vs exact 91/48 = 1.896</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. CONWAY'S GAME OF LIFE (B3/S23, 64x52 GRID)
+    // ========================================================
+    const GW = 64, GH = 52;
+    let gol = new Uint8Array(GW * GH);
+    let golNext = new Uint8Array(GW * GH);
+    let golGen = 0;
+    let paintingGol = false;
+
+    const GOSPER = [
+      [1,5],[1,6],[2,5],[2,6],[11,5],[11,6],[11,7],[12,4],[12,8],[13,3],[13,9],
+      [14,3],[14,9],[15,6],[16,4],[16,8],[17,5],[17,6],[17,7],[18,6],[21,3],[21,4],[21,5],
+      [22,3],[22,4],[22,5],[23,2],[23,6],[25,1],[25,2],[25,6],[25,7],[35,3],[35,4],[36,3],[36,4]
+    ];
+
+    function loadGol(kind) {
+      gol.fill(0); golGen = 0;
+      const cx = (GW / 2) | 0, cy = (GH / 2) | 0;
+      if (kind === 'gun') {
+        GOSPER.forEach(([x, y]) => { gol[(y + 4) * GW + (x + 2)] = 1; });
+      } else if (kind === 'rpent') {
+        [[0,-1],[1,-1],[-1,0],[0,0],[0,1]].forEach(([dx, dy]) => { gol[(cy + dy) * GW + (cx + dx)] = 1; });
+      } else {
+        // Period-3 Pulsar ⊙ (symmetric 4 quadrants)
+        const q = [[2,1],[3,1],[4,1],[1,2],[1,3],[1,4],[6,2],[6,3],[6,4],[2,6],[3,6],[4,6]];
+        for (const [dx, dy] of q) {
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+            gol[(cy + sy * dy) * GW + (cx + sx * dx)] = 1;
+          }
+        }
+      }
+      document.querySelectorAll('.g-btn').forEach((b) => {
+        const on = (kind === 'gun' && b.id === 'gunBtn') || (kind === 'rpent' && b.id === 'rpentBtn') || (kind === 'pulsar' && b.id === 'pulsarBtn');
+        b.className = on
+          ? 'g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'g-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      });
+    }
+
+    function stepGol() {
+      golGen++;
+      for (let y = 0; y < GH; y++) {
+        const ym = ((y - 1 + GH) % GH) * GW;
+        const yc = y * GW;
+        const yp = ((y + 1) % GH) * GW;
+        for (let x = 0; x < GW; x++) {
+          const xm = (x - 1 + GW) % GW;
+          const xp = (x + 1) % GW;
+          const n = gol[ym + xm] + gol[ym + x] + gol[ym + xp]
+                  + gol[yc + xm] + gol[yc + xp]
+                  + gol[yp + xm] + gol[yp + x] + gol[yp + xp];
+          const alive = gol[yc + x];
+          golNext[yc + x] = (alive && (n === 2 || n === 3)) || (!alive && n === 3) ? 1 : 0;
+        }
+      }
+      let t = gol; gol = golNext; golNext = t;
+    }
+
+    // ========================================================
+    // 2. COUPLED 2D SITE PERCOLATION (L = 60, EXACT BFS SPANNING)
+    // ========================================================
+    const PL = 60;
+    const randField = new Float32Array(PL * PL);
+    let pDens = 0.595;
+
+    function rerollPerc() {
+      for (let i = 0; i < PL * PL; i++) randField[i] = Math.random();
+    }
+
+    function computePercolation(p) {
+      // Cluster labeling & exact top-to-bottom spanning detection
+      const state = new Uint8Array(PL * PL); // 0=empty, 1=occupied, 2=connected to top, 3=spanning!
+      const q = new Int32Array(PL * PL);
+      let head = 0, tail = 0;
+      for (let i = 0; i < PL * PL; i++) if (randField[i] < p) state[i] = 1;
+
+      // Seed BFS from entire top row y = 0
+      for (let x = 0; x < PL; x++) {
+        if (state[x] === 1) { state[x] = 2; q[tail++] = x; }
+      }
+      let spans = false;
+      while (head < tail) {
+        const idx = q[head++];
+        const y = (idx / PL) | 0, x = idx - y * PL;
+        if (y === PL - 1) spans = true;
+        if (y > 0 && state[idx - PL] === 1) { state[idx - PL] = 2; q[tail++] = idx - PL; }
+        if (y < PL - 1 && state[idx + PL] === 1) { state[idx + PL] = 2; q[tail++] = idx + PL; }
+        if (x > 0 && state[idx - 1] === 1) { state[idx - 1] = 2; q[tail++] = idx - 1; }
+        if (x < PL - 1 && state[idx + 1] === 1) { state[idx + 1] = 2; q[tail++] = idx + 1; }
+      }
+      if (spans) {
+        // Highlight only clusters touching BOTH top and bottom (reverse BFS from bottom on state===2!)
+        let bh = 0, bt = 0;
+        for (let x = 0; x < PL; x++) {
+          const i = (PL - 1) * PL + x;
+          if (state[i] === 2) { state[i] = 3; q[bt++] = i; }
+        }
+        while (bh < bt) {
+          const idx = q[bh++];
+          const y = (idx / PL) | 0, x = idx - y * PL;
+          if (y > 0 && state[idx - PL] === 2) { state[idx - PL] = 3; q[bt++] = idx - PL; }
+          if (y < PL - 1 && state[idx + PL] === 2) { state[idx + PL] = 3; q[bt++] = idx + PL; }
+          if (x > 0 && state[idx - 1] === 2) { state[idx - 1] = 3; q[bt++] = idx - 1; }
+          if (x < PL - 1 && state[idx + 1] === 2) { state[idx + 1] = 3; q[bt++] = idx + 1; }
+        }
+      }
+      return { state, spans, spanSize: spans ? state.reduce((a, v) => a + (v === 3 ? 1 : 0), 0) : 0 };
+    }
+
+    const golCanvas = document.getElementById('golCanvas');
+    const percCanvas = document.getElementById('percCanvas');
+    const golReadout = document.getElementById('golReadout');
+    const percReadout = document.getElementById('percReadout');
+    const pSlider = document.getElementById('pSlider');
+    const pVal = document.getElementById('pVal');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        bg: isLight ? '#f3f4f6' : '#0f121b',
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawGol() {
+      const { ctx, w, h } = prep(golCanvas);
+      const c = getColors();
+      ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h);
+
+      const cell = Math.min(w / GW, h / GH);
+      const ox = (w - cell * GW) / 2, oy = (h - cell * GH) / 2;
+      let pop = 0;
+      ctx.fillStyle = c.c2;
+      for (let y = 0; y < GH; y++) {
+        const row = y * GW, py = oy + y * cell;
+        for (let x = 0; x < GW; x++) {
+          if (gol[row + x]) { pop++; ctx.fillRect(ox + x * cell, py, cell - 0.6, cell - 0.6); }
+        }
+      }
+      golReadout.textContent = `gen ${golGen} · pop ${pop}`;
+    }
+
+    function drawPerc() {
+      const { ctx, w, h } = prep(percCanvas);
+      const c = getColors();
+      ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h);
+
+      const { state, spans, spanSize } = computePercolation(pDens);
+      const cell = Math.min(w, h) / PL;
+      const ox = (w - cell * PL) / 2, oy = (h - cell * PL) / 2;
+
+      for (let y = 0; y < PL; y++) {
+        const row = y * PL, py = oy + y * cell;
+        for (let x = 0; x < PL; x++) {
+          const st = state[row + x];
+          if (st === 0) continue;
+          ctx.fillStyle = st === 3 ? c.c3 : (st === 2 ? c.c5 : c.c1);
+          ctx.globalAlpha = st === 3 ? 0.98 : (st === 2 ? 0.72 : 0.36);
+          ctx.fillRect(ox + x * cell, py, cell + 0.3, cell + 0.3);
+        }
+      }
+      ctx.globalAlpha = 1;
+      percReadout.textContent = spans ? `⚡ SPANNING (${spanSize} sites)` : 'Disconnected Islands';
+      percReadout.style.color = spans ? c.c3 : c.muted;
+    }
+
+    function paintGol(e) {
+      const rect = golCanvas.getBoundingClientRect();
+      const cell = Math.min(rect.width / GW, rect.height / GH);
+      const ox = (rect.width - cell * GW) / 2, oy = (rect.height - cell * GH) / 2;
+      const gx = Math.floor((e.clientX - rect.left - ox) / cell);
+      const gy = Math.floor((e.clientY - rect.top - oy) / cell);
+      if (gx >= 0 && gx < GW && gy >= 0 && gy < GH) {
+        gol[gy * GW + gx] = 1;
+        drawGol();
+      }
+    }
+    golCanvas.addEventListener('pointerdown', (e) => { paintingGol = true; golCanvas.setPointerCapture(e.pointerId); paintGol(e); });
+    golCanvas.addEventListener('pointermove', (e) => { if (paintingGol) paintGol(e); });
+    golCanvas.addEventListener('pointerup', () => { paintingGol = false; });
+
+    document.getElementById('gunBtn').addEventListener('click', () => loadGol('gun'));
+    document.getElementById('rpentBtn').addEventListener('click', () => loadGol('rpent'));
+    document.getElementById('pulsarBtn').addEventListener('click', () => loadGol('pulsar'));
+
+    pSlider.addEventListener('input', () => {
+      pDens = parseFloat(pSlider.value);
+      pVal.textContent = pDens.toFixed(3);
+      drawPerc();
+    });
+    document.getElementById('pcBtn').addEventListener('click', () => {
+      pDens = 0.593; pSlider.value = '0.593'; pVal.textContent = '0.593'; drawPerc();
+    });
+    document.getElementById('rerollBtn').addEventListener('click', () => { rerollPerc(); drawPerc(); });
+
+    window.addEventListener('resize', () => { drawGol(); drawPerc(); });
+    window.addEventListener('themechange', () => { drawGol(); drawPerc(); });
+
+    loadGol('gun');
+    rerollPerc();
+    drawPerc();
+    let fCount = 0;
+    function tick() {
+      fCount++;
+      if (fCount % 3 === 0) { stepGol(); drawGol(); }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

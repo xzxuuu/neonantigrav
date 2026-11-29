@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #89 — Lattice Post-Quantum Security: LWE, Babai &amp; LLL Reduction ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--gold); }
+    .tab-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .ctrl-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctrl-btn.gold-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--gold);
+    }
+    .ctrl-btn.gold-btn:hover {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: var(--gold);
+    }
+    .ctrl-btn.emerald-btn {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--emerald);
+    }
+    .ctrl-btn.emerald-btn:hover {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--emerald);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #060a12;
+      border: 1px solid var(--border);
+    }
+    html.light canvas, body.light canvas {
+      background: #f8fafc;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-3">
+
+    <!-- Header -->
+    <div class="panel p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="pill" style="color:var(--gold);border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.10);">
+          ● PHASE III · WAVE 9 · LAB #89 · NUMBER THEORY &amp; POST-QUANTUM CRYPTO
+        </span>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">
+          Lattice Post-Quantum Security: LWE, Babai &amp; LLL Reduction
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="pill mono" style="color:var(--accent);">H(B) = (|det B| / Π‖bᵢ‖)^(1/n)</span>
+        <span class="pill mono" style="color:var(--emerald);">LWE: b = A·s + e (mod q)</span>
+        <span class="pill mono" style="color:var(--violet);">LLL δ = 3/4 · Kannan Attack · ML-KEM</span>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
+        Shor's quantum algorithm breaks RSA and Elliptic Curves in polynomial time — so modern post-quantum cryptography (<strong style="color:var(--text);">NIST ML-KEM / Kyber</strong>) hides secrets inside high-dimensional integer lattices. Compare a <strong style="color:var(--rose);">razor-sheared public basis</strong> against an <strong style="color:var(--emerald);">LLL-reduced orthogonal basis</strong> in Babai CVP decoding, test <strong style="color:var(--gold);">Regev's Learning With Errors</strong> noise cliff, and watch live <strong style="color:var(--accent);">Kannan LLL</strong> crack tiny LWE!
+      </p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">2D Lattice, LLL &amp; Babai CVP ⊙</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Regev LWE Encrypt &amp; Noise Cliff</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Kannan LLL Attack &amp; PQ Barrier</button>
+      </div>
+    </div>
+
+    <!-- TAB 0: 2D LATTICE, LLL & BABAI CVP -->
+    <div id="tab0" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--accent);">
+            2D INTEGER LATTICE L(B) · CLICK ANYWHERE TO DROP NOISY CIPHERTEXT TARGET t = v + e
+          </div>
+          <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(52,211,153,0.4);">
+            BABAI TRAPDOOR ACTIVE
+          </span>
+        </div>
+        <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--gold);">⊙</span> Origin (0,0)</span>
+          <span><span style="color:var(--emerald);">⬡</span> Exact Voronoi Cell</span>
+          <span><span style="color:var(--rose);">▬</span> Bad Basis &amp; Babai Miss</span>
+          <span><span style="color:var(--accent);">▬</span> Current / LLL Basis &amp; Hit</span>
+          <span><span style="color:#f8fafc;">✕</span> Target t = v + e</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Lattice &amp; Unimodular Shear (U ∈ GL₂(ℤ), |det U| = 1)
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="preFib" class="ctrl-btn active" onclick="loadLatticePreset('fib')">★ Fibonacci (det=−1)</button>
+            <button id="preA2" class="ctrl-btn" onclick="loadLatticePreset('a2')">A₂ Hexagonal</button>
+            <button id="preSq" class="ctrl-btn" onclick="loadLatticePreset('sq')">Sheared ℤ² Grid</button>
+            <button id="preExt" class="ctrl-btn" onclick="loadLatticePreset('ext')">Extreme Needle</button>
+          </div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Unimodular Shear Steps</span>
+              <span id="lblShear" class="mono font-bold" style="color:var(--gold);">k = 5</span>
+            </div>
+            <input id="slShear" type="range" min="1" max="9" step="1" value="5" oninput="onShearSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button id="btnAnimLLL" class="ctrl-btn gold-btn" onclick="animateLLL()">▶ Animate LLL</button>
+            <button class="ctrl-btn emerald-btn" onclick="stepLLLOnce()">Step LLL</button>
+            <button class="ctrl-btn" onclick="resetToBadBasis()">Reset Bad</button>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1 text-xs" style="color:var(--muted);">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkVoronoi" type="checkbox" checked onchange="drawTab0()" />
+              <span>Voronoi Cell</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkBadCell" type="checkbox" checked onchange="drawTab0()" />
+              <span>Bad Parallelepiped</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Basis &amp; Babai CVP Telemetry
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Hadamard Ratio H(B)</div>
+              <div id="kpiHadamard" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">|det(B)| Invariant</div>
+              <div id="kpiDet" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Basis Angle θ &amp; Swaps</div>
+              <div id="kpiAngle" class="mono text-sm font-bold" style="color:var(--violet);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Babai Decode Verdict</div>
+              <div id="kpiBabai" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Multiplying by any unimodular matrix <span class="mono" style="color:var(--text);">U ∈ GL₂(ℤ)</span> keeps every lattice point &amp; <span class="mono" style="color:var(--gold);">|det B|</span> identical, yet collapses the basis into a razor-thin needle (<span class="mono" style="color:var(--rose);">H ≈ 0.015</span>) where Babai fails <strong style="color:var(--rose);">&gt;98%</strong> of the time. <strong style="color:var(--emerald);">LLL (δ = 3/4)</strong> snaps it back to near-orthogonality!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: REGEV LWE ENCRYPT / DECRYPT & NOISE CLIFF -->
+    <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
+            REGEV LWE MODULAR WHEEL (q = 257, n = 16, m = 32) &amp; NOISE PHASE CLIFF
+          </div>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">GOLDILOCKS POST-QUANTUM REGIME</span>
+        </div>
+        <canvas id="cv1" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--emerald);">●</span> Valid Decrypt (|e·r| &lt; q/4 = 64.2)</span>
+          <span><span style="color:var(--rose);">●</span> Wraparound Bit Error</span>
+          <span><span style="color:var(--gold);">┄</span> ±q/4 Decision Boundary</span>
+          <span><span style="color:var(--accent);">━</span> LWE Decrypt Acc vs GF(257) Gauss Elim</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Regev LWE Keypair &amp; Error Distribution χ_σ
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="bitBtnMix" class="ctrl-btn active" onclick="setLweBitMode('mix')">Mix 0 / 1</button>
+            <button id="bitBtn0" class="ctrl-btn" onclick="setLweBitMode('0')">Encrypt μ=0</button>
+            <button id="bitBtn1" class="ctrl-btn" onclick="setLweBitMode('1')">Encrypt μ=1</button>
+          </div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between text-xs">
+              <span style="color:var(--muted);">Discrete Gaussian Noise σ</span>
+              <span id="lblSigma" class="mono font-bold" style="color:var(--gold);">σ = 1.5</span>
+            </div>
+            <input id="slSigma" type="range" min="0" max="24" step="0.5" value="1.5" oninput="onSigmaSlider(this.value)" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button class="ctrl-btn" onclick="applySigmaPreset(0.0)">σ = 0 (Gauss Breaks!)</button>
+            <button class="ctrl-btn gold-btn" onclick="applySigmaPreset(1.5)">★ σ = 1.5 (Goldilocks)</button>
+            <button class="ctrl-btn" onclick="applySigmaPreset(10.0)">σ = 10.0 (Cliff)</button>
+            <button class="ctrl-btn" onclick="applySigmaPreset(22.0)">σ = 22.0 (Wrap Fail)</button>
+          </div>
+          <button class="ctrl-btn emerald-btn w-full" onclick="runLweExperiment(true)">⚡ Generate Fresh Keys &amp; Run 120 Trials</button>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live Cryptographic Telemetry (q = 257)
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">LWE Decrypt Acc</div>
+              <div id="kpiLweAcc" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Max |e·r| vs q/4</div>
+              <div id="kpiLweErr" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">GF(257) Gauss Attack</div>
+              <div id="kpiGauss" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Security Verdict</div>
+              <div id="kpiLweSec" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Without noise (<span class="mono" style="color:var(--rose);">σ = 0</span>), exact Gaussian elimination over <span class="mono">GF(257)</span> recovers all 16 secret coordinates instantly. Adding tiny error (<span class="mono" style="color:var(--emerald);">σ = 1.5</span>) destroys linear algebra completely (<strong style="color:var(--emerald);">0/16</strong>) while <span class="mono">v − u·s = e·r + μ⌊q/2⌋</span> decrypts at <strong style="color:var(--emerald);">100%</strong>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: KANNAN EMBEDDING LLL ATTACK & POST-QUANTUM BARRIER -->
+    <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
+            LIVE 9×9 KANNAN LLL CRACK ON TINY LWE (n=4, q=97) &amp; POST-QUANTUM ML-KEM BARRIER
+          </div>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);">TINY LWE CRACKED IN-BROWSER ✓</span>
+        </div>
+        <canvas id="cv2" width="840" height="490"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
+          <span><span style="color:var(--rose);">●</span> Raw Kannan Basis ‖bᵢ*‖</span>
+          <span><span style="color:var(--emerald);">●</span> After LLL (δ=0.99) — Reveals Short [e; 1]</span>
+          <span><span style="color:var(--gold);">▬</span> Classical BKZ-Sieve (0.292β)</span>
+          <span><span style="color:var(--accent);">▬</span> Quantum Sieve (0.265β)</span>
+        </div>
+      </div>
+
+      <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
+        <div class="subcard p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Live Kannan Lattice Attack Engine (JS LLL)
+          </div>
+          <button class="ctrl-btn gold-btn w-full" onclick="runKannanAttack()">
+            ⚡ Roll Fresh Tiny LWE (n=4, m=8, q=97) &amp; Crack via LLL
+          </button>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnSecBoth" class="ctrl-btn active" onclick="setPqMode('both')">Classical + Quantum</button>
+            <button id="btnSecQuant" class="ctrl-btn" onclick="setPqMode('quantum')">Quantum Threat Focus</button>
+          </div>
+          <div class="p-2.5 rounded-lg mono text-[11px] space-y-1" style="background:var(--panel);border:1px solid var(--border);">
+            <div style="color:var(--muted);">True Secret s: <span id="outTrueS" style="color:var(--text);">—</span></div>
+            <div style="color:var(--muted);">LLL Cracked s: <span id="outCrackS" style="color:var(--emerald);">—</span></div>
+            <div style="color:var(--muted);">True Error e : <span id="outTrueE" style="color:var(--text);">—</span></div>
+            <div style="color:var(--muted);">LLL Found  e : <span id="outCrackE" style="color:var(--gold);">—</span></div>
+          </div>
+        </div>
+
+        <div class="subcard p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
+            Verified Python Proof Benchmarks
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">8D LLL Hermite</div>
+              <div class="mono text-sm font-bold" style="color:var(--emerald);">92.2 → 0.817</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">Kannan 9×9 Swaps</div>
+              <div id="kpiKannanSwaps" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">ML-KEM-768 Quantum</div>
+              <div class="mono text-sm font-bold" style="color:var(--gold);">~2¹⁸⁶ ops</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+              <div class="text-[10px]" style="color:var(--muted);">RSA-2048 vs Shor</div>
+              <div class="mono text-sm font-bold" style="color:var(--rose);">BROKEN (Poly)</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
+            Kannan embedding places <span class="mono" style="color:var(--gold);">[e; 1]</span> as a uniquely short vector inside a <span class="mono">(m+1)</span>-D q-ary lattice. LLL cracks <span class="mono">n=4</span> in milliseconds, yet LLL's approximation factor grows as <span class="mono" style="color:var(--accent);">1.0219ⁿ</span> — pushing <strong style="color:var(--emerald);">ML-KEM-512/768/1024</strong> beyond classical &amp; quantum reach!
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  (() => {
+    // =========================================================================
+    // THEME HELPER
+    // =========================================================================
+    function isLight() {
+      return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+    }
+    function palette() {
+      if (isLight()) {
+        return {
+          bg: '#f8fafc', grid: 'rgba(15,23,42,0.08)', axis: 'rgba(15,23,42,0.22)',
+          text: '#0f172a', muted: '#475569', accent: '#0284c7', gold: '#d97706',
+          emerald: '#059669', rose: '#e11d48', violet: '#7c3aed', dot: '#334155',
+          cardFill: 'rgba(255,255,255,0.88)', cardStroke: '#cbd5e1'
+        };
+      }
+      return {
+        bg: '#060a12', grid: 'rgba(148,163,184,0.09)', axis: 'rgba(148,163,184,0.25)',
+        text: '#e2e8f0', muted: '#94a3b8', accent: '#38bdf8', gold: '#f59e0b',
+        emerald: '#34d399', rose: '#fb7185', violet: '#a78bfa', dot: '#64748b',
+        cardFill: 'rgba(14,22,39,0.88)', cardStroke: '#1e2d4a'
+      };
+    }
+
+    // Seeded deterministic PRNG (Mulberry32)
+    function makeRng(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function randn(rng) {
+      const u1 = Math.max(1e-12, rng());
+      const u2 = rng();
+      return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    }
+
+    // =========================================================================
+    // GENERAL n-D GRAM-SCHMIDT, LLL & MODULAR ARITHMETIC (PURE JS)
+    // Columns stored as B[col][row]
+    // =========================================================================
+    function dot(a, b) {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+      return s;
+    }
+    function norm2(a) { return dot(a, a); }
+    function norm(a) { return Math.sqrt(norm2(a)); }
+
+    function gramSchmidt(B) {
+      const n = B.length;
+      const d = B[0].length;
+      const Bs = Array.from({ length: n }, () => new Float64Array(d));
+      const mu = Array.from({ length: n }, () => new Float64Array(n));
+      const nsq = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        mu[i][i] = 1.0;
+        const v = Float64Array.from(B[i]);
+        for (let j = 0; j < i; j++) {
+          if (nsq[j] > 1e-18) {
+            const m = dot(B[i], Bs[j]) / nsq[j];
+            mu[i][j] = m;
+            for (let r = 0; r < d; r++) v[r] -= m * Bs[j][r];
+          }
+        }
+        Bs[i] = v;
+        nsq[i] = norm2(v);
+      }
+      return { Bs, mu, nsq };
+    }
+
+    function lllReduce(B_in, delta = 0.75, maxIter = 20000) {
+      const B = B_in.map(col => Float64Array.from(col));
+      const n = B.length;
+      const d = B[0].length;
+      let { Bs, mu, nsq } = gramSchmidt(B);
+      let k = 1, swaps = 0, iters = 0;
+      while (k < n && iters < maxIter) {
+        iters++;
+        for (let j = k - 1; j >= 0; j--) {
+          if (Math.abs(mu[k][j]) > 0.5) {
+            const qInt = Math.round(mu[k][j]);
+            for (let r = 0; r < d; r++) B[k][r] -= qInt * B[j][r];
+            ({ Bs, mu, nsq } = gramSchmidt(B));
+          }
+        }
+        if (nsq[k] >= (delta - mu[k][k - 1] * mu[k][k - 1]) * nsq[k - 1]) {
+          k++;
+        } else {
+          const tmp = B[k]; B[k] = B[k - 1]; B[k - 1] = tmp;
+          swaps++;
+          ({ Bs, mu, nsq } = gramSchmidt(B));
+          k = Math.max(k - 1, 1);
+        }
+      }
+      return { B, swaps, nsq };
+    }
+
+    function babai2D(b1, b2, target) {
+      // Gram-Schmidt on 2D basis [b1, b2]
+      const { Bs, nsq } = gramSchmidt([b1, b2]);
+      let wx = target[0], wy = target[1];
+      const c2 = Math.round((wx * Bs[1][0] + wy * Bs[1][1]) / nsq[1]);
+      wx -= c2 * b2[0]; wy -= c2 * b2[1];
+      const c1 = Math.round((wx * Bs[0][0] + wy * Bs[0][1]) / nsq[0]);
+      return [c1 * b1[0] + c2 * b2[0], c1 * b1[1] + c2 * b2[1]];
+    }
+
+    function det2D(b1, b2) {
+      return Math.abs(b1[0] * b2[1] - b1[1] * b2[0]);
+    }
+    function hadamard2D(b1, b2) {
+      const vol = det2D(b1, b2);
+      const prod = norm(b1) * norm(b2);
+      return prod > 1e-12 ? Math.sqrt(vol / prod) : 0;
+    }
+    function angleDeg2D(b1, b2) {
+      const c = Math.max(-1, Math.min(1, dot(b1, b2) / (norm(b1) * norm(b2))));
+      const deg = Math.acos(c) * 180 / Math.PI;
+      return Math.min(deg, 180 - deg);
+    }
+
+    // Modular inverse mod prime q via extended Euclidean algorithm
+    function modNorm(x, q) { return ((x % q) + q) % q; }
+    function modInv(a, q) {
+      let t = 0, newT = 1, r = q, newR = modNorm(a, q);
+      while (newR !== 0) {
+        const quot = Math.floor(r / newR);
+        [t, newT] = [newT, t - quot * newT];
+        [r, newR] = [newR, r - quot * newR];
+      }
+      if (r > 1) return null;
+      return modNorm(t, q);
+    }
+    function gaussElimModQ(A, b, q) {
+      const m = A.length, n = A[0].length;
+      const M = A.map((row, i) => [...row.map(v => modNorm(v, q)), modNorm(b[i], q)]);
+      let row = 0;
+      const pivots = [];
+      for (let col = 0; col < n; col++) {
+        let piv = -1;
+        for (let r = row; r < m; r++) {
+          if (M[r][col] !== 0) { piv = r; break; }
+        }
+        if (piv === -1) continue;
+        if (piv !== row) { const tmp = M[row]; M[row] = M[piv]; M[piv] = tmp; }
+        const inv = modInv(M[row][col], q);
+        if (inv === null) return null;
+        for (let c = col; c <= n; c++) M[row][c] = (M[row][c] * inv) % q;
+        for (let r = 0; r < m; r++) {
+          if (r !== row && M[r][col] !== 0) {
+            const f = M[r][col];
+            for (let c = col; c <= n; c++) M[r][c] = modNorm(M[r][c] - f * M[row][c], q);
+          }
+        }
+        pivots.push([row, col]);
+        row++;
+        if (row === n) break;
+      }
+      if (pivots.length < n) return null;
+      const x = new Array(n).fill(0);
+      for (const [r, c] of pivots) x[c] = M[r][n];
+      return x;
+    }
+
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    let activeTab = 0;
+    window.switchTab = function(idx) {
+      activeTab = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('tab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      }
+      if (idx === 0) drawTab0();
+      if (idx === 1) drawTab1();
+      if (idx === 2) drawTab2();
+    };
+
+    // =========================================================================
+    // TAB 0: 2D LATTICE, LLL & BABAI CVP
+    // =========================================================================
+    let t0Preset = 'fib';
+    let t0Shear = 5;
+    let B_good0 = [[1.0, 0.0], [0.5, Math.sqrt(3) / 2]];
+    let B_bad0 = [[1.0, 0.0], [0.5, Math.sqrt(3) / 2]];
+    let B_cur0 = [[1.0, 0.0], [0.5, Math.sqrt(3) / 2]];
+    let t0Swaps = 0;
+    let t0StepsQueue = [];
+    let t0AnimTimer = null;
+    let target0 = [1.34, 0.62]; // Noisy ciphertext point t = v + e
+
+    function fibPair(k) {
+      let a = 1, b = 1;
+      for (let i = 0; i < k; i++) { const c = a + b; a = b; b = c; }
+      return [b, a]; // [F_{k+2}, F_{k+1}]
+    }
+
+    function buildBasisFromPreset() {
+      if (t0AnimTimer) { clearInterval(t0AnimTimer); t0AnimTimer = null; }
+      t0StepsQueue = [];
+      t0Swaps = 0;
+
+      if (t0Preset === 'fib') {
+        B_good0 = [[1.0, 0.0], [0.5, Math.sqrt(3) / 2]];
+        // Fibonacci unimodular matrix [[F_{k+2}, F_{k+1}], [F_{k+1}, F_k]] has |det| = 1
+        let f0 = 1, f1 = 1;
+        for (let i = 1; i < t0Shear; i++) { const f2 = f0 + f1; f0 = f1; f1 = f2; }
+        const f2 = f0 + f1;
+        // Columns of B_bad = B_good * [[f2, f1], [f1, f0]]
+        const b1 = [B_good0[0][0] * f2 + B_good0[1][0] * f1, B_good0[0][1] * f2 + B_good0[1][1] * f1];
+        const b2 = [B_good0[0][0] * f1 + B_good0[1][0] * f0, B_good0[0][1] * f1 + B_good0[1][1] * f0];
+        B_bad0 = [b1, b2];
+      } else if (t0Preset === 'a2') {
+        B_good0 = [[1.0, 0.0], [0.5, Math.sqrt(3) / 2]];
+        const m = t0Shear;
+        const b1 = [B_good0[0][0] * (m + 1) + B_good0[1][0] * m, B_good0[0][1] * (m + 1) + B_good0[1][1] * m];
+        const b2 = [B_good0[0][0] * m + B_good0[1][0] * (m - 1 || 1), B_good0[0][1] * m + B_good0[1][1] * (m - 1 || 1)];
+        // Ensure exact unimodular U = [[m+1, 1], [m, 1]] -> det = 1
+        B_bad0 = [
+          [B_good0[0][0] * (m + 1) + B_good0[1][0] * m, B_good0[0][1] * (m + 1) + B_good0[1][1] * m],
+          [B_good0[0][0] * m + B_good0[1][0] * (m - 1), B_good0[0][1] * m + B_good0[1][1] * (m - 1)]
+        ];
+        //Wait: det([[m+1, m],[m, m-1]]) = (m+1)(m-1) - m^2 = -1! Exact unimodular!
+      } else if (t0Preset === 'sq') {
+        B_good0 = [[1.0, 0.0], [0.0, 1.0]];
+        const m = t0Shear;
+        // U = [[m+1, m], [m, m-1]], det = -1
+        B_bad0 = [[m + 1, m], [m, m - 1]];
+      } else {
+        B_good0 = [[1.05, 0.08], [-0.10, 0.96]];
+        // Extreme shear using U = [[2k+1, k], [2k, k-1]]? Better: U = [[k^2+1, k], [k, 1]] -> det = 1
+        const k = t0Shear + 1;
+        const u11 = k * k + 1, u21 = k, u12 = k, u22 = 1;
+        B_bad0 = [
+          [B_good0[0][0] * u11 + B_good0[1][0] * u21, B_good0[0][1] * u11 + B_good0[1][1] * u21],
+          [B_good0[0][0] * u12 + B_good0[1][0] * u22, B_good0[0][1] * u12 + B_good0[1][1] * u22]
+        ];
+      }
+
+      // Compute full LLL trace so user can step or animate
+      B_cur0 = [[B_bad0[0][0], B_bad0[0][1]], [B_bad0[1][0], B_bad0[1][1]]];
+      buildLLLTrace();
+      drawTab0();
+    }
+
+    function buildLLLTrace() {
+      t0StepsQueue = [];
+      let b1 = [B_bad0[0][0], B_bad0[0][1]];
+      let b2 = [B_bad0[1][0], B_bad0[1][1]];
+      for (let iter = 0; iter < 40; iter++) {
+        const mu = dot(b2, b1) / norm2(b1);
+        if (Math.abs(mu) > 0.5) {
+          const q = Math.round(mu);
+          b2 = [b2[0] - q * b1[0], b2[1] - q * b1[1]];
+          t0StepsQueue.push({ b1: [...b1], b2: [...b2], type: 'reduce' });
+        }
+        const muAfter = dot(b2, b1) / norm2(b1);
+        const n1 = norm2(b1);
+        const n2s = norm2(b2) - muAfter * muAfter * n1;
+        if (n2s < (0.75 - muAfter * muAfter) * n1 - 1e-12) {
+          const tmp = b1; b1 = b2; b2 = tmp;
+          t0StepsQueue.push({ b1: [...b1], b2: [...b2], type: 'swap' });
+        } else {
+          break;
+        }
+      }
+    }
+
+    window.loadLatticePreset = function(name) {
+      t0Preset = name;
+      ['preFib', 'preA2', 'preSq', 'preExt'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const map = { fib: 'preFib', a2: 'preA2', sq: 'preSq', ext: 'preExt' };
+      document.getElementById(map[name]).classList.add('active');
+      buildBasisFromPreset();
+    };
+
+    window.onShearSlider = function(val) {
+      t0Shear = parseInt(val, 10);
+      document.getElementById('lblShear').textContent = 'k = ' + t0Shear;
+      buildBasisFromPreset();
+    };
+
+    window.stepLLLOnce = function() {
+      if (t0StepsQueue.length === 0) return;
+      const st = t0StepsQueue.shift();
+      B_cur0 = [st.b1, st.b2];
+      if (st.type === 'swap') t0Swaps++;
+      drawTab0();
+    };
+
+    window.animateLLL = function() {
+      if (t0AnimTimer) { clearInterval(t0AnimTimer); t0AnimTimer = null; }
+      if (t0StepsQueue.length === 0) {
+        B_cur0 = [[B_bad0[0][0], B_bad0[0][1]], [B_bad0[1][0], B_bad0[1][1]]];
+        t0Swaps = 0;
+        buildLLLTrace();
+        drawTab0();
+      }
+      t0AnimTimer = setInterval(() => {
+        if (t0StepsQueue.length === 0) {
+          clearInterval(t0AnimTimer);
+          t0AnimTimer = null;
+          return;
+        }
+        window.stepLLLOnce();
+      }, 260);
+    };
+
+    window.resetToBadBasis = function() {
+      if (t0AnimTimer) { clearInterval(t0AnimTimer); t0AnimTimer = null; }
+      B_cur0 = [[B_bad0[0][0], B_bad0[0][1]], [B_bad0[1][0], B_bad0[1][1]]];
+      t0Swaps = 0;
+      buildLLLTrace();
+      drawTab0();
+    };
+
+    // Exact Voronoi cell of 2D lattice around center c using half-plane clipping
+    function computeVoronoiPoly(b1, b2, center) {
+      let poly = [[-2, -2], [2, -2], [2, 2], [-2, 2]];
+      const dirs = [];
+      for (let i = -2; i <= 2; i++) {
+        for (let j = -2; j <= 2; j++) {
+          if (i === 0 && j === 0) continue;
+          const vx = i * b1[0] + j * b2[0];
+          const vy = i * b1[1] + j * b2[1];
+          if (vx * vx + vy * vy < 9.0) dirs.push([vx, vy]);
+        }
+      }
+      for (const [vx, vy] of dirs) {
+        const rhs = 0.5 * (vx * vx + vy * vy);
+        const out = [];
+        for (let k = 0; k < poly.length; k++) {
+          const p1 = poly[k];
+          const p2 = poly[(k + 1) % poly.length];
+          const d1 = p1[0] * vx + p1[1] * vy - rhs;
+          const d2 = p2[0] * vx + p2[1] * vy - rhs;
+          if (d1 <= 1e-9) out.push(p1);
+          if ((d1 <= 1e-9 && d2 > 1e-9) || (d1 > 1e-9 && d2 <= 1e-9)) {
+            const t = d1 / (d1 - d2);
+            out.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+          }
+        }
+        poly = out;
+        if (poly.length === 0) break;
+      }
+      return poly.map(p => [p[0] + center[0], p[1] + center[1]]);
+    }
+
+    // Exact nearest lattice point via small integer search in reduced good basis
+    function exactNearestLattice(target) {
+      const b1 = B_good0[0], b2 = B_good0[1];
+      const det = b1[0] * b2[1] - b1[1] * b2[0];
+      const c1f = (target[0] * b2[1] - target[1] * b2[0]) / det;
+      const c2f = (b1[0] * target[1] - b1[1] * target[0]) / det;
+      const i0 = Math.round(c1f), j0 = Math.round(c2f);
+      let best = [0, 0], bestD = Infinity;
+      for (let i = i0 - 2; i <= i0 + 2; i++) {
+        for (let j = j0 - 2; j <= j0 + 2; j++) {
+          const px = i * b1[0] + j * b2[0];
+          const py = i * b1[1] + j * b2[1];
+          const d2 = (px - target[0]) ** 2 + (py - target[1]) ** 2;
+          if (d2 < bestD) { bestD = d2; best = [px, py]; }
+        }
+      }
+      return best;
+    }
+
+    function drawArrow(ctx, x0, y0, x1, y1, color, width = 2.4, dashed = false) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len > 8) {
+        const hl = Math.min(11, len * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - hl * Math.cos(ang - 0.38), y1 - hl * Math.sin(ang - 0.38));
+        ctx.lineTo(x1 - hl * Math.cos(ang + 0.38), y1 - hl * Math.sin(ang + 0.38));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawTab0() {
+      const cv = document.getElementById('cv0');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const scale = 84; // px per lattice unit
+      const cx = W * 0.44, cy = H * 0.56;
+      const toScreen = ([x, y]) => [cx + x * scale, cy - y * scale];
+
+      // Subtle background coordinate axes
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, cy); ctx.lineTo(W, cy);
+      ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
+      ctx.stroke();
+
+      // Draw exact nearest lattice point & Voronoi cell
+      const vTrue = exactNearestLattice(target0);
+      const vBad = babai2D(B_bad0[0], B_bad0[1], target0);
+      const vCur = babai2D(B_cur0[0], B_cur0[1], target0);
+
+      if (document.getElementById('chkVoronoi').checked) {
+        // Draw Voronoi cell around origin AND around true nearest point
+        const drawVCell = (center, fill, stroke) => {
+          const poly = computeVoronoiPoly(B_good0[0], B_good0[1], center);
+          if (poly.length < 3) return;
+          ctx.beginPath();
+          poly.forEach((pt, idx) => {
+            const [sx, sy] = toScreen(pt);
+            if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        };
+        drawVCell([0, 0], 'rgba(245,158,11,0.09)', 'rgba(245,158,11,0.45)');
+        drawVCell(vTrue, 'rgba(52,211,153,0.13)', 'rgba(52,211,153,0.65)');
+      }
+
+      // Draw Bad Basis Fundamental Parallelepiped (clipped gracefully)
+      if (document.getElementById('chkBadCell').checked) {
+        const [ox, oy] = toScreen([0, 0]);
+        const [x1, y1] = toScreen(B_bad0[0]);
+        const [x2, y2] = toScreen(B_bad0[1]);
+        const [x12, y12] = toScreen([B_bad0[0][0] + B_bad0[1][0], B_bad0[0][1] + B_bad0[1][1]]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy); ctx.lineTo(x1, y1); ctx.lineTo(x12, y12); ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(251,113,133,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251,113,133,0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+
+      // Draw Current / LLL Fundamental Parallelepiped
+      {
+        const [ox, oy] = toScreen([0, 0]);
+        const [x1, y1] = toScreen(B_cur0[0]);
+        const [x2, y2] = toScreen(B_cur0[1]);
+        const [x12, y12] = toScreen([B_cur0[0][0] + B_cur0[1][0], B_cur0[0][1] + B_cur0[1][1]]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy); ctx.lineTo(x1, y1); ctx.lineTo(x12, y12); ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56,189,248,0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56,189,248,0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      // Draw Lattice Points
+      const b1g = B_good0[0], b2g = B_good0[1];
+      for (let i = -8; i <= 8; i++) {
+        for (let j = -8; j <= 8; j++) {
+          const px = i * b1g[0] + j * b2g[0];
+          const py = i * b1g[1] + j * b2g[1];
+          const [sx, sy] = toScreen([px, py]);
+          if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i === 0 && j === 0) ? 4.5 : 3.0, 0, Math.PI * 2);
+          ctx.fillStyle = (i === 0 && j === 0) ? P.gold : P.dot;
+          ctx.fill();
+        }
+      }
+
+      // Origin Circumpunct ⊙
+      const [ox, oy] = toScreen([0, 0]);
+      ctx.beginPath();
+      ctx.arc(ox, oy, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = P.gold;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = P.gold;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText('⊙ (0,0)', ox - 48, oy + 20);
+
+      // Draw Bad Basis Vectors (clamped direction if off-screen so user sees needle angle)
+      function drawClampedBasis(vec, color, label, dashed, yShift = -8) {
+        const [sx, sy] = toScreen(vec);
+        const dx = sx - ox, dy = sy - oy;
+        const len = Math.hypot(dx, dy);
+        const maxLen = dashed ? (label === 'b₁_bad' ? 285 : 195) : 290;
+        let ex = sx, ey = sy, clipped = false;
+        if (len > maxLen) {
+          ex = ox + (dx / len) * maxLen;
+          ey = oy + (dy / len) * maxLen;
+          clipped = true;
+        }
+        drawArrow(ctx, ox, oy, ex, ey, color, dashed ? 2.0 : 2.8, dashed);
+        ctx.fillStyle = color;
+        ctx.font = '700 11px ui-monospace, monospace';
+        const suffix = clipped ? ' (‖' + norm(vec).toFixed(1) + '‖→)' : ' (' + norm(vec).toFixed(2) + ')';
+        ctx.fillText(label + suffix, Math.min(W - 145, Math.max(10, ex + 6)), Math.min(H - 12, Math.max(18, ey + yShift)));
+      }
+
+      if (document.getElementById('chkBadCell').checked) {
+        drawClampedBasis(B_bad0[0], P.rose, 'b₁_bad', true, -10);
+        drawClampedBasis(B_bad0[1], 'rgba(251,113,133,0.78)', 'b₂_bad', true, 16);
+      }
+      drawClampedBasis(B_cur0[0], P.accent, 'v₁', false, -8);
+      drawClampedBasis(B_cur0[1], P.emerald, 'v₂', false, 14);
+
+      // Target point t = v + e and Babai decode arrows
+      const [tx, ty] = toScreen(target0);
+      const [vx, vy] = toScreen(vTrue);
+      const [bx, by] = toScreen(vBad);
+      const [lx, ly] = toScreen(vCur);
+
+      const errTrue = Math.hypot(target0[0] - vTrue[0], target0[1] - vTrue[1]);
+      const errBad = Math.hypot(vBad[0] - vTrue[0], vBad[1] - vTrue[1]);
+      const errCur = Math.hypot(vCur[0] - vTrue[0], vCur[1] - vTrue[1]);
+      const badHit = errBad < 1e-4;
+      const curHit = errCur < 1e-4;
+
+      // Bad Babai jump arrow (clamped to canvas border if it leaps far off-screen)
+      {
+        const dx = bx - tx, dy = by - ty;
+        const distPx = Math.hypot(dx, dy);
+        let ex = bx, ey = by;
+        if (bx < 16 || bx > W - 16 || by < 16 || by > H - 16) {
+          const clampL = Math.min(distPx, 190);
+          ex = tx + (dx / Math.max(1, distPx)) * clampL;
+          ey = ty + (dy / Math.max(1, distPx)) * clampL;
+        }
+        drawArrow(ctx, tx, ty, ex, ey, P.rose, 2.0, true);
+        const badLabel = badHit ? 'Bad Babai: HIT' : 'Bad Babai: MISS (Δ=' + errBad.toFixed(1) + ')';
+        const nearOrigin = Math.hypot(ex - ox, ey - oy) < 70;
+        const lxLbl = Math.min(W - 185, Math.max(12, nearOrigin ? ex - 168 : ex + 8));
+        const lyLbl = Math.min(H - 14, Math.max(24, nearOrigin ? ey + 28 : ey + 4));
+        ctx.font = '700 11px ui-monospace, monospace';
+        const tw = ctx.measureText(badLabel).width;
+        ctx.fillStyle = P.cardFill;
+        ctx.beginPath();
+        ctx.roundRect(lxLbl - 5, lyLbl - 12, tw + 10, 17, 4);
+        ctx.fill();
+        ctx.fillStyle = P.rose;
+        ctx.fillText(badLabel, lxLbl, lyLbl);
+      }
+
+      // Current/LLL Babai decode arrow
+      {
+        const dx = lx - tx, dy = ly - ty;
+        const distPx = Math.hypot(dx, dy);
+        let ex = lx, ey = ly;
+        if (lx < 16 || lx > W - 16 || ly < 16 || ly > H - 16) {
+          const clampL = Math.min(distPx, 160);
+          ex = tx + (dx / Math.max(1, distPx)) * clampL;
+          ey = ty + (dy / Math.max(1, distPx)) * clampL;
+        }
+        drawArrow(ctx, tx, ty, ex, ey, curHit ? P.emerald : P.gold, 2.4, false);
+      }
+
+      // Highlight exact nearest lattice point vTrue
+      ctx.beginPath();
+      ctx.arc(vx, vy, 8.5, 0, Math.PI * 2);
+      ctx.strokeStyle = P.emerald;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Target crosshair t
+      ctx.strokeStyle = isLight() ? '#0f172a' : '#f8fafc';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tx - 6, ty - 6); ctx.lineTo(tx + 6, ty + 6);
+      ctx.moveTo(tx + 6, ty - 6); ctx.lineTo(tx - 6, ty + 6);
+      ctx.stroke();
+      ctx.fillStyle = isLight() ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText('t = v + e (‖e‖=' + errTrue.toFixed(2) + ')', Math.min(W - 155, tx + 10), Math.max(22, ty - 10));
+
+      // Top-left floating HUD inside canvas
+      const H_bad = hadamard2D(B_bad0[0], B_bad0[1]);
+      const H_cur = hadamard2D(B_cur0[0], B_cur0[1]);
+      const detCur = det2D(B_cur0[0], B_cur0[1]);
+      const angCur = angleDeg2D(B_cur0[0], B_cur0[1]);
+      const isReduced = t0StepsQueue.length === 0;
+
+      ctx.fillStyle = P.cardFill;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 308, 48, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isReduced ? P.emerald : P.rose;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText(isReduced ? 'LLL REDUCED BASIS ✓ (δ = 3/4)' : 'UNREDUCED SHEARED BASIS (' + t0StepsQueue.length + ' steps left)', 22, 31);
+      ctx.fillStyle = P.muted;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText('H(B): ' + H_bad.toFixed(4) + ' → ' + H_cur.toFixed(4) + '  |  θ = ' + angCur.toFixed(1) + '°', 22, 49);
+
+      // Update KPI cards
+      document.getElementById('kpiHadamard').textContent = H_bad.toFixed(3) + ' → ' + H_cur.toFixed(3);
+      document.getElementById('kpiDet').textContent = detCur.toFixed(4) + ' (exact)';
+      document.getElementById('kpiAngle').textContent = angCur.toFixed(1) + '° (' + t0Swaps + ' swaps)';
+      const kpiB = document.getElementById('kpiBabai');
+      if (curHit && !badHit) {
+        kpiB.textContent = 'Bad: MISS · LLL: HIT ✓';
+        kpiB.style.color = 'var(--emerald)';
+      } else if (curHit && badHit) {
+        kpiB.textContent = 'Both HIT (near point)';
+        kpiB.style.color = 'var(--accent)';
+      } else {
+        kpiB.textContent = 'MISS — Run LLL!';
+        kpiB.style.color = 'var(--rose)';
+      }
+      const pill0 = document.getElementById('t0StatusPill');
+      pill0.textContent = isReduced
+        ? (curHit ? 'LLL BASIS DECODES EXACT v* ✓' : 'TARGET OUTSIDE BABAI CELL')
+        : 'CLICK "ANIMATE LLL" TO UNSHEAR BASIS';
+      pill0.style.color = isReduced ? 'var(--emerald)' : 'var(--gold)';
+    }
+
+    // Canvas click/drag handler for Tab 0
+    {
+      const cv0 = document.getElementById('cv0');
+      let dragging = false;
+      function updateTargetFromEvent(e) {
+        const rect = cv0.getBoundingClientRect();
+        const sx = (e.clientX - rect.left) * (cv0.width / rect.width);
+        const sy = (e.clientY - rect.top) * (cv0.height / rect.height);
+        const cx = cv0.width * 0.44, cy = cv0.height * 0.56, scale = 84;
+        target0 = [(sx - cx) / scale, (cy - sy) / scale];
+        drawTab0();
+      }
+      cv0.addEventListener('mousedown', e => { dragging = true; updateTargetFromEvent(e); });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      cv0.addEventListener('mousemove', e => { if (dragging) updateTargetFromEvent(e); });
+    }
+
+    // =========================================================================
+    // TAB 1: REGEV LWE ENCRYPT / DECRYPT & NOISE CLIFF
+    // =========================================================================
+    const LWE_N = 16, LWE_M = 32, LWE_Q = 257;
+    let lweSigma = 1.5;
+    let lweBitMode = 'mix';
+    let lweSeed = 8903;
+    let lweResults = [];
+    let lweMaxErr = 0;
+    let lweGaussMatches = 0;
+    let lweCliffCurve = []; // precomputed sigma sweep curve
+
+    function computeLweCliffCurve() {
+      const rng = makeRng(8911);
+      const A = Array.from({ length: LWE_M }, () => Array.from({ length: LWE_N }, () => Math.floor(rng() * LWE_Q)));
+      const s = Array.from({ length: LWE_N }, () => Math.floor(rng() * LWE_Q));
+      const sigList = [0, 0.5, 1, 1.5, 2.5, 4, 6, 8, 10, 12, 15, 18, 21, 24];
+      lweCliffCurve = sigList.map(sig => {
+        const e = Array.from({ length: LWE_M }, () => sig === 0 ? 0 : Math.round(randn(rng) * sig));
+        const b = A.map((row, i) => {
+          let sum = e[i];
+          for (let j = 0; j < LWE_N; j++) sum += row[j] * s[j];
+          return modNorm(sum, LWE_Q);
+        });
+        const sGuess = gaussElimModQ(A, b, LWE_Q);
+        const gePct = sGuess ? (100 * sGuess.filter((v, j) => v === s[j]).length / LWE_N) : 0;
+        let ok = 0;
+        const trials = 160;
+        for (let t = 0; t < trials; t++) {
+          const bit = t & 1;
+          let errDot = 0;
+          for (let i = 0; i < LWE_M; i++) {
+            if (rng() < 0.5) errDot += e[i];
+          }
+          const diff = modNorm(errDot + bit * Math.floor(LWE_Q / 2), LWE_Q);
+          const d0 = Math.min(diff, LWE_Q - diff);
+          const dec = d0 < LWE_Q / 4 ? 0 : 1;
+          if (dec === bit) ok++;
+        }
+        return { sig, acc: 100 * ok / trials, gePct };
+      });
+    }
+
+    window.setLweBitMode = function(mode) {
+      lweBitMode = mode;
+      ['bitBtnMix', 'bitBtn0', 'bitBtn1'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const m = { mix: 'bitBtnMix', '0': 'bitBtn0', '1': 'bitBtn1' };
+      document.getElementById(m[mode]).classList.add('active');
+      runLweExperiment(false);
+    };
+
+    window.onSigmaSlider = function(val) {
+      lweSigma = parseFloat(val);
+      document.getElementById('lblSigma').textContent = 'σ = ' + lweSigma.toFixed(1);
+      runLweExperiment(false);
+    };
+
+    window.applySigmaPreset = function(val) {
+      lweSigma = val;
+      document.getElementById('slSigma').value = val;
+      document.getElementById('lblSigma').textContent = 'σ = ' + lweSigma.toFixed(1);
+      runLweExperiment(false);
+    };
+
+    window.runLweExperiment = function(freshSeed) {
+      if (freshSeed) lweSeed = (lweSeed + 137) % 99991;
+      const rng = makeRng(lweSeed + Math.round(lweSigma * 10));
+      const A = Array.from({ length: LWE_M }, () => Array.from({ length: LWE_N }, () => Math.floor(rng() * LWE_Q)));
+      const s = Array.from({ length: LWE_N }, () => Math.floor(rng() * LWE_Q));
+      const e = Array.from({ length: LWE_M }, () => lweSigma === 0 ? 0 : Math.round(randn(rng) * lweSigma));
+      const b = A.map((row, i) => {
+        let sum = e[i];
+        for (let j = 0; j < LWE_N; j++) sum += row[j] * s[j];
+        return modNorm(sum, LWE_Q);
+      });
+
+      const sGuess = gaussElimModQ(A, b, LWE_Q);
+      lweGaussMatches = sGuess ? sGuess.filter((v, j) => v === s[j]).length : 0;
+
+      const trials = 120;
+      lweResults = [];
+      lweMaxErr = 0;
+      const halfQ = Math.floor(LWE_Q / 2);
+      for (let t = 0; t < trials; t++) {
+        const bit = lweBitMode === 'mix' ? (t & 1) : parseInt(lweBitMode, 10);
+        let errDot = 0;
+        for (let i = 0; i < LWE_M; i++) {
+          if (rng() < 0.5) errDot += e[i];
+        }
+        lweMaxErr = Math.max(lweMaxErr, Math.abs(errDot));
+        const diff = modNorm(errDot + bit * halfQ, LWE_Q);
+        const dist0 = Math.min(diff, LWE_Q - diff);
+        const dec = dist0 < LWE_Q / 4 ? 0 : 1;
+        lweResults.push({ bit, dec, ok: dec === bit, diff, errDot, radJitter: 0.72 + 0.24 * rng() });
+      }
+      drawTab1();
+    };
+
+    function drawTab1() {
+      const cv = document.getElementById('cv1');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Divider
+      const splitX = 415;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16);
+      ctx.stroke();
+
+      // LEFT: Modular Circle Z_257 Phase Wheel
+      const cx = splitX * 0.5, cy = H * 0.53, R = 148;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('MODULAR PHASE WHEEL ℤ₂₅₇ (v − u·s mod 257)', cx, 30);
+
+      // Safe zone arcs: 0 is at top (-PI/2), q/2 is at bottom (+PI/2)
+      // Zone 0: [-PI/2 - PI/2, -PI/2 + PI/2] = [-PI, 0] (top hemisphere!)
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, -Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(52,211,153,0.11)';
+      ctx.fill();
+
+      // Zone 1: [0, PI] (bottom hemisphere!)
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, 0, Math.PI);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(167,139,250,0.11)';
+      ctx.fill();
+
+      // Outer ring & inner ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.65, 0, Math.PI * 2);
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Critical walls at ±q/4 (horizontal line)
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = P.gold;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - R - 18, cy);
+      ctx.lineTo(cx + R + 18, cy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Labels around wheel
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillStyle = P.emerald;
+      ctx.fillText('0  (Bit μ = 0)', cx, cy - R - 12);
+      ctx.fillStyle = P.violet;
+      ctx.fillText('⌊q/2⌋ = 128  (Bit μ = 1)', cx, cy + R + 22);
+      ctx.fillStyle = P.gold;
+      ctx.textAlign = 'right';
+      ctx.fillText('−q/4', cx - R - 20, cy + 4);
+      ctx.textAlign = 'left';
+      ctx.fillText('+q/4', cx + R + 20, cy + 4);
+
+      // Plot all 120 decrypted trials on the wheel
+      let okCount = 0;
+      for (const item of lweResults) {
+        if (item.ok) okCount++;
+        const ang = -Math.PI / 2 + (item.diff / LWE_Q) * Math.PI * 2;
+        const rr = R * item.radJitter;
+        const px = cx + rr * Math.cos(ang);
+        const py = cy + rr * Math.sin(ang);
+        ctx.beginPath();
+        ctx.arc(px, py, item.ok ? 3.5 : 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = item.ok ? (item.bit === 0 ? P.emerald : P.violet) : P.rose;
+        ctx.fill();
+      }
+
+      // Center badge inside wheel
+      const accPct = lweResults.length ? (100 * okCount / lweResults.length) : 100;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+      ctx.fillStyle = P.bg;
+      ctx.fill();
+      ctx.strokeStyle = accPct > 98 ? P.emerald : (accPct > 75 ? P.gold : P.rose);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accPct > 98 ? P.emerald : (accPct > 75 ? P.gold : P.rose);
+      ctx.font = '800 16px ui-monospace, monospace';
+      ctx.fillText(accPct.toFixed(1) + '%', cx, cy + 2);
+      ctx.fillStyle = P.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText('DECRYPT', cx, cy + 17);
+
+      // RIGHT: Accuracy & Gaussian-Elimination Cliff Plot
+      const px0 = splitX + 52, py0 = 62, pw = W - px0 - 24, ph = H - 120;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GOLDILOCKS NOISE CLIFF: LWE vs GAUSS ATTACK', px0 + pw * 0.5, 30);
+
+      // Goldilocks shaded band (sigma 1.0 to 5.0)
+      const xOfSig = s => px0 + (s / 24.0) * pw;
+      const yOfPct = p => py0 + ph - (p / 100.0) * ph;
+      ctx.fillStyle = 'rgba(52,211,153,0.10)';
+      ctx.fillRect(xOfSig(1.0), py0, xOfSig(5.0) - xOfSig(1.0), ph);
+      ctx.fillStyle = P.emerald;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('PQ SAFE', (xOfSig(1.0) + xOfSig(5.0)) * 0.5, py0 + 16);
+
+      // Grid lines
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 100; p += 25) {
+        const yy = yOfPct(p);
+        ctx.beginPath(); ctx.moveTo(px0, yy); ctx.lineTo(px0 + pw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(p + '%', px0 - 8, yy + 4);
+      }
+      for (let s = 0; s <= 24; s += 4) {
+        const xx = xOfSig(s);
+        ctx.beginPath(); ctx.moveTo(xx, py0); ctx.lineTo(xx, py0 + ph); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText(String(s), xx, py0 + ph + 18);
+      }
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('Error Std-Dev σ (Discrete Gaussian χ_σ)', px0 + pw * 0.5, py0 + ph + 38);
+
+      // 50% random guessing dashed floor
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = P.axis;
+      ctx.beginPath(); ctx.moveTo(px0, yOfPct(50)); ctx.lineTo(px0 + pw, yOfPct(50)); ctx.stroke();
+      ctx.restore();
+
+      // Curve 1: Gaussian elimination coordinate recovery (rose)
+      ctx.strokeStyle = P.rose;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      lweCliffCurve.forEach((pt, idx) => {
+        const xx = xOfSig(pt.sig), yy = yOfPct(pt.gePct);
+        if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+
+      // Curve 2: LWE Decryption Accuracy (accent/emerald)
+      ctx.strokeStyle = P.accent;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      lweCliffCurve.forEach((pt, idx) => {
+        const xx = xOfSig(pt.sig), yy = yOfPct(pt.acc);
+        if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+
+      // Vertical marker for current sigma
+      const curX = xOfSig(lweSigma);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = P.gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(curX, py0); ctx.lineTo(curX, py0 + ph); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(curX, yOfPct(accPct), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = P.gold;
+      ctx.fill();
+
+      // Legend box (top right inside plot)
+      ctx.fillStyle = P.cardFill;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(px0 + pw - 196, py0 + 8, 188, 52, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillStyle = P.accent;
+      ctx.fillText('━ LWE Decrypt Acc', px0 + pw - 186, py0 + 27);
+      ctx.fillStyle = P.rose;
+      ctx.fillText('━ GF(257) Gauss Attack', px0 + pw - 186, py0 + 47);
+
+      // Update KPI cards
+      document.getElementById('kpiLweAcc').textContent = accPct.toFixed(1) + '% (' + okCount + '/120)';
+      document.getElementById('kpiLweAcc').style.color = accPct > 98 ? 'var(--emerald)' : (accPct > 75 ? 'var(--gold)' : 'var(--rose)');
+      document.getElementById('kpiLweErr').textContent = lweMaxErr + ' vs 64.2';
+      document.getElementById('kpiGauss').textContent = lweGaussMatches + '/16 coords';
+      document.getElementById('kpiGauss').style.color = lweGaussMatches === LWE_N ? 'var(--rose)' : 'var(--emerald)';
+
+      const secEl = document.getElementById('kpiLweSec');
+      const pill1 = document.getElementById('t1StatusPill');
+      if (lweSigma === 0) {
+        secEl.textContent = 'CRACKED (σ=0!)';
+        secEl.style.color = 'var(--rose)';
+        pill1.textContent = 'ZERO NOISE — GAUSSIAN ELIM BREAKS SECRET 100%!';
+        pill1.style.color = 'var(--rose)';
+      } else if (accPct >= 98 && lweGaussMatches <= 2) {
+        secEl.textContent = 'SAFE PQ ZONE ✓';
+        secEl.style.color = 'var(--emerald)';
+        pill1.textContent = 'GOLDILOCKS LWE · 100% DECRYPT & 0% GAUSS RECOVERY ✓';
+        pill1.style.color = 'var(--emerald)';
+      } else {
+        secEl.textContent = 'NOISE WRAP FAIL';
+        secEl.style.color = 'var(--gold)';
+        pill1.textContent = 'EXCESS NOISE — ERROR WRAPS PAST ±q/4 WALL!';
+        pill1.style.color = 'var(--gold)';
+      }
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // TAB 2: LIVE 9x9 KANNAN EMBEDDING LLL ATTACK & PQ BARRIER
+    // =========================================================================
+    let kannanSeed = 8904;
+    let pqMode = 'both';
+    let kannanData = null;
+
+    window.setPqMode = function(mode) {
+      pqMode = mode;
+      document.getElementById('btnSecBoth').classList.toggle('active', mode === 'both');
+      document.getElementById('btnSecQuant').classList.toggle('active', mode === 'quantum');
+      drawTab2();
+    };
+
+    window.runKannanAttack = function() {
+      const n = 4, m = 8, q = 97;
+      let success = false;
+      let attempts = 0;
+      while (!success && attempts < 25) {
+        attempts++;
+        kannanSeed = (kannanSeed + 79) % 99991;
+        const rng = makeRng(kannanSeed);
+        const A = Array.from({ length: m }, () => Array.from({ length: n }, () => Math.floor(rng() * q)));
+        // Invert top 4x4 block mod q
+        const A1 = A.slice(0, n);
+        const A1_inv = Array.from({ length: n }, () => new Array(n).fill(0));
+        let invOk = true;
+        for (let col = 0; col < n; col++) {
+          const ev = new Array(n).fill(0); ev[col] = 1;
+          const sol = gaussElimModQ(A1, ev, q);
+          if (!sol) { invOk = false; break; }
+          for (let r = 0; r < n; r++) A1_inv[r][col] = sol[r];
+        }
+        if (!invOk) continue;
+
+        const sTrue = Array.from({ length: n }, () => Math.floor(rng() * q));
+        const eTrue = Array.from({ length: m }, () => Math.max(-2, Math.min(2, Math.round(randn(rng) * 0.95))));
+        const b = A.map((row, i) => {
+          let sum = eTrue[i];
+          for (let j = 0; j < n; j++) sum += row[j] * sTrue[j];
+          return modNorm(sum, q);
+        });
+
+        // A_bot = A[n:] @ A1_inv mod q
+        const A_bot = Array.from({ length: m - n }, (_, r) =>
+          Array.from({ length: n }, (_, c) => {
+            let sum = 0;
+            for (let k = 0; k < n; k++) sum += A[n + r][k] * A1_inv[k][c];
+            return modNorm(sum, q);
+          })
+        );
+
+        // Build (m+1) x (m+1) column basis B_kannan
+        const dim = m + 1;
+        const B = Array.from({ length: dim }, () => new Float64Array(dim));
+        for (let c = 0; c < n; c++) {
+          B[c][c] = 1;
+          for (let r = 0; r < m - n; r++) B[c][n + r] = A_bot[r][c];
+        }
+        for (let c = n; c < m; c++) B[c][c] = q;
+        for (let r = 0; r < m; r++) B[m][r] = b[r];
+        B[m][m] = 1;
+
+        const gsBefore = gramSchmidt(B).nsq.map(v => Math.sqrt(Math.max(1e-12, v)));
+        const t0 = performance.now();
+        const res = lllReduce(B, 0.99, 25000);
+        const dtMs = performance.now() - t0;
+        const gsAfter = res.nsq.map(v => Math.sqrt(Math.max(1e-12, v)));
+
+        let recE = null;
+        for (let c = 0; c < dim; c++) {
+          const v = Array.from(res.B[c], x => Math.round(x));
+          if (Math.abs(v[m]) === 1) {
+            const cand = v.slice(0, m).map(x => x * v[m]);
+            const len = Math.hypot(...cand);
+            if (len < 8.0) { recE = cand; break; }
+          }
+        }
+        if (!recE) continue;
+        const bClean = b.map((bv, i) => modNorm(bv - recE[i], q));
+        const recS = gaussElimModQ(A, bClean, q);
+        if (!recS) continue;
+        const exactMatch = recS.every((v, i) => v === sTrue[i]) && recE.every((v, i) => v === eTrue[i]);
+        if (exactMatch) {
+          success = true;
+          kannanData = { sTrue, recS, eTrue, recE, swaps: res.swaps, dtMs, gsBefore, gsAfter, exactMatch };
+        }
+      }
+
+      if (kannanData) {
+        document.getElementById('outTrueS').textContent = '[' + kannanData.sTrue.join(', ') + ']';
+        document.getElementById('outCrackS').textContent = '[' + kannanData.recS.join(', ') + '] ✓';
+        document.getElementById('outTrueE').textContent = '[' + kannanData.eTrue.join(', ') + ']';
+        document.getElementById('outCrackE').textContent = '[' + kannanData.recE.join(', ') + '] ✓';
+        document.getElementById('kpiKannanSwaps').textContent = kannanData.swaps + ' (' + kannanData.dtMs.toFixed(1) + 'ms)';
+      }
+      drawTab2();
+    };
+
+    function drawTab2() {
+      const cv = document.getElementById('cv2');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const P = palette();
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const splitX = 415;
+      ctx.strokeStyle = P.cardStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
+
+      // LEFT: Gram-Schmidt Basis Profile of 9x9 Kannan Attack (Before vs After LLL)
+      const lx0 = 54, ly0 = 64, lw = splitX - lx0 - 24, lh = H - 130;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('9×9 KANNAN GRAM–SCHMIDT PROFILE log₂‖bᵢ*‖', lx0 + lw * 0.5, 30);
+
+      const maxLog = 7.5;
+      const xOfIdx = i => lx0 + (i / 8) * lw;
+      const yOfLog = v => ly0 + lh - (Math.max(0, Math.min(maxLog, v)) / maxLog) * lh;
+
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (let lg = 0; lg <= 7; lg += 1) {
+        const yy = yOfLog(lg);
+        ctx.beginPath(); ctx.moveTo(lx0, yy); ctx.lineTo(lx0 + lw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('2^' + lg, lx0 - 8, yy + 4);
+      }
+      for (let i = 0; i < 9; i++) {
+        const xx = xOfIdx(i);
+        ctx.beginPath(); ctx.moveTo(xx, ly0); ctx.lineTo(xx, ly0 + lh); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText('b' + (i + 1) + '*', xx, ly0 + lh + 18);
+      }
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('Basis Vector Index (q = 97, n = 4, m = 8)', lx0 + lw * 0.5, ly0 + lh + 40);
+
+      if (kannanData) {
+        // Before LLL (rose)
+        ctx.strokeStyle = P.rose;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        kannanData.gsBefore.forEach((v, i) => {
+          const xx = xOfIdx(i), yy = yOfLog(Math.log2(v));
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        ctx.stroke();
+        kannanData.gsBefore.forEach((v, i) => {
+          ctx.beginPath();
+          ctx.arc(xOfIdx(i), yOfLog(Math.log2(v)), 4.0, 0, Math.PI * 2);
+          ctx.fillStyle = P.rose;
+          ctx.fill();
+        });
+
+        // After LLL (emerald)
+        ctx.strokeStyle = P.emerald;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        kannanData.gsAfter.forEach((v, i) => {
+          const xx = xOfIdx(i), yy = yOfLog(Math.log2(v));
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        ctx.stroke();
+        kannanData.gsAfter.forEach((v, i) => {
+          ctx.beginPath();
+          ctx.arc(xOfIdx(i), yOfLog(Math.log2(v)), 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = i === 0 ? P.gold : P.emerald;
+          ctx.fill();
+        });
+
+        // Callout pointing to shortest vector b1* = [e; 1]
+        const y0v = yOfLog(Math.log2(kannanData.gsAfter[0]));
+        ctx.fillStyle = P.cardFill;
+        ctx.strokeStyle = P.gold;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(lx0 + 18, Math.max(ly0 + 14, y0v - 54), 210, 42, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = P.gold;
+        ctx.textAlign = 'left';
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.fillText('★ Short Vector [e; 1] Found!', lx0 + 28, Math.max(ly0 + 30, y0v - 36));
+        ctx.fillStyle = P.emerald;
+        ctx.fillText('‖[e;1]‖ = ' + kannanData.gsAfter[0].toFixed(2) + ' → Exact s Recovered', lx0 + 28, Math.max(ly0 + 46, y0v - 20));
+      }
+
+      // RIGHT: Post-Quantum Bit-Security Comparison (RSA-2048 vs Tiny LWE vs NIST ML-KEM)
+      const rx0 = splitX + 114, ry0 = 64, rw = W - rx0 - 32, rh = H - 130;
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('POST-QUANTUM SECURITY BARRIER (log₂ OPS)', rx0 + rw * 0.42, 30);
+
+      const schemes = [
+        { name: 'Tiny LWE n=4', sub: 'Kannan LLL', cls: 14, qnt: 14, col: P.rose },
+        { name: 'RSA-2048', sub: 'Shor QFT #10', cls: 112, qnt: 30, col: P.rose },
+        { name: 'ECDSA-256', sub: 'Shor ECDLP', cls: 128, qnt: 28, col: P.rose },
+        { name: 'ML-KEM-512', sub: 'NIST Cat 1', cls: 143, qnt: 130, col: P.emerald },
+        { name: 'ML-KEM-768', sub: 'NIST Cat 3 ★', cls: 207, qnt: 186, col: P.accent },
+        { name: 'ML-KEM-1024', sub: 'NIST Cat 5', cls: 272, qnt: 247, col: P.violet }
+      ];
+
+      const maxBits = 300;
+      const xOfBits = b => rx0 + (b / maxBits) * rw;
+
+      // Grid lines & 128-bit NIST Quantum Security Threshold
+      for (let b = 0; b <= 300; b += 60) {
+        const xx = xOfBits(b);
+        ctx.strokeStyle = P.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(b + 'b', xx, ry0 + rh + 18);
+      }
+
+      // 128-bit quantum security floor line
+      const x128 = xOfBits(128);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = P.emerald;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x128, ry0 - 6); ctx.lineTo(x128, ry0 + rh); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = P.emerald;
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('128-bit PQ Safe', x128, ry0 - 12);
+
+      const rowH = rh / schemes.length;
+      schemes.forEach((sc, idx) => {
+        const yMid = ry0 + idx * rowH + rowH * 0.5;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = P.text;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText(sc.name, rx0 - 10, yMid - 2);
+        ctx.fillStyle = P.muted;
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.fillText(sc.sub, rx0 - 10, yMid + 12);
+
+        if (pqMode === 'both') {
+          // Classical bar (top)
+          const cw = (sc.cls / maxBits) * rw;
+          ctx.fillStyle = 'rgba(245,158,11,0.32)';
+          ctx.strokeStyle = P.gold;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(rx0, yMid - 14, Math.max(4, cw), 12, 3);
+          ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = P.gold;
+          ctx.font = '700 9.5px ui-monospace, monospace';
+          ctx.fillText(sc.cls + 'b', rx0 + cw + 5, yMid - 5);
+
+          // Quantum bar (bottom)
+          const qw = (sc.qnt / maxBits) * rw;
+          const qCol = sc.qnt < 100 ? P.rose : P.accent;
+          ctx.fillStyle = sc.qnt < 100 ? 'rgba(251,113,133,0.45)' : 'rgba(56,189,248,0.45)';
+          ctx.strokeStyle = qCol;
+          ctx.beginPath();
+          ctx.roundRect(rx0, yMid + 1, Math.max(4, qw), 12, 3);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = qCol;
+          ctx.fillText(sc.qnt < 40 ? sc.qnt + 'b (BROKEN)' : sc.qnt + 'b', rx0 + qw + 5, yMid + 10);
+        } else {
+          // Single thick quantum bar
+          const qw = (sc.qnt / maxBits) * rw;
+          const qCol = sc.qnt < 100 ? P.rose : sc.col;
+          ctx.fillStyle = sc.qnt < 100 ? 'rgba(251,113,133,0.52)' : 'rgba(56,189,248,0.45)';
+          ctx.strokeStyle = qCol;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(rx0, yMid - 10, Math.max(4, qw), 20, 4);
+          ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = qCol;
+          ctx.font = '700 10.5px ui-monospace, monospace';
+          ctx.fillText(sc.qnt < 40 ? '2^' + sc.qnt + ' (BROKEN!)' : '2^' + sc.qnt + ' ops ✓', rx0 + qw + 6, yMid + 4);
+        }
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = P.muted;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('Effective Attack Complexity (Bits of Security)', rx0 + rw * 0.5, ry0 + rh + 40);
+      ctx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // INIT & THEME SYNC
+    // =========================================================================
+    window.addEventListener('themechange', () => {
+      if (activeTab === 0) drawTab0();
+      if (activeTab === 1) drawTab1();
+      if (activeTab === 2) drawTab2();
+    });
+
+    buildBasisFromPreset();
+    computeLweCliffCurve();
+    runLweExperiment(false);
+    runKannanAttack();
+  })();
+  </script>
+</body>
+</html>

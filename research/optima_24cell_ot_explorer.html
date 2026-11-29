@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery #42 — The 24-Cell Singularity: Bimodal Quartimax (F₄), Schrödinger Bridges &amp; Optimal Transport</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel2: #111b30;
+    --border: #1e2d4a;
+    --text: #e6edf8;
+    --dim: #8ea0bf;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: radial-gradient(circle at 20% 0%, #2d1f0a 0%, var(--bg) 56%);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1380px; margin: 0 auto; }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px 0; font-size: 27px; font-weight: 700;
+    background: linear-gradient(90deg, #fbbf24, #34d399 48%, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); max-width: 1200px; margin: 0 0 18px 0; font-size: 14.5px; }
+  .banner {
+    background: linear-gradient(90deg, rgba(251,191,36,0.15), rgba(52,211,153,0.13));
+    border: 1px solid rgba(251,191,36,0.48); border-radius: 12px;
+    padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px; color: #fef3c7;
+  }
+  .banner strong { color: #fff; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px;
+  }
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px; font-weight: 700; color: var(--amber);
+  }
+  .kpi-val.emerald { color: var(--emerald); }
+  .kpi-val.cyan { color: var(--cyan); }
+  .kpi-val.violet { color: var(--violet); }
+  .kpi-val.rose { color: var(--rose); }
+  .kpi-lbl { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 650; color: #f1f5f9; }
+  .card-sub { font-size: 12px; color: var(--dim); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: #0a1020; color: var(--dim);
+    cursor: pointer; transition: all .15s;
+  }
+  .pill.active {
+    background: rgba(251,191,36,0.20); color: var(--amber);
+    border-color: rgba(251,191,36,0.58);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; color: var(--emerald);
+  }
+  canvas {
+    width: 100%; height: 295px; display: block;
+    background: #080d19; border: 1px solid #162238; border-radius: 10px;
+  }
+  .note { font-size: 12px; color: var(--dim); }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #17233a; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--dim); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  tr.hi td { color: var(--emerald); font-weight: 650; background: rgba(52,211,153,0.06); }
+  tr.hi2 td { color: var(--amber); font-weight: 600; background: rgba(251,191,36,0.05); }
+  tr.hi3 td { color: var(--rose); font-weight: 600; background: rgba(251,113,133,0.06); }
+  .foot {
+    margin-top: 10px; font-size: 12px; color: var(--dim);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">NEONANTIGRAV DISCOVERY #42 · OPTIMA FRONTIER · LABS #18, #41, #57 (NEW!), #59 (NEW!), #77 (NEW!), #100</div>
+  <h1>The 24-Cell Singularity: Bimodal Quartimax (F₄), Schrödinger Bridges &amp; Zero-Float Optimal Transport</h1>
+  <p class="subtitle">
+    Opens the Observatory's widest frontier (<strong>Optima constellation: 2/12 → 5/12 cited!</strong>) by proving two exact theorems on the self-dual <strong>4D 24-Cell (Lab #77, Coxeter group F₄, |F₄| = 1,152)</strong>: (1) the <strong>Bimodal Quartimax potential</strong> <code>L₂₄(M) = (4 − ||M||₄⁴)(||M||₄⁴ − 1)</code> vanishes on O(4) <em>if and only if</em> <code>M ∈ F₄</code> (<code>384</code> 1.58-bit B₄ crystals at L_Q = 0 + <code>768</code> Hadamard/Hurwitz 24-Cell dualizers at the exact global maximum L_Q = 3.0!); and (2) the <strong>24-Cell Trace Obstruction</strong> forbids the 24-element Binary Tetrahedral group <code>2T = SL(2,3)</code> from pure B₄⁺ (<code>Tr(ω) = −2</code> vs <code>+1</code>), while ONE dyadic bit-shift (<code>&gt;&gt; 1</code>, 0 floats, 0 multipliers!) unlocks <strong>100.0% exactness to 10,000,000 steps in 16 bytes</strong>!
+  </p>
+
+  <div class="banner">
+    <strong>UNIFYING 4D 24-CELL DUALITY, SCHRÖDINGER BRIDGES &amp; HIGH-D SPHERE CONCENTRATION:</strong> Anti-Quartimax (λ_Q &lt; 0) on SO(4) spontaneously discovers an exact 24-Cell Hadamard dualizer (<code>L_Q = 3.000000</code>, mapping 16-cell ↔ tesseract with <code>0.00e+00</code> error); entropic Schrödinger Bridges (Lab #57) cool sharply onto exact 1-bit Monge permutation crystals on the Birkhoff Polytope (Lab #41, <code>W₂ gap → 0.000000</code>), sharpened <strong>4,784×</strong> by High-D Sphere Concentration (Lab #59, S¹ → S³¹); and bare-metal C++17 verifies <strong>10,000,000 zero-float F₄⁺ steps (102.7M ops/s)</strong> and <strong>1,000,000 zero-float D₄ 24-Cell lattice quantizations at 4.81 ns/vec (207.8M vecs/s, 2.00× denser &amp; −8.06% lower MSE than ℤ⁴!)</strong>!
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-val" id="k1">—</div><div class="kpi-lbl">Exact 24-Cell Symmetries F₄ (max L₂₄ = 0.00)</div></div>
+    <div class="kpi"><div class="kpi-val emerald" id="k2">—</div><div class="kpi-lbl">Dyadic F₄⁺ @ 100K &amp; 10M Steps (vs 0.0% FP32/B₄!)</div></div>
+    <div class="kpi"><div class="kpi-val cyan" id="k3">—</div><div class="kpi-lbl">Zero-Float D₄ (24-Cell) VQ Speed (207.8M vec/s!)</div></div>
+    <div class="kpi"><div class="kpi-val emerald" id="k4">—</div><div class="kpi-lbl">4D D₄ Packing Density &amp; Quantization MSE Gain</div></div>
+    <div class="kpi"><div class="kpi-val violet" id="k5">—</div><div class="kpi-lbl">High-D Sphere S¹→S³¹ Birkhoff Sharpening (Lab #59)</div></div>
+    <div class="kpi"><div class="kpi-val rose" id="k6">—</div><div class="kpi-lbl">24-Cell Trace Wall: Tr(ω) in 2T vs Order-3 in B₄⁺</div></div>
+  </div>
+
+  <div class="grid">
+    <!-- Chart 1: Anti-Quartimax SO(4) 24-Cell Discovery & Bimodal L_24 Landscape -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Anti-Quartimax (λ_Q &lt; 0) Discovers Exact 4D 24-Cell Dualizer (L_Q = 3.0)</div>
+          <div class="card-sub">Gradient ascent on SO(4) drives every entry |M_ij| → 0.500000 (16-cell ↔ tesseract!)</div>
+        </div>
+        <span class="badge">max ||M_ij| − 0.5| = 0.000000</span>
+      </div>
+      <canvas id="c1"></canvas>
+      <div class="note" id="n1">On O(4), L_Q ∈ [0, 3]: the minimum L_Q = 0 is the 384-element B₄ crystal, while the global maximum L_Q = 3.000000 is the exact 768-element 24-Cell Hadamard dualizer set F₄ \ B₄ (zero spurious roots of L₂₄ = L_Q(3−L_Q))!</div>
+    </div>
+
+    <!-- Chart 2: Neural 2T = SL(2,3) Synthesis to T = 100,000 Steps (Trace Wall vs Dyadic F_4^+) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. 24-Cell Trace Obstruction &amp; Dyadic F₄⁺ Synthesis to T = 100,000 Steps</div>
+          <div class="card-sub">Noisy L = 6 4D trajectories (σ = 0.08, unknown Q_env): FP32 &amp; B₄⁺ fail; Dyadic F₄⁺ locks 100%!</div>
+        </div>
+        <span class="badge">16 B Zero-Float · 10M C++17 EXACT</span>
+      </div>
+      <canvas id="c2"></canvas>
+      <div class="note" id="n2">Pure 1.58-bit B₄⁺ is algebraically blocked by the Trace Obstruction (0.0% @ 100K, hom = 0.50), and continuous FP32 decoheres to 0.0% (err = 1.94). Adding 1 dyadic shift (&gt;&gt; 1) via Bimodal L₂₄ locks 2T at 100.0% to 100K &amp; 10M steps!</div>
+    </div>
+
+    <!-- Chart 3: Entropic Schrödinger Bridges (eps -> 0) == Birkhoff Polytope Crystallization -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Schrödinger Bridge Cooling (ε → 0) ≡ Birkhoff Crystallization (Labs #41, #57)</div>
+          <div class="card-sub">Transporting the 24 vertices of the 4D 24-Cell: liquid Sinkhorn (○) → exact Monge crystal S₂₄ (•)</div>
+        </div>
+        <span class="badge">W₂ gap: 1.666 → 0.000000 (ε ≤ 0.02)</span>
+      </div>
+      <canvas id="c3"></canvas>
+      <div class="note" id="n3">Cooling entropic temperature ε from 4.0 → 0.004 triggers a sharp phase transition around ε ≈ 0.20, collapsing Birkhoff dispersion L_Birk (0.997 → 0.0000) and Wasserstein W₂ gap (1.666 → 0.000000) onto the exact Monge permutation!</div>
+    </div>
+
+    <!-- Chart 4: High-D Sphere Concentration (Lab #59) & Zero-Float D_4 Quantizer -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. High-D Sphere Concentration (Lab #59) Sharpens Crystallization 4,784×</div>
+          <div class="card-sub">Pairwise distance CV on S^(d−1) vs Birkhoff energy L_Birk(ε = 0.05) across d = 2 → 32</div>
+        </div>
+        <div class="controls">
+          <button class="pill active" id="btnC4Sphere">S^(d−1) Concentration</button>
+          <button class="pill" id="btnC4D4">D₄ vs ℤ⁴ Packing</button>
+        </div>
+      </div>
+      <canvas id="c4"></canvas>
+      <div class="note" id="n4">As dimension rises (S¹ → S³¹), concentration of measure shrinks pairwise distance CV 3.8× (0.686 → 0.182) and sharpens Schrödinger Bridge crystallization 4,784× at fixed ε = 0.05 (L_Birk: 0.62198 → 0.00013)!</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Table A. Schrödinger Bridge Cooling Sweep on 4D 24-Cell (24 Vertices)</div>
+        <span class="badge">Exact Monge W₂* = 0.077116</span>
+      </div>
+      <table id="tblA">
+        <thead>
+          <tr>
+            <th>Temp ε</th>
+            <th>L_Birk (Norm)</th>
+            <th>Entropy H</th>
+            <th>W₂ Cost</th>
+            <th>W₂ Gap</th>
+            <th>Monge Acc</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Table B. 4D 24-Cell Synthesis (L=6 → 100K) &amp; Bare-Metal C++17 Engine</div>
+        <span class="badge">0 Floats · 0 Multipliers · EXACT</span>
+      </div>
+      <table id="tblB">
+        <thead>
+          <tr>
+            <th>24-Cell / Lattice Engine</th>
+            <th>Bytes / Density</th>
+            <th>L₂₄ / G₄</th>
+            <th>100K Acc</th>
+            <th>C++17 Speed</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>Verified locally on Apple M4 ($0 cloud spend) · Script: <code>research/optima_24cell_ot_discovery.py</code> · C++17: <code>research/optima_24cell_ot_cpu.cpp</code></span>
+    <span>Circumpunct Principle ⊙: Discrete Crystal Vertices (•, F₄ &amp; S₂₄ Monge) ⊥ Liquid Entropic Transport (○, Schrödinger Bridge ε &gt; 0)</span>
+  </div>
+</div>
+
+<script>
+const C = {
+  grid: '#18243a', axis: '#304364', text: '#cbd5e1', dim: '#7f93b2',
+  cyan: '#38bdf8', emerald: '#34d399', amber: '#fbbf24', violet: '#a78bfa', rose: '#fb7185'
+};
+
+let DATA = null;
+let c4Mode = 'sphere';
+
+function setupCanvas(id) {
+  const cv = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  return { ctx, w: r.width, h: r.height };
+}
+
+function drawC1() {
+  const { ctx, w, h } = setupCanvas('c1');
+  const tr = DATA.module1_24cell_bimodal_quartimax.anti_quartimax_so4_trajectory;
+  const pad = { l: 50, r: 36, t: 34, b: 42 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xOf = i => pad.l + (i / (tr.length - 1)) * pw;
+  const yOf = v => pad.t + ph * (1 - v / 3.45);
+
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  [0, 1, 2, 3].forEach(v => {
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(v.toFixed(1), pad.l - 7, y + 4);
+  });
+
+  // Global maximum ceiling L_Q = 3.0 (768 F_4 \ B_4 Hadamard dualizers)
+  const yMax = yOf(3.0);
+  ctx.strokeStyle = C.amber; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, yMax); ctx.lineTo(w - pad.r, yMax); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = C.amber; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+  ctx.fillText('Global Max on O(4): L_Q = 3.000 (768 F₄\\B₄ Dualizers)', w - pad.r - 4, yMax - 7);
+
+  // L_Q trajectory
+  ctx.strokeStyle = C.emerald; ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  tr.forEach((p, i) => {
+    const x = xOf(i), y = yOf(p.quartimax_lq);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Max ||M_ij| - 0.5| trajectory (scaled x3 for visibility on right or plotted directly)
+  ctx.strokeStyle = C.rose; ctx.lineWidth = 2.1; ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  tr.forEach((p, i) => {
+    const x = xOf(i), y = yOf(p.max_abs_diff_from_half * 3.0);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  tr.forEach((p, i) => {
+    const x = xOf(i);
+    ctx.fillStyle = C.emerald; ctx.beginPath(); ctx.arc(x, yOf(p.quartimax_lq), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(x, yOf(p.max_abs_diff_from_half * 3.0), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('step ' + p.step, x, h - 18);
+  });
+
+  // Legend top-left
+  const legs = [['L_Q(M) → 3.000', C.emerald], ['3× max ||M_ij|−0.5| → 0', C.rose]];
+  let lx = pad.l;
+  legs.forEach(([lbl, col]) => {
+    ctx.fillStyle = col; ctx.fillRect(lx, 10, 10, 3);
+    ctx.fillStyle = C.text; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(lbl, lx + 13, 15);
+    lx += ctx.measureText(lbl).width + 26;
+  });
+}
+
+function drawC2() {
+  const { ctx, w, h } = setupCanvas('c2');
+  const m2 = DATA.module2_neural_2t_f4_synthesis;
+  const hs = ['6', '64', '1000', '10000', '100000'];
+  const lbls = ['L=6 (Train)', '64', '1K', '10K', '100K'];
+  const pad = { l: 50, r: 26, t: 38, b: 42 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xOf = i => pad.l + (i / (hs.length - 1)) * pw;
+  const yOf = v => pad.t + ph * (1 - v / 114);
+
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(v + '%', pad.l - 7, y + 4);
+  });
+  hs.forEach((_, i) => {
+    const x = xOf(i);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(lbls[i], x, h - 18);
+  });
+
+  const series = [
+    { name: 'Dyadic F₄⁺ (Bimodal L₂₄)', vals: hs.map(k => m2.dyadic_f4_bimodal.f4_acc[k]), col: C.emerald, w: 3.2, dash: [] },
+    { name: 'FP32 (λ=0 Continuous)', vals: hs.map(k => m2.fp32_lam0.fp32_acc[k]), col: C.amber, w: 2.3, dash: [5, 4] },
+    { name: 'Pure 1.58b B₄⁺ (Blocked)', vals: hs.map(k => m2.pure_b4_blocked.b4_acc[k]), col: C.rose, w: 2.2, dash: [2, 3] },
+  ];
+  series.forEach(s => {
+    ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    s.vals.forEach((v, i) => {
+      const x = xOf(i), y = yOf(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    s.vals.forEach((v, i) => {
+      ctx.fillStyle = s.col;
+      ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 4, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  let lx = pad.l;
+  series.forEach(s => {
+    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 3);
+    ctx.fillStyle = C.text; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(s.name, lx + 13, 15);
+    lx += ctx.measureText(s.name).width + 22;
+  });
+
+  ctx.fillStyle = C.emerald; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+  ctx.fillText('100.0% EXACT (16 B, 0 Floats!)', xOf(4) - 4, yOf(100) - 8);
+}
+
+function drawC3() {
+  const { ctx, w, h } = setupCanvas('c3');
+  const sw = DATA.module3_schrodinger_bridge_ot.schrodinger_bridge_24cell_sweep;
+  const pad = { l: 52, r: 24, t: 34, b: 42 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xOf = i => pad.l + (i / (sw.length - 1)) * pw;
+  const yOf = v => pad.t + ph * (1 - v / 1.12);
+
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(v.toFixed(2), pad.l - 7, y + 4);
+  });
+  sw.forEach((r, i) => {
+    const x = xOf(i);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    if (i % 2 === 0 || i === sw.length - 1) {
+      ctx.fillStyle = C.dim; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(r.eps >= 0.1 ? r.eps.toFixed(1) : r.eps.toFixed(3), x, h - 18);
+    }
+  });
+
+  const w2Max = sw[0].w2_gap;
+  const lines = [
+    { name: 'Birkhoff L_Birk (Norm)', vals: sw.map(r => r.birkhoff_norm), col: C.amber, w: 3.0, dash: [] },
+    { name: 'Bridge Entropy H', vals: sw.map(r => r.entropy_norm), col: C.violet, w: 2.2, dash: [5, 4] },
+    { name: 'W₂ Cost Gap (Norm)', vals: sw.map(r => r.w2_gap / w2Max), col: C.cyan, w: 2.2, dash: [2, 3] },
+  ];
+  lines.forEach(ln => {
+    ctx.strokeStyle = ln.col; ctx.lineWidth = ln.w; ctx.setLineDash(ln.dash);
+    ctx.beginPath();
+    ln.vals.forEach((v, i) => {
+      const x = xOf(i), y = yOf(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ln.vals.forEach((v, i) => {
+      ctx.fillStyle = ln.col;
+      ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 3.6, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  let lx = pad.l;
+  lines.forEach(ln => {
+    ctx.fillStyle = ln.col; ctx.fillRect(lx, 10, 10, 3);
+    ctx.fillStyle = C.text; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(ln.name, lx + 13, 15);
+    lx += ctx.measureText(ln.name).width + 22;
+  });
+
+  ctx.fillStyle = C.emerald; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+  ctx.fillText('Exact Monge Crystal S₂₄ (L_Birk=0, W₂ gap=0)', xOf(sw.length - 1) - 4, yOf(0.12));
+}
+
+function drawC4() {
+  const { ctx, w, h } = setupCanvas('c4');
+  const pad = { l: 56, r: 40, t: 34, b: 48 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (c4Mode === 'sphere') {
+    const rows = DATA.module3_schrodinger_bridge_ot.high_d_sphere_concentration;
+    const xOf = i => pad.l + (i / (rows.length - 1)) * pw;
+    const yOf = v => pad.t + ph * (1 - v / 0.78);
+
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    [0, 0.2, 0.4, 0.6].forEach(v => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(1), pad.l - 7, y + 4);
+    });
+    rows.forEach((r, i) => {
+      const x = xOf(i);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('S^' + (r.dim - 1) + ' (d=' + r.dim + ')', x, h - 18);
+    });
+
+    const s1 = { name: 'Pairwise Distance CV', vals: rows.map(r => r.sphere_dist_cv), col: C.cyan, w: 2.5, dash: [5, 4] };
+    const s2 = { name: 'Birkhoff L_Birk (ε=0.05)', vals: rows.map(r => r.birkhoff_norm_eps005), col: C.violet, w: 3.0, dash: [] };
+    [s1, s2].forEach(s => {
+      ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.setLineDash(s.dash);
+      ctx.beginPath();
+      s.vals.forEach((v, i) => {
+        const x = xOf(i), y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      s.vals.forEach((v, i) => {
+        ctx.fillStyle = s.col;
+        ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 4.2, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+
+    let lx = pad.l;
+    [s1, s2].forEach(s => {
+      ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 3);
+      ctx.fillStyle = C.text; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(s.name, lx + 13, 15);
+      lx += ctx.measureText(s.name).width + 26;
+    });
+    ctx.fillStyle = C.violet; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText('4,784× sharper (0.62198 → 0.00013)', xOf(4) - 4, yOf(0.08));
+  } else {
+    const m1 = DATA.module1_24cell_bimodal_quartimax;
+    const bars = [
+      { lbl: 'ℤ⁴ Packing\n(Kissing 8)', val: m1.packing_density_z4 * 100, col: C.dim, txt: '30.84%' },
+      { lbl: 'D₄ 24-Cell\n(Kissing 24)', val: m1.packing_density_d4_24cell * 100, col: C.emerald, txt: '61.69% (2.00×!)' },
+      { lbl: 'ℤ⁴ VQ MSE\n(G₄ × 1000)', val: m1.vq_g4_z4_mc * 1000, col: C.rose, txt: '83.28' },
+      { lbl: 'D₄ 24-Cell VQ\n(G₄ × 1000)', val: m1.vq_g4_d4_mc * 1000, col: C.amber, txt: '76.57 (−8.06%!)' },
+    ];
+    const maxV = 98;
+    const yOf = v => pad.t + ph * (1 - v / maxV);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    [0, 25, 50, 75].forEach(v => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(v, pad.l - 7, y + 4);
+    });
+    const slot = pw / bars.length;
+    const bw = Math.min(84, slot * 0.56);
+    bars.forEach((b, i) => {
+      const cx = pad.l + slot * (i + 0.5);
+      const y = yOf(b.val);
+      ctx.fillStyle = b.col + 'cc';
+      ctx.fillRect(cx - bw / 2, y, bw, Math.max(4, pad.t + ph - y));
+      ctx.strokeStyle = b.col; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - bw / 2, y, bw, Math.max(4, pad.t + ph - y));
+      ctx.fillStyle = '#f8fafc'; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(b.txt, cx, y - 6);
+      const ls = b.lbl.split('\n');
+      ctx.fillStyle = C.text; ctx.font = '10.5px ui-monospace, monospace';
+      ctx.fillText(ls[0], cx, pad.t + ph + 16);
+      ctx.fillStyle = C.dim; ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(ls[1], cx, pad.t + ph + 30);
+    });
+  }
+}
+
+function populateTables() {
+  const tbA = document.querySelector('#tblA tbody');
+  tbA.innerHTML = '';
+  DATA.module3_schrodinger_bridge_ot.schrodinger_bridge_24cell_sweep.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.birkhoff_norm < 0.001) tr.className = 'hi';
+    else if (r.birkhoff_norm < 0.30) tr.className = 'hi2';
+    tr.innerHTML = `
+      <td>${r.eps.toFixed(3)}</td>
+      <td>${r.birkhoff_norm.toFixed(4)}</td>
+      <td>${r.entropy_norm.toFixed(4)}</td>
+      <td>${r.w2_cost.toFixed(5)}</td>
+      <td>${r.w2_gap.toFixed(6)}</td>
+      <td>${r.monge_exact_acc.toFixed(1)}%</td>
+    `;
+    tbA.appendChild(tr);
+  });
+
+  const tbB = document.querySelector('#tblB tbody');
+  tbB.innerHTML = '';
+  const m1 = DATA.module1_24cell_bimodal_quartimax;
+  const m2 = DATA.module2_neural_2t_f4_synthesis;
+  const m4 = DATA.module4_cpp17_10m_f4_and_d4_vq;
+  const rows = [
+    { name: '2T Continuous FP32 (λ=0)', b: '256 B', q: 'err=1.935', acc: m2.fp32_lam0.fp32_acc['100000'].toFixed(1) + '%', spd: m4.f4_24cell_fp32_mops_s.toFixed(1) + 'M/s', st: 'DRIFTS', cls: 'hi3' },
+    { name: '2T Pure 1.58b B₄⁺ (Trace Wall)', b: '16 B', q: 'hom=0.50', acc: m2.pure_b4_blocked.b4_acc['100000'].toFixed(1) + '%', spd: 'Blocked', st: 'FORBIDDEN', cls: 'hi3' },
+    { name: '2T Dyadic F₄⁺ Crystal (Bimodal L₂₄)', b: m4.f4_24cell_packed_bytes + ' B', q: 'L₂₄=' + m2.dyadic_f4_bimodal.aligned_l24.toFixed(5), acc: m2.dyadic_f4_bimodal.f4_acc['100000'].toFixed(1) + '% ★', spd: m4.f4_24cell_mops_s.toFixed(1) + 'M/s (0 Mul)', st: '10M EXACT ★', cls: 'hi' },
+    { name: '4D D₄ (24-Cell) Zero-Float VQ', b: '2.00× ℤ⁴', q: 'G₄=' + m1.vq_g4_d4_mc.toFixed(5), acc: '−' + m1.vq_mse_reduction_pct.toFixed(2) + '% MSE', spd: m4.d4_vq_mvec_s.toFixed(1) + 'M/s (' + m4.d4_vq_ns_per_vec.toFixed(2) + ' ns)', st: '1M ZERO-FLOAT ★', cls: 'hi' },
+  ];
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.className = r.cls;
+    tr.innerHTML = `<td>${r.name}</td><td>${r.b}</td><td>${r.q}</td><td>${r.acc}</td><td>${r.spd}</td><td>${r.st}</td>`;
+    tbB.appendChild(tr);
+  });
+}
+
+function renderAll() {
+  if (!DATA) return;
+  const m1 = DATA.module1_24cell_bimodal_quartimax;
+  const m2 = DATA.module2_neural_2t_f4_synthesis;
+  const m3 = DATA.module3_schrodinger_bridge_ot;
+  const m4 = DATA.module4_cpp17_10m_f4_and_d4_vq;
+  const sharp = Math.round(m3.high_d_sphere_concentration[0].birkhoff_norm_eps005 / m3.high_d_sphere_concentration[4].birkhoff_norm_eps005);
+
+  document.getElementById('k1').textContent = m1.f4_total_order.toLocaleString();
+  document.getElementById('k2').textContent = m2.dyadic_f4_bimodal.f4_acc['100000'].toFixed(1) + '%';
+  document.getElementById('k3').textContent = m4.d4_vq_ns_per_vec.toFixed(2) + ' ns';
+  document.getElementById('k4').textContent = m1.packing_density_ratio.toFixed(2) + '× · −' + m1.vq_mse_reduction_pct.toFixed(1) + '%';
+  document.getElementById('k5').textContent = sharp.toLocaleString() + '×';
+  document.getElementById('k6').textContent = 'Tr=' + m1.hurwitz_omega_trace + ' vs +' + m1.b4_order3_traces[0];
+
+  drawC1(); drawC2(); drawC3(); drawC4(); populateTables();
+}
+
+document.getElementById('btnC4Sphere').onclick = () => {
+  c4Mode = 'sphere';
+  document.getElementById('btnC4Sphere').classList.add('active');
+  document.getElementById('btnC4D4').classList.remove('active');
+  drawC4();
+};
+document.getElementById('btnC4D4').onclick = () => {
+  c4Mode = 'd4';
+  document.getElementById('btnC4D4').classList.add('active');
+  document.getElementById('btnC4Sphere').classList.remove('active');
+  drawC4();
+};
+
+window.addEventListener('resize', () => { if (DATA) { drawC1(); drawC2(); drawC3(); drawC4(); } });
+
+fetch('optima_24cell_ot_data.json')
+  .then(r => r.json())
+  .then(d => { DATA = d; renderAll(); })
+  .catch(err => {
+    document.querySelector('.banner').textContent = 'Failed to load optima_24cell_ot_data.json: ' + err;
+  });
+</script>
+</body>
+</html>

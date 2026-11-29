@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-rule="110" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Rule 110 (Turing)</button>
+        <button data-rule="90" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 90 (Fractal)</button>
+        <button data-rule="30" class="rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Rule 30 (Chaos)</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-morph="coral" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Coral</button>
+        <button data-morph="mitosis" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Mitosis</button>
+        <button data-morph="spots" class="morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Solitons</button>
+        <button id="reseedMorph" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Seed ⊙</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Turing 1936 ECA -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Turing 1936: Binary Universe (0 &amp; 1)</span>
+          <span id="ecaReadout" class="font-mono text-[var(--muted-foreground)]">H₄ = 3.79 · zlib = 0.37</span>
+        </div>
+        <canvas id="ecaCanvas" class="w-full rounded border border-[var(--card-border)] cursor-pointer block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Turing 1952 Reaction-Diffusion Morphogenesis -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Turing 1952: Morphogenesis (Click/Drag)</span>
+          <span id="morphReadout" class="font-mono text-[var(--muted-foreground)]">F=0.055 · k=0.062</span>
+        </div>
+        <canvas id="morphCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Click left to re-seed ECA · Drag right to paint living activator v</span>
+      <span>Rule 90 dim = 1.584963 (ln 3 / ln 2)</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. ELEMENTARY CELLULAR AUTOMATA (RULES 110, 90, 30)
+    // ========================================================
+    const ECA_META = {
+      110: { label: 'H₄ = 3.79 · zlib = 0.37 (Gliders)', seed: 'random' },
+      90:  { label: 'dim = 1.585 (Sierpiński)', seed: 'single' },
+      30:  { label: 'H₄ = 4.00 · zlib = 1.00 (Chaos)', seed: 'single' }
+    };
+    let curRule = 110;
+    const ECA_W = 192, ECA_H = 148;
+    let ecaGrid = new Uint8Array(ECA_W * ECA_H);
+
+    function runECA() {
+      ecaGrid.fill(0);
+      if (ECA_META[curRule].seed === 'single') {
+        ecaGrid[(ECA_W / 2) | 0] = 1;
+      } else {
+        for (let x = 0; x < ECA_W; x++) ecaGrid[x] = Math.random() < 0.5 ? 1 : 0;
+      }
+      for (let t = 0; t < ECA_H - 1; t++) {
+        const row = t * ECA_W;
+        const next = (t + 1) * ECA_W;
+        for (let x = 0; x < ECA_W; x++) {
+          const l = ecaGrid[row + ((x - 1 + ECA_W) % ECA_W)];
+          const c = ecaGrid[row + x];
+          const r = ecaGrid[row + ((x + 1) % ECA_W)];
+          const idx = (l << 2) | (c << 1) | r;
+          ecaGrid[next + x] = (curRule >> idx) & 1;
+        }
+      }
+      document.getElementById('ecaReadout').textContent = ECA_META[curRule].label;
+    }
+
+    // ========================================================
+    // 2. LIVE 76x76 GRAY-SCOTT REACTION-DIFFUSION (TURING 1952)
+    // ========================================================
+    const G = 76;
+    const GN = G * G;
+    let U = new Float32Array(GN);
+    let V = new Float32Array(GN);
+    let U2 = new Float32Array(GN);
+    let V2 = new Float32Array(GN);
+
+    const PRESETS = {
+      coral:   { F: 0.0545, k: 0.0620, label: 'F=0.055 · k=0.062 (Coral)' },
+      mitosis: { F: 0.0367, k: 0.0649, label: 'F=0.037 · k=0.065 (Mitosis)' },
+      spots:   { F: 0.0300, k: 0.0620, label: 'F=0.030 · k=0.062 (Solitons)' }
+    };
+    let curMorph = 'coral';
+    const Du = 0.16, Dv = 0.08; // Du / Dv = 2.0 -> diffusion-driven Turing instability!
+
+    function seedCircumpunct() {
+      U.fill(1.0);
+      V.fill(0.0);
+      const cx = G / 2, cy = G / 2;
+      // Seed a crisp Circumpunct ⊙: center dot • + unit ring ○ with tiny symmetry noise
+      for (let y = 0; y < G; y++) {
+        for (let x = 0; x < G; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          const idx = y * G + x;
+          if (d < 3.6 || Math.abs(d - 14.5) < 1.8) {
+            U[idx] = 0.50 + (Math.random() - 0.5) * 0.04;
+            V[idx] = 0.25 + (Math.random() - 0.5) * 0.04;
+          }
+        }
+      }
+    }
+
+    function stepGrayScott(iters) {
+      const { F, k } = PRESETS[curMorph];
+      const fk = F + k;
+      for (let it = 0; it < iters; it++) {
+        for (let y = 0; y < G; y++) {
+          const ym = ((y - 1 + G) % G) * G;
+          const yc = y * G;
+          const yp = ((y + 1) % G) * G;
+          for (let x = 0; x < G; x++) {
+            const xm = (x - 1 + G) % G;
+            const xp = (x + 1) % G;
+            const idx = yc + x;
+            const u = U[idx], v = V[idx];
+            // 9-point isotropic Laplacian
+            const lapU = 0.2 * (U[yc + xm] + U[yc + xp] + U[ym + x] + U[yp + x])
+                       + 0.05 * (U[ym + xm] + U[ym + xp] + U[yp + xm] + U[yp + xp]) - u;
+            const lapV = 0.2 * (V[yc + xm] + V[yc + xp] + V[ym + x] + V[yp + x])
+                       + 0.05 * (V[ym + xm] + V[ym + xp] + V[yp + xm] + V[yp + xp]) - v;
+            const uvv = u * v * v;
+            let nu = u + (Du * lapU - uvv + F * (1.0 - u));
+            let nv = v + (Dv * lapV + uvv - fk * v);
+            U2[idx] = nu < 0 ? 0 : (nu > 1 ? 1 : nu);
+            V2[idx] = nv < 0 ? 0 : (nv > 1 ? 1 : nv);
+          }
+        }
+        let tmp = U; U = U2; U2 = tmp;
+        tmp = V; V = V2; V2 = tmp;
+      }
+    }
+
+    const ecaCanvas = document.getElementById('ecaCanvas');
+    const morphCanvas = document.getElementById('morphCanvas');
+    let painting = false;
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        bgHex: isLight ? [245, 246, 250] : [17, 20, 30],
+        hiHex: isLight ? [79, 70, 229] : [129, 140, 248],
+        accHex: isLight ? [217, 119, 6] : [251, 191, 36]
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawECA() {
+      const { ctx, w, h } = prep(ecaCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const cw = w / ECA_W, ch = h / ECA_H;
+      ctx.fillStyle = curRule === 110 ? c.c1 : (curRule === 90 ? c.c3 : c.c2);
+      for (let y = 0; y < ECA_H; y++) {
+        const row = y * ECA_W;
+        const py = y * ch;
+        for (let x = 0; x < ECA_W; x++) {
+          if (ecaGrid[row + x]) ctx.fillRect(x * cw, py, cw + 0.35, ch + 0.35);
+        }
+      }
+    }
+
+    function drawMorph() {
+      const { ctx, w, h } = prep(morphCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const cell = Math.min(w, h) / G;
+      const ox = (w - cell * G) / 2, oy = (h - cell * G) / 2;
+
+      const [br, bg, bb] = c.bgHex;
+      const [hr, hg, hb] = c.hiHex;
+      const [ar, ag, ab] = c.accHex;
+
+      for (let y = 0; y < G; y++) {
+        const row = y * G;
+        const py = oy + y * cell;
+        for (let x = 0; x < G; x++) {
+          const val = Math.min(1, V[row + x] * 2.4);
+          let r, g, b;
+          if (val < 0.6) {
+            const t = val / 0.6;
+            r = (br + (hr - br) * t) | 0;
+            g = (bg + (hg - bg) * t) | 0;
+            b = (bb + (hb - bb) * t) | 0;
+          } else {
+            const t = (val - 0.6) / 0.4;
+            r = (hr + (ar - hr) * t) | 0;
+            g = (hg + (ag - hg) * t) | 0;
+            b = (hb + (ab - hb) * t) | 0;
+          }
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(ox + x * cell, py, cell + 0.45, cell + 0.45);
+        }
+      }
+    }
+
+    function paintAt(e) {
+      const rect = morphCanvas.getBoundingClientRect();
+      const cell = Math.min(rect.width, rect.height) / G;
+      const ox = (rect.width - cell * G) / 2, oy = (rect.height - cell * G) / 2;
+      const gx = Math.floor((e.clientX - rect.left - ox) / cell);
+      const gy = Math.floor((e.clientY - rect.top - oy) / cell);
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = (gx + dx + G) % G, ny = (gy + dy + G) % G;
+          if (dx * dx + dy * dy <= 5) { U[ny * G + nx] = 0.5; V[ny * G + nx] = 0.28; }
+        }
+      }
+    }
+
+    morphCanvas.addEventListener('pointerdown', (e) => { painting = true; morphCanvas.setPointerCapture(e.pointerId); paintAt(e); });
+    morphCanvas.addEventListener('pointermove', (e) => { if (painting) paintAt(e); });
+    morphCanvas.addEventListener('pointerup', () => { painting = false; });
+    ecaCanvas.addEventListener('pointerdown', () => { runECA(); drawECA(); });
+
+    document.querySelectorAll('.rule-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curRule = parseInt(btn.dataset.rule, 10);
+        document.querySelectorAll('.rule-btn').forEach((b) => {
+          const on = parseInt(b.dataset.rule, 10) === curRule;
+          b.className = on
+            ? 'rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'rule-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        runECA(); drawECA();
+      });
+    });
+
+    document.querySelectorAll('.morph-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curMorph = btn.dataset.morph;
+        document.querySelectorAll('.morph-btn').forEach((b) => {
+          const on = b.dataset.morph === curMorph;
+          b.className = on
+            ? 'morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'morph-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        document.getElementById('morphReadout').textContent = PRESETS[curMorph].label;
+        seedCircumpunct();
+      });
+    });
+    document.getElementById('reseedMorph').addEventListener('click', () => seedCircumpunct());
+
+    window.addEventListener('resize', () => { drawECA(); drawMorph(); });
+    window.addEventListener('themechange', () => { drawECA(); drawMorph(); });
+
+    runECA(); drawECA();
+    seedCircumpunct();
+    stepGrayScott(60); // warm up slightly so ⊙ is already blooming on frame 1!
+    function tick() {
+      stepGrayScott(10);
+      drawMorph();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

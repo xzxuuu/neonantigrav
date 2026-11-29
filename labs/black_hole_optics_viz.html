@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Impact b/M</span>
+          <input id="bSlider" type="range" min="2.2" max="8.5" step="0.01" value="5.22" class="w-24 accent-[var(--primary)]" />
+          <span id="bVal" class="text-[var(--foreground)] w-10">5.22</span>
+        </label>
+        <button id="bcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">b_c = 3√3</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Disk Tilt</span>
+          <input id="tiltSlider" type="range" min="5" max="82" step="1" value="72" class="w-20 accent-[var(--primary)]" />
+          <span id="tiltVal" class="text-[var(--foreground)] w-7">72°</span>
+        </label>
+        <button id="m87Btn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Face-on ⊙</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Exact Null Geodesic Raytracer -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Schwarzschild Geodesics: u″ + u = 3u²</span>
+          <span id="rayReadout" class="font-mono text-[var(--muted-foreground)]">Orbiting r=3M</span>
+        </div>
+        <canvas id="geoCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Raytraced Black Hole Shadow & Relativistic Disk -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Raytraced Shadow &amp; Photon Ring (⊙)</span>
+          <span id="tiltReadout" class="font-mono text-[var(--muted-foreground)]">b_c = 5.196 M · e^−π</span>
+        </div>
+        <canvas id="bhCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Event Horizon r=2M · Photon Sphere r=3M · Shadow b_c=3√3 M = 5.1962 M</span>
+      <span>Sub-ring demag = 0.04321 (exact e^−π) · γ = π</span>
+    </div>
+  </div>
+
+  <script>
+    const B_CRIT = 3 * Math.sqrt(3); // 5.19615242
+    let userB = 5.22;
+    let tiltDeg = 72;
+
+    const geoCanvas = document.getElementById('geoCanvas');
+    const bhCanvas = document.getElementById('bhCanvas');
+    const bSlider = document.getElementById('bSlider');
+    const bVal = document.getElementById('bVal');
+    const tiltSlider = document.getElementById('tiltSlider');
+    const tiltVal = document.getElementById('tiltVal');
+    const rayReadout = document.getElementById('rayReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // Exact RK4 integration of u'' + u = 3u^2 starting from x = -R_start, y = +b
+    function traceRay(b, signY = 1) {
+      const R0 = 15.0;
+      const bAbs = Math.abs(b);
+      if (bAbs < 0.05) return { pts: [[-R0, 0], [-2.0, 0]], captured: true, defl: 0 };
+      let phi = Math.PI - Math.asin(Math.min(0.999, bAbs / R0));
+      let u = 1.0 / R0;
+      // Starting from left (phi ~ pi), moving right -> phi decreases!
+      // Use positive s = pi - phi so u(s=0) = 1/R0, du/ds = +sqrt(1/b^2 - u^2 + 2u^3)
+      const rad = Math.max(0, 1.0 / (bAbs * bAbs) - u * u + 2 * u * u * u);
+      let du = Math.sqrt(rad);
+      let s = Math.asin(Math.min(0.999, bAbs / R0));
+
+      const pts = [];
+      const ds = 0.025;
+      let captured = false;
+
+      for (let step = 0; step < 650; step++) {
+        const r = 1.0 / Math.max(u, 1e-5);
+        const angle = Math.PI - s;
+        pts.push([r * Math.cos(angle), signY * r * Math.sin(angle)]);
+        if (r <= 2.02) { captured = true; break; }
+        if (step > 25 && r > 16.5) break;
+
+        const k1u = du, k1v = 3 * u * u - u;
+        const u2 = u + 0.5 * ds * k1u, v2 = du + 0.5 * ds * k1v;
+        const k2u = v2, k2v = 3 * u2 * u2 - u2;
+        const u3 = u + 0.5 * ds * k2u, v3 = du + 0.5 * ds * k2v;
+        const k3u = v3, k3v = 3 * u3 * u3 - u3;
+        const u4 = u + ds * k3u, v4 = du + ds * k3v;
+        const k4u = v4, k4v = 3 * u4 * u4 - u4;
+
+        u += (ds / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+        du += (ds / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+        s += ds;
+        if (u <= 0.005 && step > 20) break;
+      }
+      return { pts, captured, defl: Math.max(0, s - Math.PI) };
+    }
+
+    function drawGeodesics() {
+      const { ctx, w, h } = prep(geoCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.52, cy = h * 0.50;
+      const sc = Math.min(w, h) / 22.0; // pixels per M
+      const toPx = ([x, y]) => [cx + x * sc, cy - y * sc];
+
+      // Background parallel photon bundle
+      const bundleBs = [2.6, 3.8, 4.7, 5.15, 5.26, 5.8, 6.8, 8.0];
+      for (const b of bundleBs) {
+        for (const sgn of [1, -1]) {
+          const { pts, captured } = traceRay(b, sgn);
+          ctx.save();
+          ctx.strokeStyle = captured ? c.c4 : c.c1;
+          ctx.globalAlpha = captured ? 0.30 : 0.38;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const [px, py] = toPx(p);
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Highlighted interactive photon ray (top & mirror bottom)
+      const mainRay = traceRay(userB, 1);
+      ctx.save();
+      ctx.strokeStyle = mainRay.captured ? c.c4 : c.c3;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      mainRay.pts.forEach((p, i) => {
+        const [px, py] = toPx(p);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Shadow impact circle b_c = 5.196 M (faint reference)
+      ctx.save(); ctx.strokeStyle = c.grid; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, B_CRIT * sc, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      // Photon Sphere r = 3M (golden ring ○)
+      ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, 3.0 * sc, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      // Event Horizon r = 2M (pitch-black core •)
+      ctx.fillStyle = '#05060a';
+      ctx.beginPath(); ctx.arc(cx, cy, 2.0 * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c.c4; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('r=2M', cx - 12, cy + 3);
+      ctx.fillStyle = c.c3;
+      ctx.fillText('r=3M (Photon Sphere)', 10, 16);
+      ctx.fillStyle = c.muted;
+      ctx.fillText('b_c = 5.196 M', 10, h - 8);
+
+      if (mainRay.captured) {
+        rayReadout.textContent = `b=${userB.toFixed(2)}M < b_c · CAPTURED`;
+        rayReadout.style.color = c.c4;
+      } else {
+        const deg = (mainRay.defl * 180 / Math.PI).toFixed(1);
+        rayReadout.textContent = `b=${userB.toFixed(2)}M · Δφ = ${deg}°`;
+        rayReadout.style.color = Math.abs(userB - B_CRIT) < 0.12 ? c.c3 : c.c2;
+      }
+    }
+
+    // ========================================================
+    // LIVE RELATIVISTIC BLACK HOLE SHADOW & DOPPLER DISK RENDERER
+    // Uses exact 3D Schwarzschild geodesic ray-marching on 120x120 buffer!
+    // ========================================================
+    const BH_RES = 112;
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = BH_RES; offCanvas.height = BH_RES;
+    const offCtx = offCanvas.getContext('2d');
+    const imgData = offCtx.createImageData(BH_RES, BH_RES);
+
+    function renderBlackHole() {
+      const { ctx, w, h } = prep(bhCanvas);
+      const data = imgData.data;
+
+      // Camera at distance R_cam = 24M, inclined at angle `inc` from pole (0 = face-on ⊙, 82 = edge-on!)
+      const inc = tiltDeg * Math.PI / 180;
+      const R_cam = 22.0;
+      const camY = R_cam * Math.sin(inc);
+      const camZ = R_cam * Math.cos(inc);
+      // Camera basis: forward = (-camPos)/R_cam, right = (1, 0, 0), up = forward x right
+      const fY = -Math.sin(inc), fZ = -Math.cos(inc);
+      const uY = -Math.cos(inc), uZ =  Math.sin(inc);
+
+      const fov = 14.2; // image plane half-width in M at black hole
+      const aspect = w / h;
+
+      for (let py = 0; py < BH_RES; py++) {
+        const ny = (1.0 - (2.0 * (py + 0.5)) / BH_RES) * (fov / Math.max(1.0, aspect * 0.88));
+        for (let px = 0; px < BH_RES; px++) {
+          const nx = ((2.0 * (px + 0.5)) / BH_RES - 1.0) * fov;
+
+          // Initial photon position & unit direction in 3D Cartesian Schwarzschild coords
+          let x = 0, y = camY, z = camZ;
+          let dx = nx / R_cam;
+          let dy = fY + (ny / R_cam) * uY;
+          let dz = fZ + (ny / R_cam) * uZ;
+          const dlen = Math.hypot(dx, dy, dz);
+          dx /= dlen; dy /= dlen; dz /= dlen;
+
+          // Specific angular momentum squared h^2 = |r x v|^2 (conserved in Schwarzschild!)
+          const lx = y * dz - z * dy;
+          const ly = z * dx - x * dz;
+          const lz = x * dy - y * dx;
+          const h2 = lx * lx + ly * ly + lz * lz;
+
+          // Exact 3D Schwarzschild null geodesic acceleration: a = -3 * h^2 * r_vec / r^5
+          let accR = 0, accG = 0, accB = 0;
+          let captured = false;
+          let crosses = 0;
+
+          for (let step = 0; step < 115; step++) {
+            const r2 = x * x + y * y + z * z;
+            const r = Math.sqrt(r2);
+            if (r < 2.02) { captured = true; break; }
+            if (r > 30.0 && step > 10) break;
+
+            // Adaptive step size smaller near photon sphere r ~ 3M
+            const dt = Math.max(0.14, Math.min(0.85, (r - 1.75) * 0.24));
+            const invR5 = 1.0 / (r2 * r2 * r);
+            const fac = -3.0 * h2 * invR5;
+
+            const vx1 = dx + 0.5 * dt * fac * x;
+            const vy1 = dy + 0.5 * dt * fac * y;
+            const vz1 = dz + 0.5 * dt * fac * z;
+
+            const prevZ = z;
+            const xNew = x + dt * vx1;
+            const yNew = y + dt * vy1;
+            const zNew = z + dt * vz1;
+
+            // Detect equatorial accretion disk crossing (z = 0 plane, r in [5.4M, 13.5M])
+            if ((prevZ > 0 && zNew <= 0) || (prevZ < 0 && zNew >= 0)) {
+              const frac = prevZ / (prevZ - zNew);
+              const ix = x + frac * (xNew - x);
+              const iy = y + frac * (yNew - y);
+              const ir = Math.hypot(ix, iy);
+              if (ir > 5.3 && ir < 13.8) {
+                crosses++;
+                // Radial temperature profile + subtle azimuthal spiral texture
+                const tNorm = Math.max(0, 1.0 - (ir - 5.3) / 8.5);
+                const phiD = Math.atan2(iy, ix);
+                const rings = 0.78 + 0.22 * Math.sin(ir * 2.6 + phiD * 2.0);
+                // Relativistic Doppler beaming: prograde orbital velocity v = (-iy, ix)/ir * sqrt(1/ir)
+                const vOrb = Math.sqrt(1.0 / ir);
+                const vDotK = ((-iy / ir) * dx + (ix / ir) * dy) * vOrb;
+                const doppler = Math.pow(Math.max(0.45, Math.min(1.85, 1.0 + 0.72 * vDotK)), 2.2);
+                // Photon sub-ring boost on secondary lensed crossings (n >= 2!)
+                const boost = crosses === 1 ? 1.0 : 1.45;
+                const I = Math.pow(tNorm, 0.75) * rings * doppler * boost * 1.15;
+                accR += I * 255;
+                accG += I * (115 + 110 * Math.min(1, I * 0.75));
+                accB += I * (35 + 135 * Math.pow(Math.min(1, I * 0.65), 1.8));
+              }
+            }
+
+            // Finish velocity half-step
+            const r2n = xNew * xNew + yNew * yNew + zNew * zNew;
+            const rn = Math.sqrt(r2n);
+            const facN = -3.0 * h2 / (r2n * r2n * rn);
+            dx = vx1 + 0.5 * dt * facN * xNew;
+            dy = vy1 + 0.5 * dt * facN * yNew;
+            dz = vz1 + 0.5 * dt * facN * zNew;
+            x = xNew; y = yNew; z = zNew;
+          }
+
+          // Subtle photon-ring rim glow right on the shadow boundary b ~ 3*sqrt(3)
+          const bPix = Math.sqrt(h2);
+          if (!captured && Math.abs(bPix - B_CRIT) < 0.22) {
+            const g = Math.exp(-Math.pow((bPix - B_CRIT) / 0.11, 2)) * 0.75;
+            accR += g * 255; accG += g * 210; accB += g * 145;
+          }
+
+          const idx = (py * BH_RES + px) * 4;
+          // Filmic tone-mapping against deep space background
+          const tone = (v) => Math.min(255, Math.floor(255 * (1 - Math.exp(-v / 220))));
+          data[idx]     = captured && accR < 1 ? 4 : Math.max(6, tone(accR));
+          data[idx + 1] = captured && accG < 1 ? 5 : Math.max(7, tone(accG));
+          data[idx + 2] = captured && accB < 1 ? 9 : Math.max(12, tone(accB));
+          data[idx + 3] = 255;
+        }
+      }
+      offCtx.putImageData(imgData, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(offCanvas, 0, 0, w, h);
+    }
+
+    bSlider.addEventListener('input', () => {
+      userB = parseFloat(bSlider.value);
+      bVal.textContent = userB.toFixed(2);
+      drawGeodesics();
+    });
+    document.getElementById('bcBtn').addEventListener('click', () => {
+      userB = 5.20; bSlider.value = '5.20'; bVal.textContent = '5.20';
+      drawGeodesics();
+    });
+    tiltSlider.addEventListener('input', () => {
+      tiltDeg = parseInt(tiltSlider.value, 10);
+      tiltVal.textContent = `${tiltDeg}°`;
+      renderBlackHole();
+    });
+    document.getElementById('m87Btn').addEventListener('click', () => {
+      tiltDeg = 8; tiltSlider.value = '8'; tiltVal.textContent = '8°';
+      renderBlackHole();
+    });
+
+    window.addEventListener('resize', () => { drawGeodesics(); renderBlackHole(); });
+    window.addEventListener('themechange', () => { drawGeodesics(); });
+    drawGeodesics();
+    renderBlackHole();
+  </script>
+</body>
+</html>

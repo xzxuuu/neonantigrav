@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hydrogen Atom Orbitals &amp; Kepler–Runge–Lenz SO(4) Precession</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+    <!-- LEFT PANEL: EXACT QUANTUM HYDROGEN ORBITALS -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate" id="orbTitle">Hydrogen Atom ψₙₗₘ · SO(4) Shells</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="orbSub">Meridional (x,z) slice · Cyan (+ψ) vs Magenta (−ψ)</div>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button data-o="1s" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">1s</button>
+          <button data-o="3p0" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3p₀</button>
+          <button data-o="3d0" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">3d₀</button>
+          <button data-o="4d0" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">4d₀</button>
+          <button data-o="4f2" class="orb-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">4f₂</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="hydCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] min-h-[24px]">
+        <div id="orbNodes" class="font-mono text-[10.5px] text-[var(--muted-foreground)] truncate"></div>
+        <div id="orbStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] text-right shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: KEPLER-RUNGE-LENZ VECTOR & GR PRECESSION -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold tracking-tight truncate">Kepler–Runge–Lenz A &amp; Einstein GR Rosette</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">Red arrow = LRL vector A · Frozen at ε=0, precesses in GR</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnNewton" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">Newton</button>
+          <button id="btnGR" class="px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">GR</button>
+          <button id="btnClrOrb" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">Clear</button>
+        </div>
+      </div>
+
+      <div class="relative w-full aspect-[1.24/1] max-h-[264px] rounded border border-[var(--border)] overflow-hidden">
+        <canvas id="orbCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">ε=<span id="grVal">0.032</span></span>
+        <input id="grSlider" type="range" min="0.000" max="0.042" step="0.001" value="0.032" class="flex-1 h-1.5 cursor-pointer" />
+        <div id="lrlStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v, fb) => (s.getPropertyValue(v).trim() || fb);
+    const bg = get('--background', '#0f172a');
+    let isDark = true;
+    const m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      isDark = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255 < 0.5;
+    } else if (bg.startsWith('#') && bg.length >= 7) {
+      const r = parseInt(bg.slice(1, 3), 16);
+      const g = parseInt(bg.slice(3, 5), 16);
+      const b = parseInt(bg.slice(5, 7), 16);
+      isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return {
+      isDark,
+      fg: get('--foreground', '#e2e8f0'),
+      muted: get('--muted-foreground', '#94a3b8'),
+      border: get('--border', '#334155'),
+      canvasBg: isDark ? '#060a14' : '#f8fafc',
+    };
+  }
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  // =========================================================================
+  // LEFT PANEL: EXACT HYDROGEN ATOM WAVEFUNCTIONS psi_{n,l,m}(x, z)
+  // =========================================================================
+  const ORBITALS = {
+    '1s': {
+      n: 1, l: 0, m: 0, lim: 7.0,
+      evalPsi: (r, cosT, sinT) => Math.exp(-r),
+    },
+    '3p0': {
+      n: 3, l: 1, m: 0, lim: 25.0,
+      evalPsi: (r, cosT, sinT) => {
+        const rho = (2 * r) / 3;
+        return Math.exp(-0.5 * rho) * rho * (4 - rho) * cosT;
+      },
+    },
+    '3d0': {
+      n: 3, l: 2, m: 0, lim: 24.0,
+      evalPsi: (r, cosT, sinT) => {
+        const rho = (2 * r) / 3;
+        return Math.exp(-0.5 * rho) * rho * rho * (3 * cosT * cosT - 1);
+      },
+    },
+    '4d0': {
+      n: 4, l: 2, m: 0, lim: 38.0,
+      evalPsi: (r, cosT, sinT) => {
+        const rho = 0.5 * r;
+        // L_1^5(rho) = 6 - rho
+        return Math.exp(-0.5 * rho) * rho * rho * (6 - rho) * (3 * cosT * cosT - 1);
+      },
+    },
+    '4f2': {
+      n: 4, l: 3, m: 2, lim: 36.0,
+      evalPsi: (r, cosT, sinT) => {
+        const rho = 0.5 * r;
+        return Math.exp(-0.5 * rho) * rho * rho * rho * sinT * sinT * cosT;
+      },
+    },
+  };
+
+  let curOrbKey = '4d0';
+  const GRID = 176;
+  const hydOff = document.createElement('canvas');
+  hydOff.width = GRID;
+  hydOff.height = GRID;
+  const hydOffCtx = hydOff.getContext('2d');
+  const hydImg = hydOffCtx.createImageData(GRID, GRID);
+
+  function renderOrbitalTexture() {
+    const O = ORBITALS[curOrbKey];
+    const lim = O.lim;
+    const vals = new Float32Array(GRID * GRID);
+    let maxAbs = 1e-12;
+
+    for (let j = 0; j < GRID; j++) {
+      const z = lim - (2 * lim * j) / (GRID - 1);
+      for (let i = 0; i < GRID; i++) {
+        const x = -lim + (2 * lim * i) / (GRID - 1);
+        const r = Math.hypot(x, z);
+        const cosT = r > 1e-9 ? z / r : 1;
+        const sinT = r > 1e-9 ? Math.abs(x) / r : 0;
+        const psi = O.evalPsi(r, cosT, sinT);
+        vals[j * GRID + i] = psi;
+        const a = Math.abs(psi);
+        if (a > maxAbs) maxAbs = a;
+      }
+    }
+
+    const data = hydImg.data;
+    for (let k = 0; k < GRID * GRID; k++) {
+      const psi = vals[k];
+      // Perceptual compression of |psi| so subtle outer shells & nodal rings pop vividly!
+      const mag = Math.pow(Math.abs(psi) / maxAbs, 0.58);
+      let r = 5, g = 8, b = 18;
+      if (psi >= 0) {
+        // Positive phase: deep navy -> electric cyan -> luminous gold/white peak
+        if (mag < 0.68) {
+          const u = mag / 0.68;
+          r = Math.round(5 + 38 * u);
+          g = Math.round(8 + 195 * u);
+          b = Math.round(18 + 235 * u);
+        } else {
+          const u = (mag - 0.68) / 0.32;
+          r = Math.round(43 + 212 * u);
+          g = Math.round(203 + 45 * u);
+          b = Math.round(253 - 90 * u);
+        }
+      } else {
+        // Negative phase: deep plum -> vivid magenta -> warm rose/coral peak
+        if (mag < 0.68) {
+          const u = mag / 0.68;
+          r = Math.round(5 + 225 * u);
+          g = Math.round(8 + 42 * u);
+          b = Math.round(18 + 152 * u);
+        } else {
+          const u = (mag - 0.68) / 0.32;
+          r = Math.round(230 + 25 * u);
+          g = Math.round(50 + 135 * u);
+          b = Math.round(170 + 55 * u);
+        }
+      }
+      const idx = k * 4;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = 255;
+    }
+    hydOffCtx.putImageData(hydImg, 0, 0);
+  }
+
+  const hydCanvas = document.getElementById('hydCanvas');
+  const hctx = hydCanvas.getContext('2d');
+  const orbBtns = [...document.querySelectorAll('.orb-btn')];
+  const orbNodes = document.getElementById('orbNodes');
+  const orbStat = document.getElementById('orbStat');
+
+  function updateOrbUI() {
+    const O = ORBITALS[curOrbKey];
+    orbBtns.forEach(b => styleBtn(b, b.dataset.o === curOrbKey));
+    const E = -13.606 / (O.n * O.n);
+    const rMean = 0.5 * (3 * O.n * O.n - O.l * (O.l + 1));
+    orbNodes.textContent = `Nodes: ${O.n - O.l - 1} rad · ${O.l} ang`;
+    orbStat.textContent = `E=${E.toFixed(2)}eV · ⟨r⟩=${rMean.toFixed(1)}a₀`;
+  }
+
+  function drawHydrogen() {
+    const { w, h, dpr } = resizeCanvas(hydCanvas);
+    hctx.save();
+    hctx.fillStyle = '#050812';
+    hctx.fillRect(0, 0, w, h);
+
+    const side = Math.min(w, h);
+    const ox = (w - side) / 2;
+    const oy = (h - side) / 2;
+    hctx.imageSmoothingEnabled = true;
+    hctx.drawImage(hydOff, ox, oy, side, side);
+
+    // Subtle nucleus dot • at origin
+    const cx = w / 2, cy = h / 2;
+    hctx.fillStyle = 'rgba(255,255,255,0.85)';
+    hctx.beginPath();
+    hctx.arc(cx, cy, 1.8 * dpr, 0, Math.PI * 2);
+    hctx.fill();
+
+    // HUD legend
+    const O = ORBITALS[curOrbKey];
+    hctx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    hctx.fillStyle = '#38bdf8';
+    hctx.fillText('■ +ψ', 8 * dpr, 14 * dpr);
+    hctx.fillStyle = '#f472b6';
+    hctx.fillText('■ −ψ', 8 * dpr, 26 * dpr);
+    hctx.textAlign = 'right';
+    hctx.fillStyle = 'rgba(226,232,240,0.82)';
+    hctx.fillText(`(n=${O.n},ℓ=${O.l},m=${O.m})`, w - 8 * dpr, 14 * dpr);
+    hctx.textAlign = 'left';
+
+    hctx.restore();
+  }
+
+  orbBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      curOrbKey = btn.dataset.o;
+      renderOrbitalTexture();
+      updateOrbUI();
+      drawHydrogen();
+    });
+  });
+
+  // =========================================================================
+  // RIGHT PANEL: LIVE RK4 KEPLER-RUNGE-LENZ & EINSTEIN GR ROSETTE
+  // =========================================================================
+  const ecc = 0.55;
+  let epsGR = 0.032;
+  let st = [0, 0, 0, 0]; // x, y, vx, vy
+  let L_ang = 1.0;
+  let trail = [];
+  const MAX_TRAIL = 950;
+  let lrlAngleDeg = 0;
+
+  function resetOrbit() {
+    const a = 1.0;
+    const rp = a * (1 - ecc);
+    const vp = Math.sqrt((1 + ecc) / (a * (1 - ecc)));
+    st = [rp, 0, 0, vp];
+    L_ang = rp * vp;
+    trail = [[rp, 0]];
+    lrlAngleDeg = 0;
+  }
+
+  function derivOrbit(s) {
+    const x = s[0], y = s[1], vx = s[2], vy = s[3];
+    const r2 = x * x + y * y;
+    const r = Math.sqrt(r2);
+    const fac = -(1 / (r2 * r) + (3 * epsGR * L_ang * L_ang) / (r2 * r2 * r));
+    return [vx, vy, fac * x, fac * y];
+  }
+
+  function stepOrbit(nSteps) {
+    const dt = 0.0055;
+    for (let k = 0; k < nSteps; k++) {
+      const k1 = derivOrbit(st);
+      const s2 = [st[0] + 0.5 * dt * k1[0], st[1] + 0.5 * dt * k1[1], st[2] + 0.5 * dt * k1[2], st[3] + 0.5 * dt * k1[3]];
+      const k2 = derivOrbit(s2);
+      const s3 = [st[0] + 0.5 * dt * k2[0], st[1] + 0.5 * dt * k2[1], st[2] + 0.5 * dt * k2[2], st[3] + 0.5 * dt * k2[3]];
+      const k3 = derivOrbit(s3);
+      const s4 = [st[0] + dt * k3[0], st[1] + dt * k3[1], st[2] + dt * k3[2], st[3] + dt * k3[3]];
+      const k4 = derivOrbit(s4);
+      for (let i = 0; i < 4; i++) {
+        st[i] += (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+      }
+      if (k % 2 === 0) {
+        trail.push([st[0], st[1]]);
+        if (trail.length > MAX_TRAIL) trail.shift();
+      }
+    }
+  }
+
+  const orbCanvas = document.getElementById('orbCanvas');
+  const octx = orbCanvas.getContext('2d');
+  const grSlider = document.getElementById('grSlider');
+  const grVal = document.getElementById('grVal');
+  const lrlStat = document.getElementById('lrlStat');
+  const btnNewton = document.getElementById('btnNewton');
+  const btnGR = document.getElementById('btnGR');
+  const btnClrOrb = document.getElementById('btnClrOrb');
+
+  function updateOrbitUI() {
+    grVal.textContent = epsGR.toFixed(3);
+    styleBtn(btnNewton, epsGR < 0.0005);
+    styleBtn(btnGR, Math.abs(epsGR - 0.032) < 0.002);
+    styleBtn(btnClrOrb, false);
+  }
+
+  function drawOrbit() {
+    const { w, h, dpr } = resizeCanvas(orbCanvas);
+    const t = theme();
+    octx.save();
+    octx.fillStyle = t.canvasBg;
+    octx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.50;
+    const cy = h * 0.50;
+    const scale = Math.min(w, h) * 0.275;
+    const toX = (x) => cx + x * scale;
+    const toY = (y) => cy - y * scale;
+
+    // Subtle reference circle r = a(1+e) = 1.55
+    octx.strokeStyle = t.isDark ? 'rgba(148,163,184,0.14)' : 'rgba(100,116,139,0.18)';
+    octx.lineWidth = 1 * dpr;
+    octx.setLineDash([3 * dpr, 4 * dpr]);
+    octx.beginPath();
+    octx.arc(cx, cy, (1 + ecc) * scale, 0, Math.PI * 2);
+    octx.stroke();
+    octx.setLineDash([]);
+
+    // Draw fading orbital rosette trail
+    if (trail.length > 2) {
+      const segs = 12;
+      const chunk = Math.ceil(trail.length / segs);
+      for (let g = 0; g < segs; g++) {
+        const i0 = g * chunk;
+        const i1 = Math.min(trail.length - 1, (g + 1) * chunk);
+        if (i0 >= i1) continue;
+        const alpha = 0.14 + 0.78 * ((g + 1) / segs);
+        octx.strokeStyle = epsGR < 0.0005
+          ? `rgba(56,189,248,${alpha.toFixed(2)})`
+          : `rgba(251,191,36,${alpha.toFixed(2)})`;
+        octx.lineWidth = (1.1 + 0.8 * ((g + 1) / segs)) * dpr;
+        octx.beginPath();
+        octx.moveTo(toX(trail[i0][0]), toY(trail[i0][1]));
+        for (let i = i0 + 1; i <= i1; i++) {
+          octx.lineTo(toX(trail[i][0]), toY(trail[i][1]));
+        }
+        octx.stroke();
+      }
+    }
+
+    // Compute live Laplace-Runge-Lenz vector A = p x L - r_hat
+    const x = st[0], y = st[1], vx = st[2], vy = st[3];
+    const r = Math.hypot(x, y);
+    const Lz = x * vy - y * vx;
+    const Ax = vy * Lz - x / r;
+    const Ay = -vx * Lz - y / r;
+    const aNorm = Math.hypot(Ax, Ay);
+    lrlAngleDeg = (Math.atan2(Ay, Ax) * 180) / Math.PI;
+
+    // Draw LRL vector arrow anchored at central star ⊙ (scaled clearly)
+    const aScale = 1.65;
+    const axPx = toX(Ax * aScale);
+    const ayPx = toY(Ay * aScale);
+    octx.strokeStyle = '#fb7185';
+    octx.fillStyle = '#fb7185';
+    octx.lineWidth = 2.0 * dpr;
+    octx.beginPath();
+    octx.moveTo(cx, cy);
+    octx.lineTo(axPx, ayPx);
+    octx.stroke();
+    // Arrowhead
+    const ang = Math.atan2(ayPx - cy, axPx - cx);
+    const hl = 6.5 * dpr;
+    octx.beginPath();
+    octx.moveTo(axPx, ayPx);
+    octx.lineTo(axPx - hl * Math.cos(ang - 0.42), ayPx - hl * Math.sin(ang - 0.42));
+    octx.lineTo(axPx - hl * Math.cos(ang + 0.42), ayPx - hl * Math.sin(ang + 0.42));
+    octx.closePath();
+    octx.fill();
+
+    // Central star ⊙
+    octx.fillStyle = '#fbbf24';
+    octx.beginPath();
+    octx.arc(cx, cy, 4.2 * dpr, 0, Math.PI * 2);
+    octx.fill();
+    octx.strokeStyle = 'rgba(251,191,36,0.45)';
+    octx.lineWidth = 1.3 * dpr;
+    octx.beginPath();
+    octx.arc(cx, cy, 7.5 * dpr, 0, Math.PI * 2);
+    octx.stroke();
+
+    // Orbiting planet
+    octx.fillStyle = '#38bdf8';
+    octx.beginPath();
+    octx.arc(toX(x), toY(y), 3.6 * dpr, 0, Math.PI * 2);
+    octx.fill();
+
+    // HUD
+    octx.font = `${9.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    octx.fillStyle = epsGR < 0.0005 ? '#34d399' : '#fbbf24';
+    octx.fillText(epsGR < 0.0005 ? 'SO(4) exact: closed ellipse' : 'SO(4) broken: GR rosette', 8 * dpr, 14 * dpr);
+    octx.fillStyle = '#fb7185';
+    octx.textAlign = 'right';
+    octx.fillText(`∠A=${lrlAngleDeg.toFixed(0)}°`, w - 8 * dpr, 14 * dpr);
+    octx.textAlign = 'left';
+
+    lrlStat.textContent = `|A|=${aNorm.toFixed(2)}`;
+    octx.restore();
+  }
+
+  grSlider.addEventListener('input', () => {
+    epsGR = parseFloat(grSlider.value);
+    updateOrbitUI();
+  });
+  btnNewton.addEventListener('click', () => {
+    epsGR = 0.0;
+    grSlider.value = '0.000';
+    resetOrbit();
+    updateOrbitUI();
+  });
+  btnGR.addEventListener('click', () => {
+    epsGR = 0.032;
+    grSlider.value = '0.032';
+    resetOrbit();
+    updateOrbitUI();
+  });
+  btnClrOrb.addEventListener('click', () => {
+    trail = [[st[0], st[1]]];
+  });
+
+  // ---------- Boot & animation ----------
+  renderOrbitalTexture();
+  updateOrbUI();
+  drawHydrogen();
+
+  resetOrbit();
+  updateOrbitUI();
+
+  function tick() {
+    stepOrbit(6);
+    drawOrbit();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize', () => {
+    drawHydrogen();
+    drawOrbit();
+  });
+  window.addEventListener('themechange', () => {
+    updateOrbUI();
+    updateOrbitUI();
+    drawHydrogen();
+    drawOrbit();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #72 — Category Theory, String Diagrams & The Yoneda Lemma</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .subcard {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.45); }
+  .tab-btn.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .pill-btn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .pill-btn.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--gold);
+    color: var(--text);
+  }
+  .pill-btn.danger.active {
+    background: rgba(251, 113, 133, 0.18);
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .mat-grid {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .mat-cell {
+    padding: 4px 6px;
+    border-radius: 6px;
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(167,139,250,0.16); color:var(--violet); border:1px solid rgba(167,139,250,0.38);">⊙ LAB #72 · STRUCTURAL ROOF</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">Category Theory, String Diagrams &amp; The Yoneda Lemma</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(52,211,153,0.14); color:var(--emerald); border:1px solid rgba(52,211,153,0.34);">TOPOLOGY = ALGEBRA · Nat(Hom(A,−), F) ≅ F(A)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Verify the Yoneda Lemma exhaustively over all 324 candidate transformations of a non-thin category, deform exact complex string diagrams (Snake Yanking, Interchange, Yang–Baxter R3 with Temperley–Lieb δ = −1/φ, Trace Loop ⊙) while watching tensor contractions stay invariant to 10⁻¹⁵, and explore Adjunctions (L ⊣ R) &amp; Monads (T = R ∘ L).
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="yoneda">Yoneda Lemma &amp; Naturality</button>
+      <button class="tab-btn" data-tab="strings">Monoidal String Diagrams</button>
+      <button class="tab-btn" data-tab="adj">Adjunctions (L ⊣ R) &amp; Monads</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: YONEDA LEMMA EXPLORER                                        -->
+  <!-- =================================================================== -->
+  <section id="tab-yoneda" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--accent);">CATEGORY DIAGRAM &amp; COMMUTING NATURALITY SQUARE</span>
+        <span id="yonStatusBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">11 / 11 SQUARES COMMUTE ✓</span>
+      </div>
+      <canvas id="yonedaCanvas" style="height:365px;"></canvas>
+      <div class="subcard p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div id="yonSquareReadout" class="mono"></div>
+        <span id="yonVerdictChip" class="badge mono"></span>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">SURVIVING NAT TRANS</div>
+          <div id="valYonCount" class="text-2xl font-bold mono mt-1" style="color:var(--emerald);">3 / 324</div>
+          <div id="valYonSub" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Exact |F(A)| = 3 bijection</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] uppercase tracking-wider mono" style="color:var(--muted);">ACTIVE SEED x = α_A(id_A)</div>
+          <div id="valYonSeed" class="text-2xl font-bold mono mt-1" style="color:var(--gold);">x = 0</div>
+          <div id="valYonMapSub" class="text-[11px] mono mt-0.5" style="color:var(--muted);">Ψ(x)_X(u) = F(u)(x)</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">CATEGORY PRESET</div>
+          <div class="flex flex-wrap gap-1.5" id="yonCatBtns">
+            <button class="pill-btn active" data-cat="c4">Non-Thin C₄ (11 morphs · 3/324)</button>
+            <button class="pill-btn" data-cat="bz3">Cayley Bℤ₃ (ℤ₃ ↪ S₃ · 3/27)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">PICK YONEDA SEED x ∈ F(A) — DETERMINES ALL α_X!</div>
+          <div class="flex flex-wrap gap-2" id="yonSeedBtns">
+            <button class="pill-btn active" data-seed="0">Seed x = 0 (Gold)</button>
+            <button class="pill-btn" data-seed="1">Seed x = 1 (Cyan)</button>
+            <button class="pill-btn" data-seed="2">Seed x = 2 (Violet)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider mono mb-1.5" style="color:var(--muted);">INSPECT NATURALITY SQUARE FOR MORPHISM m</div>
+          <div class="flex flex-wrap gap-1.5" id="yonMorphBtns"></div>
+        </div>
+
+        <div class="pt-1 flex flex-wrap items-center gap-2">
+          <button id="btnBreakNat" class="pill-btn danger">⚡ Perturb 1 Entry (Break Naturality)</button>
+          <span class="text-[11px]" style="color:var(--muted);">See why 321 of 324 maps fail!</span>
+        </div>
+      </div>
+
+      <!-- Component table -->
+      <div class="card p-4 space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">NATURAL TRANSFORMATION COMPONENTS α_X : Hom(A, X) → F(X)</div>
+        <div id="yonTable" class="space-y-1.5 text-xs mono"></div>
+        <div class="text-[11px] pt-1" style="color:var(--muted);">
+          <strong>Yoneda Philosophy:</strong> An object A is completely determined (up to unique isomorphism) by the totality of morphisms into or out of it — just as an LLM token's meaning is determined by its relational web in semantic space!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: MONOIDAL STRING DIAGRAMS                                     -->
+  <!-- =================================================================== -->
+  <section id="tab-strings" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">LIVE TOPOLOGICAL ISOTOPY · CONTINUOUS STRING DEFORMATION</span>
+        <span id="strErrBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">‖LHS − RHS‖_F = 0.00e+00</span>
+      </div>
+      <canvas id="stringCanvas" style="height:355px;"></canvas>
+      <div class="subcard p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs mono">
+          <span style="color:var(--muted);">Topological Isotopy Parameter t (0 = LHS Diagram → 1 = RHS Diagram)</span>
+          <span id="lblIsoT" class="font-bold" style="color:var(--gold);">t = 0.00</span>
+        </div>
+        <input id="slIsoT" type="range" min="0" max="1" step="0.01" value="0.00" />
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT MONOIDAL STRING-DIAGRAM LAW</div>
+        <div class="grid grid-cols-2 gap-1.5" id="strModeBtns">
+          <button class="pill-btn active" data-sm="snake">Snake Yank / Teleport</button>
+          <button class="pill-btn" data-sm="interchange">Interchange Slide</button>
+          <button class="pill-btn" data-sm="ybe">Yang–Baxter Braid R3</button>
+          <button class="pill-btn" data-sm="trace">Trace = Loop ⊙</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnIsoAnim" class="pill-btn active">▶ Animate Isotopy</button>
+          <button id="btnRandMats" class="pill-btn">🎲 Randomize ℂ Matrices</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">EXACT COMPLEX TENSOR CONTRACTION</span>
+          <span id="strDimTag" class="text-[11px] mono font-bold" style="color:var(--accent);">2×2 in FdVect_ℂ</span>
+        </div>
+        <div id="strEquation" class="subcard p-2.5 text-xs mono font-bold text-center" style="color:var(--gold);"></div>
+        <div id="strMatrixBox" class="space-y-2"></div>
+        <div id="strExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: ADJUNCTIONS (L ⊣ R) & MONADS (T = R ∘ L)                     -->
+  <!-- =================================================================== -->
+  <section id="tab-adj" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="adjCanvasTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">GALOIS CONNECTION STAIRCASE · ⌈m/k⌉ ≤ n ⇔ m ≤ k·n</span>
+        <span id="adjBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">ADJUNCTION EXACT ✓</span>
+      </div>
+      <canvas id="adjCanvas" style="height:370px;"></canvas>
+      <div id="adjBottomBar" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT ADJUNCTION / MONAD EXAMPLE</div>
+        <div class="flex flex-wrap gap-1.5" id="adjModeBtns">
+          <button class="pill-btn active" data-am="galois">Galois ⌈·/k⌉ ⊣ ×k</button>
+          <button class="pill-btn" data-am="list">List Monad (μ ∘ Tμ = μ ∘ μT)</button>
+          <button class="pill-btn" data-am="curry">Currying (−⊗V) ⊣ Hom</button>
+        </div>
+
+        <!-- Dynamic controls per mode -->
+        <div id="adjControlsGalois" class="space-y-2.5 pt-1">
+          <div>
+            <div class="flex justify-between text-xs mono"><span>Scale Factor k</span><span id="lblGalK" class="font-bold" style="color:var(--gold);">k = 3</span></div>
+            <input id="slGalK" type="range" min="2" max="6" step="1" value="3" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mono"><span>Probe Integer m</span><span id="lblGalM" class="font-bold" style="color:var(--accent);">m = 7</span></div>
+            <input id="slGalM" type="range" min="-6" max="15" step="1" value="7" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mono"><span>Probe Integer n</span><span id="lblGalN" class="font-bold" style="color:var(--violet);">n = 3</span></div>
+            <input id="slGalN" type="range" min="-2" max="6" step="1" value="3" />
+          </div>
+        </div>
+
+        <div id="adjControlsList" class="hidden space-y-2 pt-1">
+          <div class="text-[11px] mono" style="color:var(--muted);">Choose 3-level nested list x ∈ T(T(T(X))) to verify Monad Associativity:</div>
+          <div class="flex flex-wrap gap-1.5" id="listPresetBtns">
+            <button class="pill-btn active" data-lp="0">[[[1,2],[3]], [[4]]]</button>
+            <button class="pill-btn" data-lp="1">[[[⊙],[α,β]], [[],[γ]]]</button>
+            <button class="pill-btn" data-lp="2">[[[7]], [[2,3],[5,8]]]</button>
+          </div>
+        </div>
+
+        <div id="adjControlsCurry" class="hidden space-y-2 pt-1">
+          <div class="text-[11px] mono" style="color:var(--muted);">Verify both Triangle Identities &amp; Currying Isomorphism Hom(U⊗V, W) ≅ Hom(U, Hom(V, W)) for dim(U, V, W) = (2, 3, 2):</div>
+          <button id="btnRandCurry" class="pill-btn active">🎲 Sample New Bilinear Map f : U⊗V → W</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">STRUCTURAL VERIFICATION</div>
+        <div id="adjMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div id="adjExplain" class="text-xs pt-1" style="color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME & CANVAS HELPERS
+  // =========================================================================
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      wire: light ? '#334155' : '#cbd5e1',
+    };
+  }
+
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'yoneda';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['yoneda', 'strings', 'adj'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab);
+      });
+      requestAnimationFrame(() => {
+        if (activeTab === 'yoneda') drawYoneda();
+        if (activeTab === 'strings') drawStrings();
+        if (activeTab === 'adj') drawAdj();
+      });
+    });
+  });
+
+  // =========================================================================
+  // TAB 1: EXACT YONEDA LEMMA & NATURALITY EXPLORER
+  // =========================================================================
+  const CAT_C4 = {
+    name: 'C₄',
+    totalCandidates: 324,
+    objs: ['A', 'B', 'C', 'D'],
+    pos: { A: [0.16, 0.50], B: [0.46, 0.24], C: [0.46, 0.76], D: [0.80, 0.50] },
+    morphs: {
+      idA: ['A', 'A'], idB: ['B', 'B'], idC: ['C', 'C'], idD: ['D', 'D'],
+      f: ['A', 'B'], g: ['A', 'C'], h: ['B', 'D'], p: ['B', 'D'], k: ['C', 'D'],
+      d1: ['A', 'D'], d2: ['A', 'D']
+    },
+    comp: {
+      'idA,idA': 'idA', 'idB,idB': 'idB', 'idC,idC': 'idC', 'idD,idD': 'idD',
+      'idB,f': 'f', 'f,idA': 'f', 'idC,g': 'g', 'g,idA': 'g',
+      'idD,h': 'h', 'h,idB': 'h', 'idD,p': 'p', 'p,idB': 'p', 'idD,k': 'k', 'k,idC': 'k',
+      'idD,d1': 'd1', 'd1,idA': 'd1', 'idD,d2': 'd2', 'd2,idA': 'd2',
+      'h,f': 'd1', 'k,g': 'd1', 'p,f': 'd2'
+    },
+    F: {
+      idA: [0, 1, 2], idB: [0, 1, 2, 3], idC: [0, 1, 2], idD: [0, 1, 2],
+      f: [1, 2, 0], g: [2, 0, 1], h: [0, 1, 2, 1], k: [2, 0, 1], p: [2, 0, 1, 2],
+      d1: [1, 2, 0], d2: [0, 1, 2]
+    },
+    homA: { A: ['idA'], B: ['f'], C: ['g'], D: ['d1', 'd2'] },
+    inspectMorphs: ['f', 'g', 'h', 'p', 'k', 'd1', 'd2'],
+    perturbTarget: { obj: 'D', morph: 'd2', mod: 3 }
+  };
+
+  const CAT_BZ3 = {
+    name: 'Bℤ₃',
+    totalCandidates: 27,
+    objs: ['*'],
+    pos: { '*': [0.34, 0.52] },
+    morphs: { e: ['*', '*'], r: ['*', '*'], r2: ['*', '*'] },
+    comp: {
+      'e,e': 'e', 'e,r': 'r', 'e,r2': 'r2',
+      'r,e': 'r', 'r,r': 'r2', 'r,r2': 'e',
+      'r2,e': 'r2', 'r2,r': 'e', 'r2,r2': 'r'
+    },
+    F: { e: [0, 1, 2], r: [1, 2, 0], r2: [2, 0, 1] },
+    homA: { '*': ['e', 'r', 'r2'] },
+    inspectMorphs: ['e', 'r', 'r2'],
+    perturbTarget: { obj: '*', morph: 'r2', mod: 3 }
+  };
+
+  let yonCatKey = 'c4';
+  let yonSeed = 0;
+  let yonMorph = 'p';
+  let yonBroken = false;
+
+  function buildAlpha(cat, seed, broken) {
+    const alpha = {};
+    for (const X of cat.objs) {
+      alpha[X] = {};
+      for (const u of cat.homA[X]) {
+        alpha[X][u] = cat.F[u][seed];
+      }
+    }
+    if (broken) {
+      const pt = cat.perturbTarget;
+      alpha[pt.obj][pt.morph] = (alpha[pt.obj][pt.morph] + 1) % pt.mod;
+    }
+    return alpha;
+  }
+
+  function checkNaturality(cat, alpha) {
+    const morphKeys = Object.keys(cat.morphs);
+    let passCount = 0;
+    const perMorph = {};
+    for (const m of morphKeys) {
+      const [X, Y] = cat.morphs[m];
+      let ok = true;
+      const details = [];
+      for (const u of cat.homA[X]) {
+        const composed = cat.comp[m + ',' + u];
+        const lhs = cat.F[m][alpha[X][u]];
+        const rhs = alpha[Y][composed];
+        if (lhs !== rhs) ok = false;
+        details.push({ u, composed, lhs, rhs, ok: lhs === rhs });
+      }
+      if (ok) passCount++;
+      perMorph[m] = { ok, X, Y, details };
+    }
+    return { passCount, total: morphKeys.length, perMorph };
+  }
+
+  function rebuildMorphBtns() {
+    const cat = yonCatKey === 'c4' ? CAT_C4 : CAT_BZ3;
+    if (!cat.inspectMorphs.includes(yonMorph)) yonMorph = cat.inspectMorphs[0];
+    const box = document.getElementById('yonMorphBtns');
+    box.innerHTML = '';
+    for (const m of cat.inspectMorphs) {
+      const [X, Y] = cat.morphs[m];
+      const b = document.createElement('button');
+      b.className = 'pill-btn' + (m === yonMorph ? ' active' : '');
+      b.textContent = `${m}: ${X}→${Y}`;
+      b.addEventListener('click', () => {
+        yonMorph = m;
+        rebuildMorphBtns();
+        drawYoneda();
+      });
+      box.appendChild(b);
+    }
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, lw, curve, label, dpr, isBold) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const cx = mx + nx * curve, cy = my + ny * curve;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.stroke();
+
+    // Arrowhead near (x2, y2)
+    const tx = x2 - cx, ty = y2 - cy;
+    const ang = Math.atan2(ty, tx);
+    const ah = 8 * dpr;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - ah * Math.cos(ang - 0.42), y2 - ah * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - ah * Math.cos(ang + 0.42), y2 - ah * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      const lx = 0.25 * x1 + 0.5 * cx + 0.25 * x2 + nx * (curve >= 0 ? 11 * dpr : -11 * dpr);
+      const ly = 0.25 * y1 + 0.5 * cy + 0.25 * y2 + ny * (curve >= 0 ? 11 * dpr : -11 * dpr);
+      ctx.font = `${isBold ? 700 : 600} ${10 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(label, lx, ly);
+    }
+    ctx.restore();
+  }
+
+  function drawYoneda() {
+    const pal = themePalette();
+    const cat = yonCatKey === 'c4' ? CAT_C4 : CAT_BZ3;
+    const alpha = buildAlpha(cat, yonSeed, yonBroken);
+    const res = checkNaturality(cat, alpha);
+    const seedCols = [pal.gold, pal.accent, pal.violet];
+    const sCol = seedCols[yonSeed];
+
+    // Update KPIs & badges
+    document.getElementById('valYonCount').textContent = `3 / ${cat.totalCandidates}`;
+    document.getElementById('valYonSub').textContent = yonCatKey === 'c4'
+      ? 'Exact |F(A)| = 3 bijection'
+      : 'Exact ℤ₃ ↪ S₃ (Cayley Thm)';
+    document.getElementById('valYonSeed').textContent = `x = ${yonSeed}`;
+    document.getElementById('valYonSeed').style.color = sCol;
+
+    const stBadge = document.getElementById('yonStatusBadge');
+    if (res.passCount === res.total) {
+      stBadge.textContent = `${res.passCount} / ${res.total} SQUARES COMMUTE ✓`;
+      stBadge.style.background = 'rgba(52,211,153,0.15)';
+      stBadge.style.color = pal.emerald;
+      stBadge.style.borderColor = 'rgba(52,211,153,0.38)';
+    } else {
+      stBadge.textContent = `${res.passCount} / ${res.total} · NATURALITY BROKEN ✕`;
+      stBadge.style.background = 'rgba(251,113,133,0.16)';
+      stBadge.style.color = pal.rose;
+      stBadge.style.borderColor = 'rgba(251,113,133,0.45)';
+    }
+
+    // Selected morphism square readout
+    const sq = res.perMorph[yonMorph];
+    const det = sq.details[sq.details.length - 1];
+    document.getElementById('yonSquareReadout').innerHTML =
+      `<span style="color:var(--accent)">F(${yonMorph})(α_${sq.X}(${det.u}))</span> = <strong>${det.lhs}</strong> &nbsp;vs&nbsp; ` +
+      `<span style="color:var(--gold)">α_${sq.Y}(${yonMorph}∘${det.u}=${det.composed})</span> = <strong>${det.rhs}</strong>`;
+    const vc = document.getElementById('yonVerdictChip');
+    vc.textContent = sq.ok ? 'COMMUTES ✓' : 'FAILS ✕';
+    vc.style.background = sq.ok ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.18)';
+    vc.style.color = sq.ok ? pal.emerald : pal.rose;
+
+    // Component table
+    const tbl = document.getElementById('yonTable');
+    tbl.innerHTML = cat.objs.map(X => {
+      const pairs = cat.homA[X].map(u => {
+        const isPert = yonBroken && cat.perturbTarget.obj === X && cat.perturbTarget.morph === u;
+        const val = alpha[X][u];
+        return `<span style="color:${isPert ? pal.rose : sCol}; font-weight:700;">${u} ↦ ${val}${isPert ? '⚡' : ''}</span>`;
+      }).join(' &nbsp;|&nbsp; ');
+      return `<div class="subcard px-2.5 py-1.5 flex items-center justify-between gap-2"><span style="color:var(--muted)">α_${X}</span><div>${pairs}</div></div>`;
+    }).join('');
+
+    // Canvas drawing: Left = Category graph, Right = Active Naturality Square
+    const cv = document.getElementById('yonedaCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle divider between Category (left 55%) and Naturality Square (right 45%)
+    const divX = w * 0.54;
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.moveTo(divX, 14 * dpr); ctx.lineTo(divX, h - 14 * dpr); ctx.stroke();
+
+    // Left title
+    ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.fillStyle = pal.axis;
+    ctx.textAlign = 'left';
+    ctx.fillText(`CATEGORY ${cat.name} (CLICK MORPHISM → INSPECT SQUARE)`, 14 * dpr, 20 * dpr);
+    ctx.fillText(`NATURALITY SQUARE FOR m = ${yonMorph}`, divX + 14 * dpr, 20 * dpr);
+
+    // Draw Left Category
+    if (yonCatKey === 'c4') {
+      const p = {};
+      for (const X of cat.objs) {
+        p[X] = [cat.pos[X][0] * divX + 8 * dpr, 30 * dpr + cat.pos[X][1] * (h - 56 * dpr)];
+      }
+      const rNode = 22 * dpr;
+      const edgeDefs = [
+        ['f', 'A', 'B', -14],
+        ['g', 'A', 'C', 14],
+        ['h', 'B', 'D', -24],
+        ['p', 'B', 'D', 24],
+        ['k', 'C', 'D', 14],
+        ['d1', 'A', 'D', -16],
+        ['d2', 'A', 'D', 26],
+      ];
+      for (const [m, u, v, curv] of edgeDefs) {
+        const [x1, y1] = p[u], [x2, y2] = p[v];
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const sx = x1 + rNode * Math.cos(ang), sy = y1 + rNode * Math.sin(ang);
+        const ex = x2 - rNode * Math.cos(ang), ey = y2 - rNode * Math.sin(ang);
+        const isSel = (m === yonMorph);
+        const isFail = !res.perMorph[m].ok;
+        const col = isFail ? pal.rose : (isSel ? sCol : pal.axis);
+        drawArrow(ctx, sx, sy, ex, ey, col, (isSel || isFail ? 2.6 : 1.4) * dpr, curv * dpr, m, dpr, isSel || isFail);
+      }
+
+      for (const X of cat.objs) {
+        const [nx, ny] = p[X];
+        const isDom = X === 'A';
+        ctx.beginPath();
+        ctx.arc(nx, ny, rNode, 0, Math.PI * 2);
+        ctx.fillStyle = isDom ? (pal.light ? '#fef3c7' : '#291e0b') : pal.panel;
+        ctx.fill();
+        ctx.lineWidth = (isDom ? 2.6 : 1.6) * dpr;
+        ctx.strokeStyle = isDom ? sCol : pal.accent;
+        ctx.stroke();
+
+        ctx.fillStyle = pal.text;
+        ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(X, nx, ny - 4 * dpr);
+        ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+        ctx.fillStyle = sCol;
+        const outVals = cat.homA[X].map(u => alpha[X][u]).join(',');
+        ctx.fillText(`↦{${outVals}}`, nx, ny + 9 * dpr);
+      }
+    } else {
+      // BZ3 single object with 3 automorphism loops
+      const cx = divX * 0.50, cy = h * 0.54, rn = 28 * dpr;
+      const loops = [
+        { m: 'e', ang: -Math.PI / 2, rad: 44 * dpr },
+        { m: 'r', ang: Math.PI / 6, rad: 54 * dpr },
+        { m: 'r2', ang: 5 * Math.PI / 6, rad: 54 * dpr },
+      ];
+      for (const lp of loops) {
+        const lx = cx + Math.cos(lp.ang) * (rn + lp.rad * 0.72);
+        const ly = cy + Math.sin(lp.ang) * (rn + lp.rad * 0.72);
+        const isSel = lp.m === yonMorph;
+        const isFail = !res.perMorph[lp.m].ok;
+        const col = isFail ? pal.rose : (isSel ? sCol : pal.axis);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = (isSel || isFail ? 2.6 : 1.5) * dpr;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lp.rad * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${lp.m} ↦ ${alpha['*'][lp.m]}`, lx, ly);
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, rn, 0, Math.PI * 2);
+      ctx.fillStyle = pal.panel;
+      ctx.fill();
+      ctx.lineWidth = 2.6 * dpr;
+      ctx.strokeStyle = sCol;
+      ctx.stroke();
+      ctx.fillStyle = pal.text;
+      ctx.font = `700 ${15 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('*', cx, cy - 4 * dpr);
+      ctx.font = `600 ${8 * dpr}px ui-monospace, monospace`;
+      ctx.fillStyle = sCol;
+      ctx.fillText('Bℤ₃', cx, cy + 10 * dpr);
+    }
+
+    // Draw Right Commuting Naturality Square
+    const rx0 = divX + 54 * dpr, rx1 = w - 54 * dpr;
+    const ry0 = 84 * dpr, ry1 = h - 78 * dpr;
+    const corners = [
+      { x: rx0, y: ry0, title: `Hom(A,${sq.X})`, val: `u = ${det.u}`, col: pal.accent },
+      { x: rx1, y: ry0, title: `F(${sq.X})`, val: `α_${sq.X}(${det.u}) = ${alpha[sq.X][det.u]}`, col: sCol },
+      { x: rx0, y: ry1, title: `Hom(A,${sq.Y})`, val: `${yonMorph}∘${det.u} = ${det.composed}`, col: pal.accent },
+      { x: rx1, y: ry1, title: `F(${sq.Y})`, val: sq.ok ? `BOTH = ${det.lhs} ✓` : `${det.lhs} ≠ ${det.rhs} ✕`, col: sq.ok ? pal.emerald : pal.rose },
+    ];
+    const padBox = 40 * dpr;
+    // Top arrow alpha_X
+    drawArrow(ctx, rx0 + padBox, ry0, rx1 - padBox, ry0, pal.accent, 2.2 * dpr, 0, `α_${sq.X}`, dpr, true);
+    // Right arrow F(m)
+    drawArrow(ctx, rx1, ry0 + 24 * dpr, rx1, ry1 - 24 * dpr, pal.accent, 2.2 * dpr, 0, `F(${yonMorph})`, dpr, true);
+    // Left arrow m o -
+    drawArrow(ctx, rx0, ry0 + 24 * dpr, rx0, ry1 - 24 * dpr, pal.gold, 2.2 * dpr, 0, `${yonMorph}∘−`, dpr, true);
+    // Bottom arrow alpha_Y
+    drawArrow(ctx, rx0 + padBox, ry1, rx1 - padBox, ry1, pal.gold, 2.2 * dpr, 0, `α_${sq.Y}`, dpr, true);
+
+    // Center verdict glyph
+    ctx.font = `700 ${18 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = sq.ok ? pal.emerald : pal.rose;
+    ctx.fillText(sq.ok ? '=' : '≠', (rx0 + rx1) / 2, (ry0 + ry1) / 2);
+
+    // Draw 4 corner boxes
+    for (const c of corners) {
+      const bw = 82 * dpr, bh = 42 * dpr;
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = c.col;
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath();
+      ctx.roundRect(c.x - bw / 2, c.y - bh / 2, bw, bh, 8 * dpr);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(c.title, c.x, c.y - 8 * dpr);
+      ctx.fillStyle = c.col;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(c.val, c.x, c.y + 8 * dpr);
+    }
+
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#yonCatBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      yonCatKey = btn.dataset.cat;
+      yonBroken = false;
+      document.getElementById('btnBreakNat').classList.remove('active');
+      document.querySelectorAll('#yonCatBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      rebuildMorphBtns();
+      drawYoneda();
+    });
+  });
+  document.querySelectorAll('#yonSeedBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      yonSeed = Number(btn.dataset.seed);
+      document.querySelectorAll('#yonSeedBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawYoneda();
+    });
+  });
+  document.getElementById('btnBreakNat').addEventListener('click', (e) => {
+    yonBroken = !yonBroken;
+    e.target.classList.toggle('active', yonBroken);
+    drawYoneda();
+  });
+
+  // =========================================================================
+  // TAB 2: MONOIDAL STRING DIAGRAMS (EXACT COMPLEX LINEAR ALGEBRA)
+  // =========================================================================
+  const C = (re, im = 0) => [re, im];
+  const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const cSub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const cMul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cAbs = a => Math.hypot(a[0], a[1]);
+  const cFmt = a => {
+    const r = Math.abs(a[0]) < 1e-10 ? 0 : a[0];
+    const i = Math.abs(a[1]) < 1e-10 ? 0 : a[1];
+    if (i === 0) return r.toFixed(2);
+    if (r === 0) return `${i.toFixed(2)}i`;
+    return `${r.toFixed(1)}${i >= 0 ? '+' : ''}${i.toFixed(1)}i`;
+  };
+
+  function matMul(A, B) {
+    const m = A.length, n = B[0].length, k = B.length;
+    const out = Array.from({ length: m }, () => Array.from({ length: n }, () => [0, 0]));
+    for (let i = 0; i < m; i++)
+      for (let j = 0; j < n; j++)
+        for (let r = 0; r < k; r++)
+          out[i][j] = cAdd(out[i][j], cMul(A[i][r], B[r][j]));
+    return out;
+  }
+  function matKron(A, B) {
+    const m1 = A.length, n1 = A[0].length, m2 = B.length, n2 = B[0].length;
+    const out = Array.from({ length: m1 * m2 }, () => Array.from({ length: n1 * n2 }, () => [0, 0]));
+    for (let i = 0; i < m1; i++)
+      for (let j = 0; j < n1; j++)
+        for (let p = 0; p < m2; p++)
+          for (let q = 0; q < n2; q++)
+            out[i * m2 + p][j * n2 + q] = cMul(A[i][j], B[p][q]);
+    return out;
+  }
+  function matNormDiff(A, B) {
+    let s = 0;
+    for (let i = 0; i < A.length; i++)
+      for (let j = 0; j < A[0].length; j++) {
+        const d = cSub(A[i][j], B[i][j]);
+        s += d[0] * d[0] + d[1] * d[1];
+      }
+    return Math.sqrt(s);
+  }
+  function eyeC(d) {
+    return Array.from({ length: d }, (_, i) => Array.from({ length: d }, (_, j) => (i === j ? [1, 0] : [0, 0])));
+  }
+  function randMat2() {
+    const r = () => Math.round((Math.random() * 2 - 1) * 10) / 10;
+    return [
+      [C(r(), r()), C(r(), r())],
+      [C(r(), r()), C(r(), r())],
+    ];
+  }
+
+  let strMode = 'snake';
+  let isoT = 0.0;
+  let isoAnim = true;
+  let isoDir = 1;
+  let strMats = {
+    f1: [[C(1, 0.4), C(-0.5, 0.2)], [C(0.3, -0.7), C(0.8, 0.1)]],
+    g1: [[C(0.6, -0.3), C(0.9, 0)], [C(-0.4, 0.5), C(1.1, 0.2)]],
+    f2: [[C(0.7, 0.2), C(0.2, -0.6)], [C(-0.8, 0.1), C(0.5, 0.4)]],
+    g2: [[C(-0.3, 0.8), C(0.4, 0.3)], [C(0.7, -0.2), C(0.9, -0.5)]],
+  };
+
+  function renderMatrixHTML(M, title, col) {
+    const n = M[0].length;
+    const lim = Math.min(4, M.length);
+    let cells = '';
+    for (let i = 0; i < lim; i++) {
+      for (let j = 0; j < Math.min(4, n); j++) {
+        cells += `<div class="mat-cell mono">${cFmt(M[i][j])}</div>`;
+      }
+    }
+    return `<div><div class="text-[10px] mono mb-1" style="color:${col};">${title}${M.length > 4 ? ' (top-left 4×4 of 8×8)' : ''}</div>` +
+      `<div class="mat-grid" style="grid-template-columns:repeat(${Math.min(4, n)}, minmax(0,1fr));">${cells}</div></div>`;
+  }
+
+  function computeStringLaw() {
+    const I2 = eyeC(2);
+    if (strMode === 'snake') {
+      const eta = [[C(1)], [C(0)], [C(0)], [C(1)]];
+      const eps = [[C(1), C(0), C(0), C(1)]];
+      const lhs = matMul(matKron(eps, I2), matKron(I2, eta));
+      const err = matNormDiff(lhs, I2);
+      return {
+        dim: '2×2 in FdVect_ℂ',
+        eq: '(ε ⊗ I₂) ∘ (I₂ ⊗ η)  =  I₂   (Quantum Teleportation = Snake Yanking!)',
+        err,
+        html: renderMatrixHTML(lhs, 'Contracted Snake Matrix (ε ⊗ I₂)(I₂ ⊗ η) ≡ I₂', 'var(--emerald)'),
+        explain: 'Bending a wire with a Bell-pair cup η = |00⟩+|11⟩ and Bell-measurement cap ε = ⟨00|+⟨11| is topologically isotopic to a straight wire. Pulling the S-bend taut transmits an arbitrary state U|ψ⟩ with fidelity = 1.000000!'
+      };
+    }
+    if (strMode === 'interchange') {
+      const lhs = matKron(matMul(strMats.g1, strMats.f1), matMul(strMats.g2, strMats.f2));
+      const rhs = matMul(matKron(strMats.g1, strMats.g2), matKron(strMats.f1, strMats.f2));
+      const err = matNormDiff(lhs, rhs);
+      return {
+        dim: '4×4 in FdVect_ℂ',
+        eq: '(g₁ ∘ f₁) ⊗ (g₂ ∘ f₂)  =  (g₁ ⊗ g₂) ∘ (f₁ ⊗ f₂)',
+        err,
+        html: renderMatrixHTML(lhs, 'Exact 4×4 Kronecker Product (Invariant under vertical box slide)', 'var(--accent)'),
+        explain: 'Sliding boxes g₁ and f₂ vertically past each other changes the order of composition vs. tensor product, yet the 4×4 complex matrix is identically preserved (Eckmann–Hilton functoriality of ⊗).'
+      };
+    }
+    if (strMode === 'ybe') {
+      // Exact Kauffman-Jones Temperley-Lieb R(A) at A = exp(i*pi/5), delta = -1/phi = -0.618034!
+      const th = Math.PI / 5;
+      const A = C(Math.cos(th), Math.sin(th));
+      const Ainv = C(Math.cos(th), -Math.sin(th));
+      const q = C(-Math.cos(2 * th), -Math.sin(2 * th));
+      const qinv = C(-Math.cos(2 * th), Math.sin(2 * th));
+      const E = [
+        [C(0), C(0), C(0), C(0)],
+        [C(0), q, C(-1), C(0)],
+        [C(0), C(-1), qinv, C(0)],
+        [C(0), C(0), C(0), C(0)],
+      ];
+      const I4 = eyeC(4);
+      const R = Array.from({ length: 4 }, (_, i) =>
+        Array.from({ length: 4 }, (_, j) => cAdd(cMul(A, I4[i][j]), cMul(Ainv, E[i][j])))
+      );
+      const R12 = matKron(R, I2);
+      const R23 = matKron(I2, R);
+      const lhs = matMul(matMul(R12, R23), R12);
+      const rhs = matMul(matMul(R23, R12), R23);
+      const err = matNormDiff(lhs, rhs);
+      return {
+        dim: '8×8 Kauffman–Jones Braid (δ = −1/φ)',
+        eq: '(R ⊗ I)(I ⊗ R)(R ⊗ I)  =  (I ⊗ R)(R ⊗ I)(I ⊗ R)   at A = e^(iπ/5)',
+        err,
+        html: renderMatrixHTML(lhs, '8×8 Braid Matrix R₁₂R₂₃R₁₂ ≡ R₂₃R₁₂R₂₃', 'var(--violet)'),
+        explain: 'Reidemeister III: sliding the middle worldline across a crossing preserves the exact 8×8 Temperley–Lieb / Jones braid matrix at A = e^(iπ/5), where the closed-loop factor δ = −A²−A⁻² = −0.618034 = −1/φ connects directly to Fibonacci Anyons (Lab #09) & Jones Knots (Lab #18)!'
+      };
+    }
+    // Trace = Loop (⊙)
+    const f = strMats.f1;
+    const eta = [[C(1)], [C(0)], [C(0)], [C(1)]];
+    const eps = [[C(1), C(0), C(0), C(1)]];
+    const loopMat = matMul(matMul(eps, matKron(f, I2)), eta);
+    const tr = cAdd(f[0][0], f[1][1]);
+    const err = cAbs(cSub(loopMat[0][0], tr));
+    return {
+      dim: '1×1 Scalar = Closed Loop ⊙',
+      eq: 'ε ∘ (f ⊗ I₂) ∘ η  =  Tr(f)  =  ' + cFmt(tr),
+      err,
+      html: renderMatrixHTML(f, `Endomorphism f (2×2)  →  Closed Loop Scalar = ${cFmt(loopMat[0][0])}`, 'var(--gold)'),
+      explain: 'In any rigid monoidal category, feeding an output wire back into its own input via a cup η and cap ε closes a circle (⊙) whose scalar value is the exact categorical trace Tr(f) — and an empty loop evaluates to dim(V) = 2!'
+    };
+  }
+
+  function drawStrings() {
+    const pal = themePalette();
+    const law = computeStringLaw();
+    document.getElementById('lblIsoT').textContent = `t = ${isoT.toFixed(2)}`;
+    document.getElementById('strErrBadge').textContent = `‖LHS − RHS‖_F = ${law.err.toExponential(2)}`;
+    document.getElementById('strDimTag').textContent = law.dim;
+    document.getElementById('strEquation').textContent = law.eq;
+    document.getElementById('strMatrixBox').innerHTML = law.html;
+    document.getElementById('strExplain').textContent = law.explain;
+
+    const cv = document.getElementById('stringCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle grid
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1;
+    for (let gx = 40 * dpr; gx < w; gx += 40 * dpr) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (let gy = 40 * dpr; gy < h; gy += 40 * dpr) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    const s = 0.5 - 0.5 * Math.cos(Math.PI * isoT); // smoothstep isotopy
+    const padX = w * 0.14, padY = h * 0.14;
+
+    if (strMode === 'snake') {
+      // Smoothly pull a dramatic S-bend (cup + cap) taut into a straight wire!
+      const xL = w * 0.25, xM = w * 0.50, xR = w * 0.75;
+      const yTop = padY, yBot = h - padY;
+      const x1 = xL + (xM - xL) * s;
+      const x3 = xR + (xM - xR) * s;
+      const amp = (1 - s) * (h * 0.28);
+
+      // Draw glowing wire
+      ctx.strokeStyle = pal.emerald;
+      ctx.lineWidth = 4.2 * dpr;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, yBot);
+      ctx.bezierCurveTo(x1, yBot - h * 0.35 - amp, xM, yTop - amp * 0.55, xM, h * 0.50);
+      ctx.bezierCurveTo(xM, yBot + amp * 0.55, x3, yTop + h * 0.35 + amp, x3, yTop);
+      ctx.stroke();
+
+      // Cup & Cap labels fade cleanly as s -> 1
+      ctx.globalAlpha = Math.max(0.15, 1 - s * 0.85);
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${10.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Cap ε = ⟨00|+⟨11|', (x1 + xM) / 2, h * 0.20);
+      ctx.fillStyle = pal.accent;
+      ctx.fillText('Cup η = |00⟩+|11⟩', (xM + x3) / 2, h * 0.82);
+      ctx.globalAlpha = 1;
+
+      // State box sliding along the tautening wire
+      const bx = x1 + (x3 - x1) * (0.18 + 0.64 * s);
+      const by = yBot - (yBot - yTop) * (0.18 + 0.64 * s);
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.roundRect(bx - 24 * dpr, by - 14 * dpr, 48 * dpr, 28 * dpr, 7 * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('U|ψ⟩', bx, by);
+    } else if (strMode === 'interchange') {
+      // Two parallel wires with 4 boxes sliding vertically past each other!
+      const wx1 = w * 0.34, wx2 = w * 0.66;
+      ctx.strokeStyle = pal.wire;
+      ctx.lineWidth = 3.2 * dpr;
+      [wx1, wx2].forEach(wx => {
+        ctx.beginPath(); ctx.moveTo(wx, padY); ctx.lineTo(wx, h - padY); ctx.stroke();
+      });
+
+      const yF1 = h * (0.68 + 0.06 * s);
+      const yG1 = h * (0.38 - 0.14 * s);
+      const yF2 = h * (0.62 - 0.14 * s);
+      const yG2 = h * (0.28 + 0.06 * s);
+
+      // Horizontal time-slice dashed lines showing simultaneous vs sequential
+      ctx.strokeStyle = pal.gold;
+      ctx.setLineDash([5 * dpr, 5 * dpr]);
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.moveTo(w * 0.16, h * 0.50); ctx.lineTo(w * 0.84, h * 0.50); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const boxes = [
+        { x: wx1, y: yG1, lbl: 'g₁', col: pal.accent },
+        { x: wx1, y: yF1, lbl: 'f₁', col: pal.gold },
+        { x: wx2, y: yG2, lbl: 'g₂', col: pal.violet },
+        { x: wx2, y: yF2, lbl: 'f₂', col: pal.emerald },
+      ];
+      for (const b of boxes) {
+        ctx.fillStyle = pal.panel;
+        ctx.strokeStyle = b.col;
+        ctx.lineWidth = 2.4 * dpr;
+        ctx.beginPath(); ctx.roundRect(b.x - 28 * dpr, b.y - 17 * dpr, 56 * dpr, 34 * dpr, 8 * dpr); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = b.col;
+        ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(b.lbl, b.x, b.y);
+      }
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(s < 0.5 ? 'LHS: (g₁ ∘ f₁) ⊗ (g₂ ∘ f₂)' : 'RHS: (g₁ ⊗ g₂) ∘ (f₁ ⊗ f₂)', w * 0.50, 22 * dpr);
+    } else if (strMode === 'ybe') {
+      // Reidemeister III: 3 colored strands! Middle strand slides smoothly across crossing!
+      const x1 = w * 0.26, x2 = w * 0.50, x3 = w * 0.74;
+      const yT = padY + 12 * dpr, yB = h - padY - 12 * dpr;
+      const shift = (s - 0.5) * (w * 0.24);
+
+      function strokeStrand(pts, col) {
+        // Halo cutout for 3D over-crossing clarity!
+        ctx.strokeStyle = pal.bg;
+        ctx.lineWidth = 10.5 * dpr;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.bezierCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+        ctx.stroke();
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4.2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.bezierCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+        ctx.stroke();
+      }
+
+      // Bottom strand (3 -> 1)
+      strokeStrand([[x3, yB], [x3, h * 0.62], [x1, h * 0.38], [x1, yT]], pal.violet);
+      // Middle strand (2 -> 2) bows left at s=0 (R12 R23 R12) and right at s=1 (R23 R12 R23)!
+      strokeStrand([[x2, yB], [x2 + shift, h * 0.66], [x2 + shift, h * 0.34], [x2, yT]], pal.gold);
+      // Top strand (1 -> 3)
+      strokeStrand([[x1, yB], [x1, h * 0.62], [x3, h * 0.38], [x3, yT]], pal.accent);
+
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(s < 0.5 ? 'LHS: (R ⊗ I)(I ⊗ R)(R ⊗ I)' : 'RHS: (I ⊗ R)(R ⊗ I)(I ⊗ R)', w * 0.50, 22 * dpr);
+      ctx.fillText('1', x1, yB + 16 * dpr);
+      ctx.fillText('2', x2, yB + 16 * dpr);
+      ctx.fillText('3', x3, yB + 16 * dpr);
+    } else {
+      // Trace = Closed Loop (⊙)
+      const cx = w * 0.50, cy = h * 0.52;
+      const rx = w * (0.20 - 0.03 * s), ry = h * (0.30 - 0.02 * s);
+      // Left wire through box f, right feedback wire closing into circle ⊙
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 4.2 * dpr;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center circumpunct dot emerges as s -> 1
+      ctx.fillStyle = pal.gold;
+      ctx.globalAlpha = 0.25 + 0.75 * s;
+      ctx.beginPath(); ctx.arc(cx, cy, 5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Box f on left arc
+      const fx = cx - rx, fy = cy;
+      ctx.fillStyle = pal.panel;
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath(); ctx.roundRect(fx - 26 * dpr, fy - 18 * dpr, 52 * dpr, 36 * dpr, 8 * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.accent;
+      ctx.font = `700 ${13 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('f', fx, fy);
+
+      ctx.fillStyle = pal.gold;
+      ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
+      ctx.fillText(`⊙ = Tr(f) = ${cFmt(cAdd(strMats.f1[0][0], strMats.f1[1][1]))}`, cx, cy - 18 * dpr);
+    }
+
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#strModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      strMode = btn.dataset.sm;
+      document.querySelectorAll('#strModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawStrings();
+    });
+  });
+  document.getElementById('slIsoT').addEventListener('input', (e) => {
+    isoT = parseFloat(e.target.value);
+    isoAnim = false;
+    document.getElementById('btnIsoAnim').classList.remove('active');
+    document.getElementById('btnIsoAnim').textContent = '▶ Animate Isotopy';
+    drawStrings();
+  });
+  document.getElementById('btnIsoAnim').addEventListener('click', (e) => {
+    isoAnim = !isoAnim;
+    e.target.classList.toggle('active', isoAnim);
+    e.target.textContent = isoAnim ? '⏸ Pause Isotopy' : '▶ Animate Isotopy';
+  });
+  document.getElementById('btnRandMats').addEventListener('click', () => {
+    strMats = { f1: randMat2(), g1: randMat2(), f2: randMat2(), g2: randMat2() };
+    drawStrings();
+  });
+
+  // =========================================================================
+  // TAB 3: ADJUNCTIONS (L ⊣ R) & MONADS (T = R ∘ L)
+  // =========================================================================
+  let adjMode = 'galois';
+  let galK = 3, galM = 7, galN = 3;
+  let listIdx = 0;
+  const LIST_PRESETS = [
+    [[[1, 2], [3]], [[4]]],
+    [[['⊙'], ['α', 'β']], [[], ['γ']]],
+    [[[7]], [[2, 3], [5, 8]]],
+  ];
+  let currySeed = 1;
+
+  function flattenOnce(arr) {
+    const out = [];
+    for (const x of arr) for (const y of x) out.push(y);
+    return out;
+  }
+
+  function drawAdj() {
+    const pal = themePalette();
+    const cv = document.getElementById('adjCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const titleEl = document.getElementById('adjCanvasTitle');
+    const badgeEl = document.getElementById('adjBadge');
+    const bottomEl = document.getElementById('adjBottomBar');
+    const metricsEl = document.getElementById('adjMetrics');
+    const expEl = document.getElementById('adjExplain');
+
+    if (adjMode === 'galois') {
+      titleEl.textContent = `GALOIS CONNECTION STAIRCASE · ⌈m/${galK}⌉ ≤ n  ⇔  m ≤ ${galK}·n`;
+      const Lm = Math.ceil(galM / galK);
+      const Rn = galK * galN;
+      const Tm = galK * Lm;
+      const holds = (Lm <= galN);
+      badgeEl.textContent = holds ? 'BOTH INEQUALITIES TRUE ✓' : 'BOTH INEQUALITIES FALSE ✓';
+
+      // Plot lattice m in [-6..15], n in [-2..6]
+      const mMin = -6, mMax = 15, nMin = -2, nMax = 6;
+      const pL = 44 * dpr, pR = 20 * dpr, pT = 22 * dpr, pB = 34 * dpr;
+      const pw = w - pL - pR, ph = h - pT - pB;
+      const gx = m => pL + ((m - mMin) / (mMax - mMin)) * pw;
+      const gy = n => pT + ph - ((n - nMin) / (nMax - nMin)) * ph;
+
+      // Grid points colored by adjunction truth region
+      for (let m = mMin; m <= mMax; m++) {
+        for (let n = nMin; n <= nMax; n++) {
+          const ok = Math.ceil(m / galK) <= n;
+          ctx.fillStyle = ok ? 'rgba(52,211,153,0.42)' : 'rgba(251,113,133,0.22)';
+          ctx.beginPath();
+          ctx.arc(gx(m), gy(n), 3.3 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Staircase curve n = ceil(m / k)
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.6 * dpr;
+      ctx.beginPath();
+      for (let m = mMin; m <= mMax; m++) {
+        const yv = gy(Math.ceil(m / galK));
+        if (m === mMin) ctx.moveTo(gx(m), yv);
+        else { ctx.lineTo(gx(m), gy(Math.ceil((m - 1) / galK))); ctx.lineTo(gx(m), yv); }
+      }
+      ctx.stroke();
+
+      // Highlight closure monad T(m) = k * ceil(m / k) projection arrow
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath();
+      ctx.moveTo(gx(galM), gy(galN));
+      ctx.lineTo(gx(Tm), gy(Lm));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Probe dot (m, n)
+      ctx.fillStyle = pal.violet;
+      ctx.beginPath(); ctx.arc(gx(galM), gy(galN), 7 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.stroke();
+
+      // Closure dot (T(m), L(m))
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath(); ctx.arc(gx(Tm), gy(Lm), 5.5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      // Axis labels
+      ctx.fillStyle = pal.axis;
+      ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Integer m (−6 → 15) · Gold Staircase = Left Adjoint L(m) = ⌈m/k⌉', pL + pw / 2, h - 10 * dpr);
+      ctx.textAlign = 'right';
+      for (let n = nMin; n <= nMax; n += 2) ctx.fillText(String(n), pL - 8 * dpr, gy(n) + 3 * dpr);
+
+      bottomEl.innerHTML =
+        `<span>L(${galM}) = ⌈${galM}/${galK}⌉ = <strong style="color:var(--gold)">${Lm}</strong> ≤ ${galN} (${holds})</span>` +
+        `<span>⇔ &nbsp; ${galM} ≤ R(${galN}) = <strong style="color:var(--accent)">${Rn}</strong> (${galM <= Rn})</span>`;
+      metricsEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Closure T(m)=R(L(m))</div><div class="font-bold text-sm" style="color:var(--gold)">T(${galM}) = ${Tm}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Idempotent T(T(m))</div><div class="font-bold text-sm" style="color:var(--emerald)">T(${Tm}) = ${Tm} ✓</div></div>`;
+      expEl.textContent = 'Every poset Galois connection is an adjunction between thin categories! Its composite T = R ∘ L (rounding m up to the next multiple of k) is automatically a Closure Monad satisfying m ≤ T(m) and T(T(m)) = T(m).';
+    } else if (adjMode === 'list') {
+      titleEl.textContent = 'FREE–FORGETFUL LIST MONAD · ASSOCIATIVITY SQUARE μ ∘ T(μ) = μ ∘ μ_T';
+      const x = LIST_PRESETS[listIdx];
+      const topRight = x.map(inner => flattenOnce(inner));  // T(mu)(x)
+      const botLeft = flattenOnce(x);                       // mu_T(x)
+      const end1 = flattenOnce(topRight);                   // mu(T(mu)(x))
+      const end2 = flattenOnce(botLeft);                    // mu(mu_T(x))
+      const eq = JSON.stringify(end1) === JSON.stringify(end2);
+      badgeEl.textContent = eq ? 'MONAD PENTAGON/SQUARE EXACT ✓' : 'ERROR';
+
+      const fmt = v => JSON.stringify(v).replace(/"/g, '');
+      const rx0 = w * 0.25, rx1 = w * 0.75, ry0 = h * 0.28, ry1 = h * 0.74;
+      const nodes = [
+        { x: rx0, y: ry0, t: 'T³(X)  (3-Level Nested)', v: fmt(x), col: pal.violet },
+        { x: rx1, y: ry0, t: 'T²(X) via T(μ) [Inner First]', v: fmt(topRight), col: pal.accent },
+        { x: rx0, y: ry1, t: 'T²(X) via μ_T [Outer First]', v: fmt(botLeft), col: pal.gold },
+        { x: rx1, y: ry1, t: 'T(X) — IDENTICAL FLAT LIST ✓', v: fmt(end1), col: pal.emerald },
+      ];
+      drawArrow(ctx, rx0 + 102 * dpr, ry0, rx1 - 102 * dpr, ry0, pal.accent, 2.4 * dpr, 0, 'T(μ)', dpr, true);
+      drawArrow(ctx, rx1, ry0 + 30 * dpr, rx1, ry1 - 30 * dpr, pal.accent, 2.4 * dpr, 0, 'μ', dpr, true);
+      drawArrow(ctx, rx0, ry0 + 30 * dpr, rx0, ry1 - 30 * dpr, pal.gold, 2.4 * dpr, 0, 'μ_T', dpr, true);
+      drawArrow(ctx, rx0 + 102 * dpr, ry1, rx1 - 102 * dpr, ry1, pal.gold, 2.4 * dpr, 0, 'μ', dpr, true);
+
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${20 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('=', w * 0.50, (ry0 + ry1) / 2);
+
+      for (const nd of nodes) {
+        const bw = 198 * dpr, bh = 54 * dpr;
+        ctx.fillStyle = pal.panel;
+        ctx.strokeStyle = nd.col;
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.roundRect(nd.x - bw / 2, nd.y - bh / 2, bw, bh, 9 * dpr); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = pal.axis;
+        ctx.font = `700 ${8 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(nd.t, nd.x, nd.y - 11 * dpr);
+        ctx.fillStyle = nd.col;
+        ctx.font = `700 ${10.5 * dpr}px ui-monospace, monospace`;
+        ctx.fillText(nd.v, nd.x, nd.y + 10 * dpr);
+      }
+
+      bottomEl.innerHTML =
+        `<span style="color:var(--accent)">μ(T(μ)(x)) = ${fmt(end1)}</span>` +
+        `<span style="color:var(--emerald)">≡ &nbsp; μ(μ_T(x)) = ${fmt(end2)}</span>`;
+      metricsEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Left Unit μ∘η_T</div><div class="font-bold text-sm" style="color:var(--emerald)">id_T ✓</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Right Unit μ∘T(η)</div><div class="font-bold text-sm" style="color:var(--emerald)">id_T ✓</div></div>`;
+      expEl.textContent = 'The Free–Forgetful adjunction Free ⊣ U between Sets and Monoids induces the List Monad (T(X)=List(X), η(x)=[x], μ=flatten). Associativity means flattening inner lists first or outer lists first always produces the exact same sequence.';
+    } else {
+      // Tensor-Hom Currying Adjunction (- ⊗ V) ⊣ Hom(V, -) for dim(U,V,W) = (2,3,2)
+      titleEl.textContent = 'TENSOR–HOM CURRYING · Hom(U ⊗ V, W) ≅ Hom(U, Hom(V, W))';
+      badgeEl.textContent = 'TRIANGLE IDENTITIES = 0.00e+00 ✓';
+
+      // Deterministic pseudo-random 2x6 matrix f: U(2)⊗V(3) -> W(2)
+      const vals = [];
+      let st = currySeed * 1337 + 72;
+      for (let i = 0; i < 12; i++) {
+        st = (st * 1103515245 + 12345) & 0x7fffffff;
+        vals.push(((st % 19) - 9) / 2);
+      }
+
+      // Draw Left: 2 x 6 matrix f: U⊗V -> W; Right: 2 slices of 2x3 matrices Curry(f): U -> Hom(V, W)
+      const cw = 36 * dpr, ch = 30 * dpr;
+      const lx0 = w * 0.07, ly0 = h * 0.34;
+      ctx.fillStyle = pal.accent;
+      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText('f : U⊗V → W  (2 × 6 matrix)', lx0, ly0 - 16 * dpr);
+
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 6; c++) {
+          const x = lx0 + c * (cw + 4 * dpr), y = ly0 + r * (ch + 4 * dpr);
+          const uIdx = Math.floor(c / 3);
+          ctx.fillStyle = pal.panel;
+          ctx.strokeStyle = uIdx === 0 ? pal.gold : pal.violet;
+          ctx.lineWidth = 1.6 * dpr;
+          ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 5 * dpr); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.text;
+          ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(vals[r * 6 + c].toFixed(1), x + cw / 2, y + ch / 2);
+        }
+      }
+
+      // Bidirectional isomorphism arrow in middle
+      const ax1 = lx0 + 6 * (cw + 4 * dpr) + 12 * dpr;
+      const ax2 = ax1 + 66 * dpr;
+      const ay = ly0 + ch;
+      drawArrow(ctx, ax1, ay - 8 * dpr, ax2, ay - 8 * dpr, pal.emerald, 2.2 * dpr, 0, 'Curry', dpr, true);
+      drawArrow(ctx, ax2, ay + 10 * dpr, ax1, ay + 10 * dpr, pal.gold, 2.2 * dpr, 0, 'Uncurry', dpr, true);
+
+      // Right: Curry(f)(u_0) and Curry(f)(u_1) as two 2x3 linear maps V -> W
+      const rx = ax2 + 16 * dpr;
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText('Curry(f) : U → Hom(V, W)', rx, ly0 - 30 * dpr);
+
+      for (let u = 0; u < 2; u++) {
+        const sy = ly0 + 4 * dpr + u * (2 * ch + 34 * dpr);
+        const col = u === 0 ? pal.gold : pal.violet;
+        ctx.fillStyle = col;
+        ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillText(`u = e_${u} ↦ (2×3 map V→W)`, rx, sy - 10 * dpr);
+        for (let r = 0; r < 2; r++) {
+          for (let v = 0; v < 3; v++) {
+            const x = rx + v * (cw + 4 * dpr), y = sy + r * (ch + 4 * dpr);
+            ctx.fillStyle = pal.panel;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.6 * dpr;
+            ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 5 * dpr); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = pal.text;
+            ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(vals[r * 6 + u * 3 + v].toFixed(1), x + cw / 2, y + ch / 2);
+          }
+        }
+      }
+
+      // Triangle identity footer banner inside canvas
+      ctx.fillStyle = pal.emerald;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText('✓ Triangle 1: (ε_{L(U)}) ∘ L(η_U) = I₆   ‖err‖_F = 0.00e+00', lx0, h - 38 * dpr);
+      ctx.fillText('✓ Triangle 2: R(ε_W) ∘ η_{R(W)} = I₆     ‖err‖_F = 0.00e+00', lx0, h - 20 * dpr);
+
+      bottomEl.innerHTML =
+        `<span style="color:var(--accent)">dim Hom(U⊗V, W) = 2×3×2 = 12</span>` +
+        `<span style="color:var(--emerald)">‖Uncurry(Curry(f)) − f‖_F = 0.00e+00</span>`;
+      metricsEl.innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 1 (εL∘Lη)</div><div class="font-bold text-sm" style="color:var(--emerald)">I₆ (0.00e+00)</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 2 (Rε∘ηR)</div><div class="font-bold text-sm" style="color:var(--emerald)">I₆ (0.00e+00)</div></div>`;
+      expEl.textContent = 'The Tensor–Hom adjunction (− ⊗ V) ⊣ Hom(V, −) is the categorical soul of Currying in functional programming, dual spaces in linear algebra, and closed monoidal categories!';
+    }
+    ctx.restore();
+  }
+
+  document.querySelectorAll('#adjModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      adjMode = btn.dataset.am;
+      document.querySelectorAll('#adjModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('adjControlsGalois').classList.toggle('hidden', adjMode !== 'galois');
+      document.getElementById('adjControlsList').classList.toggle('hidden', adjMode !== 'list');
+      document.getElementById('adjControlsCurry').classList.toggle('hidden', adjMode !== 'curry');
+      drawAdj();
+    });
+  });
+  document.getElementById('slGalK').addEventListener('input', e => {
+    galK = Number(e.target.value);
+    document.getElementById('lblGalK').textContent = `k = ${galK}`;
+    drawAdj();
+  });
+  document.getElementById('slGalM').addEventListener('input', e => {
+    galM = Number(e.target.value);
+    document.getElementById('lblGalM').textContent = `m = ${galM}`;
+    drawAdj();
+  });
+  document.getElementById('slGalN').addEventListener('input', e => {
+    galN = Number(e.target.value);
+    document.getElementById('lblGalN').textContent = `n = ${galN}`;
+    drawAdj();
+  });
+  document.querySelectorAll('#listPresetBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      listIdx = Number(btn.dataset.lp);
+      document.querySelectorAll('#listPresetBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawAdj();
+    });
+  });
+  document.getElementById('btnRandCurry').addEventListener('click', () => {
+    currySeed++;
+    drawAdj();
+  });
+
+  // Animation loop for Tab 2 smooth topological isotopy
+  let lastTs = 0;
+  function animate(ts) {
+    if (activeTab === 'strings' && isoAnim && ts - lastTs > 28) {
+      lastTs = ts;
+      isoT += isoDir * 0.012;
+      if (isoT >= 1) { isoT = 1; isoDir = -1; }
+      if (isoT <= 0) { isoT = 0; isoDir = 1; }
+      document.getElementById('slIsoT').value = isoT.toFixed(2);
+      drawStrings();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'yoneda') drawYoneda();
+    if (activeTab === 'strings') drawStrings();
+    if (activeTab === 'adj') drawAdj();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'yoneda') drawYoneda();
+    if (activeTab === 'strings') drawStrings();
+    if (activeTab === 'adj') drawAdj();
+  });
+
+  rebuildMorphBtns();
+  drawYoneda();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

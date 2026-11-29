@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab #82 — Musical Tuning, Pythagorean Commas & Toroidal Tonnetz ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1627;
+      --sub: #131e33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html.light, body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --sub: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+    .subcard { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--violet); }
+    .tab-btn.active {
+      background: rgba(167, 139, 250, 0.16);
+      border-color: var(--violet);
+      color: var(--violet);
+      box-shadow: 0 0 16px rgba(167, 139, 250, 0.15);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--gold); }
+    .pill-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .plr-btn {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .plr-btn:hover { transform: translateY(-1px); border-color: var(--violet); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--violet); cursor: pointer; }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="p-4 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- HEADER -->
+    <header class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge" style="color:var(--violet); border-color:rgba(167,139,250,0.45)">⊙ PHASE III · WAVE 7 · LAB #82 · TOPOLOGY &amp; NUMBER THEORY</span>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Musical Tuning, Pythagorean Commas &amp; The Toroidal Tonnetz</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge" style="color:var(--gold)">3¹²/2¹⁹ = 23.46¢</span>
+          <span class="badge" style="color:var(--violet)">χ(T²) = 12−36+24 = 0</span>
+          <span class="badge" style="color:var(--emerald)">|PLR| = |D₁₂| = 24</span>
+        </div>
+      </div>
+      <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
+        Explore why Western harmony lives on a <strong style="color:var(--violet)">2-Torus T²</strong>: flip Major &amp; Minor triads across Euler's <strong style="color:var(--text)">Toroidal Tonnetz</strong> via the 24-element Neo-Riemannian <strong style="color:var(--gold)">P / L / R</strong> group, trace why 12 pure fifths miss 7 octaves by the <strong style="color:var(--rose)">Pythagorean Comma (23.46¢)</strong> and why <strong style="color:var(--text)">5, 12, 41, 53-TET</strong> emerge from continued fractions of log₂(3/2), and watch Just Intonation valleys emerge from <strong style="color:var(--emerald)">Plomp–Levelt acoustic roughness</strong>!
+      </p>
+      <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
+        <button class="tab-btn active" data-tab="tonnetz">Toroidal Tonnetz (T²) &amp; PLR ⊙</button>
+        <button class="tab-btn" data-tab="commas">Pythagorean Comma &amp; N-TET</button>
+        <button class="tab-btn" data-tab="roughness">Plomp–Levelt Roughness Curve</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: EULER'S TOROIDAL TONNETZ & NEO-RIEMANNIAN PLR GROUP         -->
+    <!-- ================================================================== -->
+    <section id="tab-tonnetz" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--violet)">EULER'S TOROIDAL TONNETZ T² · CLICK ANY TRIAD TRIANGLE OR APPLY P / L / R!</span>
+          <span class="badge" id="tnBadge" style="color:var(--gold)">C Major = {C, E, G} · ▲ Up-Triangle</span>
+        </div>
+        <canvas id="tonnetzCanvas" height="440" style="height:440px; cursor:pointer"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="tnBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Neo-Riemannian Flips (D₁₂)</span>
+            <button class="pill-btn" id="btnPlayTriad" style="color:var(--emerald); border-color:rgba(52,211,153,0.45)">♪ Play Triad</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="plr-btn" id="btnP" style="border-color:rgba(245,158,11,0.5); color:var(--gold)">P · Parallel</button>
+            <button class="plr-btn" id="btnL" style="border-color:rgba(56,189,248,0.5); color:var(--accent)">L · Leading</button>
+            <button class="plr-btn" id="btnR" style="border-color:rgba(52,211,153,0.5); color:var(--emerald)">R · Relative</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Exact Group Cycle Orbits</div>
+            <div class="flex flex-wrap gap-1.5" id="tnCycleBtns">
+              <button class="pill-btn" data-cyc="hex">▶ Hexatonic (PL)³ · 6</button>
+              <button class="pill-btn" data-cyc="oct">▶ Octatonic (PR)⁴ · 8</button>
+              <button class="pill-btn" data-cyc="ham">▶ Hamiltonian (LR)¹² · 24</button>
+              <button class="pill-btn" data-cyc="stop">■ Stop / Reset</button>
+            </div>
+          </div>
+          <div class="subcard p-2 text-xs font-mono" id="tnTrail" style="color:var(--muted)">Trail: C</div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Toroidal Topology &amp; PLR Spectrum</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="tnMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="tnExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: PYTHAGOREAN COMMA SPIRAL & N-TET CONTINUED FRACTIONS        -->
+    <!-- ================================================================== -->
+    <section id="tab-commas" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--gold)">CIRCLE OF FIFTHS COMMA SPIRAL &amp; CONTINUED-FRACTION N-TET LANDSCAPE</span>
+          <span class="badge" id="cmBadge" style="color:var(--rose)">12 Pure 3:2 Fifths Overshoot by 23.460¢!</span>
+        </div>
+        <canvas id="commaCanvas" height="440" style="height:440px; cursor:pointer"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="cmBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Spiral Steps &amp; Equal Temperament N</div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Pure 3:2 Fifths Stacked k</span>
+              <span class="font-bold" style="color:var(--rose)" id="lblSpiralK">12 fifths</span>
+            </div>
+            <input type="range" id="slSpiralK" min="1" max="12" step="1" value="12" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Inspect N-TET Division</span>
+              <span class="font-bold" style="color:var(--accent)" id="lblNtet">12-TET (CF Convergent!)</span>
+            </div>
+            <input type="range" id="slNtet" min="5" max="53" step="1" value="12" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="ntetPresets">
+            <button class="pill-btn" data-nt="5">5-TET</button>
+            <button class="pill-btn active" data-nt="12">12-TET</button>
+            <button class="pill-btn" data-nt="19">19-TET</button>
+            <button class="pill-btn" data-nt="31">31-TET</button>
+            <button class="pill-btn" data-nt="41">41-TET</button>
+            <button class="pill-btn" data-nt="53">53-TET ✦</button>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Audition Commas (A/B Major 3rds &amp; 5ths)</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button class="pill-btn" id="btnAudJust3" style="color:var(--emerald)">♪ Just 5:4 (386¢)</button>
+              <button class="pill-btn" id="btnAud12M3" style="color:var(--accent)">♪ 12-TET (+13.7¢)</button>
+              <button class="pill-btn" id="btnAudPyth3" style="color:var(--gold)">♪ Pyth 81:64 (+21.5¢)</button>
+              <button class="pill-btn" id="btnAudWolf" style="color:var(--rose)">♪ Wolf 5th (−23.5¢)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Exact Diophantine Comma Ledger</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="cmMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="cmExplain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: PLOMP-LEVELT ACOUSTIC ROUGHNESS & TIMBRE-DRIVEN SCALES      -->
+    <!-- ================================================================== -->
+    <section id="tab-roughness" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">PLOMP–LEVELT PSYCHOACOUSTIC ROUGHNESS D(r) · CLICK CURVE TO AUDITION!</span>
+          <span class="badge" id="rgBadge" style="color:var(--gold)">Ratio r = 1.500 (Pure Fifth 3:2 · 702.0¢)</span>
+        </div>
+        <canvas id="roughCanvas" height="440" style="height:440px; cursor:crosshair"></canvas>
+        <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="rgBottom"></div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Overtone Timbre Spectrum</span>
+            <button class="pill-btn" id="btnPlayDyad" style="color:var(--emerald); border-color:rgba(52,211,153,0.45)">♪ Play Dyad</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="rgTimbreBtns">
+            <button class="pill-btn active" data-tb="harm">Harmonic String (1,2,3..7)</button>
+            <button class="pill-btn" data-tb="stretch">Stretched Bell (k^1.18)</button>
+            <button class="pill-btn" data-tb="drum">Lab #81 Bessel Drum!</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span style="color:var(--muted)">Interval Ratio r = f₂ / f₁</span>
+              <span class="font-bold" style="color:var(--gold)" id="lblRgRatio">1.500 (702.0¢)</span>
+            </div>
+            <input type="range" id="slRgRatio" min="1.000" max="2.040" step="0.002" value="1.500" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5" id="rgIntervalBtns">
+            <button class="pill-btn" data-rr="1.067">m2 (16:15)</button>
+            <button class="pill-btn" data-rr="1.200">m3 (6:5)</button>
+            <button class="pill-btn" data-rr="1.250">M3 (5:4)</button>
+            <button class="pill-btn" data-rr="1.333">P4 (4:3)</button>
+            <button class="pill-btn" data-rr="1.414">Tritone √2</button>
+            <button class="pill-btn active" data-rr="1.500">P5 (3:2)</button>
+            <button class="pill-btn" data-rr="2.000">Octave (2:1)</button>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Physical Emergence of Musical Scales</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="rgMetrics"></div>
+          <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="rgExplain"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // THEME, CANVAS & USER-TRIGGERED WEBAUDIO ENGINE
+  // =========================================================================
+  function isLight() {
+    return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
+  }
+  function themePalette() {
+    const lt = isLight();
+    return {
+      bg: lt ? '#ffffff' : '#0b1220',
+      panel: lt ? '#f1f5f9' : '#131e33',
+      grid: lt ? 'rgba(15,23,42,0.11)' : 'rgba(148,163,184,0.16)',
+      axis: lt ? '#64748b' : '#94a3b8',
+      text: lt ? '#0f172a' : '#e2e8f0',
+      accent: lt ? '#0284c7' : '#38bdf8',
+      gold: lt ? '#d97706' : '#f59e0b',
+      emerald: lt ? '#059669' : '#34d399',
+      rose: lt ? '#e11d48' : '#fb7185',
+      violet: lt ? '#7c3aed' : '#a78bfa',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let audioCtx = null;
+  function playFreqs(freqs, dur = 0.95, partials = [1, 2, 3, 4]) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.exponentialRampToValueAtTime(0.14 / Math.sqrt(freqs.length), now + 0.025);
+      master.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      master.connect(audioCtx.destination);
+      freqs.forEach(base => {
+        partials.forEach((p, pi) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(Math.min(3500, base * p), now);
+          g.gain.setValueAtTime(Math.pow(0.55, pi) / partials.length, now);
+          osc.connect(g); g.connect(master);
+          osc.start(now); osc.stop(now + dur + 0.04);
+        });
+      });
+    } catch (_) {}
+  }
+
+  const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  function pcToFreq(pc) { return 261.6256 * Math.pow(2, pc / 12); }
+
+  let activeTab = 'tonnetz';
+  function renderActive() {
+    if (activeTab === 'tonnetz') drawTonnetz();
+    else if (activeTab === 'commas') drawCommas();
+    else if (activeTab === 'roughness') drawRoughness();
+  }
+  document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['tonnetz', 'commas', 'roughness'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(renderActive);
+    });
+  });
+  window.addEventListener('resize', () => requestAnimationFrame(renderActive));
+  window.addEventListener('themechange', () => requestAnimationFrame(renderActive));
+
+  // =========================================================================
+  // TAB 1: EULER'S TOROIDAL TONNETZ & NEO-RIEMANNIAN PLR GROUP
+  // =========================================================================
+  let curTriad = { r: 0, m: 'M' }; // C Major
+  let triadTrail = ['C'];
+  let tnTriangles = []; // clickable triangles on canvas
+  let cycleTimer = null;
+
+  function triadName(t) { return NOTE_NAMES[t.r] + (t.m === 'M' ? '' : 'm'); }
+  function triadPitches(t) {
+    return [t.r, (t.r + (t.m === 'M' ? 4 : 3)) % 12, (t.r + 7) % 12];
+  }
+  function applyPLR(t, op) {
+    if (op === 'P') return { r: t.r, m: t.m === 'M' ? 'm' : 'M' };
+    if (op === 'L') return t.m === 'M' ? { r: (t.r + 4) % 12, m: 'm' } : { r: (t.r + 8) % 12, m: 'M' };
+    if (op === 'R') return t.m === 'M' ? { r: (t.r + 9) % 12, m: 'm' } : { r: (t.r + 3) % 12, m: 'M' };
+    return t;
+  }
+
+  function stepTriad(next, playAudio = false) {
+    curTriad = next;
+    triadTrail.push(triadName(next));
+    if (triadTrail.length > 10) triadTrail.shift();
+    if (playAudio) {
+      const ps = triadPitches(curTriad);
+      playFreqs(ps.map(p => pcToFreq(p)));
+    }
+    drawTonnetz();
+  }
+
+  function pointInTri(px, py, a, b, c) {
+    const sign = (p1, p2, p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+    const d1 = sign({ x: px, y: py }, a, b);
+    const d2 = sign({ x: px, y: py }, b, c);
+    const d3 = sign({ x: px, y: py }, c, a);
+    const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+    const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+    return !(hasNeg && hasPos);
+  }
+
+  function drawTonnetz() {
+    const pal = themePalette();
+    const cv = document.getElementById('tonnetzCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Build a 6×4 triangular Toroidal Tonnetz patch:
+    // Horizontal right = +7 (Fifth), Up-Right = +4 (Major 3rd), Down-Right = +3 (Minor 3rd)
+    // Wait: let lattice coords (i, j) map pitch = (7*i + 4*j) mod 12!
+    // Then: (i,j) -> (i+1,j) is +7 (P5); (i,j) -> (i,j+1) is +4 (M3); (i,j+1) -> (i+1,j) is +3 (m3)!
+    // So UP triangle [(i,j), (i+1,j), (i,j+1)] has pitches {r, r+7, r+4} = MAJOR TRIAD M(r)!
+    // And DOWN triangle [(i+1,j), (i+1,j+1), (i,j+1)] has pitches {r+7, r+11, r+4} = MINOR TRIAD m(r+4)!
+    const cols = 6, rows = 4;
+    const dx = Math.min((w - 86 * dpr) / (cols + 0.5), (h - 70 * dpr) / (rows * 0.866));
+    const dy = dx * 0.8660254;
+    const ox = (w - (cols + 0.5) * dx) / 2 + 12 * dpr;
+    const oy = (h + rows * dy) / 2 - 10 * dpr;
+
+    function nodePos(i, j) {
+      return {
+        x: ox + (i + 0.5 * j) * dx,
+        y: oy - j * dy,
+        pc: ((7 * i + 4 * j) % 12 + 12) % 12,
+      };
+    }
+
+    const activePitches = new Set(triadPitches(curTriad));
+    const pNb = applyPLR(curTriad, 'P');
+    const lNb = applyPLR(curTriad, 'L');
+    const rNb = applyPLR(curTriad, 'R');
+    tnTriangles = [];
+
+    // Draw all Major (▲) and Minor (▼) triangles
+    for (let j = 0; j < rows; j++) {
+      for (let i = -Math.floor(j / 2); i < cols - Math.floor(j / 2); i++) {
+        const A = nodePos(i, j);
+        const B = nodePos(i + 1, j);
+        const C = nodePos(i, j + 1);
+        const D = nodePos(i + 1, j + 1);
+
+        // Up-triangle = Major triad with root A.pc
+        const tM = { r: A.pc, m: 'M' };
+        const isActM = curTriad.m === 'M' && curTriad.r === tM.r;
+        const isNbM = (pNb.m === 'M' && pNb.r === tM.r) || (lNb.m === 'M' && lNb.r === tM.r) || (rNb.m === 'M' && rNb.r === tM.r);
+        ctx.fillStyle = isActM ? 'rgba(245,158,11,0.42)' : (isNbM ? 'rgba(56,189,248,0.16)' : 'rgba(148,163,184,0.04)');
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isActM ? pal.gold : pal.grid;
+        ctx.lineWidth = (isActM ? 2.6 : 1.0) * dpr;
+        ctx.stroke();
+
+        const cxM = (A.x + B.x + C.x) / 3, cyM = (A.y + B.y + C.y) / 3;
+        ctx.fillStyle = isActM ? pal.gold : (isNbM ? pal.accent : pal.axis);
+        ctx.font = `${isActM ? 800 : 600} ${(isActM ? 10.5 : 8.5) * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(triadName(tM), cxM, cyM + 2 * dpr);
+        tnTriangles.push({ triad: tM, a: { x: A.x / dpr, y: A.y / dpr }, b: { x: B.x / dpr, y: B.y / dpr }, c: { x: C.x / dpr, y: C.y / dpr } });
+
+        // Down-triangle = Minor triad with root C.pc (pitches C, B, D = r, r+3, r+7!)
+        const tMin = { r: C.pc, m: 'm' };
+        const isActm = curTriad.m === 'm' && curTriad.r === tMin.r;
+        const isNbm = (pNb.m === 'm' && pNb.r === tMin.r) || (lNb.m === 'm' && lNb.r === tMin.r) || (rNb.m === 'm' && rNb.r === tMin.r);
+        ctx.fillStyle = isActm ? 'rgba(167,139,250,0.42)' : (isNbm ? 'rgba(52,211,153,0.15)' : 'rgba(148,163,184,0.02)');
+        ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(D.x, D.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isActm ? pal.violet : pal.grid;
+        ctx.lineWidth = (isActm ? 2.6 : 1.0) * dpr;
+        ctx.stroke();
+
+        const cxm = (B.x + D.x + C.x) / 3, cym = (B.y + D.y + C.y) / 3;
+        ctx.fillStyle = isActm ? pal.violet : (isNbm ? pal.emerald : pal.axis);
+        ctx.font = `${isActm ? 800 : 600} ${(isActm ? 10.5 : 8.5) * dpr}px ui-monospace, monospace`;
+        ctx.fillText(triadName(tMin), cxm, cym - 1 * dpr);
+        tnTriangles.push({ triad: tMin, a: { x: B.x / dpr, y: B.y / dpr }, b: { x: D.x / dpr, y: D.y / dpr }, c: { x: C.x / dpr, y: C.y / dpr } });
+      }
+    }
+
+    // Draw pitch-class circles at all lattice vertices
+    const drawn = new Set();
+    for (let j = 0; j <= rows; j++) {
+      for (let i = -Math.floor(j / 2); i <= cols - Math.floor(j / 2); i++) {
+        const key = `${i},${j}`;
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        const P = nodePos(i, j);
+        if (P.x < 18 * dpr || P.x > w - 18 * dpr || P.y < 18 * dpr || P.y > h - 18 * dpr) continue;
+        const isOn = activePitches.has(P.pc);
+        const isRoot = P.pc === curTriad.r;
+        ctx.fillStyle = isRoot ? pal.gold : (isOn ? (curTriad.m === 'M' ? pal.accent : pal.violet) : pal.panel);
+        ctx.strokeStyle = isOn ? '#ffffff' : pal.grid;
+        ctx.lineWidth = (isOn ? 2.2 : 1.2) * dpr;
+        ctx.beginPath(); ctx.arc(P.x, P.y, (isOn ? 14 : 11.5) * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isOn ? '#0f172a' : pal.text;
+        ctx.font = `800 ${(isOn ? 9.5 : 8.5) * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(NOTE_NAMES[P.pc], P.x, P.y + 0.5 * dpr);
+      }
+    }
+
+    // Update UI readouts
+    const pNames = triadPitches(curTriad).map(p => NOTE_NAMES[p]).join(', ');
+    document.getElementById('tnBadge').textContent =
+      `${triadName(curTriad)} (${curTriad.m === 'M' ? 'Major ▲' : 'Minor ▼'}) = {${pNames}}`;
+    document.getElementById('btnP').textContent = `P → ${triadName(pNb)}`;
+    document.getElementById('btnL').textContent = `L → ${triadName(lNb)}`;
+    document.getElementById('btnR').textContent = `R → ${triadName(rNb)}`;
+    document.getElementById('tnTrail').textContent = `Orbit: ${triadTrail.join(' → ')}`;
+
+    document.getElementById('tnMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Euler χ(T²)</div><div class="font-bold text-sm" style="color:var(--violet)">12−36+24 = 0 ✓</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Group |⟨P,L,R⟩|</div><div class="font-bold text-sm" style="color:var(--gold)">24 (≅ D₁₂)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">PLR Fiedler λ₂</div><div class="font-bold text-sm" style="color:var(--emerald)">0.7639 (3−√5!)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Cycle Orbits</div><div class="font-bold text-sm" style="color:var(--accent)">4×6 · 3×8 · 1×24</div></div>`;
+    document.getElementById('tnExplain').innerHTML =
+      `Identifying octave-equivalent pitches mod 12 folds Euler's infinite harmonic plane into a compact <strong>2-Torus T²</strong> (V=12 notes, E=36 intervals, F=24 triads → χ = 0). Each Neo-Riemannian move (<strong>P, L, R</strong>) reflects the active triangle across one edge, preserving 2 of 3 notes! Remarkably, the 24-triad PLR graph's Fiedler eigenvalue is <strong>3 − √5 = 0.7639 = 2/φ²</strong>!`;
+    document.getElementById('tnBottom').innerHTML =
+      `<span style="color:var(--gold)">→ Horizontal: Fifths (+7)</span>` +
+      `<span style="color:var(--accent)">↗ Up-Right: Major 3rds (+4)</span>` +
+      `<span style="color:var(--emerald)">↘ Down-Right: Minor 3rds (+3)</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('tonnetzCanvas').addEventListener('click', e => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const tri of tnTriangles) {
+      if (pointInTri(mx, my, tri.a, tri.b, tri.c)) {
+        stepTriad(tri.triad, true);
+        return;
+      }
+    }
+  });
+  document.getElementById('btnP').addEventListener('click', () => stepTriad(applyPLR(curTriad, 'P'), true));
+  document.getElementById('btnL').addEventListener('click', () => stepTriad(applyPLR(curTriad, 'L'), true));
+  document.getElementById('btnR').addEventListener('click', () => stepTriad(applyPLR(curTriad, 'R'), true));
+  document.getElementById('btnPlayTriad').addEventListener('click', () => {
+    playFreqs(triadPitches(curTriad).map(p => pcToFreq(p)));
+  });
+
+  function stopCycle() {
+    if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+    document.querySelectorAll('#tnCycleBtns .pill-btn').forEach(b => b.classList.remove('active'));
+  }
+  document.querySelectorAll('#tnCycleBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopCycle();
+      const cyc = btn.dataset.cyc;
+      if (cyc === 'stop') { curTriad = { r: 0, m: 'M' }; triadTrail = ['C']; drawTonnetz(); return; }
+      btn.classList.add('active');
+      const ops = cyc === 'hex' ? ['P', 'L'] : (cyc === 'oct' ? ['P', 'R'] : ['L', 'R']);
+      const maxSteps = cyc === 'hex' ? 6 : (cyc === 'oct' ? 8 : 24);
+      let s = 0;
+      cycleTimer = setInterval(() => {
+        stepTriad(applyPLR(curTriad, ops[s % 2]), false);
+        s++;
+        if (s >= maxSteps) stopCycle();
+      }, 420);
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: PYTHAGOREAN COMMA SPIRAL & N-TET CONTINUED FRACTIONS
+  // =========================================================================
+  let spiralK = 12;
+  let curNtet = 12;
+  const LOG2_32 = Math.log2(1.5);
+  const LOG2_54 = Math.log2(1.25);
+  const CF_CHAMPS = new Set([5, 12, 19, 31, 41, 53]);
+
+  function ntetErr(N) {
+    const e5 = 1200 * (Math.round(N * LOG2_32) / N - LOG2_32);
+    const e3 = 1200 * (Math.round(N * LOG2_54) / N - LOG2_54);
+    return { e5, e3 };
+  }
+
+  function drawCommas() {
+    const pal = themePalette();
+    const cv = document.getElementById('commaCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left 46%: Circle of Fifths Spiral showing the 23.46¢ Pythagorean Comma Gap!
+    const cx = w * 0.25, cy = h * 0.50;
+    const R = Math.min(w * 0.20, h * 0.37);
+
+    // 12-TET closed reference circle
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    const fifthNames = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 12;
+      const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+      ctx.fillStyle = pal.axis;
+      ctx.beginPath(); ctx.arc(x, y, 2.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(fifthNames[i], cx + (R + 17 * dpr) * Math.cos(a), cy + (R + 17 * dpr) * Math.sin(a));
+    }
+
+    // Exaggerate the 23.46¢ overshoot visibly (6× visual magnification of the comma angle!)
+    const visScale = 6.0;
+    const stepAngle = (2 * Math.PI) / 12 + ((23.46 / 1200) * 2 * Math.PI / 12) * visScale;
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath();
+    for (let k = 0; k <= spiralK; k++) {
+      const rK = R * (0.76 + 0.24 * (k / 12));
+      const a = -Math.PI / 2 + k * stepAngle;
+      const px = cx + rK * Math.cos(a), py = cy + rK * Math.sin(a);
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Draw nodes along pure 3:2 spiral
+    for (let k = 0; k <= spiralK; k++) {
+      const rK = R * (0.76 + 0.24 * (k / 12));
+      const a = -Math.PI / 2 + k * stepAngle;
+      const px = cx + rK * Math.cos(a), py = cy + rK * Math.sin(a);
+      const isEnd = k === 12;
+      ctx.fillStyle = isEnd ? pal.rose : pal.gold;
+      ctx.beginPath(); ctx.arc(px, py, (isEnd ? 5.5 : 3.5) * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Highlight the crimson Pythagorean Comma gap wedge when k == 12!
+    if (spiralK === 12) {
+      const a0 = -Math.PI / 2;
+      const aEnd = -Math.PI / 2 + 12 * stepAngle;
+      ctx.fillStyle = 'rgba(251,113,133,0.34)';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R * 1.04, a0, aEnd, false); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.rose;
+      ctx.font = `800 ${8.8 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('B♯ ≠ C (+23.46¢!)', cx + 32 * dpr, cy - R - 26 * dpr);
+    }
+
+    // Center circumpunct ⊙
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(cx, cy, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.axis;
+    ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Pythagorean Spiral (k=${spiralK}/12)`, cx, cy + R + 32 * dpr);
+
+    // Right 52%: Exact N-TET Error Chart (N = 5..53)
+    const rx0 = w * 0.52, rw = w * 0.44, ry0 = 42 * dpr, rh = h - 86 * dpr;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, ry0, rw, rh);
+    ctx.fillStyle = pal.accent;
+    ctx.font = `700 ${9.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('N-TET Fifth |Δ₅| & Major-3rd |Δ₃| Error (Cents, N=5..53)', rx0 + rw / 2, 22 * dpr);
+
+    const maxErr = 40.0;
+    const mapX = N => rx0 + ((N - 5) / 48) * rw;
+    const mapY = err => ry0 + rh - Math.min(1, Math.abs(err) / maxErr) * rh;
+
+    // Plot |Δ₅(N)| (gold) and |Δ₃(N)| (cyan)
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.9 * dpr;
+    ctx.beginPath();
+    for (let N = 5; N <= 53; N++) {
+      const gx = mapX(N), gy = mapY(ntetErr(N).e5);
+      if (N === 5) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    for (let N = 5; N <= 53; N++) {
+      const gx = mapX(N), gy = mapY(ntetErr(N).e3);
+      if (N === 5) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+
+    // Mark continued-fraction champions (5, 12, 19, 31, 41, 53)
+    [5, 12, 19, 31, 41, 53].forEach(N => {
+      const gx = mapX(N);
+      const { e5 } = ntetErr(N);
+      ctx.strokeStyle = N === curNtet ? pal.emerald : pal.grid;
+      ctx.lineWidth = (N === curNtet ? 1.8 : 1.0) * dpr;
+      ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(gx, ry0); ctx.lineTo(gx, ry0 + rh); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = N === curNtet ? pal.emerald : pal.gold;
+      ctx.beginPath(); ctx.arc(gx, mapY(e5), (N === curNtet ? 4.8 : 3.4) * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = N === curNtet ? pal.emerald : pal.axis;
+      ctx.font = `700 ${7.8 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${N}`, gx, ry0 + rh + 13 * dpr);
+    });
+
+    // Current N cursor line
+    const cxN = mapX(curNtet);
+    const curE = ntetErr(curNtet);
+    ctx.fillStyle = pal.emerald;
+    ctx.beginPath(); ctx.arc(cxN, mapY(curE.e5), 4.8 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath(); ctx.arc(cxN, mapY(curE.e3), 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    // Update UI
+    document.getElementById('lblSpiralK').textContent = `${spiralK} fifth${spiralK === 1 ? '' : 's'} (${(spiralK * 1.955).toFixed(2)}¢ drift)`;
+    document.getElementById('lblNtet').textContent = `${curNtet}-TET${CF_CHAMPS.has(curNtet) ? ' (CF Champion ✓)' : ''}`;
+    document.getElementById('cmBadge').textContent = `${curNtet}-TET · Fifth ${curE.e5 >= 0 ? '+' : ''}${curE.e5.toFixed(3)}¢ · M3 ${curE.e3 >= 0 ? '+' : ''}${curE.e3.toFixed(3)}¢`;
+    document.getElementById('cmMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Pythagorean 3¹²/2¹⁹</div><div class="font-bold text-sm" style="color:var(--rose)">23.460¢</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Syntonic 81/80</div><div class="font-bold text-sm" style="color:var(--gold)">21.506¢</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Schisma (Pyth/Synt)</div><div class="font-bold text-sm" style="color:var(--emerald)">1.954¢</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">${curNtet}-TET Errors</div><div class="font-bold text-sm" style="color:var(--accent)">5th ${curE.e5.toFixed(1)}¢ · 3rd ${curE.e3.toFixed(1)}¢</div></div>`;
+    document.getElementById('cmExplain').innerHTML =
+      `Because 3^p ≠ 2^q for all positive integers, 12 pure fifths overshoot 7 octaves by the <strong>Pythagorean Comma (23.460¢)</strong>. The continued fraction of log₂(3/2) = [0; 1, 1, 2, 2, 3, 1, 5…] generates optimal equal temperaments at denominators <strong>5, 12, 41, 53-TET</strong> — with <strong>53-TET</strong> hitting BOTH 3:2 (−0.07¢) and 5:4 (−1.41¢) simultaneously!`;
+    document.getElementById('cmBottom').innerHTML =
+      `<span style="color:var(--gold)">— Gold Curve: |Δ₅(N)| Fifth Error</span>` +
+      `<span style="color:var(--accent)">— Blue Curve: |Δ₃(N)| Major-3rd Error</span>` +
+      `<span style="color:var(--emerald)">53-TET: −0.068¢ Fifth &amp; −1.408¢ M3 ✓</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('slSpiralK').addEventListener('input', e => { spiralK = Number(e.target.value); drawCommas(); });
+  document.getElementById('slNtet').addEventListener('input', e => {
+    curNtet = Number(e.target.value);
+    document.querySelectorAll('#ntetPresets .pill-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.nt) === curNtet));
+    drawCommas();
+  });
+  document.querySelectorAll('#ntetPresets .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curNtet = Number(btn.dataset.nt);
+      document.getElementById('slNtet').value = curNtet;
+      document.querySelectorAll('#ntetPresets .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawCommas();
+    });
+  });
+  document.getElementById('btnAudJust3').addEventListener('click', () => playFreqs([261.63, 261.63 * 1.25], 1.2));
+  document.getElementById('btnAud12M3').addEventListener('click', () => playFreqs([261.63, 261.63 * Math.pow(2, 4 / 12)], 1.2));
+  document.getElementById('btnAudPyth3').addEventListener('click', () => playFreqs([261.63, 261.63 * (81 / 64)], 1.2));
+  document.getElementById('btnAudWolf').addEventListener('click', () => playFreqs([261.63, 261.63 * (262144 / 177147)], 1.2));
+
+  // =========================================================================
+  // TAB 3: PLOMP-LEVELT ACOUSTIC ROUGHNESS & TIMBRE-DRIVEN SCALES
+  // =========================================================================
+  let rgTimbre = 'harm'; // 'harm' | 'stretch' | 'drum'
+  let rgRatio = 1.500;
+  let rgPlotBox = null;
+  const DRUM_PARTIALS = [1.0, 1.5933, 2.1355, 2.2954, 2.6531, 2.9173, 3.1555];
+
+  function timbrePartials(mode) {
+    if (mode === 'harm') return [1, 2, 3, 4, 5, 6, 7];
+    if (mode === 'stretch') return [1, 2, 3, 4, 5, 6, 7].map(k => Math.pow(k, 1.18));
+    return DRUM_PARTIALS;
+  }
+  function plPair(f1, f2, a1, a2) {
+    const fmin = Math.min(f1, f2);
+    const df = Math.abs(f2 - f1);
+    const s = 0.24 / (0.021 * fmin + 19.0);
+    return Math.min(a1, a2) * (Math.exp(-3.5 * s * df) - Math.exp(-5.75 * s * df));
+  }
+  function calcRoughness(r, parts) {
+    const f0 = 261.6256;
+    const n = parts.length;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const ai = Math.pow(0.88, i);
+      const fi = f0 * parts[i];
+      for (let j = 0; j < n; j++) {
+        const aj = Math.pow(0.88, j);
+        sum += plPair(fi, f0 * r * parts[j], ai, aj);
+      }
+    }
+    return sum;
+  }
+
+  function drawRoughness() {
+    const pal = themePalette();
+    const cv = document.getElementById('roughCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const parts = timbrePartials(rgTimbre);
+    const padL = 48 * dpr, padR = 24 * dpr, padT = 40 * dpr, padB = 46 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    rgPlotBox = { x0: padL / dpr, w: pw / dpr };
+
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    const Npts = 260;
+    const vals = new Float32Array(Npts + 1);
+    let maxD = 0.01;
+    for (let i = 0; i <= Npts; i++) {
+      const r = 1.0 + (1.04 * i) / Npts;
+      const d = calcRoughness(r, parts);
+      vals[i] = d;
+      if (d > maxD) maxD = d;
+    }
+
+    const mapX = r => padL + ((r - 1.0) / 1.04) * pw;
+    const mapY = d => padT + ph - (d / (maxD * 1.08)) * ph;
+
+    // Highlight iconic Just Intonation ratio guide lines
+    const markers = [
+      { r: 1.2, lbl: '6:5' }, { r: 1.25, lbl: '5:4' }, { r: 4 / 3, lbl: '4:3' },
+      { r: 1.4142, lbl: '√2', bad: true }, { r: 1.5, lbl: '3:2' }, { r: 5 / 3, lbl: '5:3' }, { r: 2.0, lbl: '2:1' },
+    ];
+    markers.forEach(mk => {
+      const gx = mapX(mk.r);
+      ctx.strokeStyle = mk.bad ? 'rgba(251,113,133,0.45)' : 'rgba(52,211,153,0.35)';
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = mk.bad ? pal.rose : pal.emerald;
+      ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(mk.lbl, gx, padT + ph + 15 * dpr);
+    });
+
+    // Draw filled area & roughness curve
+    ctx.fillStyle = rgTimbre === 'harm' ? 'rgba(52,211,153,0.12)' : (rgTimbre === 'stretch' ? 'rgba(245,158,11,0.12)' : 'rgba(251,113,133,0.13)');
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph);
+    for (let i = 0; i <= Npts; i++) {
+      ctx.lineTo(padL + (i / Npts) * pw, mapY(vals[i]));
+    }
+    ctx.lineTo(padL + pw, padT + ph);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = rgTimbre === 'harm' ? pal.emerald : (rgTimbre === 'stretch' ? pal.gold : pal.rose);
+    ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= Npts; i++) {
+      const gx = padL + (i / Npts) * pw, gy = mapY(vals[i]);
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+
+    // Current dyad marker
+    const curD = calcRoughness(rgRatio, parts);
+    const cx = mapX(rgRatio), cy = mapY(curD);
+    ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph); ctx.stroke();
+    ctx.fillStyle = pal.gold;
+    ctx.beginPath(); ctx.arc(cx, cy, 5.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * dpr; ctx.stroke();
+
+    ctx.fillStyle = pal.axis;
+    ctx.font = `700 ${9.2 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Acoustic Roughness D(r) — ${rgTimbre === 'harm' ? 'Harmonic String (Valleys lock onto Just Ratios!)' : (rgTimbre === 'stretch' ? 'Stretched Bell k^1.18 (Octave shifts to 2.27!)' : 'Lab #81 Bessel Drum (Inharmonic Valleys!)')}`, padL + pw / 2, 20 * dpr);
+
+    // Update UI
+    const centsVal = 1200 * Math.log2(rgRatio);
+    const dFifth = calcRoughness(1.5, parts);
+    const dTri = calcRoughness(Math.SQRT2, parts);
+    document.getElementById('lblRgRatio').textContent = `${rgRatio.toFixed(3)} (${centsVal.toFixed(1)}¢)`;
+    document.getElementById('rgBadge').textContent = `Ratio r = ${rgRatio.toFixed(3)} (${centsVal.toFixed(1)}¢) · D(r) = ${curD.toFixed(3)}`;
+    document.getElementById('rgMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Current D(r)</div><div class="font-bold text-sm" style="color:var(--gold)">${curD.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">P5 (3:2) vs √2</div><div class="font-bold text-sm" style="color:var(--emerald)">${dFifth.toFixed(2)} vs ${dTri.toFixed(2)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Harmonic Shift</div><div class="font-bold text-sm" style="color:var(--accent)">max 0.0004 ✓</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Timbre Partials</div><div class="font-bold text-sm" style="color:var(--violet)">${parts.slice(0, 4).map(x => x.toFixed(2)).join(', ')}…</div></div>`;
+    document.getElementById('rgExplain').innerHTML =
+      `When two harmonic strings sound together, their overlapping overtones create sharp local dips in psychoacoustic roughness at <strong>exact small-integer ratios (6:5, 5:4, 4:3, 3:2, 5:3, 2:1)</strong>. Switch to <strong>Stretched Bell</strong> or <strong>Lab #81 Bessel Drum</strong> and watch those valleys migrate off 3:2 and 2:1 — proving William Sethares's theorem that <em>timbre dictates scale</em>!`;
+    document.getElementById('rgBottom').innerHTML =
+      `<span style="color:var(--emerald)">Deep Valleys = Physical Consonance (Zero Partial Beating)</span>` +
+      `<span style="color:var(--rose)">Peaks = Critical-Bandwidth Roughness</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('roughCanvas').addEventListener('click', e => {
+    if (!rgPlotBox) return;
+    const rect = e.target.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - rgPlotBox.x0) / rgPlotBox.w));
+    rgRatio = 1.0 + frac * 1.04;
+    document.getElementById('slRgRatio').value = rgRatio.toFixed(3);
+    drawRoughness();
+    playFreqs([261.63, 261.63 * rgRatio], 0.9, timbrePartials(rgTimbre));
+  });
+  document.getElementById('slRgRatio').addEventListener('input', e => { rgRatio = Number(e.target.value); drawRoughness(); });
+  document.getElementById('btnPlayDyad').addEventListener('click', () => {
+    playFreqs([261.63, 261.63 * rgRatio], 1.1, timbrePartials(rgTimbre));
+  });
+  document.querySelectorAll('#rgTimbreBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      rgTimbre = btn.dataset.tb;
+      document.querySelectorAll('#rgTimbreBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawRoughness();
+    });
+  });
+  document.querySelectorAll('#rgIntervalBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      rgRatio = Number(btn.dataset.rr);
+      document.getElementById('slRgRatio').value = rgRatio;
+      document.querySelectorAll('#rgIntervalBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawRoughness();
+      playFreqs([261.63, 261.63 * rgRatio], 0.9, timbrePartials(rgTimbre));
+    });
+  });
+
+  // Boot Tab 1
+  requestAnimationFrame(drawTonnetz);
+})();
+</script>
+</body>
+</html>

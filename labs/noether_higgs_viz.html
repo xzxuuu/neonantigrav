@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="ssbBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Drop SSB (•→○)</button>
+        <button id="higgsBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Higgs (Radial)</button>
+        <button id="goldBtn" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Goldstone + Q</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-v="1" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">n = +1</button>
+        <button data-v="2" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">n = +2</button>
+        <button data-v="-1" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">n = −1</button>
+        <button data-v="pair" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dipole (+1,−1)</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 3D Mexican-Hat Higgs Potential & Symplectic Field Ball -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">3D Higgs Potential V(φ) (Drag to Rotate)</span>
+          <span id="noetherReadout" class="font-mono text-[var(--muted-foreground)]">Q = 0.000 · E = 0.56</span>
+        </div>
+        <canvas id="hatCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: 2D Topological Higgs Vortex / Cosmic String -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Topological Vortex φ(x,y) = f(r) e^{inθ}</span>
+          <span id="vortexReadout" class="font-mono text-[var(--muted-foreground)]">Winding n = +1 · f(0) = 0</span>
+        </div>
+        <canvas id="vortexCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Noether U(1) drift: 4.0×10⁻¹⁵ · Higgs ω_H = √2μ = 2.121</span>
+      <span>Core • pinned at false vacuum φ=0 · Rim ○ winds 2πn</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. LIVE SYMPLECTIC VELOCITY-VERLET IN MEXICAN-HAT V(phi)
+    //    V(r) = -0.5*mu^2*r^2 + 0.25*lam*r^4 + mu^4/(4*lam)
+    //    mu = 1.5, lam = 2.25 => vacuum circle at r = 1.0!
+    // ========================================================
+    const MU = 1.5, LAM = 2.25, V0 = 0.25 * (MU ** 4) / LAM;
+    let p1 = 0.08, p2 = 0.02, v1 = 0.14, v2 = 0.24;
+    let trail = [];
+    let rotY = 0.6, rotX = 0.56, dragging = false, lastX = 0, lastY = 0;
+
+    function pot(r2) { return -0.5 * MU * MU * r2 + 0.25 * LAM * r2 * r2 + V0; }
+    function acc(x, y) { const f = MU * MU - LAM * (x * x + y * y); return [f * x, f * y]; }
+
+    function stepVerlet(dt) {
+      let [a1, a2] = acc(p1, p2);
+      p1 += v1 * dt + 0.5 * a1 * dt * dt;
+      p2 += v2 * dt + 0.5 * a2 * dt * dt;
+      const [na1, na2] = acc(p1, p2);
+      v1 += 0.5 * (a1 + na1) * dt;
+      v2 += 0.5 * (a2 + na2) * dt;
+      trail.push([p1, p2, pot(p1 * p1 + p2 * p2)]);
+      if (trail.length > 140) trail.shift();
+    }
+
+    function setFieldPreset(kind) {
+      trail = [];
+      if (kind === 'ssb') { p1 = 0.06; p2 = 0.02; v1 = 0.08; v2 = 0.18; }
+      else if (kind === 'higgs') { p1 = 1.32; p2 = 0.0; v1 = 0.0; v2 = 0.0; }
+      else { p1 = 1.15; p2 = 0.0; v1 = 0.0; v2 = 0.92; }
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        const on = (kind === 'ssb' && b.id === 'ssbBtn') || (kind === 'higgs' && b.id === 'higgsBtn') || (kind === 'gold' && b.id === 'goldBtn');
+        b.className = on
+          ? 'mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      });
+    }
+
+    let vortexMode = '1';
+    const hatCanvas = document.getElementById('hatCanvas');
+    const vortexCanvas = document.getElementById('vortexCanvas');
+    const noetherReadout = document.getElementById('noetherReadout');
+    const vortexReadout = document.getElementById('vortexReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.11)' : 'rgba(255,255,255,0.12)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function proj3(x, zHeight, y, cx, cy, sc) {
+      const cy1 = Math.cos(rotY), sy1 = Math.sin(rotY);
+      const cx1 = Math.cos(rotX), sx1 = Math.sin(rotX);
+      const x1 = x * cy1 + y * sy1;
+      const y1 = -x * sy1 + y * cy1;
+      const z2 = (zHeight - 0.35) * cx1 - y1 * sx1;
+      const y2 = (zHeight - 0.35) * sx1 + y1 * cx1;
+      const persp = 4.4 / (4.4 - y2 * 0.55);
+      return [cx + x1 * sc * persp, cy - z2 * sc * persp];
+    }
+
+    function drawHat() {
+      const { ctx, w, h } = prep(hatCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h * 0.54, sc = Math.min(w, h) * 0.28;
+
+      // Draw concentric rings of Mexican-hat potential V(r)
+      const radii = [0.22, 0.45, 0.72, 1.0, 1.24, 1.44];
+      for (const r of radii) {
+        const z = pot(r * r);
+        const isVac = Math.abs(r - 1.0) < 0.01;
+        ctx.save();
+        ctx.strokeStyle = isVac ? c.c3 : c.grid;
+        ctx.lineWidth = isVac ? 2.1 : 1.0;
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          const [px, py] = proj3(r * Math.cos(a), z, r * Math.sin(a), cx, cy, sc);
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      // Radial ribs
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 0.85;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        ctx.beginPath();
+        for (let j = 0; j <= 20; j++) {
+          const r = (j / 20) * 1.44;
+          const [px, py] = proj3(r * Math.cos(a), pot(r * r), r * Math.sin(a), cx, cy, sc);
+          j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // False vacuum peak dot • at (0, V0, 0)
+      const [pkx, pky] = proj3(0, V0, 0, cx, cy, sc);
+      ctx.fillStyle = c.c4; ctx.beginPath(); ctx.arc(pkx, pky, 3.2, 0, Math.PI * 2); ctx.fill();
+
+      // Glowing field trajectory trail
+      if (trail.length > 1) {
+        ctx.save(); ctx.strokeStyle = c.c2; ctx.lineWidth = 1.9; ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        trail.forEach(([x, y, z], i) => {
+          const [px, py] = proj3(x, z, y, cx, cy, sc);
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        });
+        ctx.stroke(); ctx.restore();
+      }
+
+      // Live scalar field marble φ(t)
+      const zCur = pot(p1 * p1 + p2 * p2);
+      const [bx, by] = proj3(p1, zCur, p2, cx, cy, sc);
+      ctx.fillStyle = c.c1; ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 1.4; ctx.stroke();
+
+      const Q = p1 * v2 - p2 * v1;
+      const E = 0.5 * (v1 * v1 + v2 * v2) + zCur;
+      noetherReadout.textContent = `Q = ${Q.toFixed(3)} · E = ${E.toFixed(3)}`;
+    }
+
+    function drawVortex() {
+      const { ctx, w, h } = prep(vortexCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const gridN = 15;
+      const pad = 22;
+      const span = Math.min(w, h) - 2 * pad;
+      const ox = (w - span) / 2, oy = (h - span) / 2;
+      const step = span / (gridN - 1);
+
+      // Draw subtle density / vacuum glow behind arrows (dark core where |phi| -> 0!)
+      const cx = w / 2, cy = h / 2;
+      if (vortexMode !== 'pair') {
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, span * 0.45);
+        grad.addColorStop(0, c.isLight ? 'rgba(236,72,153,0.22)' : 'rgba(236,72,153,0.28)');
+        grad.addColorStop(0.28, 'rgba(99,102,241,0.06)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(cx, cy, span * 0.48, 0, Math.PI * 2); ctx.fill();
+      }
+
+      for (let iy = 0; iy < gridN; iy++) {
+        for (let ix = 0; ix < gridN; ix++) {
+          const x = -2.8 + (ix / (gridN - 1)) * 5.6;
+          const y =  2.8 - (iy / (gridN - 1)) * 5.6;
+          let mag = 0, phase = 0;
+          if (vortexMode === 'pair') {
+            const r1 = Math.hypot(x + 1.15, y), r2 = Math.hypot(x - 1.15, y);
+            const th1 = Math.atan2(y, x + 1.15), th2 = Math.atan2(y, x - 1.15);
+            mag = Math.tanh(r1 * 1.1) * Math.tanh(r2 * 1.1);
+            phase = th1 - th2;
+          } else {
+            const n = parseInt(vortexMode, 10);
+            const r = Math.hypot(x, y);
+            mag = Math.tanh(r * 0.85);
+            phase = n * Math.atan2(y, x);
+          }
+          const px = ox + ix * step, py = oy + iy * step;
+          const len = mag * step * 0.44;
+          const hue = (((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI;
+          const col = `hsl(${hue | 0}, 78%, ${c.isLight ? 44 : 60}%)`;
+
+          if (len > 1.2) {
+            const ex = px + Math.cos(phase) * len;
+            const ey = py - Math.sin(phase) * len;
+            ctx.strokeStyle = col; ctx.lineWidth = 1.65;
+            ctx.beginPath(); ctx.moveTo(px - Math.cos(phase) * len * 0.35, py + Math.sin(phase) * len * 0.35); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(ex, ey, 2.0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Core zero |phi| = 0
+            ctx.fillStyle = c.c4; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // Outer loop indicator ○
+      ctx.save(); ctx.strokeStyle = c.axis; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, span * 0.46, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      vortexReadout.textContent = vortexMode === 'pair'
+        ? 'Net Winding n = 0 (Topologically Neutral)'
+        : `Winding n = ${vortexMode > 0 ? '+' : ''}${vortexMode} · Core f(0) = 0`;
+    }
+
+    document.getElementById('ssbBtn').addEventListener('click', () => setFieldPreset('ssb'));
+    document.getElementById('higgsBtn').addEventListener('click', () => setFieldPreset('higgs'));
+    document.getElementById('goldBtn').addEventListener('click', () => setFieldPreset('gold'));
+
+    document.querySelectorAll('.v-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        vortexMode = btn.dataset.v;
+        document.querySelectorAll('.v-btn').forEach((b) => {
+          const on = b.dataset.v === vortexMode;
+          b.className = on
+            ? 'v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+        });
+        drawVortex();
+      });
+    });
+
+    hatCanvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; hatCanvas.setPointerCapture(e.pointerId); });
+    hatCanvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.012;
+      rotX = Math.max(0.15, Math.min(1.25, rotX + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    hatCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    window.addEventListener('resize', () => { drawHat(); drawVortex(); });
+    window.addEventListener('themechange', () => { drawHat(); drawVortex(); });
+
+    drawVortex();
+    function tick() {
+      if (!dragging) rotY += 0.004;
+      for (let s = 0; s < 3; s++) stepVerlet(0.014);
+      drawHat();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

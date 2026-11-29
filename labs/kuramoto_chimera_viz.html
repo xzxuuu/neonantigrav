@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex items-center gap-2.5">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Coupling K</span>
+          <input id="kSlider" type="range" min="0" max="4.8" step="0.05" value="2.80" class="w-24 accent-[var(--primary)]" />
+          <span id="kVal" class="text-[var(--foreground)] w-9">2.80</span>
+        </label>
+        <button id="kcBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">K_c = 2.0</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="kurBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Kuramoto ⊙</button>
+        <button id="chiBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Chimera (Identical)</button>
+        <button id="kickBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">Scramble</button>
+      </div>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Live Swarm / Chimera on Unit Circle ⊙ -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="leftTitle" class="font-medium text-[var(--foreground)]">Live Kuramoto Swarm: Z(t) = R e^{iΨ}</span>
+          <span id="rReadout" class="font-mono text-[var(--muted-foreground)]">R = 0.00</span>
+        </div>
+        <canvas id="swarmCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+
+      <!-- Right: Ott-Antonsen Phase Transition / Chimera Local Order Profile -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Phase Transition: R(K) = √(1 − 2/K)</span>
+          <span id="rightSub" class="font-mono text-[var(--muted-foreground)]">K_c = 2γ = 2.00</span>
+        </div>
+        <canvas id="curveCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>At K=4.0: Sim R=0.7088 vs Exact √½=0.7071 · Josephson / Neural Phase-Locking</span>
+      <span>Chimera gap: R_coh=1.00 vs R_chaos=0.20</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. LIVE KURAMOTO SWARM (N = 100, Lorentzian gamma = 1)
+    // ========================================================
+    const N_KUR = 100;
+    const omegas = new Float64Array(N_KUR);
+    const thetaK = new Float64Array(N_KUR);
+    for (let i = 0; i < N_KUR; i++) {
+      const u = (i + 0.5) / N_KUR;
+      omegas[i] = Math.max(-12, Math.min(12, Math.tan(Math.PI * (u - 0.5))));
+      thetaK[i] = Math.random() * Math.PI * 2;
+    }
+
+    let K = 2.80;
+    let mode = 'kuramoto'; // 'kuramoto' | 'chimera'
+    let trailZ = [];
+
+    function stepKuramoto(dt) {
+      let cx = 0, cy = 0;
+      for (let i = 0; i < N_KUR; i++) { cx += Math.cos(thetaK[i]); cy += Math.sin(thetaK[i]); }
+      cx /= N_KUR; cy /= N_KUR;
+      for (let i = 0; i < N_KUR; i++) {
+        const th = thetaK[i];
+        const dth = omegas[i] + K * (cy * Math.cos(th) - cx * Math.sin(th));
+        thetaK[i] = (th + dt * dth) % (Math.PI * 2);
+      }
+      trailZ.push([cx, cy]);
+      if (trailZ.length > 90) trailZ.shift();
+      return [cx, cy, Math.hypot(cx, cy)];
+    }
+
+    // ========================================================
+    // 2. LIVE CHIMERA STATE ON 96 IDENTICAL OSCILLATORS
+    //    Abrams-Strogatz cosine kernel G_jk = (1 + A cos(x_j - x_k))/M, alpha = 1.457
+    // ========================================================
+    const M_CHI = 96;
+    const A_CHI = 0.995, ALPHA_CHI = 1.457;
+    const thetaC = new Float64Array(M_CHI);
+    const cosX = new Float64Array(M_CHI), sinX = new Float64Array(M_CHI);
+    for (let j = 0; j < M_CHI; j++) {
+      const x = -Math.PI + (j / M_CHI) * 2 * Math.PI;
+      cosX[j] = Math.cos(x); sinX[j] = Math.sin(x);
+    }
+
+    function seedChimera() {
+      for (let j = 0; j < M_CHI; j++) {
+        const x = -Math.PI + (j / M_CHI) * 2 * Math.PI;
+        thetaC[j] = 6.0 * Math.exp(-0.76 * x * x) * (Math.random() - 0.5);
+      }
+      // Fast warm-up so Chimera dome is crisp right away
+      for (let s = 0; s < 160; s++) stepChimera(0.05);
+    }
+
+    // O(M) fast trigonometric expansion of cosine-kernel Chimera!
+    function stepChimera(dt) {
+      let z0r = 0, z0i = 0, zcr = 0, zci = 0, zsr = 0, zsi = 0;
+      for (let k = 0; k < M_CHI; k++) {
+        const cr = Math.cos(thetaC[k]), ci = Math.sin(thetaC[k]);
+        z0r += cr; z0i += ci;
+        zcr += cr * cosX[k]; zci += ci * cosX[k];
+        zsr += cr * sinX[k]; zsi += ci * sinX[k];
+      }
+      z0r /= M_CHI; z0i /= M_CHI;
+      zcr /= M_CHI; zci /= M_CHI;
+      zsr /= M_CHI; zsi /= M_CHI;
+      for (let j = 0; j < M_CHI; j++) {
+        const wr = z0r + A_CHI * (cosX[j] * zcr + sinX[j] * zsr);
+        const wi = z0i + A_CHI * (cosX[j] * zci + sinX[j] * zsi);
+        const ph = thetaC[j] + ALPHA_CHI;
+        const dth = wi * Math.cos(ph) - wr * Math.sin(ph);
+        thetaC[j] = (thetaC[j] + dt * dth) % (Math.PI * 2);
+      }
+    }
+
+    function computeLocalR() {
+      const out = new Float32Array(M_CHI);
+      for (let j = 0; j < M_CHI; j++) {
+        let sx = 0, sy = 0;
+        for (let d = -3; d <= 3; d++) {
+          const th = thetaC[(j + d + M_CHI) % M_CHI];
+          sx += Math.cos(th); sy += Math.sin(th);
+        }
+        out[j] = Math.hypot(sx, sy) / 7;
+      }
+      return out;
+    }
+
+    // Verified Python Kuramoto points
+    const PY_K = [0.4,0.8,1.2,1.6,1.9,2.1,2.3,2.6,3.0,3.5,4.0,4.8];
+    const PY_R = [0.073,0.087,0.070,0.104,0.145,0.226,0.373,0.481,0.580,0.656,0.709,0.765];
+
+    const swarmCanvas = document.getElementById('swarmCanvas');
+    const curveCanvas = document.getElementById('curveCanvas');
+    const kSlider = document.getElementById('kSlider');
+    const kVal = document.getElementById('kVal');
+    const rReadout = document.getElementById('rReadout');
+    const leftTitle = document.getElementById('leftTitle');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightSub = document.getElementById('rightSub');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    let liveR = 0;
+
+    function drawSwarm(cxZ, cyZ, Rval) {
+      const { ctx, w, h } = prep(swarmCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.39;
+
+      if (mode === 'kuramoto') {
+        // Unit circle ○
+        ctx.strokeStyle = c.axis; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.stroke();
+
+        // Centroid spiral trail inside ○
+        if (trailZ.length > 1) {
+          ctx.save(); ctx.strokeStyle = c.c3; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          trailZ.forEach(([x, y], i) => {
+            const px = cx + x * R, py = cy - y * R;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          });
+          ctx.stroke(); ctx.restore();
+        }
+
+        // Individual oscillators on the rim ○
+        for (let i = 0; i < N_KUR; i++) {
+          const th = thetaK[i];
+          const px = cx + Math.cos(th) * R;
+          const py = cy - Math.sin(th) * R;
+          const locked = Math.abs(omegas[i]) < K * Rval;
+          ctx.fillStyle = locked ? c.c2 : c.c1;
+          ctx.globalAlpha = locked ? 0.92 : 0.45;
+          ctx.beginPath(); ctx.arc(px, py, locked ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Centroid vector Z(t) = R e^{i Psi}
+        const zx = cx + cxZ * R, zy = cy - cyZ * R;
+        ctx.strokeStyle = c.c3; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(zx, zy); ctx.stroke();
+        ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(zx, zy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = c.muted; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+        rReadout.textContent = `R = ${Rval.toFixed(3)} ${K > 2 ? '(Phase-Locked)' : '(Incoherent)'}`;
+      } else {
+        // Chimera Ring: position j around ring, color by phase sin(theta), radial height by R_local!
+        const rLoc = computeLocalR();
+        ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.72, 0, Math.PI * 2); ctx.stroke();
+
+        let minR = 1, maxR = 0;
+        for (let j = 0; j < M_CHI; j++) {
+          const ang = (j / M_CHI) * Math.PI * 2;
+          const rl = rLoc[j];
+          if (rl < minR) minR = rl;
+          if (rl > maxR) maxR = rl;
+          const rad = R * (0.58 + 0.46 * rl);
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy - Math.sin(ang) * rad;
+          const ph = ((thetaC[j] % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const hue = (ph / (Math.PI * 2)) * 360;
+          ctx.fillStyle = rl > 0.78 ? c.c2 : `hsl(${hue | 0}, 78%, 58%)`;
+          ctx.beginPath(); ctx.arc(px, py, rl > 0.78 ? 3.5 : 3.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText('Coherent Dome (green)', 10, 16);
+        ctx.fillText('Chaotic Sea (rainbow)', 10, h - 8);
+        rReadout.textContent = `R_loc: ${minR.toFixed(2)} ↔ ${maxR.toFixed(2)}`;
+      }
+    }
+
+    function drawCurve() {
+      const { ctx, w, h } = prep(curveCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const padL = 34, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      if (mode === 'kuramoto') {
+        const xm = (k) => padL + (k / 5.0) * pw;
+        const ym = (r) => padT + ph - (r / 1.0) * ph;
+
+        ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+        for (const yv of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
+        ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(xm(2.0), padT); ctx.lineTo(xm(2.0), h - padB); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+        // Exact Ott-Antonsen curve
+        ctx.strokeStyle = c.c2; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const kv = (i / 120) * 4.95;
+          const rv = kv > 2.0 ? Math.sqrt(1 - 2.0 / kv) : 0;
+          i === 0 ? ctx.moveTo(xm(kv), ym(rv)) : ctx.lineTo(xm(kv), ym(rv));
+        }
+        ctx.stroke();
+
+        // Python Monte Carlo verification dots
+        ctx.fillStyle = c.c1;
+        PY_K.forEach((kv, i) => { ctx.beginPath(); ctx.arc(xm(kv), ym(PY_R[i]), 3.0, 0, Math.PI * 2); ctx.fill(); });
+
+        // Live (K, R(t)) indicator
+        ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(xm(K), ym(liveR), 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.fg; ctx.lineWidth = 1.3; ctx.stroke();
+
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText('1.0', 8, ym(1.0) + 8); ctx.fillText('0.5', 8, ym(0.5) + 3);
+        ctx.fillText('K=0', padL, h - 8); ctx.fillText('K_c=2.0', xm(2.0) - 18, h - 8); ctx.fillText('5.0', w - 26, h - 8);
+        ctx.fillStyle = c.c2; ctx.fillText('Exact √(1−2/K)', padL + 8, padT + 12);
+        ctx.fillStyle = c.c1; ctx.fillText('● N=300 Sim', padL + 8, padT + 25);
+      } else {
+        // Live Chimera spatial profile: phase theta_j vs ring index j, plus R_local(j)!
+        const rLoc = computeLocalR();
+        const xm = (j) => padL + (j / (M_CHI - 1)) * pw;
+        const ym = (v) => padT + ph - v * ph;
+        ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+        // Phase dots (normalized 0..1)
+        ctx.fillStyle = c.c4; ctx.globalAlpha = 0.65;
+        for (let j = 0; j < M_CHI; j++) {
+          const ph = (((thetaC[j] % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+          ctx.beginPath(); ctx.arc(xm(j), ym(ph), 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Local coherence curve R_local(x)
+        ctx.strokeStyle = c.c2; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let j = 0; j < M_CHI; j++) {
+          j === 0 ? ctx.moveTo(xm(j), ym(rLoc[j])) : ctx.lineTo(xm(j), ym(rLoc[j]));
+        }
+        ctx.stroke();
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillStyle = c.c2; ctx.fillText('— R_local(x) Coherence', padL + 8, padT + 12);
+        ctx.fillStyle = c.c4; ctx.fillText('● Oscillator Phases θ_j', padL + 8, padT + 25);
+        ctx.fillStyle = c.muted; ctx.fillText('Ring Space x ∈ [−π, π]', w / 2 - 58, h - 8);
+      }
+    }
+
+    kSlider.addEventListener('input', () => { K = parseFloat(kSlider.value); kVal.textContent = K.toFixed(2); });
+    document.getElementById('kcBtn').addEventListener('click', () => { K = 2.0; kSlider.value = '2.0'; kVal.textContent = '2.00'; });
+    document.getElementById('kickBtn').addEventListener('click', () => {
+      if (mode === 'kuramoto') {
+        for (let i = 0; i < N_KUR; i++) thetaK[i] = Math.random() * Math.PI * 2;
+        trailZ = [];
+      } else {
+        seedChimera();
+      }
+    });
+
+    const setMode = (m) => {
+      mode = m;
+      document.getElementById('kurBtn').className = m === 'kuramoto'
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      document.getElementById('chiBtn').className = m === 'chimera'
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      leftTitle.textContent = m === 'kuramoto' ? 'Live Kuramoto Swarm: Z(t) = R e^{iΨ}' : 'Chimera Ring: 96 Identical Oscillators';
+      rightTitle.textContent = m === 'kuramoto' ? 'Phase Transition: R(K) = √(1 − 2/K)' : 'Coexistence: Sync Dome + Chaotic Sea';
+      rightSub.textContent = m === 'kuramoto' ? 'K_c = 2γ = 2.00' : 'Abrams–Strogatz α=1.457';
+    };
+    document.getElementById('kurBtn').addEventListener('click', () => setMode('kuramoto'));
+    document.getElementById('chiBtn').addEventListener('click', () => setMode('chimera'));
+
+    seedChimera();
+    function tick() {
+      if (mode === 'kuramoto') {
+        const [cxZ, cyZ, Rval] = stepKuramoto(0.035);
+        liveR = Rval;
+        drawSwarm(cxZ, cyZ, Rval);
+      } else {
+        stepChimera(0.055);
+        stepChimera(0.055);
+        drawSwarm(0, 0, 0);
+      }
+      drawCurve();
+      requestAnimationFrame(tick);
+    }
+    window.addEventListener('resize', () => { drawCurve(); });
+    window.addEventListener('themechange', () => { drawCurve(); });
+    tick();
+  </script>
+</body>
+</html>

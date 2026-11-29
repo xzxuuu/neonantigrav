@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="driftBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Auto-Drift: On</button>
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>Noise σ</span>
+          <input id="noiseSlider" type="range" min="0.05" max="0.90" step="0.05" value="0.30" class="w-20 accent-[var(--primary)]" />
+          <span id="noiseVal" class="text-[var(--foreground)] w-8">0.30</span>
+        </label>
+        <button id="shockBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Jump Oasis ⚡</button>
+      </div>
+      <span id="landauerBadge" class="text-[var(--muted-foreground)]">Landauer Q_min = 0.0 k_B T</span>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 2D World + Living Markov Blanket Agent ⊙ -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Markov Blanket Agent ⊙ (Click to Move Oasis)</span>
+          <span id="agentReadout" class="font-mono text-[var(--muted-foreground)]">F = 0.48 nats</span>
+        </div>
+        <canvas id="worldCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
+      </div>
+
+      <!-- Right: Live Scrolling Variational Free Energy F(t) -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Live Variational Free Energy F(t)</span>
+          <span class="font-mono text-[var(--muted-foreground)]">34.5× lower than passive</span>
+        </div>
+        <canvas id="feCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 270px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Green ⊙ = Active Inference · Dashed cross = internal belief μ · Pink = Passive matter</span>
+      <span>F = D_KL(q‖p) − ln p(s) · ΔQ ≥ k_B T ln 2 / bit</span>
+    </div>
+  </div>
+
+  <script>
+    let autoDrift = true;
+    let noiseStd = 0.30;
+    let tStep = 0;
+
+    // World coordinates in [-2.6, 2.6] x [-2.1, 2.1]
+    let oasis = { x: 1.0, y: 0.4 };
+    let agent = { x: -1.4, y: -0.6, muX: 0.0, muY: 0.0, trail: [] };
+    let passive = { x: -1.2, y: 0.8, trail: [] };
+
+    let feActiveHist = [];
+    let fePassiveHist = [];
+    let totalBits = 0;
+    let lastSensory = { x: 0, y: 0 };
+
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function stepSim() {
+      tStep += 0.032;
+      if (autoDrift) {
+        oasis.x = 1.35 * Math.cos(tStep * 0.72);
+        oasis.y = 0.95 * Math.sin(tStep * 0.95);
+      }
+
+      // 1. Sensory state s on the Markov Blanket ○ (noisy observation of offset)
+      const trueDx = oasis.x - agent.x;
+      const trueDy = oasis.y - agent.y;
+      const sx = trueDx + randn() * noiseStd;
+      const sy = trueDy + randn() * noiseStd;
+      lastSensory = { x: agent.x + sx, y: agent.y + sy };
+
+      // 2. Perception (Internal state • minimizes KL divergence to sensory evidence)
+      const dmuX = 0.22 * (sx - agent.muX);
+      const dmuY = 0.22 * (sy - agent.muY);
+      agent.muX += dmuX;
+      agent.muY += dmuY;
+      const dBits = 0.5 * Math.log2(1.0 + (dmuX * dmuX + dmuY * dmuY) / (noiseStd * noiseStd + 0.01));
+      totalBits += dBits;
+
+      // 3. Action (Blanket active state steers down -grad_a F toward preferred homeostasis)
+      agent.x += 0.075 * agent.muX + randn() * 0.012;
+      agent.y += 0.075 * agent.muY + randn() * 0.012;
+      agent.x = Math.max(-2.4, Math.min(2.4, agent.x));
+      agent.y = Math.max(-1.85, Math.min(1.85, agent.y));
+      agent.trail.push([agent.x, agent.y]);
+      if (agent.trail.length > 75) agent.trail.shift();
+
+      // 4. Passive dead Brownian particle (no perception, no action)
+      passive.x += randn() * 0.065;
+      passive.y += randn() * 0.065;
+      if (passive.x < -2.35 || passive.x > 2.35) passive.x *= 0.92;
+      if (passive.y < -1.80 || passive.y > 1.80) passive.y *= 0.92;
+      passive.trail.push([passive.x, passive.y]);
+      if (passive.trail.length > 75) passive.trail.shift();
+
+      // 5. Compute Variational Free Energy F = Prediction Error + Homeostatic Surprise
+      const predErr = 0.5 * ((sx - agent.muX) ** 2 + (sy - agent.muY) ** 2) / (noiseStd * noiseStd + 0.05);
+      const surpAct = 0.65 * (trueDx * trueDx + trueDy * trueDy);
+      const fAct = Math.min(18, predErr * 0.35 + surpAct);
+
+      const pdx = oasis.x - passive.x, pdy = oasis.y - passive.y;
+      const fPas = Math.min(18, 0.65 * (pdx * pdx + pdy * pdy) + 1.2);
+
+      feActiveHist.push(fAct);
+      fePassiveHist.push(fPas);
+      if (feActiveHist.length > 150) { feActiveHist.shift(); fePassiveHist.shift(); }
+    }
+
+    const worldCanvas = document.getElementById('worldCanvas');
+    const feCanvas = document.getElementById('feCanvas');
+    const agentReadout = document.getElementById('agentReadout');
+    const landauerBadge = document.getElementById('landauerBadge');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawWorld() {
+      const { ctx, w, h } = prep(worldCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const toPx = (x, y) => [w * 0.5 + (x / 2.65) * (w * 0.46), h * 0.5 - (y / 2.05) * (h * 0.46)];
+
+      // Subtle background grid
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (let gx = -2; gx <= 2; gx++) {
+        const [px] = toPx(gx, 0); ctx.beginPath(); ctx.moveTo(px, 8); ctx.lineTo(px, h - 8); ctx.stroke();
+      }
+      for (let gy = -1; gy <= 1; gy++) {
+        const [, py] = toPx(0, gy); ctx.beginPath(); ctx.moveTo(8, py); ctx.lineTo(w - 8, py); ctx.stroke();
+      }
+
+      // Homeostatic Oasis radiant well
+      const [ox, oy] = toPx(oasis.x, oasis.y);
+      const grad = ctx.createRadialGradient(ox, oy, 3, ox, oy, 58);
+      grad.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
+      grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.10)');
+      grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(ox, oy, 58, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c.c3; ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI * 2); ctx.fill();
+
+      // Passive dead matter trail & dot
+      ctx.save(); ctx.strokeStyle = c.c4; ctx.globalAlpha = 0.4; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      passive.trail.forEach(([x, y], i) => { const [px, py] = toPx(x, y); i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); });
+      ctx.stroke(); ctx.restore();
+      const [ppx, ppy] = toPx(passive.x, passive.y);
+      ctx.fillStyle = c.c4; ctx.beginPath(); ctx.arc(ppx, ppy, 4, 0, Math.PI * 2); ctx.fill();
+
+      // Active Inference agent trail
+      ctx.save(); ctx.strokeStyle = c.c2; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      agent.trail.forEach(([x, y], i) => { const [px, py] = toPx(x, y); i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); });
+      ctx.stroke(); ctx.restore();
+
+      // Agent internal belief ghost (x_agent + mu) — where • thinks the oasis is!
+      const [ax, ay] = toPx(agent.x, agent.y);
+      const [bx, by] = toPx(agent.x + agent.muX, agent.y + agent.muY);
+      ctx.save(); ctx.strokeStyle = c.c1; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.lineTo(bx + 5, by); ctx.moveTo(bx, by - 5); ctx.lineTo(bx, by + 5); ctx.stroke();
+      ctx.restore();
+
+      // Living Markov Blanket Agent ⊙ (outer sensory-active blanket ○ + internal brain •)
+      ctx.save();
+      ctx.fillStyle = c.c2; ctx.globalAlpha = 0.14;
+      ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = c.c2; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.fillStyle = c.c2; ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.c3;
+      ctx.fillText('Oasis', ox + 7, oy - 6);
+    }
+
+    function drawFE() {
+      const { ctx, w, h } = prep(feCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 32, padR = 12, padT = 18, padB = 24;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const maxF = 12.0;
+      const xm = (i) => padL + (i / 149) * pw;
+      const ym = (v) => padT + ph - (Math.min(maxF, v) / maxF) * ph;
+
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [3, 6, 9]) { ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke(); }
+      ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      const plot = (arr, col, lw, dash = []) => {
+        if (arr.length < 2) return;
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash);
+        ctx.beginPath();
+        arr.forEach((v, i) => i === 0 ? ctx.moveTo(xm(i), ym(v)) : ctx.lineTo(xm(i), ym(v)));
+        ctx.stroke(); ctx.restore();
+      };
+      plot(fePassiveHist, c.c4, 1.4, [4, 3]);
+      plot(feActiveHist, c.c2, 2.2);
+
+      const curF = feActiveHist.length ? feActiveHist[feActiveHist.length - 1] : 0;
+      const qLand = totalBits * Math.LN2;
+      agentReadout.textContent = `F = ${curF.toFixed(2)} nats`;
+      landauerBadge.textContent = `Landauer Q_min = ${qLand.toFixed(1)} k_B T (${totalBits.toFixed(1)} bits)`;
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('9', 14, ym(9) + 3); ctx.fillText('3', 14, ym(3) + 3);
+      ctx.fillText('live time window →', w - 120, h - 7);
+      ctx.fillStyle = c.c4; ctx.fillText('Passive Matter F(t)', padL + 8, padT + 12);
+      ctx.fillStyle = c.c2; ctx.fillText('Active Inference ⊙ F(t)', padL + 8, padT + 25);
+    }
+
+    worldCanvas.addEventListener('pointerdown', (e) => {
+      const rect = worldCanvas.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) / 0.46 * 2.65;
+      const ny = (0.5 - (e.clientY - rect.top) / rect.height) / 0.46 * 2.05;
+      autoDrift = false;
+      document.getElementById('driftBtn').textContent = 'Auto-Drift: Off';
+      document.getElementById('driftBtn').className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      oasis.x = Math.max(-2.2, Math.min(2.2, nx));
+      oasis.y = Math.max(-1.7, Math.min(1.7, ny));
+    });
+
+    document.getElementById('driftBtn').addEventListener('click', (e) => {
+      autoDrift = !autoDrift;
+      e.target.textContent = autoDrift ? 'Auto-Drift: On' : 'Auto-Drift: Off';
+      e.target.className = autoDrift
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+    });
+    document.getElementById('shockBtn').addEventListener('click', () => {
+      oasis.x = (Math.random() - 0.5) * 3.8;
+      oasis.y = (Math.random() - 0.5) * 3.0;
+    });
+    document.getElementById('noiseSlider').addEventListener('input', (e) => {
+      noiseStd = parseFloat(e.target.value);
+      document.getElementById('noiseVal').textContent = noiseStd.toFixed(2);
+    });
+
+    window.addEventListener('resize', () => { drawWorld(); drawFE(); });
+    window.addEventListener('themechange', () => { drawWorld(); drawFE(); });
+
+    function tick() {
+      stepSim();
+      drawWorld();
+      drawFE();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

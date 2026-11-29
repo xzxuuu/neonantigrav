@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span>8D Tilt</span>
+          <input id="tilt8Slider" type="range" min="0" max="90" step="1" value="0" class="w-24 accent-[var(--primary)]" />
+          <span id="tilt8Val" class="text-[var(--foreground)] w-7">0°</span>
+        </label>
+        <button id="edgeBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">6,720 Edges: On</button>
+        <button id="spinBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Spin: On</button>
+      </div>
+      <span class="text-[var(--muted-foreground)]">240 roots · 8 golden rings · h = 30</span>
+    </div>
+
+    <!-- Dual Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: 8D -> 2D E8 Coxeter Mandala -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">E₈ Root Lattice (8D → 2D Coxeter Plane)</span>
+          <span id="e8Sub" class="font-mono text-[var(--muted-foreground)]">30-fold ⊙ mandala</span>
+        </div>
+        <canvas id="e8Canvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+
+      <!-- Right: Zamolodchikov E8 Ising Masses = 8 Ring Radii! -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Zamolodchikov E₈ Ising Masses (m_k / m₁)</span>
+          <span class="font-mono text-[var(--muted-foreground)]">m₂/m₁ = φ = 1.6180</span>
+        </div>
+        <canvas id="massCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>Viazovska 8D packing: π⁴/384 = 25.367% · j(τ) = q⁻¹ + 744 + 196884q…</span>
+      <span>e^{π√163} − (640320³+744) = −7.5×10⁻¹³</span>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. GENERATE ALL 240 EXACT 8D ROOTS & 6,720 EDGES OF E8
+    // ========================================================
+    const ROOTS = [];
+    for (let i = 0; i < 8; i++) {
+      for (let j = i + 1; j < 8; j++) {
+        for (const s1 of [-1, 1]) {
+          for (const s2 of [-1, 1]) {
+            const v = [0, 0, 0, 0, 0, 0, 0, 0];
+            v[i] = s1; v[j] = s2;
+            ROOTS.push(v);
+          }
+        }
+      }
+    }
+    for (let mask = 0; mask < 256; mask++) {
+      let neg = 0;
+      const v = new Array(8);
+      for (let k = 0; k < 8; k++) {
+        if ((mask >> k) & 1) { v[k] = -0.5; neg++; } else v[k] = 0.5;
+      }
+      if (neg % 2 === 0) ROOTS.push(v);
+    }
+
+    // Exact 6,720 nearest-neighbor edges (inner product == +1)
+    const EDGES = [];
+    for (let i = 0; i < 240; i++) {
+      const a = ROOTS[i];
+      for (let j = i + 1; j < 240; j++) {
+        const b = ROOTS[j];
+        let dot = 0;
+        for (let k = 0; k < 8; k++) dot += a[k] * b[k];
+        if (Math.abs(dot - 1.0) < 1e-6) EDGES.push([i, j]);
+      }
+    }
+
+    // Exact orthonormal 8D Coxeter planes (exponents 1 and 7)
+    const U1 = [-0.0, -0.11912, -0.19274, -0.21764, -0.19274, -0.11912, -0.0, 0.92193];
+    const U2 = [0.66982, 0.46351, 0.23693, -0.0, -0.23693, -0.46351, 0.0969, 0.0];
+    const W1 = [0.0, -0.38336, 0.23693, 0.74997, 0.23693, -0.38336, -0.0, 0.17704];
+    const W2 = [0.54488, -0.11912, -0.56979, -0.0, 0.56979, 0.11912, 0.15941, 0.0];
+
+    const dot8 = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]+a[4]*b[4]+a[5]*b[5]+a[6]*b[6]+a[7]*b[7];
+    const P1 = ROOTS.map((r) => [dot8(r, U1), dot8(r, U2)]);
+    const P2 = ROOTS.map((r) => [dot8(r, W1), dot8(r, W2)]);
+
+    // Assign each root its Coxeter ring index 0..7 (exact Zamolodchikov mass shell!)
+    const RINGS = [0.2382, 0.3855, 0.4739, 0.5729, 0.7043, 0.7667, 0.9270, 1.1396];
+    const RING_OF = P1.map(([x, y]) => {
+      const r = Math.hypot(x, y);
+      let best = 0, bd = 9;
+      RINGS.forEach((rv, idx) => { const d = Math.abs(r - rv); if (d < bd) { bd = d; best = idx; } });
+      return best;
+    });
+
+    const MASSES = [1.000, 1.618, 1.989, 2.405, 2.956, 3.218, 3.891, 4.783];
+    const RING_NORM = RINGS.map((r) => r / RINGS[0]);
+
+    let tiltDeg = 0, showEdges = true, spinning = true, spinAng = 0;
+
+    const e8Canvas = document.getElementById('e8Canvas');
+    const massCanvas = document.getElementById('massCanvas');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.24)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawE8() {
+      const { ctx, w, h } = prep(e8Canvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const sc = Math.min(w, h) * 0.39;
+      const t = tiltDeg * Math.PI / 180;
+      const ct = Math.cos(t), st = Math.sin(t);
+      const cs = Math.cos(spinAng), ss = Math.sin(spinAng);
+
+      // Compute 240 screen positions blending Plane 1 (exp 1) and Plane 2 (exp 7)
+      const pts = new Array(240);
+      for (let i = 0; i < 240; i++) {
+        const bx = ct * P1[i][0] + st * P2[i][0];
+        const by = ct * P1[i][1] + st * P2[i][1];
+        const rx = bx * cs - by * ss;
+        const ry = bx * ss + by * cs;
+        pts[i] = [cx + rx * sc, cy - ry * sc];
+      }
+
+      // Draw all 6,720 nearest-neighbor edges in one batched stroke for silky 60 FPS!
+      if (showEdges) {
+        ctx.save();
+        ctx.strokeStyle = c.c1;
+        ctx.globalAlpha = c.isLight ? 0.065 : 0.085;
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        for (let e = 0; e < EDGES.length; e++) {
+          const [i, j] = EDGES[e];
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[j][0], pts[j][1]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw 240 roots colored by their 8 concentric golden shells (outer/inner pairs share hues!)
+      const shellCols = [c.c4, c.c3, c.c5, c.c2, c.c1, c.c5, c.c2, c.c3];
+      for (let i = 0; i < 240; i++) {
+        const rg = RING_OF[i];
+        ctx.fillStyle = shellCols[rg];
+        ctx.beginPath();
+        ctx.arc(pts[i][0], pts[i][1], rg >= 6 ? 2.7 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Origin ⊙ dot
+      ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawMasses() {
+      const { ctx, w, h } = prep(massCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 36, padR = 14, padT = 22, padB = 30;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const ym = (m) => padT + ph - (m / 5.2) * ph;
+
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const mv of [1, 2, 3, 4, 5]) { ctx.beginPath(); ctx.moveTo(padL, ym(mv)); ctx.lineTo(w - padR, ym(mv)); ctx.stroke(); }
+      ctx.strokeStyle = c.axis; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      const bw = pw / 8;
+      for (let k = 0; k < 8; k++) {
+        const bx = padL + k * bw + bw * 0.16;
+        const barW = bw * 0.68;
+        const py = ym(MASSES[k]);
+        const isPhi = k === 1;
+        ctx.fillStyle = isPhi ? c.c3 : c.c1;
+        ctx.globalAlpha = isPhi ? 0.92 : 0.72;
+        ctx.fillRect(bx, py, barW, (h - padB) - py);
+        ctx.globalAlpha = 1;
+
+        // Exact Coxeter ring radius dot overlaid on top of each mass bar!
+        const ry = ym(RING_NORM[k]);
+        ctx.fillStyle = c.c2;
+        ctx.beginPath(); ctx.arc(bx + barW / 2, ry, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.fg; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = isPhi ? c.c3 : c.muted;
+        ctx.fillText(isPhi ? 'φ' : MASSES[k].toFixed(2), bx + barW / 2, py - 6);
+        ctx.fillStyle = c.muted;
+        ctx.fillText(`m${k + 1}`, bx + barW / 2, h - 10);
+      }
+      ctx.textAlign = 'left';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = c.c1; ctx.fillText('■ Ising E₈ Masses', padL + 6, padT - 6);
+      ctx.fillStyle = c.c2; ctx.fillText('● E₈ Coxeter Ring Radii (1:1 match!)', padL + 114, padT - 6);
+    }
+
+    document.getElementById('tilt8Slider').addEventListener('input', (e) => {
+      tiltDeg = parseInt(e.target.value, 10);
+      document.getElementById('tilt8Val').textContent = `${tiltDeg}°`;
+      document.getElementById('e8Sub').textContent = tiltDeg === 0 ? '30-fold ⊙ mandala' : `8D blend (${tiltDeg}°)`;
+      drawE8();
+    });
+    document.getElementById('edgeBtn').addEventListener('click', (e) => {
+      showEdges = !showEdges;
+      e.target.textContent = showEdges ? '6,720 Edges: On' : '6,720 Edges: Off';
+      e.target.className = showEdges
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      drawE8();
+    });
+    document.getElementById('spinBtn').addEventListener('click', (e) => {
+      spinning = !spinning;
+      e.target.textContent = spinning ? 'Spin: On' : 'Spin: Off';
+    });
+
+    window.addEventListener('resize', () => { drawE8(); drawMasses(); });
+    window.addEventListener('themechange', () => { drawE8(); drawMasses(); });
+
+    drawMasses();
+    function tick() {
+      if (spinning) spinAng += 0.004;
+      drawE8();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

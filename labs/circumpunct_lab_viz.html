@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Top Toggle Legend Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-series="zeta" class="toggle-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full inline-block" style="background: var(--chart-1, #6366f1);"></span>
+          <span>900 Zeta Zeros</span>
+        </button>
+        <button data-series="gue" class="toggle-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full inline-block" style="background: var(--chart-2, #10b981);"></span>
+          <span>GUE Black Hole</span>
+        </button>
+        <button data-series="exact" class="toggle-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full inline-block" style="background: var(--chart-3, #f59e0b);"></span>
+          <span>Exact Theory</span>
+        </button>
+        <button data-series="poisson" class="toggle-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full inline-block" style="background: var(--chart-4, #ec4899);"></span>
+          <span>Poisson (Uncorrelated)</span>
+        </button>
+      </div>
+      <span id="hoverReadout" class="font-mono tabular-nums text-[var(--muted-foreground)]">hover charts to inspect</span>
+    </div>
+
+    <!-- Dual Charts -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Spectral Form Factor K(τ): Wormhole Ramp</span>
+          <span class="font-mono text-[var(--muted-foreground)]">r = 0.818</span>
+        </div>
+        <canvas id="sffCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 265px;"></canvas>
+      </div>
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)]">Level Repulsion P(s): Quantum Chaos</span>
+          <span class="font-mono text-[var(--muted-foreground)]">P(s→0) → 0</span>
+        </div>
+        <canvas id="spacingCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 265px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Compact Metrics Strip -->
+    <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono">
+      <div>
+        <div class="text-[var(--muted-foreground)]">Inversion w=1/z err</div>
+        <div class="text-[var(--foreground)] font-medium">1.95 × 10⁻¹⁶</div>
+      </div>
+      <div>
+        <div class="text-[var(--muted-foreground)]">127-Node Tree (ℝ² MDS)</div>
+        <div class="text-[var(--foreground)] font-medium">28.65% distortion</div>
+      </div>
+      <div>
+        <div class="text-[var(--muted-foreground)]">127-Node Tree (Lorentz ℍ²)</div>
+        <div class="text-[var(--foreground)] font-medium">0.81% distortion (35×)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      taus: [0.05, 0.075, 0.101, 0.126, 0.151, 0.177, 0.202, 0.227, 0.253, 0.278, 0.304, 0.329, 0.354, 0.38, 0.405, 0.43, 0.456, 0.481, 0.506, 0.532, 0.557, 0.582, 0.608, 0.633, 0.658, 0.684, 0.709, 0.735, 0.76, 0.785, 0.811, 0.836, 0.861, 0.887, 0.912, 0.937, 0.963, 0.988, 1.013, 1.039, 1.064, 1.089, 1.115, 1.14, 1.165, 1.191, 1.216, 1.242, 1.267, 1.292, 1.318, 1.343, 1.368, 1.394, 1.419, 1.444, 1.47, 1.495, 1.52, 1.546, 1.571, 1.596, 1.622, 1.647, 1.673, 1.698, 1.723, 1.749, 1.774, 1.799, 1.825, 1.85],
+      sff_zeta: [0.0012, 0.006, 0.0057, 0.1112, 0.193, 0.0818, 0.1674, 0.2744, 0.167, 0.1671, 0.3231, 0.3146, 0.2198, 0.4137, 0.3315, 0.2871, 0.4074, 0.4615, 0.4445, 0.444, 0.5654, 0.507, 0.5418, 0.5184, 0.6033, 0.5817, 0.6415, 0.6833, 0.6824, 0.7273, 0.7736, 0.7377, 0.8607, 0.7816, 1.109, 0.6515, 0.7162, 1.1412, 0.9268, 0.8644, 0.4445, 0.813, 0.7496, 1.85, 1.4296, 0.9916, 1.177, 1.0036, 0.8277, 1.0209, 0.8181, 1.3248, 1.3182, 1.1692, 0.8427, 1.0937, 1.4539, 1.1127, 1.1842, 0.8974, 0.7847, 0.6495, 0.7608, 1.3911, 0.9159, 0.7833, 1.3368, 0.8896, 0.8708, 0.6168, 1.0683, 1.0045],
+      sff_gue: [0.0556, 0.0927, 0.0967, 0.1246, 0.1501, 0.1852, 0.209, 0.2076, 0.2753, 0.3262, 0.3115, 0.3087, 0.4232, 0.379, 0.3816, 0.4021, 0.4824, 0.5478, 0.5178, 0.5995, 0.5364, 0.6, 0.7534, 0.6606, 0.6455, 0.6906, 0.7339, 0.7278, 0.6893, 0.7902, 0.796, 0.8371, 0.8765, 0.9678, 0.881, 0.8496, 0.8321, 0.9915, 0.9915, 0.8753, 1.0867, 1.1349, 0.9861, 0.986, 0.9732, 0.9487, 0.9785, 0.9035, 1.087, 0.9324, 0.9804, 0.852, 1.0831, 1.0209, 0.917, 1.0922, 1.0494, 1.0253, 0.9686, 0.9003, 1.1988, 1.0829, 1.0811, 0.985, 1.0711, 0.8503, 1.0927, 0.9997, 0.9284, 0.8911, 0.843, 0.9958],
+      sff_poiss: [1.0628, 0.999, 1.2236, 1.051, 0.9136, 0.9944, 1.1353, 0.8537, 1.3716, 0.8801, 0.8281, 1.1065, 1.0125, 0.9901, 0.8807, 1.0481, 1.1744, 1.0275, 0.8838, 1.0453, 0.9162, 0.7923, 1.0043, 1.1813, 0.9283, 0.9908, 0.9699, 1.0308, 1.0194, 0.9619, 1.0324, 0.9811, 0.8712, 0.9905, 1.1515, 0.9304, 1.0705, 0.9661, 0.8775, 1.0615, 1.1184, 0.944, 1.0507, 1.061, 0.8589, 1.3063, 1.0526, 0.9077, 0.9191, 1.0548, 1.1625, 1.1356, 0.8246, 1.0124, 0.8278, 1.1706, 0.9422, 1.0893, 0.9738, 1.0344, 0.962, 0.9916, 1.1866, 1.0452, 0.9865, 0.975, 0.8429, 0.9061, 0.8964, 0.9418, 0.9752, 1.0167],
+      sff_exact: [0.05, 0.0754, 0.1007, 0.1261, 0.1514, 0.1768, 0.2021, 0.2275, 0.2528, 0.2782, 0.3035, 0.3289, 0.3542, 0.3796, 0.4049, 0.4303, 0.4556, 0.481, 0.5063, 0.5317, 0.557, 0.5824, 0.6077, 0.6331, 0.6585, 0.6838, 0.7092, 0.7345, 0.7599, 0.7852, 0.8106, 0.8359, 0.8613, 0.8866, 0.912, 0.9373, 0.9627, 0.988, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+      bin_centers: [0.067, 0.2, 0.333, 0.467, 0.6, 0.733, 0.867, 1.0, 1.133, 1.267, 1.4, 1.533, 1.667, 1.8, 1.933, 2.067, 2.2, 2.333, 2.467, 2.6, 2.733],
+      hist_zeta: [0.0, 0.0584, 0.2336, 0.4171, 0.7175, 1.1012, 1.0512, 1.0679, 0.7175, 0.6674, 0.5756, 0.342, 0.2169, 0.1669, 0.1085, 0.0334, 0.025, 0.0, 0.0, 0.0, 0.0],
+      hist_gue: [0.0194, 0.1347, 0.3321, 0.5719, 0.7684, 0.8228, 0.9196, 0.8772, 0.7748, 0.6669, 0.5276, 0.3791, 0.2638, 0.1836, 0.1098, 0.0655, 0.0406, 0.0221, 0.0129, 0.0046, 0.0028],
+      wigner_gue: [0.0143, 0.1233, 0.3127, 0.5351, 0.7381, 0.8792, 0.9359, 0.9076, 0.8116, 0.6745, 0.524, 0.382, 0.2621, 0.1697, 0.1039, 0.0602, 0.0331, 0.0172, 0.0085, 0.004, 0.0018],
+      poisson_pdf: [0.9355, 0.8187, 0.7165, 0.6271, 0.5488, 0.4803, 0.4204, 0.3679, 0.322, 0.2818, 0.2466, 0.2158, 0.1889, 0.1653, 0.1447, 0.1266, 0.1108, 0.097, 0.0849, 0.0743, 0.065]
+    };
+
+    const visible = { zeta: true, gue: true, exact: true, poisson: true };
+    let hoverSffIdx = -1;
+    let hoverSpIdx = -1;
+
+    const sffCanvas = document.getElementById('sffCanvas');
+    const spCanvas = document.getElementById('spacingCanvas');
+    const hoverReadout = document.getElementById('hoverReadout');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (name, fb) => s.getPropertyValue(name).trim() || fb;
+      return {
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899')
+      };
+    }
+
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawLine(ctx, xs, ys, xMap, yMap, color, width, dash = []) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let i = 0; i < xs.length; i++) {
+        const px = xMap(xs[i]);
+        const py = yMap(ys[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSFF() {
+      const { ctx, w, h } = prepCanvas(sffCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 12, padT = 16, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xMin = 0, xMax = 1.9, yMin = 0, yMax = 1.65;
+      const xm = (x) => padL + ((x - xMin) / (xMax - xMin)) * pw;
+      const ym = (y) => padT + ph - ((Math.min(y, yMax) - yMin) / (yMax - yMin)) * ph;
+
+      // Grid & axes
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [0.5, 1.0, 1.5]) {
+        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
+      }
+      // Heisenberg time tau = 1 marker
+      ctx.save();
+      ctx.strokeStyle = c.axis; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xm(1.0), padT); ctx.lineTo(xm(1.0), h - padB); ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Series
+      if (visible.poisson) drawLine(ctx, DATA.taus, DATA.sff_poiss, xm, ym, c.c4, 1.2, [4, 3]);
+      if (visible.gue) drawLine(ctx, DATA.taus, DATA.sff_gue, xm, ym, c.c2, 1.8);
+      if (visible.zeta) drawLine(ctx, DATA.taus, DATA.sff_zeta, xm, ym, c.c1, 1.7);
+      if (visible.exact) drawLine(ctx, DATA.taus, DATA.sff_exact, xm, ym, c.c3, 2.0, [5, 3]);
+
+      // Hover line
+      if (hoverSffIdx >= 0) {
+        const px = xm(DATA.taus[hoverSffIdx]);
+        ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+      }
+
+      // Labels
+      ctx.fillStyle = c.muted;
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('1.0', 8, ym(1.0) + 3);
+      ctx.fillText('0.5', 8, ym(0.5) + 3);
+      ctx.fillText('τ=1 (Heisenberg)', xm(1.0) + 4, padT + 10);
+      ctx.fillText('Ramp (Wormhole)', xm(0.24), ym(0.18));
+      ctx.fillText('Plateau', xm(1.36), ym(1.18));
+      ctx.fillText('τ = 0', padL, h - 8);
+      ctx.fillText('τ = 1.8', w - 48, h - 8);
+    }
+
+    function drawSpacings() {
+      const { ctx, w, h } = prepCanvas(spCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 12, padT = 16, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xMin = 0, xMax = 2.8, yMin = 0, yMax = 1.2;
+      const xm = (x) => padL + ((x - xMin) / (xMax - xMin)) * pw;
+      const ym = (y) => padT + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (const yv of [0.5, 1.0]) {
+        ctx.beginPath(); ctx.moveTo(padL, ym(yv)); ctx.lineTo(w - padR, ym(yv)); ctx.stroke();
+      }
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+      // Bars for Zeta zeros
+      if (visible.zeta) {
+        const bw = (pw / DATA.bin_centers.length) * 0.72;
+        ctx.fillStyle = c.c1;
+        ctx.globalAlpha = 0.28;
+        for (let i = 0; i < DATA.bin_centers.length; i++) {
+          const px = xm(DATA.bin_centers[i]) - bw / 2;
+          const py = ym(DATA.hist_zeta[i]);
+          ctx.fillRect(px, py, bw, (h - padB) - py);
+        }
+        ctx.globalAlpha = 1;
+        drawLine(ctx, DATA.bin_centers, DATA.hist_zeta, xm, ym, c.c1, 1.8);
+      }
+      if (visible.gue) drawLine(ctx, DATA.bin_centers, DATA.hist_gue, xm, ym, c.c2, 1.8);
+      if (visible.exact) drawLine(ctx, DATA.bin_centers, DATA.wigner_gue, xm, ym, c.c3, 2.0, [5, 3]);
+      if (visible.poisson) drawLine(ctx, DATA.bin_centers, DATA.poisson_pdf, xm, ym, c.c4, 1.4, [4, 3]);
+
+      if (hoverSpIdx >= 0) {
+        const px = xm(DATA.bin_centers[hoverSpIdx]);
+        ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+      }
+
+      ctx.fillStyle = c.muted;
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('1.0', 8, ym(1.0) + 3);
+      ctx.fillText('0.5', 8, ym(0.5) + 3);
+      ctx.fillText('s = 0', padL, h - 8);
+      ctx.fillText('s = 1.0', xm(1.0) - 16, h - 8);
+      ctx.fillText('s = 2.6', w - 46, h - 8);
+    }
+
+    function drawAll() { drawSFF(); drawSpacings(); }
+
+    document.querySelectorAll('.toggle-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.series;
+        visible[key] = !visible[key];
+        btn.style.opacity = visible[key] ? '1' : '0.4';
+        drawAll();
+      });
+    });
+
+    sffCanvas.addEventListener('pointermove', (e) => {
+      const rect = sffCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 34) / (rect.width - 46)));
+      hoverSffIdx = Math.min(DATA.taus.length - 1, Math.floor(frac * DATA.taus.length));
+      hoverSpIdx = -1;
+      hoverReadout.textContent = `τ=${DATA.taus[hoverSffIdx].toFixed(2)} | Zeta=${DATA.sff_zeta[hoverSffIdx].toFixed(2)} | GUE=${DATA.sff_gue[hoverSffIdx].toFixed(2)} | Poiss=${DATA.sff_poiss[hoverSffIdx].toFixed(2)}`;
+      drawAll();
+    });
+    spCanvas.addEventListener('pointermove', (e) => {
+      const rect = spCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 34) / (rect.width - 46)));
+      hoverSpIdx = Math.min(DATA.bin_centers.length - 1, Math.floor(frac * DATA.bin_centers.length));
+      hoverSffIdx = -1;
+      hoverReadout.textContent = `s=${DATA.bin_centers[hoverSpIdx].toFixed(2)} | Zeta=${DATA.hist_zeta[hoverSpIdx].toFixed(2)} | GUE=${DATA.hist_gue[hoverSpIdx].toFixed(2)} | Poiss=${DATA.poisson_pdf[hoverSpIdx].toFixed(2)}`;
+      drawAll();
+    });
+    [sffCanvas, spCanvas].forEach((cv) => cv.addEventListener('pointerleave', () => {
+      hoverSffIdx = -1; hoverSpIdx = -1;
+      hoverReadout.textContent = 'hover charts to inspect';
+      drawAll();
+    }));
+
+    window.addEventListener('resize', drawAll);
+    window.addEventListener('themechange', drawAll);
+    drawAll();
+  </script>
+</body>
+</html>

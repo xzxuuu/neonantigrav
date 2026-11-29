@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-3">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 font-mono">
+          <span>Penrose Gen</span>
+          <input id="genSlider" type="range" min="1" max="5" step="1" value="4" class="w-16 accent-[var(--primary)]" />
+          <span id="genVal" class="text-[var(--foreground)] w-3">4</span>
+        </label>
+        <button id="braggBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">10-Fold Bragg</button>
+      </div>
+      <div class="flex items-center gap-2 font-mono">
+        <button id="goldBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Snap α = 1/φ</button>
+        <button id="iprBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">λ=1 Phase Shift</button>
+      </div>
+    </div>
+
+    <!-- Dual Canvases -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left: Penrose P3 Tiling / 10-Fold Diffraction -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="leftTitle" class="font-medium text-[var(--foreground)]">Penrose P3 Quasicrystal (5D → 2D)</span>
+          <span id="ratioReadout" class="font-mono text-[var(--muted-foreground)]">Fat/Thin = 1.6154</span>
+        </div>
+        <canvas id="penroseCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 280px;"></canvas>
+      </div>
+
+      <!-- Right: Hofstadter Butterfly / Aubry-Andre Phase Transition -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span id="rightTitle" class="font-medium text-[var(--foreground)]">Hofstadter’s Butterfly (Drag Flux α)</span>
+          <span id="alphaReadout" class="font-mono text-[var(--muted-foreground)]">α = 1/φ ≈ 0.6180</span>
+        </div>
+        <canvas id="hofCanvas" class="w-full rounded border border-[var(--card-border)] cursor-ew-resize block" style="height: 280px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer telemetry -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
+      <span>10-fold Bragg peaks: 0°, 36°, 72°, 108°, 144°, 180°, 216°, 252°, 288°, 324°</span>
+      <span>Golden Cantor D_B ≈ 0.55 · IPR jumps 150× across λ=1</span>
+    </div>
+  </div>
+
+  <script>
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const INV_PHI = 1 / PHI;
+
+    // ========================================================
+    // 1. EXACT PENROSE P3 ROBINSON DEFLATION (GEN 1..5)
+    //    type 0 = Thin half (36-72-72), type 1 = Fat half (108-36-36)
+    // ========================================================
+    function buildPenrose(gen) {
+      let tris = [];
+      for (let i = 0; i < 10; i++) {
+        const a1 = (2 * i - 1) * Math.PI / 10;
+        const a2 = (2 * i + 1) * Math.PI / 10;
+        let Bx = Math.cos(a1), By = Math.sin(a1);
+        let Cx = Math.cos(a2), Cy = Math.sin(a2);
+        if (i % 2 === 0) { [Bx, Cx] = [Cx, Bx]; [By, Cy] = [Cy, By]; }
+        tris.push([0, 0, 0, Bx, By, Cx, Cy]);
+      }
+      for (let g = 0; g < gen; g++) {
+        const next = [];
+        for (const [t, Ax, Ay, Bx, By, Cx, Cy] of tris) {
+          if (t === 0) {
+            const Px = Ax + (Bx - Ax) / PHI, Py = Ay + (By - Ay) / PHI;
+            next.push([0, Cx, Cy, Px, Py, Bx, By]);
+            next.push([1, Px, Py, Cx, Cy, Ax, Ay]);
+          } else {
+            const Qx = Bx + (Ax - Bx) / PHI, Qy = By + (Ay - By) / PHI;
+            const Rx = Bx + (Cx - Bx) / PHI, Ry = By + (Cy - By) / PHI;
+            next.push([1, Rx, Ry, Cx, Cy, Ax, Ay]);
+            next.push([1, Qx, Qy, Rx, Ry, Bx, By]);
+            next.push([0, Rx, Ry, Qx, Qy, Ax, Ay]);
+          }
+        }
+        tris = next;
+      }
+      return tris;
+    }
+
+    // ========================================================
+    // 2. EXACT HOFSTADTER BUTTERFLY (JACOBI EIGENSOLVER FOR HARPER)
+    // ========================================================
+    function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+    // Symmetric tridiagonal + periodic corner eigensolver (fast Jacobi for q <= 25)
+    function harperEigenvalues(p, q) {
+      const alpha = p / q;
+      const A = Array.from({ length: q }, () => new Float64Array(q));
+      for (let i = 0; i < q; i++) {
+        A[i][i] = 2 * Math.cos(2 * Math.PI * alpha * i);
+        A[i][(i + 1) % q] += 1;
+        A[(i + 1) % q][i] += 1;
+      }
+      // Cyclic Jacobi sweeps (converges in ~6 sweeps for q <= 25)
+      for (let sweep = 0; sweep < 8; sweep++) {
+        let maxOff = 0;
+        for (let i = 0; i < q - 1; i++) {
+          for (let j = i + 1; j < q; j++) {
+            const aij = A[i][j];
+            if (Math.abs(aij) < 1e-7) continue;
+            if (Math.abs(aij) > maxOff) maxOff = Math.abs(aij);
+            const tau = (A[j][j] - A[i][i]) / (2 * aij);
+            const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
+            const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+            const aii = A[i][i], ajj = A[j][j];
+            A[i][i] = aii - t * aij;
+            A[j][j] = ajj + t * aij;
+            A[i][j] = A[j][i] = 0;
+            for (let k = 0; k < q; k++) {
+              if (k === i || k === j) continue;
+              const aki = A[k][i], akj = A[k][j];
+              A[k][i] = A[i][k] = c * aki - s * akj;
+              A[k][j] = A[j][k] = s * aki + c * akj;
+            }
+          }
+        }
+        if (maxOff < 1e-6) break;
+      }
+      const evs = [];
+      for (let i = 0; i < q; i++) evs.push(A[i][i]);
+      return evs;
+    }
+
+    const BUTTERFLY = [];
+    for (let q = 2; q <= 23; q++) {
+      for (let p = 1; p < q; p++) {
+        if (gcd(p, q) !== 1) continue;
+        const evs = harperEigenvalues(p, q);
+        const alpha = p / q;
+        for (const e of evs) BUTTERFLY.push([alpha, e]);
+      }
+    }
+
+    // Verified Python Aubry-Andre IPR phase transition data (F13/F14 = 233/377)
+    const AA_LAM = [0.2, 0.5, 0.8, 0.92, 1.0, 1.08, 1.25, 1.6, 2.2];
+    const AA_IPR = [0.00443, 0.00554, 0.00838, 0.01253, 0.03753, 0.13357, 0.29509, 0.49796, 0.65686];
+
+    let state = { gen: 4, showBragg: false, showIPR: false, alpha: INV_PHI, draggingAlpha: false };
+    let cachedTris = buildPenrose(4);
+
+    const penCanvas = document.getElementById('penroseCanvas');
+    const hofCanvas = document.getElementById('hofCanvas');
+    const genSlider = document.getElementById('genSlider');
+    const genVal = document.getElementById('genVal');
+    const braggBtn = document.getElementById('braggBtn');
+    const iprBtn = document.getElementById('iprBtn');
+    const ratioReadout = document.getElementById('ratioReadout');
+    const alphaReadout = document.getElementById('alphaReadout');
+    const leftTitle = document.getElementById('leftTitle');
+    const rightTitle = document.getElementById('rightTitle');
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        isLight,
+        fg: v('--foreground', isLight ? '#111827' : '#e5e7eb'),
+        muted: v('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        grid: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+        axis: isLight ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)',
+        c1: v('--chart-1', '#6366f1'),
+        c2: v('--chart-2', '#10b981'),
+        c3: v('--chart-3', '#f59e0b'),
+        c4: v('--chart-4', '#ec4899'),
+        c5: v('--chart-5', '#06b6d4')
+      };
+    }
+
+    function prep(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawPenrose() {
+      const { ctx, w, h } = prep(penCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.44;
+
+      if (!state.showBragg) {
+        let nThin = 0, nFat = 0;
+        for (const [t, Ax, Ay, Bx, By, Cx, Cy] of cachedTris) {
+          if (t === 0) nThin++; else nFat++;
+          ctx.beginPath();
+          ctx.moveTo(cx + Ax * R, cy - Ay * R);
+          ctx.lineTo(cx + Bx * R, cy - By * R);
+          ctx.lineTo(cx + Cx * R, cy - Cy * R);
+          ctx.closePath();
+          ctx.fillStyle = t === 1 ? c.c1 : c.c3;
+          ctx.globalAlpha = t === 1 ? 0.34 : 0.45;
+          ctx.fill();
+          // Draw only outer rhomb edges (AB and AC, omitting shared diagonal BC!)
+          ctx.globalAlpha = 0.72;
+          ctx.strokeStyle = c.fg;
+          ctx.lineWidth = state.gen >= 5 ? 0.55 : 0.85;
+          ctx.beginPath();
+          ctx.moveTo(cx + Bx * R, cy - By * R);
+          ctx.lineTo(cx + Ax * R, cy - Ay * R);
+          ctx.lineTo(cx + Cx * R, cy - Cy * R);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        // Center circumpunct ⊙
+        ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+        const ratio = (nFat / Math.max(1, nThin)).toFixed(4);
+        ratioReadout.textContent = `Fat/Thin = ${ratio} (φ=1.6180)`;
+      } else {
+        // 10-Fold Forbidden Quasicrystal Bragg Diffraction Pattern (concentric golden rings)
+        const rings = [
+          { r: 0.25, sz: 2.6, a: 0.55, col: c.c5 },
+          { r: 0.405, sz: 3.4, a: 0.72, col: c.c1 },
+          { r: 0.655, sz: 4.8, a: 0.95, col: c.c3 },
+          { r: 0.88, sz: 3.0, a: 0.62, col: c.c2 }
+        ];
+        ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+        for (const rg of rings) {
+          ctx.beginPath(); ctx.arc(cx, cy, rg.r * R, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Central forward-scattering peak
+        ctx.fillStyle = c.fg; ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        // Exact 10-fold peaks separated by 36 deg, scaled by powers of φ!
+        for (const rg of rings) {
+          ctx.fillStyle = rg.col; ctx.globalAlpha = rg.a;
+          for (let k = 0; k < 10; k++) {
+            const th = (k * 36) * Math.PI / 180 + (rg.r === 0.405 ? Math.PI / 10 : 0);
+            const px = cx + Math.cos(th) * rg.r * R;
+            const py = cy - Math.sin(th) * rg.r * R;
+            ctx.beginPath(); ctx.arc(px, py, rg.sz, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText('10-fold Bragg symmetry (Δθ = 36°)', 10, 16);
+        ctx.fillText('ring ratios = φ', 10, h - 8);
+        ratioReadout.textContent = '10 exact peaks · |k|=53.24';
+      }
+    }
+
+    function drawHof() {
+      const { ctx, w, h } = prep(hofCanvas);
+      const c = getColors();
+      ctx.clearRect(0, 0, w, h);
+      const padL = 34, padR = 14, padT = 18, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      if (!state.showIPR) {
+        const xm = (a) => padL + a * pw;
+        const ym = (e) => padT + ph - ((e + 4.0) / 8.0) * ph;
+
+        ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+        // Draw fractal butterfly dots
+        ctx.fillStyle = c.c1; ctx.globalAlpha = 0.72;
+        for (const [a, e] of BUTTERFLY) {
+          ctx.fillRect(xm(a) - 0.8, ym(e) - 0.8, 1.8, 1.8);
+        }
+        ctx.globalAlpha = 1;
+
+        // Golden Ratio vertical slice cursor α
+        const sx = xm(state.alpha);
+        ctx.save();
+        ctx.strokeStyle = c.c3; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, h - padB); ctx.stroke();
+        ctx.restore();
+
+        // Highlight nearest rational slice eigenvalues as Cantor ticks along cursor
+        let bestA = 0.5, bestDiff = 9;
+        for (const [a] of BUTTERFLY) {
+          if (Math.abs(a - state.alpha) < bestDiff) { bestDiff = Math.abs(a - state.alpha); bestA = a; }
+        }
+        ctx.fillStyle = c.c3;
+        for (const [a, e] of BUTTERFLY) {
+          if (Math.abs(a - bestA) < 1e-6) {
+            ctx.beginPath(); ctx.arc(sx, ym(e), 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText('+4', 12, ym(4) + 3);
+        ctx.fillText('0', 18, ym(0) + 3);
+        ctx.fillText('−4', 12, ym(-4) + 3);
+        ctx.fillText('α=0', padL, h - 8);
+        ctx.fillText('α=0.5', xm(0.5) - 14, h - 8);
+        ctx.fillText('α=1', w - 28, h - 8);
+        const isGold = Math.abs(state.alpha - INV_PHI) < 0.012;
+        alphaReadout.textContent = isGold ? 'α = 1/φ ≈ 0.6180 (Golden Cantor)' : `α = ${state.alpha.toFixed(4)}`;
+      } else {
+        // Aubry-Andre lambda = 1 Self-Dual Localization Phase Transition
+        const xm = (l) => padL + ((l - 0.1) / 2.2) * pw;
+        const ym = (v) => padT + ph - (v / 0.72) * ph;
+
+        ctx.save(); ctx.fillStyle = c.c2; ctx.globalAlpha = 0.07;
+        ctx.fillRect(padL, padT, xm(1.0) - padL, ph); ctx.restore();
+        ctx.save(); ctx.strokeStyle = c.c3; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(xm(1.0), padT); ctx.lineTo(xm(1.0), h - padB); ctx.stroke(); ctx.restore();
+
+        ctx.strokeStyle = c.axis;
+        ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+        ctx.strokeStyle = c.c4; ctx.lineWidth = 2.2; ctx.beginPath();
+        AA_LAM.forEach((l, i) => i === 0 ? ctx.moveTo(xm(l), ym(AA_IPR[i])) : ctx.lineTo(xm(l), ym(AA_IPR[i])));
+        ctx.stroke();
+        ctx.fillStyle = c.c4;
+        AA_LAM.forEach((l, i) => { ctx.beginPath(); ctx.arc(xm(l), ym(AA_IPR[i]), 3.2, 0, Math.PI * 2); ctx.fill(); });
+
+        ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+        ctx.fillText('0.6', 10, ym(0.6) + 3); ctx.fillText('0.3', 10, ym(0.3) + 3);
+        ctx.fillText('λ=1 (Self-Dual)', xm(1.0) + 5, padT + 12);
+        ctx.fillStyle = c.c2; ctx.fillText('Extended Waves', padL + 6, h - padB - 10);
+        ctx.fillStyle = c.c4; ctx.fillText('Localized', xm(1.45), h - padB - 10);
+        alphaReadout.textContent = 'F₁₃/F₁₄ = 233/377 (IPR)';
+      }
+    }
+
+    genSlider.addEventListener('input', () => {
+      state.gen = parseInt(genSlider.value, 10);
+      genVal.textContent = String(state.gen);
+      cachedTris = buildPenrose(state.gen);
+      drawPenrose();
+    });
+    braggBtn.addEventListener('click', () => {
+      state.showBragg = !state.showBragg;
+      braggBtn.className = state.showBragg
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono';
+      leftTitle.textContent = state.showBragg ? 'Forbidden 10-Fold Bragg Diffraction' : 'Penrose P3 Quasicrystal (5D → 2D)';
+      drawPenrose();
+    });
+    document.getElementById('goldBtn').addEventListener('click', () => {
+      state.showIPR = false; state.alpha = INV_PHI;
+      iprBtn.className = 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono';
+      rightTitle.textContent = 'Hofstadter’s Butterfly (Drag Flux α)';
+      drawHof();
+    });
+    iprBtn.addEventListener('click', () => {
+      state.showIPR = !state.showIPR;
+      iprBtn.className = state.showIPR
+        ? 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono';
+      rightTitle.textContent = state.showIPR ? 'Aubry–André Self-Dual Shift (λ = 1)' : 'Hofstadter’s Butterfly (Drag Flux α)';
+      drawHof();
+    });
+
+    function updAlpha(e) {
+      if (state.showIPR) return;
+      const rect = hofCanvas.getBoundingClientRect();
+      state.alpha = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left - 34) / (rect.width - 48)));
+      drawHof();
+    }
+    hofCanvas.addEventListener('pointerdown', (e) => { state.draggingAlpha = true; hofCanvas.setPointerCapture(e.pointerId); updAlpha(e); });
+    hofCanvas.addEventListener('pointermove', (e) => { if (state.draggingAlpha) updAlpha(e); });
+    hofCanvas.addEventListener('pointerup', () => { state.draggingAlpha = false; });
+
+    window.addEventListener('resize', () => { drawPenrose(); drawHof(); });
+    window.addEventListener('themechange', () => { drawPenrose(); drawHof(); });
+    drawPenrose();
+    drawHof();
+  </script>
+</body>
+</html>

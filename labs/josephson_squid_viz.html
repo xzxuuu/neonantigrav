@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Superconductivity, Josephson Junctions & SQUID ⊙</title>
+<script src="../shared/lab-bridge.js"></script>
+<script src="../shared/tailwindcss.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-2.5 w-full max-w-6xl mx-auto">
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
+          <span>⊙ Superconductivity, Josephson Junctions &amp; SQUID Flux Quantization</span>
+          <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">I_max(Φ) = 2 I_c |cos(π Φ / Φ₀)| · Φ₀ = h / 2e</span>
+        </div>
+        <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+          A superconducting loop (○) enclosing magnetic flux (•) is a macroscopic quantum interferometer: sweeping Φ_ext modulates supercurrent identically to a double-slit!
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button data-tab="squid" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">DC SQUID Loop ⊙</button>
+        <button data-tab="shapiro" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Washboard &amp; Shapiro Steps</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: MACROSCOPIC DC SQUID INTERFEROMETER -->
+    <div id="paneSquid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-6 relative rounded-lg border border-[var(--border)] overflow-hidden min-h-[370px]">
+        <canvas id="squidCanvas" class="w-full h-[375px]"></canvas>
+        <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+            Superconducting Loop ⊙ · 2 Josephson Junctions
+          </span>
+          <span id="squidStatePill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
+            CONSTRUCTIVE MAX · 2.00 I_c
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">External Flux</div>
+            <div id="valPhi" class="text-base font-mono font-bold" style="color:#fbbf24">0.50 Φ₀</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Max Supercurrent</div>
+            <div id="valImax" class="text-base font-mono font-bold" style="color:#34d399">0.000 I_c</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Fluxoid Winding n</div>
+            <div id="valWinding" class="text-base font-mono font-bold text-[var(--primary)]">n = 0</div>
+          </div>
+        </div>
+
+        <!-- LIVE SQUID INTERFERENCE CURVE -->
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Macroscopic Quantum Interference Pattern I_max(Φ_ext / Φ₀)</span>
+            <span style="color:#38bdf8">━ Exact β_L Curve</span>
+          </div>
+          <canvas id="squidCurveCanvas" class="w-full h-[145px] rounded"></canvas>
+        </div>
+
+        <!-- SLIDERS -->
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="phiSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Magnetic Flux Φ_ext / Φ₀ (0 → 3 Flux Quanta)</label>
+              <span id="phiSliderVal" class="font-mono font-bold text-xs" style="color:#fbbf24">0.25 Φ₀</span>
+            </div>
+            <input id="phiSlider" type="range" min="0.00" max="3.00" step="0.01" value="0.25" class="w-full cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="betaLSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Loop Screening Inductance β_L = 2 L I_c / Φ₀</label>
+              <span id="betaLVal" class="font-mono font-bold text-xs text-[var(--primary)]">0.00 (Ideal)</span>
+            </div>
+            <input id="betaLSlider" type="range" min="0.00" max="1.60" step="0.05" value="0.00" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-phi="0.00" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=0 (Max 2I_c)</button>
+            <button data-phi="0.50" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=½Φ₀ (Destructive 0)</button>
+            <button data-phi="1.00" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=1Φ₀ (Fluxon In!)</button>
+            <button id="btnSweepPhi" class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded border border-[var(--border)] cursor-pointer">▶ Sweep Φ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TILTED WASHBOARD, HYSTERETIC I-V & SHAPIRO STEPS -->
+    <div id="paneShapiro" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <div class="lg:col-span-6 flex flex-col gap-2">
+        <div class="rounded-lg border border-[var(--border)] overflow-hidden relative">
+          <canvas id="washboardCanvas" class="w-full h-[210px]"></canvas>
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
+              Tilted Washboard U(φ) = −cos φ − i_bias φ
+            </span>
+            <span id="wbStatePill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
+              SHAPIRO LOCKED
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2 flex-1 justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <label for="ibiasSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">DC Bias Current i_bias / I_c</label>
+              <span id="ibiasVal" class="font-mono font-bold text-xs text-[var(--primary)]">1.15</span>
+            </div>
+            <input id="ibiasSlider" type="range" min="0.00" max="3.00" step="0.02" value="1.15" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-0.5">
+                <label for="irfSlider" class="font-mono text-[10.5px] text-[var(--muted-foreground)]">RF Drive i_rf (Shapiro)</label>
+                <span id="irfVal" class="font-mono font-bold text-[11px]" style="color:#fbbf24">1.60</span>
+              </div>
+              <input id="irfSlider" type="range" min="0.00" max="2.40" step="0.10" value="1.60" class="w-full cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-0.5">
+                <label for="betacSlider" class="font-mono text-[10.5px] text-[var(--muted-foreground)]">Inertia β_c (Hysteresis)</label>
+                <span id="betacVal" class="font-mono font-bold text-[11px]" style="color:#a78bfa">0.00</span>
+              </div>
+              <input id="betacSlider" type="range" min="0.00" max="5.00" step="0.50" value="0.00" class="w-full cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-preset="shapiro" class="jj-preset px-2 py-0.5 text-[10px] font-mono font-semibold rounded border border-[var(--border)] cursor-pointer">Shapiro Steps (SI Volt)</button>
+            <button data-preset="hysteresis" class="jj-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Hysteretic Loop (β_c=4)</button>
+            <button data-preset="overdamped" class="jj-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Exact √(i²−1) (β_c=0)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 flex flex-col gap-2 justify-between">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Time-Avg Voltage ⟨V⟩</div>
+            <div id="valVavg" class="text-base font-mono font-bold" style="color:#34d399">0.800</div>
+            <div id="valStepN" class="text-[10px] font-mono" style="color:#fbbf24">⟨V⟩/Ω = 1.000 (Step n=1!)</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-2">
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Instantaneous AC Voltage</div>
+            <div id="valVinst" class="text-base font-mono font-bold text-[var(--primary)]">0.94</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">v(t) = dφ/dt (AC Josephson)</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
+            <span>Josephson I–V Characteristic (Horizontal Steps = Quantized n·ħω/2e)</span>
+            <span id="ivLegend" style="color:#fbbf24">━ Shapiro Staircase</span>
+          </div>
+          <canvas id="ivCanvas" class="w-full h-[215px] rounded"></canvas>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
+          <strong class="text-[var(--foreground)]">SI Volt Standard:</strong> Under microwave drive Ω = 0.80, the Josephson phase locks to integer harmonics, carving razor-flat voltage plateaus at exact multiples V_n = n(ħω/2e) — defining the Volt worldwide!
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  function resize(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return { w, h, dpr };
+  }
+
+  // ---------------- TAB 1: DC SQUID MACROSCOPIC INTERFEROMETER ----------------
+  let phiExt = 0.25;
+  let betaL = 0.0;
+  let sweepPhi = false;
+  let animT = 0;
+  let squidCurve = [];
+
+  const squidCanvas = document.getElementById('squidCanvas');
+  const squidCurveCanvas = document.getElementById('squidCurveCanvas');
+  const squidStatePill = document.getElementById('squidStatePill');
+  const valPhi = document.getElementById('valPhi');
+  const valImax = document.getElementById('valImax');
+  const valWinding = document.getElementById('valWinding');
+  const phiSlider = document.getElementById('phiSlider');
+  const phiSliderVal = document.getElementById('phiSliderVal');
+  const betaLSlider = document.getElementById('betaLSlider');
+  const betaLVal = document.getElementById('betaLVal');
+  const btnSweepPhi = document.getElementById('btnSweepPhi');
+
+  function squidIcMax(pe, bL) {
+    if (bL < 1e-6) return 2 * Math.abs(Math.cos(Math.PI * pe));
+    let best = 0;
+    const N = 120;
+    for (let k = 0; k <= N; k++) {
+      const psi = (Math.PI * k) / N;
+      const cpsi = Math.cos(psi), spsi = Math.sin(psi);
+      for (const off of [0, -0.55, 0.55]) {
+        let d = Math.PI * pe + off;
+        for (let it = 0; it < 12; it++) {
+          const f = d + 0.5 * Math.PI * bL * cpsi * Math.sin(d) - Math.PI * pe;
+          const df = 1 + 0.5 * Math.PI * bL * cpsi * Math.cos(d);
+          if (Math.abs(df) < 1e-6) break;
+          const st = f / df;
+          d -= st;
+          if (Math.abs(st) < 1e-9) break;
+        }
+        if (Math.abs(d + 0.5 * Math.PI * bL * cpsi * Math.sin(d) - Math.PI * pe) < 1e-5) {
+          const cur = Math.abs(2 * Math.cos(d) * spsi);
+          if (cur > best) best = cur;
+        }
+      }
+    }
+    return best;
+  }
+
+  function rebuildSquidCurve() {
+    squidCurve = [];
+    for (let i = 0; i <= 150; i++) {
+      const pe = (3.0 * i) / 150;
+      squidCurve.push({ pe, ic: squidIcMax(pe, betaL) });
+    }
+  }
+
+  function drawSquid() {
+    const ic = squidIcMax(phiExt, betaL);
+    const winding = Math.round(phiExt);
+    phiSliderVal.textContent = `${phiExt.toFixed(2)} Φ₀`;
+    betaLVal.textContent = betaL < 0.01 ? '0.00 (Ideal)' : betaL.toFixed(2);
+    valPhi.textContent = `${phiExt.toFixed(2)} Φ₀`;
+    valImax.textContent = `${ic.toFixed(3)} I_c`;
+    valWinding.textContent = `n = ${winding}`;
+
+    if (ic > 1.75) {
+      squidStatePill.textContent = `CONSTRUCTIVE MAX · ${ic.toFixed(2)} I_c`;
+      squidStatePill.style.color = '#34d399';
+      squidStatePill.style.borderColor = 'rgba(52,211,153,0.7)';
+    } else if (ic < 0.45) {
+      squidStatePill.textContent = `DESTRUCTIVE NODE · ${ic.toFixed(2)} I_c`;
+      squidStatePill.style.color = '#fb7185';
+      squidStatePill.style.borderColor = 'rgba(251,113,133,0.7)';
+    } else {
+      squidStatePill.textContent = `INTERMEDIATE PHASE · ${ic.toFixed(2)} I_c`;
+      squidStatePill.style.color = '#fbbf24';
+      squidStatePill.style.borderColor = 'rgba(251,191,36,0.7)';
+    }
+
+    // 1. Draw physical superconducting SQUID Ring ⊙
+    const ctx = squidCanvas.getContext('2d');
+    const { w, h, dpr } = resize(squidCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const cx = w / 2, cy = h / 2 + 8 * dpr;
+    const R = Math.min(w, h) * 0.30;
+
+    ctx.save();
+    const bg = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, Math.max(w, h) * 0.65);
+    if (isLight) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#e2e8f0'); }
+    else { bg.addColorStop(0, '#101d38'); bg.addColorStop(1, '#050811'); }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Central magnetic flux field glow inside hole (•)
+    const fluxGlow = Math.min(1, phiExt / 2.2);
+    const fGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 0.85);
+    fGrad.addColorStop(0, `rgba(251,191,36,${0.12 + fluxGlow * 0.38})`);
+    fGrad.addColorStop(1, 'rgba(251,191,36,0)');
+    ctx.fillStyle = fGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.85, 0, Math.PI * 2); ctx.fill();
+
+    // Draw quantized fluxon dots (⊙ markers) inside the loop proportional to phiExt
+    const nDots = Math.max(1, Math.round(phiExt * 3));
+    for (let k = 0; k < nDots && phiExt > 0.04; k++) {
+      const a = (2 * Math.PI * k) / nDots + animT * 0.5;
+      const dr = nDots === 1 ? 0 : R * 0.38;
+      const fx = cx + dr * Math.cos(a), fy = cy + dr * Math.sin(a);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.arc(fx, fy, 6 * dpr, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(fx, fy, 2 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Superconducting leads (top & bottom)
+    ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.lineWidth = 5 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R - 42 * dpr); ctx.lineTo(cx, cy - R);
+    ctx.moveTo(cx, cy + R); ctx.lineTo(cx, cy + R + 42 * dpr);
+    ctx.stroke();
+
+    // Superconducting ring ○
+    ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.lineWidth = 7 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // Animated Cooper-pair phase beads flowing around the ring & through junctions!
+    const flowSpeed = ic * 0.9;
+    const circCurrent = Math.sin(2 * Math.PI * (phiExt - winding)); // screening current snaps at half-integers!
+    for (let k = 0; k < 12; k++) {
+      const frac = ((k / 12) + animT * 0.25 * (0.4 + flowSpeed)) % 1;
+      // Left branch (top -> bottom)
+      const angL = -Math.PI / 2 - frac * Math.PI;
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(cx + R * Math.cos(angL), cy + R * Math.sin(angL), 3.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      // Right branch (top -> bottom)
+      const angR = -Math.PI / 2 + frac * Math.PI;
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(cx + R * Math.cos(angR), cy + R * Math.sin(angR), 3.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Two Josephson Junction insulating barriers (× markers at left & right)
+    for (const side of [-1, 1]) {
+      const jx = cx + side * R, jy = cy;
+      ctx.fillStyle = isLight ? '#ffffff' : '#090d16';
+      ctx.fillRect(jx - 9 * dpr, jy - 6 * dpr, 18 * dpr, 12 * dpr);
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(jx - 6 * dpr, jy - 5 * dpr); ctx.lineTo(jx + 6 * dpr, jy + 5 * dpr);
+      ctx.moveTo(jx + 6 * dpr, jy - 5 * dpr); ctx.lineTo(jx - 6 * dpr, jy + 5 * dpr);
+      ctx.stroke();
+    }
+
+    // Screening current arc indicator inside ring
+    if (Math.abs(circCurrent) > 0.08) {
+      ctx.strokeStyle = 'rgba(244,114,182,0.75)';
+      ctx.lineWidth = 2 * dpr;
+      const startA = animT * (circCurrent > 0 ? 1.8 : -1.8);
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.72, startA, startA + Math.PI * 0.7);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isLight ? '#334155' : '#cbd5e1';
+    ctx.font = `600 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Φ_ext = ${phiExt.toFixed(2)} Φ₀`, cx, cy + 4 * dpr);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillText('JJ₁ (φ₁)', cx - R - 34 * dpr, cy + 4 * dpr);
+    ctx.fillText('JJ₂ (φ₂)', cx + R + 34 * dpr, cy + 4 * dpr);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`I_max = ${ic.toFixed(2)} I_c ↓`, cx, cy + R + 55 * dpr);
+    ctx.restore();
+
+    // 2. Draw SQUID Interference Curve I_max(Phi_ext)
+    const cCtx = squidCurveCanvas.getContext('2d');
+    const cm = resize(squidCurveCanvas);
+    cCtx.save();
+    cCtx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    cCtx.fillRect(0, 0, cm.w, cm.h);
+
+    const pL = 28 * cm.dpr, pR = 14 * cm.dpr, pT = 12 * cm.dpr, pB = 22 * cm.dpr;
+    const pw = cm.w - pL - pR, ph = cm.h - pT - pB;
+    const gx = pe => pL + (pe / 3.0) * pw;
+    const gy = val => pT + ph - (val / 2.15) * ph;
+
+    // Half-integer destructive node lines
+    cCtx.setLineDash([3 * cm.dpr, 3 * cm.dpr]);
+    cCtx.strokeStyle = 'rgba(251,113,133,0.35)';
+    for (const hPhi of [0.5, 1.5, 2.5]) {
+      cCtx.beginPath(); cCtx.moveTo(gx(hPhi), pT); cCtx.lineTo(gx(hPhi), pT + ph); cCtx.stroke();
+    }
+    cCtx.setLineDash([]);
+
+    // Ideal beta_L = 0 dashed reference if beta_L > 0
+    if (betaL > 0.01) {
+      cCtx.strokeStyle = 'rgba(148,163,184,0.32)';
+      cCtx.lineWidth = 1.2 * cm.dpr;
+      cCtx.beginPath();
+      for (let i = 0; i <= 150; i++) {
+        const pe = (3 * i) / 150;
+        const y = gy(2 * Math.abs(Math.cos(Math.PI * pe)));
+        if (i === 0) cCtx.moveTo(gx(pe), y); else cCtx.lineTo(gx(pe), y);
+      }
+      cCtx.stroke();
+    }
+
+    // Active SQUID curve
+    cCtx.strokeStyle = '#38bdf8';
+    cCtx.lineWidth = 2.2 * cm.dpr;
+    cCtx.beginPath();
+    squidCurve.forEach((pt, i) => i === 0 ? cCtx.moveTo(gx(pt.pe), gy(pt.ic)) : cCtx.lineTo(gx(pt.pe), gy(pt.ic)));
+    cCtx.stroke();
+
+    // Live reticle
+    cCtx.fillStyle = '#fbbf24';
+    cCtx.beginPath(); cCtx.arc(gx(phiExt), gy(ic), 5 * cm.dpr, 0, Math.PI * 2); cCtx.fill();
+
+    cCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    cCtx.font = `600 ${9 * cm.dpr}px ui-monospace, monospace`;
+    cCtx.textAlign = 'center';
+    for (const v of [0, 0.5, 1, 1.5, 2, 2.5, 3]) cCtx.fillText(`${v}Φ₀`, gx(v), pT + ph + 13 * cm.dpr);
+    cCtx.restore();
+  }
+
+  // ---------------- TAB 2: TILTED WASHBOARD & SHAPIRO STEPS ----------------
+  const OMEGA_RF = 0.80;
+  let iBias = 1.15;
+  let iRf = 1.60;
+  let betaC = 0.0;
+  let wbPhi = 0.0, wbV = 0.0, wbT = 0.0;
+  let ivUp = [], ivDown = [];
+
+  const washboardCanvas = document.getElementById('washboardCanvas');
+  const ivCanvas = document.getElementById('ivCanvas');
+  const wbStatePill = document.getElementById('wbStatePill');
+  const ibiasSlider = document.getElementById('ibiasSlider');
+  const ibiasVal = document.getElementById('ibiasVal');
+  const irfSlider = document.getElementById('irfSlider');
+  const irfVal = document.getElementById('irfVal');
+  const betacSlider = document.getElementById('betacSlider');
+  const betacVal = document.getElementById('betacVal');
+  const valVavg = document.getElementById('valVavg');
+  const valStepN = document.getElementById('valStepN');
+  const valVinst = document.getElementById('valVinst');
+  const ivLegend = document.getElementById('ivLegend');
+
+  function rcsjAvgV(idc, bc, rf, p0 = 0, v0 = 0) {
+    let p = p0, v = v0, t = 0;
+    const dt = 0.05;
+    if (bc < 0.05) {
+      for (let k = 0; k < 420; k++) {
+        const k1 = idc + rf * Math.sin(OMEGA_RF * t) - Math.sin(p);
+        const k2 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k1);
+        const k3 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k2);
+        const k4 = idc + rf * Math.sin(OMEGA_RF * (t + dt)) - Math.sin(p + dt * k3);
+        p += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+        t += dt;
+      }
+      const pStart = p, tStart = t;
+      for (let k = 0; k < 720; k++) {
+        const k1 = idc + rf * Math.sin(OMEGA_RF * t) - Math.sin(p);
+        const k2 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k1);
+        const k3 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k2);
+        const k4 = idc + rf * Math.sin(OMEGA_RF * (t + dt)) - Math.sin(p + dt * k3);
+        p += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+        t += dt;
+      }
+      return { vAvg: (p - pStart) / (t - tStart), p, v: 0 };
+    }
+    const inv = 1 / bc;
+    for (let k = 0; k < 450; k++) {
+      const a1 = inv * (idc + rf * Math.sin(OMEGA_RF * t) - v - Math.sin(p));
+      const p2 = p + 0.5 * dt * v, v2 = v + 0.5 * dt * a1;
+      const a2 = inv * (idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - v2 - Math.sin(p2));
+      p += dt * v2; v += dt * a2; t += dt;
+    }
+    const pStart = p, tStart = t;
+    for (let k = 0; k < 520; k++) {
+      const a1 = inv * (idc + rf * Math.sin(OMEGA_RF * t) - v - Math.sin(p));
+      const p2 = p + 0.5 * dt * v, v2 = v + 0.5 * dt * a1;
+      const a2 = inv * (idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - v2 - Math.sin(p2));
+      p += dt * v2; v += dt * a2; t += dt;
+    }
+    return { vAvg: (p - pStart) / (t - tStart), p, v };
+  }
+
+  function rebuildIVCurve() {
+    ivUp = []; ivDown = [];
+    const N = 64;
+    let p = 0, v = 0;
+    for (let k = 0; k <= N; k++) {
+      const idc = (3.0 * k) / N;
+      const r = rcsjAvgV(idc, betaC, iRf, p, v);
+      p = r.p % (2 * Math.PI); v = r.v;
+      ivUp.push({ i: idc, v: r.vAvg });
+    }
+    if (betaC >= 0.5 && iRf < 0.05) {
+      for (let k = N; k >= 0; k--) {
+        const idc = (3.0 * k) / N;
+        const r = rcsjAvgV(idc, betaC, iRf, p, v);
+        p = r.p % (2 * Math.PI); v = r.v;
+        ivDown.push({ i: idc, v: r.vAvg });
+      }
+      ivLegend.textContent = '━ Ramp Up (Switch) · ━ Ramp Down (Retrap)';
+    } else if (iRf > 0.05) {
+      ivLegend.textContent = '━ Quantized Shapiro Steps (V = n·Ω)';
+    } else {
+      ivLegend.textContent = '━ Exact Overdamped √(i² − 1)';
+    }
+    drawIV();
+  }
+
+  function stepWashboard() {
+    const dt = 0.04;
+    for (let s = 0; s < 3; s++) {
+      const drive = iBias + iRf * Math.sin(OMEGA_RF * wbT);
+      if (betaC < 0.05) {
+        wbV = drive - Math.sin(wbPhi);
+        wbPhi += wbV * dt;
+      } else {
+        const acc = (drive - wbV - Math.sin(wbPhi)) / betaC;
+        wbV += acc * dt;
+        wbPhi += wbV * dt;
+      }
+      wbT += dt;
+    }
+    if (wbPhi > 12 * Math.PI) wbPhi -= 8 * Math.PI;
+    if (wbPhi < -4 * Math.PI) wbPhi += 8 * Math.PI;
+  }
+
+  function drawWashboard() {
+    const ctx = washboardCanvas.getContext('2d');
+    const { w, h, dpr } = resize(washboardCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    // Center camera window smoothly around particle phase wbPhi
+    const phiCenter = wbPhi;
+    const span = 5.5 * Math.PI;
+    const pMin = phiCenter - span * 0.45;
+    const pMax = phiCenter + span * 0.55;
+    const tilt = Math.min(1.6, iBias) * 0.28; // visual tilt slope
+    const toX = p => ((p - pMin) / (pMax - pMin)) * w;
+    const uVal = p => -Math.cos(p) - tilt * (p - phiCenter);
+    const toY = u => h * 0.56 + u * (h * 0.14);
+
+    // Potential curve U(phi)
+    ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath();
+    for (let k = 0; k <= 160; k++) {
+      const p = pMin + ((pMax - pMin) * k) / 160;
+      const px = toX(p), py = toY(uVal(p));
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Glowing phase ball sitting on U(wbPhi)
+    const bx = toX(wbPhi), by = toY(uVal(wbPhi)) - 6 * dpr;
+    ctx.fillStyle = Math.abs(wbV) > 0.08 ? '#34d399' : '#fbbf24';
+    ctx.beginPath(); ctx.arc(bx, by, 7 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.stroke();
+
+    valVinst.textContent = wbV.toFixed(2);
+    ctx.restore();
+  }
+
+  function drawIV() {
+    ibiasVal.textContent = iBias.toFixed(2);
+    irfVal.textContent = iRf.toFixed(2);
+    betacVal.textContent = betaC.toFixed(1);
+
+    // Find current interpolated V from ivUp
+    let curV = 0;
+    for (let k = 0; k < ivUp.length; k++) {
+      if (ivUp[k].i >= iBias) { curV = ivUp[k].v; break; }
+    }
+    valVavg.textContent = curV.toFixed(3);
+    const ratio = curV / OMEGA_RF;
+    const nearN = Math.round(ratio);
+    const isLocked = iRf > 0.1 && Math.abs(ratio - nearN) < 0.04;
+    if (curV < 0.02) {
+      valStepN.textContent = 'V = 0 (Zero-Resistance Supercurrent!)';
+      wbStatePill.textContent = 'SUPERCONDUCTING · V = 0';
+      wbStatePill.style.color = '#38bdf8';
+      wbStatePill.style.borderColor = 'rgba(56,189,248,0.65)';
+    } else if (isLocked) {
+      valStepN.textContent = `⟨V⟩/Ω = ${ratio.toFixed(3)} (Shapiro Step n=${nearN}!)`;
+      wbStatePill.textContent = `SHAPIRO LOCKED · n = ${nearN}`;
+      wbStatePill.style.color = '#fbbf24';
+      wbStatePill.style.borderColor = 'rgba(251,191,36,0.75)';
+    } else {
+      valStepN.textContent = `⟨V⟩/Ω = ${ratio.toFixed(3)} (Running Phase)`;
+      wbStatePill.textContent = 'RUNNING STATE · V > 0';
+      wbStatePill.style.color = '#34d399';
+      wbStatePill.style.borderColor = 'rgba(52,211,153,0.7)';
+    }
+
+    const ctx = ivCanvas.getContext('2d');
+    const { w, h, dpr } = resize(ivCanvas);
+    const isLight = document.documentElement.dataset.theme === 'light';
+    ctx.save();
+    ctx.fillStyle = isLight ? '#f8fafc' : '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const pL = 32 * dpr, pR = 14 * dpr, pT = 14 * dpr, pB = 24 * dpr;
+    const pw = w - pL - pR, ph = h - pT - pB;
+    const gx = i => pL + (i / 3.0) * pw;
+    const gy = v => pT + ph - (Math.min(3.2, v) / 3.2) * ph;
+
+    // Horizontal quantized Shapiro voltage guides V = n * OMEGA_RF
+    if (iRf > 0.05) {
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.strokeStyle = 'rgba(251,191,36,0.35)';
+      ctx.lineWidth = 1 * dpr;
+      for (const n of [1, 2, 3]) {
+        const y = gy(n * OMEGA_RF);
+        ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pw, y); ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillText(`n=${n}`, pL + 4 * dpr, y - 3 * dpr);
+      }
+      ctx.setLineDash([]);
+    }
+
+    // Ramp-down hysteresis curve (rose)
+    if (ivDown.length > 1) {
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath();
+      ivDown.forEach((pt, i) => i === 0 ? ctx.moveTo(gx(pt.i), gy(pt.v)) : ctx.lineTo(gx(pt.i), gy(pt.v)));
+      ctx.stroke();
+    }
+
+    // Main I-V curve (cyan/gold)
+    ctx.strokeStyle = iRf > 0.05 ? '#fbbf24' : '#38bdf8';
+    ctx.lineWidth = 2.3 * dpr;
+    ctx.beginPath();
+    ivUp.forEach((pt, i) => i === 0 ? ctx.moveTo(gx(pt.i), gy(pt.v)) : ctx.lineTo(gx(pt.i), gy(pt.v)));
+    ctx.stroke();
+
+    // Live operating point dot
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(gx(iBias), gy(curV), 5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = `600 ${9 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    for (const v of [0, 0.5, 1, 1.5, 2, 2.5, 3]) ctx.fillText(v.toFixed(1), gx(v), pT + ph + 14 * dpr);
+    ctx.restore();
+  }
+
+  // ---------------- TABS & EVENTS ----------------
+  let activeTab = 'squid';
+  const tabBtns = [...document.querySelectorAll('.tab-btn')];
+  const paneSquid = document.getElementById('paneSquid');
+  const paneShapiro = document.getElementById('paneShapiro');
+  const eqBadge = document.getElementById('eqBadge');
+  const subDesc = document.getElementById('subDesc');
+
+  function styleBtn(btn, active) {
+    if (active) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function switchTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === t));
+    paneSquid.classList.toggle('hidden', t !== 'squid');
+    paneShapiro.classList.toggle('hidden', t !== 'shapiro');
+    if (t === 'squid') {
+      eqBadge.textContent = 'I_max(Φ) = 2 I_c |cos(π Φ / Φ₀)| · Φ₀ = h / 2e';
+      subDesc.textContent = 'A superconducting loop (○) enclosing magnetic flux (•) is a macroscopic quantum interferometer: sweeping Φ_ext modulates supercurrent identically to a double-slit!';
+      drawSquid();
+    } else {
+      eqBadge.textContent = 'β_c φ̈ + φ̇ + sin φ = i_dc + i_rf sin(Ωt) · V_n = n(ħω/2e)';
+      subDesc.textContent = 'Watch the Josephson phase roll down a tilted washboard — locking onto razor-flat quantized Shapiro voltage steps or tracing a superconducting hysteresis loop!';
+      if (!ivUp.length) rebuildIVCurve();
+      else drawIV();
+    }
+  }
+
+  tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  phiSlider.addEventListener('input', () => { sweepPhi = false; btnSweepPhi.textContent = '▶ Sweep Φ'; phiExt = Number(phiSlider.value); drawSquid(); });
+  betaLSlider.addEventListener('input', () => { betaL = Number(betaLSlider.value); rebuildSquidCurve(); drawSquid(); });
+  document.querySelectorAll('.phi-preset').forEach(b => b.addEventListener('click', () => {
+    sweepPhi = false; btnSweepPhi.textContent = '▶ Sweep Φ';
+    phiExt = Number(b.dataset.phi);
+    phiSlider.value = phiExt.toFixed(2);
+    drawSquid();
+  }));
+  btnSweepPhi.addEventListener('click', () => {
+    sweepPhi = !sweepPhi;
+    btnSweepPhi.textContent = sweepPhi ? '⏸ Stop' : '▶ Sweep Φ';
+  });
+
+  ibiasSlider.addEventListener('input', () => { iBias = Number(ibiasSlider.value); drawIV(); });
+  irfSlider.addEventListener('input', () => { iRf = Number(irfSlider.value); rebuildIVCurve(); });
+  betacSlider.addEventListener('input', () => { betaC = Number(betacSlider.value); rebuildIVCurve(); });
+  document.querySelectorAll('.jj-preset').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.preset;
+    if (p === 'shapiro') { iRf = 1.60; betaC = 0.0; iBias = 1.15; }
+    else if (p === 'hysteresis') { iRf = 0.0; betaC = 4.0; iBias = 0.85; }
+    else { iRf = 0.0; betaC = 0.0; iBias = 1.40; }
+    irfSlider.value = iRf.toFixed(2);
+    betacSlider.value = betaC.toFixed(1);
+    ibiasSlider.value = iBias.toFixed(2);
+    rebuildIVCurve();
+  }));
+
+  function animLoop() {
+    animT += 0.02;
+    if (activeTab === 'squid') {
+      if (sweepPhi) {
+        phiExt = (phiExt + 0.008) % 3.0;
+        phiSlider.value = phiExt.toFixed(2);
+      }
+      drawSquid();
+    } else {
+      stepWashboard();
+      drawWashboard();
+    }
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => { if (activeTab === 'squid') drawSquid(); else { drawWashboard(); drawIV(); } });
+  window.addEventListener('themechange', () => {
+    tabBtns.forEach(b => styleBtn(b, b.dataset.tab === activeTab));
+    if (activeTab === 'squid') drawSquid(); else { drawWashboard(); drawIV(); }
+  });
+
+  rebuildSquidCurve();
+  switchTab('squid');
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

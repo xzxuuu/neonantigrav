@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab #76 — The I Ching Q₆ Boolean Hypercube & Kabbalistic Tree of Life</title>
+<script src="../shared/tailwindcss.min.js"></script>
+<script src="../shared/lab-bridge.js"></script>
+<style>
+  :root {
+    --bg: #070911;
+    --panel: #0e1320;
+    --panel2: #131a2c;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --violet: #7c3aed;
+    --emerald: #059669;
+    --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  .subcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.5); }
+  .tab-btn.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--text); }
+  .pill-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
+  .pill-btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  canvas { display: block; width: 100%; border-radius: 10px; }
+  .hex-row {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 4px 8px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--panel2); transition: border-color 0.15s;
+  }
+  .hex-row:hover { border-color: var(--gold); }
+  .hex-bar-yang { height: 9px; flex: 1; border-radius: 3px; background: var(--gold); }
+  .hex-bar-yin { height: 9px; flex: 1; display: flex; gap: 12px; }
+  .hex-bar-yin span { flex: 1; border-radius: 3px; background: var(--accent); }
+</style>
+</head>
+<body class="p-4 md:p-5">
+<div class="max-w-6xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="card p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.38);">⊙ LAB #76 · BOOLEAN HYPERCUBE &amp; SPECTRAL TREE</span>
+        <h1 class="text-lg md:text-xl font-bold tracking-tight">The I Ching Q₆ Hypercube &amp; Kabbalistic Tree of Life</h1>
+      </div>
+      <span class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.36);">Q₆: 64v·192e (p=8.9×10⁻⁴⁵) · TREE: 10v·22e (TIPHARETH ⊙ #1)</span>
+    </div>
+    <p class="text-xs md:text-sm" style="color:var(--muted);">
+      Explore the 64 I Ching hexagrams on the 6-dimensional Boolean hypercube Q₆ (Leibniz's binary discovery, Gray code Hamiltonian cycle, and the 32-pair King Wen ℤ₂×ℤ₂ symmetry), inspect the spectral eigenmodes of the Kabbalistic Tree of Life (10 Sephiroth, 22 Hebrew paths = 3+7+12 centered on Tiphareth ⊙), and cast live Yarrow Stalk vs. 3-Coin readings!
+    </p>
+    <div class="flex flex-wrap gap-2" id="mainTabs">
+      <button class="tab-btn active" data-tab="q6">I Ching Q₆ &amp; King Wen</button>
+      <button class="tab-btn" data-tab="tree">Tree of Life Spectral Graph</button>
+      <button class="tab-btn" data-tab="oracle">Yarrow vs 3-Coin Oracle</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: I CHING Q6 HYPERCUBE & KING WEN SEQUENCE                     -->
+  <!-- =================================================================== -->
+  <section id="tab-q6" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">PETRIE PROJECTION OF 6-CUBE Q₆ (64 HEXAGRAMS · 192 EDGES) · CLICK VERTEX!</span>
+        <span id="q6Badge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">32/32 KING WEN PAIRS (p = 8.9×10⁻⁴⁵)</span>
+      </div>
+      <canvas id="q6Canvas" style="height:370px; cursor:pointer;"></canvas>
+      <div id="q6Bottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECT Q₆ HYPERCUBE OVERLAY</div>
+        <div class="flex flex-wrap gap-1.5" id="q6ModeBtns">
+          <button class="pill-btn active" data-qm="kingwen">King Wen 32 Pairs (28 rev + 4 comp)</button>
+          <button class="pill-btn" data-qm="gray">Gray Code Cycle (63 flips)</button>
+          <button class="pill-btn" data-qm="shao">Shao Yong Binary (120 flips)</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">ACTIVE HEXAGRAM (CLICK LINE TO FLIP BIT!)</span>
+          <span id="hexTitleTag" class="text-xs mono font-bold" style="color:var(--gold);">#1 Qian · 111111</span>
+        </div>
+        <div id="hexLinesBox" class="space-y-1.5"></div>
+        <div id="hexMeta" class="grid grid-cols-2 gap-2 text-xs mono pt-1"></div>
+        <div class="text-[11px] pt-1" style="color:var(--muted);">
+          <strong>Q₆ Spectrum:</strong> Exact eigenvalues λ_k = 2k with multiplicities C(6,k) = (1, 6, 15, 20, 15, 6, 1), Fiedler λ₂ = 2.0. Flipping 1 line moves along 1 of the 6 orthogonal dimensions of Q₆!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: KABBALISTIC TREE OF LIFE (10 SEPHIROTH, 22 HEBREW PATHS)     -->
+  <!-- =================================================================== -->
+  <section id="tab-tree" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="treeTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">ETZ CHAIM · 10 SEPHIROTH &amp; 22 HEBREW PATHS (3 + 7 + 12) · CLICK NODE!</span>
+        <span id="treeBadge" class="badge mono" style="background:rgba(245,158,11,0.16); color:var(--gold); border:1px solid rgba(245,158,11,0.36);">TIPHARETH ⊙ = #1 ON ALL 4 CENTRALITIES</span>
+      </div>
+      <canvas id="treeCanvas" style="height:385px; cursor:pointer;"></canvas>
+      <div id="treeBottom" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">TREE VISUALIZATION &amp; PATH FILTER</div>
+        <div class="flex flex-wrap gap-1.5" id="treeViewBtns">
+          <button class="pill-btn active" data-tv="all">All 22 Paths (א..ת)</button>
+          <button class="pill-btn" data-tv="Mother">3 Mother (Horiz)</button>
+          <button class="pill-btn" data-tv="Double">7 Double (Vert)</button>
+          <button class="pill-btn" data-tv="Simple">12 Simple (Diag)</button>
+          <button class="pill-btn" data-tv="fiedler">Fiedler Mode ψ₂ (λ₂=1.28)</button>
+          <button class="pill-btn" data-tv="anti">Pillar Antisym Mode (±)</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">SELECTED SEPHIRAH SPECTRAL TELEMETRY</span>
+          <span id="sephNameTag" class="text-xs mono font-bold" style="color:var(--gold);">#6 Tiphareth (⊙)</span>
+        </div>
+        <div id="sephMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div id="sephPaths" class="subcard p-2.5 text-xs mono" style="color:var(--accent);"></div>
+        <div class="text-xs pt-1" style="color:var(--muted);">
+          <strong>Spectral Symmetry:</strong> Reflecting the Right Pillar (Mercy) ↔ Left Pillar (Severity) is an exact ℤ₂ graph automorphism splitting the 10 Laplacian modes into <strong>7 symmetric</strong> + <strong>3 antisymmetric</strong> standing waves — while <strong>Tiphareth (#6 ⊙)</strong> sits at degree 8/9 as the undisputed spectral heart!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: YARROW STALK vs 3-COIN ORACLE & Q6 WALK                      -->
+  <!-- =================================================================== -->
+  <section id="tab-oracle" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--emerald);">LIVE HEXAGRAM CASTING &amp; Q₆ HAMMING TRANSITION</span>
+        <span id="orBadge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">YARROW STALKS · H = 1.7490 bits</span>
+      </div>
+      <canvas id="oracleCanvas" style="height:220px;"></canvas>
+      <canvas id="oracleHistCanvas" style="height:155px;"></canvas>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card p-4 space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">DIVINATION DISTRIBUTION</div>
+        <div class="flex flex-wrap gap-1.5" id="orMethodBtns">
+          <button class="pill-btn active" data-om="yarrow">50-Stalk Yarrow (1,5,7,3 / 16)</button>
+          <button class="pill-btn" data-om="coin">3-Coin Toss (1,3,3,1 / 8)</button>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btnCastHex" class="pill-btn active">☯ Cast New Reading</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">READING TELEMETRY &amp; SHANNON ENTROPY</div>
+        <div id="orMetrics" class="grid grid-cols-2 gap-2 text-xs mono"></div>
+        <div class="text-xs pt-1" style="color:var(--muted);">
+          <strong>Information-Theoretic Asymmetry:</strong> Unlike symmetric 3-coin tossing (H = 1.8113 bits, equal Old Yin &amp; Old Yang 1/8 each), the traditional 50-yarrow-stalk division makes Old Yang (9, prob 3/16) <strong>3× more likely</strong> than Old Yin (6, prob 1/16), lowering entropy to <strong>1.7490 bits</strong>!
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  function themePalette() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#080c16',
+      panel: light ? '#ffffff' : '#0f1626',
+      grid: light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#f59e0b',
+      violet: light ? '#7c3aed' : '#a78bfa',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+    };
+  }
+  function resizeCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(145, Math.round(rect.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, dpr };
+  }
+
+  let activeTab = 'q6';
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['q6', 'tree', 'oracle'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+      requestAnimationFrame(() => {
+        if (activeTab === 'q6') drawQ6();
+        if (activeTab === 'tree') drawTree();
+        if (activeTab === 'oracle') drawOracle();
+      });
+    });
+  });
+
+  // =========================================================================
+  // AUTHENTIC 64 KING WEN HEXAGRAMS (BOTTOM-TO-TOP 6-BIT STRINGS)
+  // =========================================================================
+  const KW64 = [
+    ['Qian','111111'],['Kun','000000'],['Zhun','100010'],['Meng','010001'],
+    ['Xu','111010'],['Song','010111'],['Shi','010000'],['Bi','000010'],
+    ['XiaoChu','111011'],['Lu','110111'],['Tai','111000'],['Pi','000111'],
+    ['TongRen','101111'],['DaYou','111101'],['Qian2','001000'],['Yu','000100'],
+    ['Sui','100110'],['Gu','011001'],['Lin','110000'],['Guan','000011'],
+    ['ShiHe','100101'],['Bi2','101001'],['Bo','000001'],['Fu','100000'],
+    ['WuWang','100111'],['DaChu','111001'],['Yi','100001'],['DaGuo','011110'],
+    ['Kan','010010'],['Li','101101'],['Xian','001110'],['Heng','011100'],
+    ['Dun','001111'],['DaZhuang','111100'],['Jin','000101'],['MingYi','101000'],
+    ['JiaRen','101011'],['Kui','110101'],['Jian','001010'],['Xie','010100'],
+    ['Sun','110001'],['Yi2','100011'],['Guai','111110'],['Gou','011111'],
+    ['Cui','000110'],['Sheng','011000'],['Kun2','010110'],['Jing','011010'],
+    ['Ge','101110'],['Ding','011101'],['Zhen','100100'],['Gen','001001'],
+    ['Jian2','001011'],['GuiMei','110100'],['Feng','101100'],['Lu2','001101'],
+    ['Xun','011011'],['Dui','110110'],['Huan','010011'],['Jie','110010'],
+    ['ZhongFu','110011'],['XiaoGuo','001100'],['JiJi','101010'],['WeiJi','010101'],
+  ];
+  const BITS_TO_KW = {};
+  KW64.forEach(([name, bits], idx) => { BITS_TO_KW[bits] = { num: idx + 1, name, bits }; });
+
+  // =========================================================================
+  // TAB 1: Q6 BOOLEAN HYPERCUBE & KING WEN INTERACTIVE EXPLORER
+  // =========================================================================
+  let q6Mode = 'kingwen';
+  let activeBits = '111111'; // #1 Qian
+  let q6Hits = [];
+
+  // Smooth Petrie/Coxeter 2D basis for Q6: 6 unit vectors spaced at 30 deg (0..150 deg)
+  const Q6_BASIS = Array.from({ length: 6 }, (_, k) => {
+    const a = (k * Math.PI) / 6 + 0.14;
+    const len = 1.0 - 0.08 * (k % 2);
+    return [len * Math.cos(a), len * Math.sin(a)];
+  });
+
+  function projectQ6(bitsStr, cx, cy, scale) {
+    let x = 0, y = 0;
+    for (let k = 0; k < 6; k++) {
+      const s = bitsStr[k] === '1' ? 1 : -1;
+      x += s * Q6_BASIS[k][0];
+      y += s * Q6_BASIS[k][1];
+    }
+    return [cx + x * scale, cy - y * scale];
+  }
+
+  function renderHexInspector() {
+    const info = BITS_TO_KW[activeBits];
+    const kwIdx = info.num - 1;
+    const partnerIdx = kwIdx % 2 === 0 ? kwIdx + 1 : kwIdx - 1;
+    const partner = KW64[partnerIdx];
+    const isPal = activeBits === activeBits.split('').reverse().join('');
+
+    document.getElementById('hexTitleTag').textContent = `#${info.num} ${info.name} · ${activeBits}`;
+
+    // Render 6 clickable lines (top line = index 5 down to bottom line = index 0)
+    const box = document.getElementById('hexLinesBox');
+    box.innerHTML = '';
+    for (let i = 5; i >= 0; i--) {
+      const b = activeBits[i];
+      const row = document.createElement('div');
+      row.className = 'hex-row';
+      row.innerHTML =
+        `<span class="mono text-[10px]" style="color:var(--muted); width:26px;">L${i + 1}</span>` +
+        (b === '1'
+          ? `<div class="hex-bar-yang"></div>`
+          : `<div class="hex-bar-yin"><span></span><span></span></div>`) +
+        `<span class="mono text-[10px] font-bold" style="color:${b === '1' ? 'var(--gold)' : 'var(--accent)'}; width:14px;">${b}</span>`;
+      row.addEventListener('click', () => {
+        const arr = activeBits.split('');
+        arr[i] = arr[i] === '1' ? '0' : '1';
+        activeBits = arr.join('');
+        drawQ6();
+      });
+      box.appendChild(row);
+    }
+
+    document.getElementById('hexMeta').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">King Wen Partner</div><div class="font-bold" style="color:${isPal ? 'var(--gold)' : 'var(--accent)'}">#${partnerIdx + 1} ${partner[0]}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Pair Involution</div><div class="font-bold" style="color:${isPal ? 'var(--gold)' : 'var(--emerald)'}">${isPal ? 'Complement (~h)' : '180° Reversal'}</div></div>`;
+  }
+
+  function drawQ6() {
+    renderHexInspector();
+    const pal = themePalette();
+    const cv = document.getElementById('q6Canvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const scale = Math.min(w, h) * 0.115;
+    const pos = {};
+    for (let i = 0; i < 64; i++) {
+      const b = i.toString(2).padStart(6, '0');
+      pos[b] = projectQ6(b, cx, cy, scale);
+    }
+
+    // 1. Draw all 192 Q6 hypercube edges subtly
+    ctx.strokeStyle = pal.light ? 'rgba(15,23,42,0.10)' : 'rgba(148,163,184,0.13)';
+    ctx.lineWidth = 1.0 * dpr;
+    for (let i = 0; i < 64; i++) {
+      const b1 = i.toString(2).padStart(6, '0');
+      for (let bit = 0; bit < 6; bit++) {
+        const j = i ^ (1 << bit);
+        if (j > i) {
+          const b2 = j.toString(2).padStart(6, '0');
+          ctx.beginPath(); ctx.moveTo(pos[b1][0], pos[b1][1]); ctx.lineTo(pos[b2][0], pos[b2][1]); ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Overlay selected sequence
+    if (q6Mode === 'kingwen') {
+      for (let k = 0; k < 32; k++) {
+        const b1 = KW64[2 * k][1], b2 = KW64[2 * k + 1][1];
+        const isPal = b1 === b1.split('').reverse().join('');
+        ctx.strokeStyle = isPal ? pal.gold : 'rgba(56,189,248,0.42)';
+        ctx.lineWidth = (isPal ? 2.6 : 1.4) * dpr;
+        ctx.beginPath(); ctx.moveTo(pos[b1][0], pos[b1][1]); ctx.lineTo(pos[b2][0], pos[b2][1]); ctx.stroke();
+      }
+      document.getElementById('q6Bottom').innerHTML =
+        `<span style="color:var(--gold)">■ 4 Palindromic Complement Pairs</span>` +
+        `<span style="color:var(--accent)">■ 28 Reversal Pairs · Total KW Jumps = 211</span>`;
+    } else if (q6Mode === 'gray') {
+      ctx.strokeStyle = pal.emerald;
+      ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < 64; i++) {
+        const b = (i ^ (i >> 1)).toString(2).padStart(6, '0');
+        const [x, y] = pos[b];
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      document.getElementById('q6Bottom').innerHTML =
+        `<span style="color:var(--emerald)">Gray Code Hamiltonian Path on Q₆</span>` +
+        `<span style="color:var(--gold)">Exact 63 Single-Bit Flips (1.000 / step)</span>`;
+    } else {
+      ctx.strokeStyle = pal.violet;
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < 64; i++) {
+        const b = i.toString(2).padStart(6, '0');
+        const [x, y] = pos[b];
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      document.getElementById('q6Bottom').innerHTML =
+        `<span style="color:var(--violet)">Shao Yong Binary Order (0..63, ~1060 CE)</span>` +
+        `<span style="color:var(--gold)">Total Hamming Jumps = 120 (Leibniz 1703)</span>`;
+    }
+
+    // 3. Highlight active hexagram's 6 Q6 neighbors
+    const [ax, ay] = pos[activeBits];
+    for (let bit = 0; bit < 6; bit++) {
+      const nb = activeBits.split('');
+      nb[bit] = nb[bit] === '1' ? '0' : '1';
+      const nbStr = nb.join('');
+      const [nx, ny] = pos[nbStr];
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(nx, ny); ctx.stroke();
+    }
+
+    // 4. Draw all 64 vertices
+    q6Hits = [];
+    for (let i = 0; i < 64; i++) {
+      const b = i.toString(2).padStart(6, '0');
+      const [x, y] = pos[b];
+      const isAct = b === activeBits;
+      const isPal = b === b.split('').reverse().join('');
+      const r = (isAct ? 8.5 : (isPal ? 5.2 : 3.6)) * dpr;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = isAct ? pal.rose : (isPal ? pal.gold : pal.accent);
+      ctx.fill();
+      if (isAct) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * dpr; ctx.stroke(); }
+      q6Hits.push({ b, x: x / dpr, y: y / dpr });
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('q6Canvas').addEventListener('click', e => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bestD = 18;
+    for (const h of q6Hits) {
+      const d = Math.hypot(mx - h.x, my - h.y);
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    if (best) { activeBits = best.b; drawQ6(); }
+  });
+  document.querySelectorAll('#q6ModeBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      q6Mode = btn.dataset.qm;
+      document.querySelectorAll('#q6ModeBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawQ6();
+    });
+  });
+
+  // =========================================================================
+  // TAB 2: KABBALISTIC TREE OF LIFE (10 SEPHIROTH, 22 HEBREW PATHS)
+  // =========================================================================
+  const SEPH = [
+    { id: 1, name: 'Keter',          x: 0.50, y: 0.08, deg: 3, betw: 0.0000, close: 0.5625, eig: 0.2039, fied:  0.52, anti:  0.00 },
+    { id: 2, name: 'Chokhmah',       x: 0.78, y: 0.22, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2856, fied:  0.34, anti:  0.41 },
+    { id: 3, name: 'Binah',          x: 0.22, y: 0.22, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2856, fied:  0.34, anti: -0.41 },
+    { id: 4, name: 'Chesed',         x: 0.78, y: 0.41, deg: 4, betw: 0.0231, close: 0.6429, eig: 0.3095, fied:  0.08, anti:  0.46 },
+    { id: 5, name: 'Gevurah',        x: 0.22, y: 0.41, deg: 4, betw: 0.0231, close: 0.6429, eig: 0.3095, fied:  0.08, anti: -0.46 },
+    { id: 6, name: 'Tiphareth (⊙)',  x: 0.50, y: 0.52, deg: 8, betw: 0.3843, close: 0.9000, eig: 0.4979, fied:  0.01, anti:  0.00 },
+    { id: 7, name: 'Netzach',        x: 0.78, y: 0.66, deg: 5, betw: 0.0972, close: 0.6923, eig: 0.3510, fied: -0.20, anti:  0.34 },
+    { id: 8, name: 'Hod',            x: 0.22, y: 0.66, deg: 5, betw: 0.0972, close: 0.6923, eig: 0.3510, fied: -0.20, anti: -0.34 },
+    { id: 9, name: 'Yesod',          x: 0.50, y: 0.78, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2809, fied: -0.37, anti:  0.00 },
+    { id:10, name: 'Malkuth',        x: 0.50, y: 0.92, deg: 3, betw: 0.0000, close: 0.5000, eig: 0.1948, fied: -0.52, anti:  0.00 },
+  ];
+  const PATHS22 = [
+    [2,3,'Mother','א'],[4,5,'Mother','מ'],[7,8,'Mother','ש'],
+    [1,6,'Double','ג'],[2,4,'Double','כ'],[3,5,'Double','ד'],[4,7,'Double','פ'],[5,8,'Double','ב'],[6,9,'Double','ר'],[9,10,'Double','ת'],
+    [1,2,'Simple','ה'],[1,3,'Simple','ו'],[2,6,'Simple','ז'],[3,6,'Simple','ח'],[4,6,'Simple','ט'],[5,6,'Simple','י'],
+    [6,7,'Simple','ל'],[6,8,'Simple','נ'],[7,9,'Simple','ס'],[8,9,'Simple','ע'],[7,10,'Simple','צ'],[8,10,'Simple','ק'],
+  ];
+  let treeView = 'all';
+  let selSeph = 6; // Tiphareth ⊙
+  let treeHits = [];
+
+  function drawTree() {
+    const pal = themePalette();
+    const sObj = SEPH[selSeph - 1];
+    document.getElementById('sephNameTag').textContent = `#${sObj.id} ${sObj.name}`;
+    document.getElementById('sephMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Degree</div><div class="font-bold text-sm" style="color:var(--gold)">${sObj.deg} / 9</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Betweenness</div><div class="font-bold text-sm" style="color:var(--emerald)">${sObj.betw.toFixed(4)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Closeness</div><div class="font-bold text-sm" style="color:var(--accent)">${sObj.close.toFixed(4)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Eigenvector</div><div class="font-bold text-sm" style="color:var(--violet)">${sObj.eig.toFixed(4)}</div></div>`;
+    const inc = PATHS22.filter(([u, v]) => u === selSeph || v === selSeph)
+      .map(([u, v, cls, lettr]) => `${lettr}(${u}–${v})`).join(' · ');
+    document.getElementById('sephPaths').textContent = `Incident Hebrew Paths (${sObj.deg}): ${inc}`;
+
+    const cv = document.getElementById('treeCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle 3-Pillar guides
+    ctx.strokeStyle = pal.grid;
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    [0.22, 0.50, 0.78].forEach(px => {
+      ctx.beginPath(); ctx.moveTo(w * px, 14 * dpr); ctx.lineTo(w * px, h - 14 * dpr); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    const clsCol = { Mother: pal.gold, Double: pal.accent, Simple: pal.violet };
+    const isSpecMode = treeView === 'fiedler' || treeView === 'anti';
+
+    // Draw 22 Hebrew paths
+    for (const [u, v, cls, lettr] of PATHS22) {
+      const su = SEPH[u - 1], sv = SEPH[v - 1];
+      const x1 = w * su.x, y1 = h * su.y, x2 = w * sv.x, y2 = h * sv.y;
+      const hi = isSpecMode
+        ? false
+        : (treeView === 'all' ? (u === selSeph || v === selSeph) : cls === treeView);
+      const activeClass = treeView === 'all' || cls === treeView;
+
+      ctx.strokeStyle = isSpecMode
+        ? pal.grid
+        : (hi ? clsCol[cls] : (activeClass ? clsCol[cls] + '66' : pal.grid));
+      ctx.lineWidth = (hi ? 2.8 : 1.5) * dpr;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+      if (!isSpecMode && (hi || treeView === cls)) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        ctx.fillStyle = pal.panel;
+        ctx.beginPath(); ctx.arc(mx, my, 8.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = clsCol[cls];
+        ctx.font = `700 ${10 * dpr}px ui-sans-serif, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(lettr, mx, my);
+      }
+    }
+
+    // Draw 10 Sephiroth
+    treeHits = [];
+    for (const s of SEPH) {
+      const sx = w * s.x, sy = h * s.y;
+      const isSel = s.id === selSeph;
+      const r = (s.id === 6 ? 21 : 17) * dpr;
+
+      let fillCol = pal.panel, strokeCol = isSel ? pal.gold : pal.accent;
+      if (isSpecMode) {
+        const amp = treeView === 'fiedler' ? s.fied : s.anti;
+        fillCol = amp > 0.05 ? 'rgba(245,158,11,0.34)' : (amp < -0.05 ? 'rgba(56,189,248,0.34)' : pal.panel);
+        strokeCol = amp > 0.05 ? pal.gold : (amp < -0.05 ? pal.accent : pal.emerald);
+      }
+
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = fillCol; ctx.fill();
+      ctx.lineWidth = (isSel ? 3.0 : 2.0) * dpr;
+      ctx.strokeStyle = strokeCol; ctx.stroke();
+
+      ctx.fillStyle = pal.text;
+      ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s.id === 6 ? '6 ⊙' : String(s.id), sx, sy - 4 * dpr);
+      ctx.font = `600 ${7.5 * dpr}px ui-sans-serif, sans-serif`;
+      ctx.fillStyle = isSel ? pal.gold : pal.axis;
+      ctx.fillText(s.name.split(' ')[0], sx, sy + 7 * dpr);
+      treeHits.push({ id: s.id, x: sx / dpr, y: sy / dpr, r: r / dpr });
+    }
+
+    document.getElementById('treeBottom').innerHTML = isSpecMode
+      ? (treeView === 'fiedler'
+        ? `<span style="color:var(--gold)">Fiedler Eigenmode ψ₂ (λ₂ = 1.2805): Crown (+) → Kingdom (−)</span><span style="color:var(--emerald)">Symmetric under Pillar Reflection ✓</span>`
+        : `<span style="color:var(--gold)">Antisymmetric Mode: Mercy (+) vs Severity (−)</span><span style="color:var(--emerald)">Zero Node Line Along Middle Pillar ⊙ ✓</span>`)
+      : `<span style="color:var(--gold)">■ 3 Mother (Horiz)</span><span style="color:var(--accent)">■ 7 Double (Vert)</span><span style="color:var(--violet)">■ 12 Simple (Diag) = 22 Paths</span>`;
+    ctx.restore();
+  }
+
+  document.getElementById('treeCanvas').addEventListener('click', e => {
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const h of treeHits) {
+      if (Math.hypot(mx - h.x, my - h.y) <= h.r + 5) { selSeph = h.id; drawTree(); break; }
+    }
+  });
+  document.querySelectorAll('#treeViewBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      treeView = btn.dataset.tv;
+      document.querySelectorAll('#treeViewBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      drawTree();
+    });
+  });
+
+  // =========================================================================
+  // TAB 3: LIVE YARROW STALK vs 3-COIN DIVINATION ORACLE
+  // =========================================================================
+  let orMethod = 'yarrow';
+  let curCast = [9, 7, 8, 7, 6, 7]; // initial rich reading with 2 moving lines
+
+  function sampleLine(method) {
+    const r = Math.random();
+    if (method === 'yarrow') {
+      if (r < 1 / 16) return 6;
+      if (r < 6 / 16) return 7;
+      if (r < 13 / 16) return 8;
+      return 9;
+    }
+    if (r < 1 / 8) return 6;
+    if (r < 4 / 8) return 7;
+    if (r < 7 / 8) return 8;
+    return 9;
+  }
+  function castReading() {
+    curCast = Array.from({ length: 6 }, () => sampleLine(orMethod));
+    drawOracle();
+  }
+
+  function drawOracle() {
+    const pal = themePalette();
+    const primBits = curCast.map(v => (v === 7 || v === 9 ? '1' : '0')).join('');
+    const relBits = curCast.map(v => (v === 7 || v === 6 ? '1' : '0')).join('');
+    const pInfo = BITS_TO_KW[primBits], rInfo = BITS_TO_KW[relBits];
+    const nMoving = curCast.filter(v => v === 6 || v === 9).length;
+    const isY = orMethod === 'yarrow';
+
+    document.getElementById('orBadge').textContent = isY ? 'YARROW STALKS · H = 1.7490 bits' : '3-COIN TOSS · H = 1.8113 bits';
+    document.getElementById('orMetrics').innerHTML =
+      `<div class="subcard p-2"><div style="color:var(--muted)">Primary Hexagram</div><div class="font-bold text-sm" style="color:var(--gold)">#${pInfo.num} ${pInfo.name}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Relating Hexagram</div><div class="font-bold text-sm" style="color:var(--accent)">#${rInfo.num} ${rInfo.name}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Q₆ Hamming Jump</div><div class="font-bold text-sm" style="color:var(--emerald)">d_H = ${nMoving} moving</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Shannon Entropy</div><div class="font-bold text-sm" style="color:var(--violet)">${isY ? '1.7490' : '1.8113'} bits</div></div>`;
+
+    // 1. Primary -> Relating Hexagram visual canvas
+    const cv = document.getElementById('oracleCanvas');
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(cv);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    function drawHexBlock(bits, vals, cx, label, showMoving) {
+      const bw = Math.min(130 * dpr, w * 0.28);
+      const topY = 44 * dpr, stepY = 23 * dpr;
+      ctx.fillStyle = pal.text;
+      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, cx, 24 * dpr);
+      for (let i = 5; i >= 0; i--) {
+        const y = topY + (5 - i) * stepY;
+        const b = bits[i];
+        const mv = showMoving && (vals[i] === 6 || vals[i] === 9);
+        ctx.fillStyle = mv ? pal.rose : (b === '1' ? pal.gold : pal.accent);
+        if (b === '1') {
+          ctx.fillRect(cx - bw / 2, y, bw, 11 * dpr);
+        } else {
+          ctx.fillRect(cx - bw / 2, y, bw * 0.43, 11 * dpr);
+          ctx.fillRect(cx + bw * 0.07, y, bw * 0.43, 11 * dpr);
+        }
+        if (mv) {
+          ctx.fillStyle = pal.rose;
+          ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
+          ctx.textAlign = 'right';
+          ctx.fillText(vals[i] === 9 ? '9→0' : '6→1', cx - bw / 2 - 6 * dpr, y + 9 * dpr);
+        }
+      }
+    }
+    drawHexBlock(primBits, curCast, w * 0.24, `PRIMARY: #${pInfo.num} ${pInfo.name}`, true);
+    drawHexBlock(relBits, curCast, w * 0.76, `RELATING: #${rInfo.num} ${rInfo.name}`, false);
+
+    // Middle Q6 jump arrow
+    ctx.strokeStyle = pal.emerald;
+    ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(w * 0.45, h * 0.54); ctx.lineTo(w * 0.55, h * 0.54); ctx.stroke();
+    ctx.fillStyle = pal.emerald;
+    ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Q₆ Jump: ${nMoving} bits`, w * 0.50, h * 0.45);
+    ctx.restore();
+
+    // 2. Exact Probability Comparison Bar Chart (Yarrow vs 3-Coin)
+    const hCv = document.getElementById('oracleHistCanvas');
+    const hCtx = hCv.getContext('2d');
+    const hm = resizeCanvas(hCv);
+    hCtx.save();
+    hCtx.fillStyle = pal.bg;
+    hCtx.fillRect(0, 0, hm.w, hm.h);
+
+    const labels = ['6 Old Yin', '7 Young Yang', '8 Young Yin', '9 Old Yang'];
+    const pY = [1 / 16, 5 / 16, 7 / 16, 3 / 16];
+    const pC = [1 / 8, 3 / 8, 3 / 8, 1 / 8];
+    const pL = 32 * hm.dpr, pR = 16 * hm.dpr, pT = 24 * hm.dpr, pB = 26 * hm.dpr;
+    const bwTot = hm.w - pL - pR, bh = hm.h - pT - pB;
+    const grpW = bwTot / 4;
+
+    labels.forEach((lb, i) => {
+      const gx = pL + i * grpW;
+      const h1 = (pY[i] / 0.5) * bh, h2 = (pC[i] / 0.5) * bh;
+      hCtx.fillStyle = pal.gold;
+      hCtx.fillRect(gx + grpW * 0.16, pT + bh - h1, grpW * 0.30, h1);
+      hCtx.fillStyle = pal.accent;
+      hCtx.fillRect(gx + grpW * 0.52, pT + bh - h2, grpW * 0.30, h2);
+      hCtx.fillStyle = pal.axis;
+      hCtx.font = `700 ${8.5 * hm.dpr}px ui-monospace, monospace`;
+      hCtx.textAlign = 'center';
+      hCtx.fillText(lb, gx + grpW / 2, hm.h - 9 * hm.dpr);
+    });
+    hCtx.textAlign = 'left';
+    hCtx.fillStyle = pal.gold; hCtx.fillText('■ Yarrow (1,5,7,3)/16', pL, 14 * hm.dpr);
+    hCtx.fillStyle = pal.accent; hCtx.fillText('■ 3-Coin (1,3,3,1)/8', pL + 150 * hm.dpr, 14 * hm.dpr);
+    hCtx.restore();
+  }
+
+  document.querySelectorAll('#orMethodBtns .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      orMethod = btn.dataset.om;
+      document.querySelectorAll('#orMethodBtns .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      castReading();
+    });
+  });
+  document.getElementById('btnCastHex').addEventListener('click', castReading);
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'q6') drawQ6();
+    if (activeTab === 'tree') drawTree();
+    if (activeTab === 'oracle') drawOracle();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'q6') drawQ6();
+    if (activeTab === 'tree') drawTree();
+    if (activeTab === 'oracle') drawOracle();
+  });
+
+  drawQ6();
+})();
+</script>
+</body>
+</html>

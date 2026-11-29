@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turing Morphogenesis (Reaction–Diffusion) &amp; Eigen's Error Catastrophe ⊙</title>
+  <script src="../shared/tailwindcss.min.js"></script>
+  <script src="../shared/lab-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #0e1628;
+      --panel-2: #121c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subcard {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--emerald); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(52,211,153,0.22), rgba(167,139,250,0.22));
+      color: var(--text);
+      border-color: var(--emerald);
+    }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active {
+      background: rgba(52, 211, 153, 0.20);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #059669, #7c3aed);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+    canvas { display: block; width: 100%; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden-tab { display: none !important; }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- HEADER -->
+    <div class="card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(52,211,153,0.16); color: #34d399;">⊙ Lab #70 · Living Patterns &amp; Genetics</span>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Turing Morphogenesis (Reaction–Diffusion) &amp; Eigen's Error Catastrophe</h1>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--muted);">
+          Paint live 2D Gray–Scott biological patterns (spots, stripes, coral mitosis), verify Alan Turing's (1952) diffusion-driven instability λ(k) &gt; 0, and witness Eigen's (1971) genetic error threshold q_c = ln(σ)/L.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button class="tab-btn active" data-tab="morpho">Live 2D Turing Morphogenesis</button>
+        <button class="tab-btn" data-tab="dispersion">Turing Dispersion λ(k) Proof</button>
+        <button class="tab-btn" data-tab="eigen">Eigen Quasispecies Error Cliff</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: LIVE 2D GRAY-SCOTT TURING MORPHOGENESIS            -->
+    <!-- ========================================================= -->
+    <div id="tab-morpho" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Live 2D Gray–Scott Reaction–Diffusion (96×96) · Click &amp; Drag to Paint Morphogen!</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="gsRegimeBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Zebra Labyrinth (F=0.042, k=0.060)</span>
+        </div>
+        <canvas id="gsCanvas" style="height: 360px; cursor: crosshair; image-rendering: auto;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Active Morphogen Area</div>
+            <div class="mono text-lg font-bold" id="valGsArea" style="color: var(--emerald);">36.2%</div>
+            <div class="mono text-[10px]" id="valGsStep" style="color: var(--muted);">Step 0 · std(V) = 0.00</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Feed F / Kill k</div>
+            <div class="mono text-lg font-bold" id="valGsFk" style="color: var(--gold);">0.042 / 0.060</div>
+            <div class="mono text-[10px]" style="color: var(--accent);">D_u = 0.16 · D_v = 0.08</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Biological Pattern Regimes (Pearson Atlas)</div>
+            <div class="flex flex-wrap gap-1.5" id="gsPresetBtns">
+              <button class="pill-btn" data-gs="spots">Leopard Spots</button>
+              <button class="pill-btn active" data-gs="stripes">Zebra Labyrinth</button>
+              <button class="pill-btn" data-gs="mitosis">Cell Mitosis</button>
+              <button class="pill-btn" data-gs="coral">Coral Branching</button>
+              <button class="pill-btn" data-gs="waves">Pulsing Waves</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Feed Rate F</span>
+              <span class="mono font-bold" id="lblGsF" style="color: var(--accent);">0.042</span>
+            </div>
+            <input type="range" id="slGsF" min="0.014" max="0.070" step="0.001" value="0.042" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Kill Rate k</span>
+              <span class="mono font-bold" id="lblGsK" style="color: var(--gold);">0.060</span>
+            </div>
+            <input type="range" id="slGsK" min="0.045" max="0.068" step="0.001" value="0.060" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn primary" id="btnGsPlay">⏸ Pause</button>
+            <button class="pill-btn" id="btnGsSeed">🎲 Seed Spots</button>
+            <button class="pill-btn" id="btnGsPalette">🎨 Switch Palette</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
+          <strong>Turing's Paradox (1952):</strong> Diffusion normally erases structure — yet when a slow local <em>activator</em> couples to a fast long-range <em>inhibitor</em>, diffusion breaks spatial symmetry and crystallizes leopard spots, zebra stripes, and self-dividing cells!
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: TURING DISPERSION RELATION λ(k) PROOF              -->
+    <!-- ========================================================= -->
+    <div id="tab-dispersion" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Exact Schnakenberg Linear Dispersion Relation Re(λ(k))</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="dispBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">TURING INSTABILITY ACTIVE (k* = 0.486)</span>
+        </div>
+        <canvas id="dispCanvas" style="height: 220px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Emergent 1D Turing Morphogen Wave u(x) (Cyan) &amp; Inhibitor v(x) (Gold) at Selected Wavelength 2π / k*</div>
+        <canvas id="wave1dCanvas" style="height: 120px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Homogeneous Re(λ(0))</div>
+            <div class="mono text-lg font-bold" style="color: var(--emerald);">−0.100</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">Stable WITHOUT diffusion!</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Peak Turing Growth λ(k*)</div>
+            <div class="mono text-lg font-bold" id="valDispPeak" style="color: var(--gold);">+0.263</div>
+            <div class="mono text-[10px]" id="valDispWave" style="color: var(--accent);">k* = 0.486 · Λ = 12.9</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Inhibitor / Activator Diffusion Ratio D_v / D_u</span>
+              <span class="mono font-bold" id="lblDispRatio" style="color: var(--gold);">20.0× (d_c = 8.57)</span>
+            </div>
+            <input type="range" id="slDispRatio" min="1.0" max="32.0" step="0.5" value="20.0" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn" data-dr="2.0">Sub-Critical (2× · Stable)</button>
+            <button class="pill-btn" data-dr="8.5">Critical Wall (8.5×)</button>
+            <button class="pill-btn active" data-dr="20.0">Turing Band (20×)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Exact Necessary Condition: d = D_v / D_u &gt; d_c</div>
+          <p>
+            For Schnakenberg (<span class="mono">a = 0.1, b = 0.9</span>), the homogeneous equilibrium <span class="mono">(u*, v*) = (1, 0.9)</span> has <span class="mono">tr(J₀) = −0.2 &lt; 0</span> and <span class="mono">det(J₀) = +1 &gt; 0</span>: any spatially uniform perturbation decays exponentially!
+          </p>
+          <p>
+            Yet once the inhibitor diffuses at least <strong>8.57× faster</strong> than the activator, <span class="mono">det(J(k))</span> turns negative across a finite band <span class="mono">k ∈ [0.27, 0.82]</span>, selecting a precise biological stripe/spot spacing <span class="mono">Λ = 2π / k*</span>!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: EIGEN'S QUASISPECIES & ERROR CATASTROPHE           -->
+    <!-- ========================================================= -->
+    <div id="tab-eigen" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
+      <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact Perron–Frobenius Error Catastrophe · Master Genome x₀(q) vs Mutation Rate q</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="eigBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">LIVING QUASISPECIES (q &lt; q_c)</span>
+        </div>
+        <canvas id="eigPhaseCanvas" style="height: 205px;"></canvas>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Exact Hamming-Class Distribution x_d (d = 0 Master Genome → d = L Mutants)</div>
+        <canvas id="eigDistCanvas" style="height: 140px;"></canvas>
+      </div>
+
+      <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Master Sequence x₀(q)</div>
+            <div class="mono text-lg font-bold" id="valEigX0" style="color: var(--emerald);">51.2%</div>
+            <div class="mono text-[10px]" id="valEigD" style="color: var(--muted);">Mean errors ⟨d⟩ = 0.82</div>
+          </div>
+          <div class="subcard p-2.5">
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Eigen Threshold q_c</div>
+            <div class="mono text-lg font-bold" id="valEigQc" style="color: var(--gold);">0.1087</div>
+            <div class="mono text-[10px]" id="valEigLmax" style="color: var(--accent);">Max Genome L_max = 77 bp</div>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Per-Base Copy Mutation Rate q</span>
+              <span class="mono font-bold" id="lblEigQ" style="color: var(--rose);">q = 0.030</span>
+            </div>
+            <input type="range" id="slEigQ" min="0.000" max="0.220" step="0.005" value="0.030" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Genome Length L</span>
+              <span class="mono font-bold" id="lblEigL" style="color: var(--accent);">L = 20</span>
+            </div>
+            <input type="range" id="slEigL" min="10" max="24" step="2" value="20" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span style="color: var(--muted);">Master Fitness Superiority σ</span>
+              <span class="mono font-bold" id="lblEigS" style="color: var(--gold);">σ = 10.0×</span>
+            </div>
+            <input type="range" id="slEigS" min="3" max="25" step="1" value="10" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button class="pill-btn active" data-eq="0.03">Healthy (q=0.03)</button>
+            <button class="pill-btn" data-eq="0.10">RNA Virus Edge (q=0.10)</button>
+            <button class="pill-btn" data-eq="0.15">Error Catastrophe (q=0.15)</button>
+          </div>
+        </div>
+
+        <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
+          <strong>Eigen's Information Limit (L &lt; ln σ / q):</strong> Push <span class="mono">q</span> past <span class="mono">q_c</span> to watch the genetic cloud catastrophically delocalize into uniform random noise! This exact threshold is exploited by lethal-mutagenesis antiviral drugs and explains why DNA error correction had to evolve before complex life.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------- UTILITIES ----------------
+  function resizeCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(70, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  function themePalette() {
+    const light = document.documentElement.dataset.theme === 'light';
+    return {
+      light,
+      bg: light ? '#f8fafc' : '#070c17',
+      grid: light ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.12)',
+      axis: light ? '#475569' : '#94a3b8',
+      text: light ? '#0f172a' : '#e2e8f0',
+      accent: light ? '#0284c7' : '#38bdf8',
+      gold: light ? '#d97706' : '#fbbf24',
+      emerald: light ? '#059669' : '#34d399',
+      rose: light ? '#e11d48' : '#fb7185',
+      violet: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  // ---------------- TAB NAVIGATION ----------------
+  let activeTab = 'morpho';
+  const tabBtns = [...document.querySelectorAll('#tabBar .tab-btn')];
+  const tabEls = {
+    morpho: document.getElementById('tab-morpho'),
+    dispersion: document.getElementById('tab-dispersion'),
+    eigen: document.getElementById('tab-eigen'),
+  };
+
+  function setTab(t) {
+    activeTab = t;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    Object.entries(tabEls).forEach(([k, el]) => el.classList.toggle('hidden-tab', k !== t));
+    if (t === 'morpho') drawGS();
+    if (t === 'dispersion') drawDispersion();
+    if (t === 'eigen') drawEigen();
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // =========================================================================
+  // TAB 1: LIVE 2D GRAY-SCOTT REACTION-DIFFUSION (96x96)
+  // =========================================================================
+  const GS_N = 96;
+  const GS_DU = 0.16, GS_DV = 0.08;
+  const GS_PRESETS = {
+    spots:   { F: 0.035, k: 0.065, lbl: 'Leopard Spots' },
+    stripes: { F: 0.042, k: 0.060, lbl: 'Zebra Labyrinth' },
+    mitosis: { F: 0.028, k: 0.062, lbl: 'Cell Mitosis' },
+    coral:   { F: 0.054, k: 0.062, lbl: 'Coral Branching' },
+    waves:   { F: 0.026, k: 0.051, lbl: 'Pulsing Waves' },
+  };
+  let gsF = 0.042, gsK = 0.060, gsPreset = 'stripes', gsPlaying = true, gsPalIdx = 0, gsStep = 0;
+  let gsU = new Float32Array(GS_N * GS_N);
+  let gsV = new Float32Array(GS_N * GS_N);
+  let gsU2 = new Float32Array(GS_N * GS_N);
+  let gsV2 = new Float32Array(GS_N * GS_N);
+
+  const gsOff = document.createElement('canvas');
+  gsOff.width = GS_N; gsOff.height = GS_N;
+  const gsOffCtx = gsOff.getContext('2d');
+  const gsImg = gsOffCtx.createImageData(GS_N, GS_N);
+
+  function seedGS(scatter = true) {
+    gsU.fill(1.0);
+    gsV.fill(0.0);
+    gsStep = 0;
+    const seeds = scatter
+      ? [[48, 48, 6], [24, 28, 4], [72, 26, 4], [26, 70, 4], [70, 72, 4], [48, 22, 3], [20, 50, 3], [76, 48, 3]]
+      : [[48, 48, 6]];
+    for (const [cx, cy, r] of seeds) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (dx * dx + dy * dy <= r * r) {
+            const x = (cx + dx + GS_N) % GS_N;
+            const y = (cy + dy + GS_N) % GS_N;
+            gsU[y * GS_N + x] = 0.50 + (Math.random() - 0.5) * 0.04;
+            gsV[y * GS_N + x] = 0.25 + (Math.random() - 0.5) * 0.04;
+          }
+        }
+      }
+    }
+    // Pre-warm 220 steps so user immediately sees crisp developing living morphology!
+    stepGS(220);
+  }
+
+  function stepGS(iters = 10) {
+    const N = GS_N, F = gsF, k = gsK;
+    for (let it = 0; it < iters; it++) {
+      for (let y = 0; y < N; y++) {
+        const ym = ((y - 1 + N) % N) * N;
+        const y0 = y * N;
+        const yp = ((y + 1) % N) * N;
+        for (let x = 0; x < N; x++) {
+          const xm = (x - 1 + N) % N;
+          const xp = (x + 1) % N;
+          const idx = y0 + x;
+          const u = gsU[idx], v = gsV[idx];
+          const lu = gsU[y0 + xm] + gsU[y0 + xp] + gsU[ym + x] + gsU[yp + x] - 4 * u;
+          const lv = gsV[y0 + xm] + gsV[y0 + xp] + gsV[ym + x] + gsV[yp + x] - 4 * v;
+          const uvv = u * v * v;
+          let nu = u + (GS_DU * lu - uvv + F * (1 - u));
+          let nv = v + (GS_DV * lv + uvv - (F + k) * v);
+          gsU2[idx] = nu < 0 ? 0 : (nu > 1 ? 1 : nu);
+          gsV2[idx] = nv < 0 ? 0 : (nv > 1 ? 1 : nv);
+        }
+      }
+      const tmpU = gsU; gsU = gsU2; gsU2 = tmpU;
+      const tmpV = gsV; gsV = gsV2; gsV2 = tmpV;
+      gsStep++;
+    }
+  }
+
+  const gsCanvas = document.getElementById('gsCanvas');
+  const slGsF = document.getElementById('slGsF');
+  const slGsK = document.getElementById('slGsK');
+
+  function drawGS() {
+    let active = 0, meanV = 0;
+    for (let i = 0; i < gsV.length; i++) {
+      meanV += gsV[i];
+      if (gsV[i] > 0.16) active++;
+    }
+    meanV /= gsV.length;
+    let varV = 0;
+    for (let i = 0; i < gsV.length; i++) varV += (gsV[i] - meanV) ** 2;
+    const stdV = Math.sqrt(varV / gsV.length);
+
+    document.getElementById('valGsArea').textContent = `${(100 * active / gsV.length).toFixed(1)}%`;
+    document.getElementById('valGsStep').textContent = `Step ${gsStep.toLocaleString()} · std(V) = ${stdV.toFixed(3)}`;
+    document.getElementById('valGsFk').textContent = `${gsF.toFixed(3)} / ${gsK.toFixed(3)}`;
+    document.getElementById('lblGsF').textContent = gsF.toFixed(3);
+    document.getElementById('lblGsK').textContent = gsK.toFixed(3);
+    document.getElementById('gsRegimeBadge').textContent = `${GS_PRESETS[gsPreset]?.lbl || 'Custom'} (F=${gsF.toFixed(3)}, k=${gsK.toFixed(3)})`;
+
+    // Render color-mapped morphogen field V
+    const data = gsImg.data;
+    for (let i = 0; i < gsV.length; i++) {
+      const t = Math.min(1, gsV[i] * 2.55);
+      let r, g, b;
+      if (gsPalIdx === 0) {
+        // Bioluminescent Obsidian -> Cyan -> Emerald -> Gold
+        r = Math.round(7 + 245 * Math.pow(t, 2.0));
+        g = Math.round(12 + 210 * Math.pow(t, 0.85));
+        b = Math.round(24 + 215 * Math.sin(t * Math.PI * 0.85));
+      } else if (gsPalIdx === 1) {
+        // Leopard Warm Amber -> Deep Indigo
+        r = Math.round(248 * (1 - 0.88 * t));
+        g = Math.round(196 * (1 - 0.86 * t));
+        b = Math.round(92 * (1 - 0.65 * t) + 25 * t);
+      } else {
+        // Coral Violet -> Rose -> Cyan
+        r = Math.round(14 + 235 * Math.pow(t, 1.1));
+        g = Math.round(16 + 110 * Math.sin(t * Math.PI) + 120 * Math.pow(t, 2.2));
+        b = Math.round(38 + 205 * Math.pow(t, 0.7));
+      }
+      const p = i * 4;
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
+    gsOffCtx.putImageData(gsImg, 0, 0);
+
+    const ctx = gsCanvas.getContext('2d');
+    const { w, h } = resizeCanvas(gsCanvas);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(gsOff, 0, 0, w, h);
+  }
+
+  let painting = false;
+  function paintGS(e) {
+    const rect = gsCanvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GS_N);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GS_N);
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dy * dy <= 9) {
+          const x = (gx + dx + GS_N) % GS_N;
+          const y = (gy + dy + GS_N) % GS_N;
+          gsU[y * GS_N + x] = 0.50;
+          gsV[y * GS_N + x] = 0.25;
+        }
+      }
+    }
+  }
+  gsCanvas.addEventListener('pointerdown', (e) => { painting = true; paintGS(e); });
+  window.addEventListener('pointerup', () => { painting = false; });
+  gsCanvas.addEventListener('pointermove', (e) => { if (painting) paintGS(e); });
+
+  document.querySelectorAll('#gsPresetBtns [data-gs]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gsPreset = btn.dataset.gs;
+      gsF = GS_PRESETS[gsPreset].F;
+      gsK = GS_PRESETS[gsPreset].k;
+      slGsF.value = String(gsF);
+      slGsK.value = String(gsK);
+      document.querySelectorAll('#gsPresetBtns [data-gs]').forEach(b => b.classList.toggle('active', b === btn));
+      seedGS(true);
+      drawGS();
+    });
+  });
+  slGsF.addEventListener('input', () => { gsF = parseFloat(slGsF.value); gsPreset = 'custom'; drawGS(); });
+  slGsK.addEventListener('input', () => { gsK = parseFloat(slGsK.value); gsPreset = 'custom'; drawGS(); });
+  document.getElementById('btnGsPlay').addEventListener('click', (e) => {
+    gsPlaying = !gsPlaying;
+    e.currentTarget.textContent = gsPlaying ? '⏸ Pause' : '▶ Play';
+  });
+  document.getElementById('btnGsSeed').addEventListener('click', () => { seedGS(true); drawGS(); });
+  document.getElementById('btnGsPalette').addEventListener('click', () => { gsPalIdx = (gsPalIdx + 1) % 3; drawGS(); });
+
+  // =========================================================================
+  // TAB 2: EXACT SCHNAKENBERG TURING DISPERSION λ(k) PROOF
+  // =========================================================================
+  const slDispRatio = document.getElementById('slDispRatio');
+  const dispCanvas = document.getElementById('dispCanvas');
+  const wave1dCanvas = document.getElementById('wave1dCanvas');
+
+  function schnakLambda(dRatio, k) {
+    // a = 0.1, b = 0.9 => u*=1, v*=0.9, fu=0.8, fv=1, gu=-1.8, gv=-1, Du=1, Dv=dRatio
+    const fu = 0.8, fv = 1.0, gu = -1.8, gv = -1.0;
+    const k2 = k * k;
+    const tr = (fu + gv) - (1.0 + dRatio) * k2;
+    const det = (fu - k2) * (gv - dRatio * k2) - fv * gu;
+    const disc = tr * tr - 4 * det;
+    return disc >= 0 ? 0.5 * (tr + Math.sqrt(disc)) : 0.5 * tr;
+  }
+
+  function drawDispersion() {
+    const pal = themePalette();
+    const dRatio = parseFloat(slDispRatio.value);
+    const dCrit = 8.568;
+
+    let bestK = 0, bestLam = -10;
+    const ks = [], lams = [];
+    for (let i = 0; i <= 180; i++) {
+      const k = (i / 180) * 1.5;
+      const lm = schnakLambda(dRatio, k);
+      ks.push(k); lams.push(lm);
+      if (lm > bestLam) { bestLam = lm; bestK = k; }
+    }
+    const active = bestLam > 0.001;
+    const waveL = bestK > 0.01 ? (2 * Math.PI) / bestK : Infinity;
+
+    document.getElementById('lblDispRatio').textContent = `${dRatio.toFixed(1)}× (d_c = ${dCrit.toFixed(2)})`;
+    document.getElementById('valDispPeak').textContent = `${bestLam >= 0 ? '+' : ''}${bestLam.toFixed(3)}`;
+    document.getElementById('valDispPeak').style.color = active ? pal.emerald : pal.rose;
+    document.getElementById('valDispWave').textContent = active ? `k* = ${bestK.toFixed(3)} · Λ = ${waveL.toFixed(1)}` : 'All modes decay (Uniform!)';
+    document.getElementById('dispBadge').textContent = active ? `TURING INSTABILITY ACTIVE (k* = ${bestK.toFixed(3)})` : 'DIFFUSION STABLE · NO PATTERNS (d < d_c)';
+    document.getElementById('dispBadge').style.color = active ? pal.emerald : pal.rose;
+    document.getElementById('dispBadge').style.background = active ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
+    document.querySelectorAll('#tab-dispersion [data-dr]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.dr) - dRatio) < 0.3);
+    });
+
+    // --- Dispersion Canvas ---
+    const ctx = dispCanvas.getContext('2d');
+    const { w, h, dpr } = resizeCanvas(dispCanvas);
+    ctx.save();
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    const padL = 44 * dpr, padR = 16 * dpr, padT = 16 * dpr, padB = 26 * dpr;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const minY = -0.45, maxY = 0.45;
+    const dx = k => padL + (k / 1.5) * pw;
+    const dy = v => padT + ph - ((Math.max(minY, Math.min(maxY, v)) - minY) / (maxY - minY)) * ph;
+
+    // Zero stability boundary line
+    ctx.strokeStyle = pal.rose;
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.moveTo(padL, dy(0)); ctx.lineTo(padL + pw, dy(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Fill unstable positive Turing band!
+    ctx.fillStyle = 'rgba(52,211,153,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(dx(0), dy(0));
+    ks.forEach((k, i) => ctx.lineTo(dx(k), dy(Math.max(0, lams[i]))));
+    ctx.lineTo(dx(1.5), dy(0));
+    ctx.closePath();
+    ctx.fill();
+
+    // Dispersion curve
+    ctx.strokeStyle = active ? pal.emerald : pal.rose;
+    ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath();
+    ks.forEach((k, i) => i === 0 ? ctx.moveTo(dx(k), dy(lams[i])) : ctx.lineTo(dx(k), dy(lams[i])));
+    ctx.stroke();
+
+    // Mark k=0 stable point & k* unstable peak
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath(); ctx.arc(dx(0), dy(-0.1), 4.8 * dpr, 0, Math.PI * 2); ctx.fill();
+    if (active) {
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath(); ctx.arc(dx(bestK), dy(bestLam), 5.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`k*=${bestK.toFixed(2)} (λ=+${bestLam.toFixed(2)})`, dx(bestK) + 8 * dpr, dy(bestLam) + 3 * dpr);
+    }
+
+    ctx.fillStyle = pal.axis;
+    ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('+0.4', padL - 5 * dpr, dy(0.4) + 3 * dpr);
+    ctx.fillText('0.0', padL - 5 * dpr, dy(0) + 3 * dpr);
+    ctx.fillText('-0.4', padL - 5 * dpr, dy(-0.4) + 3 * dpr);
+    ctx.textAlign = 'center';
+    ctx.fillText('Spatial Wavenumber k (k = 0 Uniform → High Frequency)', padL + pw / 2, h - 6 * dpr);
+    ctx.restore();
+
+    // --- 1D Emergent Morphogen Wave Sub-Canvas ---
+    const wCtx = wave1dCanvas.getContext('2d');
+    const wm = resizeCanvas(wave1dCanvas);
+    wCtx.save();
+    wCtx.fillStyle = pal.bg;
+    wCtx.fillRect(0, 0, wm.w, wm.h);
+    const wL = 24 * wm.dpr, wR = 16 * wm.dpr, wT = 14 * wm.dpr, wB = 18 * wm.dpr;
+    const ww = wm.w - wL - wR, wh = wm.h - wT - wB;
+    const amp = active ? Math.min(0.85, 0.25 + bestLam * 2.2) : 0.02;
+    const kw = active ? bestK : 0.48;
+    const Lx = 52;
+    const wx = x => wL + (x / Lx) * ww;
+    const wy = val => wT + wh / 2 - val * (wh * 0.42);
+
+    wCtx.strokeStyle = pal.grid;
+    wCtx.beginPath(); wCtx.moveTo(wL, wy(0)); wCtx.lineTo(wL + ww, wy(0)); wCtx.stroke();
+    // Activator u(x)
+    wCtx.strokeStyle = pal.accent;
+    wCtx.lineWidth = 2.3 * wm.dpr;
+    wCtx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const x = (i / 140) * Lx;
+      const u = amp * Math.cos(kw * x);
+      i === 0 ? wCtx.moveTo(wx(x), wy(u)) : wCtx.lineTo(wx(x), wy(u));
+    }
+    wCtx.stroke();
+    // Inhibitor v(x) (out-of-phase in Schnakenberg!)
+    wCtx.strokeStyle = pal.gold;
+    wCtx.setLineDash([4 * wm.dpr, 3 * wm.dpr]);
+    wCtx.lineWidth = 1.8 * wm.dpr;
+    wCtx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const x = (i / 140) * Lx;
+      const v = -0.55 * amp * Math.cos(kw * x);
+      i === 0 ? wCtx.moveTo(wx(x), wy(v)) : wCtx.lineTo(wx(x), wy(v));
+    }
+    wCtx.stroke();
+    wCtx.setLineDash([]);
+    wCtx.restore();
+  }
+
+  slDispRatio.addEventListener('input', drawDispersion);
+  document.querySelectorAll('#tab-dispersion [data-dr]').forEach(btn => {
+    btn.addEventListener('click', () => { slDispRatio.value = btn.dataset.dr; drawDispersion(); });
+  });
+
+  // =========================================================================
+  // TAB 3: EXACT EIGEN (1971) QUASISPECIES ERROR CATASTROPHE
+  // =========================================================================
+  // Precompute binomial table up to 24
+  const BINOM = Array.from({ length: 26 }, () => new Float64Array(26));
+  for (let n = 0; n <= 25; n++) {
+    BINOM[n][0] = BINOM[n][n] = 1;
+    for (let k = 1; k < n; k++) BINOM[n][k] = BINOM[n - 1][k - 1] + BINOM[n - 1][k];
+  }
+
+  function solveEigenPerron(L, q, sigma) {
+    const dim = L + 1;
+    const W = Array.from({ length: dim }, () => new Float64Array(dim));
+    const qSafe = Math.max(1e-7, Math.min(0.499, q));
+    for (let j = 0; j < dim; j++) {
+      const fit = j === 0 ? sigma : 1.0;
+      for (let k = 0; k < dim; k++) {
+        let prob = 0;
+        const bMin = Math.max(0, j - k);
+        const bMax = Math.min(j, L - k);
+        for (let b = bMin; b <= bMax; b++) {
+          const a = k - j + b;
+          if (a >= 0 && a <= L - j) {
+            const pa = BINOM[L - j][a] * Math.pow(qSafe, a) * Math.pow(1 - qSafe, L - j - a);
+            const pb = BINOM[j][b] * Math.pow(qSafe, b) * Math.pow(1 - qSafe, j - b);
+            prob += pa * pb;
+          }
+        }
+        W[k][j] = fit * prob;
+      }
+    }
+    // Exact Perron-Frobenius principal eigenvector via power iteration
+    let v = new Float64Array(dim).fill(1 / dim);
+    const nxt = new Float64Array(dim);
+    for (let it = 0; it < 140; it++) {
+      let sum = 0;
+      for (let k = 0; k < dim; k++) {
+        let s = 0;
+        for (let j = 0; j < dim; j++) s += W[k][j] * v[j];
+        nxt[k] = s;
+        sum += s;
+      }
+      for (let k = 0; k < dim; k++) v[k] = nxt[k] / sum;
+    }
+    let meanD = 0, H = 0;
+    for (let d = 0; d < dim; d++) {
+      meanD += d * v[d];
+      if (v[d] > 1e-12) H -= v[d] * Math.log2(v[d]);
+    }
+    return { dist: v, x0: v[0], meanD, H };
+  }
+
+  const slEigQ = document.getElementById('slEigQ');
+  const slEigL = document.getElementById('slEigL');
+  const slEigS = document.getElementById('slEigS');
+  const eigPhaseCanvas = document.getElementById('eigPhaseCanvas');
+  const eigDistCanvas = document.getElementById('eigDistCanvas');
+
+  function drawEigen() {
+    const pal = themePalette();
+    const q = parseFloat(slEigQ.value);
+    const L = parseInt(slEigL.value, 10);
+    const sigma = parseFloat(slEigS.value);
+    const qc = 1 - Math.pow(sigma, -1 / L);
+    const Lmax = q > 0.001 ? Math.floor(Math.log(sigma) / q) : 999;
+
+    const cur = solveEigenPerron(L, q, sigma);
+    const melted = q >= qc;
+
+    document.getElementById('lblEigQ').textContent = `q = ${q.toFixed(3)}`;
+    document.getElementById('lblEigL').textContent = `L = ${L}`;
+    document.getElementById('lblEigS').textContent = `σ = ${sigma.toFixed(1)}×`;
+    document.getElementById('valEigX0').textContent = `${(100 * cur.x0).toFixed(2)}%`;
+    document.getElementById('valEigX0').style.color = melted ? pal.rose : pal.emerald;
+    document.getElementById('valEigD').textContent = `Mean errors ⟨d⟩ = ${cur.meanD.toFixed(2)} / ${L}`;
+    document.getElementById('valEigQc').textContent = qc.toFixed(4);
+    document.getElementById('valEigLmax').textContent = `Max Genome L_max = ${Lmax} bp`;
+    document.getElementById('eigBadge').textContent = melted ? 'ERROR CATASTROPHE! GENOME MELTED' : 'LIVING QUASISPECIES (q < q_c ✓)';
+    document.getElementById('eigBadge').style.color = melted ? pal.rose : pal.emerald;
+    document.getElementById('eigBadge').style.background = melted ? 'rgba(251,113,133,0.16)' : 'rgba(52,211,153,0.16)';
+    document.querySelectorAll('#tab-eigen [data-eq]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.eq) - q) < 0.008);
+    });
+
+    // Sweep q in [0, 0.22] for Phase Transition Plot
+    const qs = [], x0s = [], Hs = [];
+    let maxH = 1;
+    for (let i = 0; i <= 44; i++) {
+      const qv = (i / 44) * 0.22;
+      const res = solveEigenPerron(L, qv, sigma);
+      qs.push(qv); x0s.push(res.x0); Hs.push(res.H);
+      if (res.H > maxH) maxH = res.H;
+    }
+
+    // --- Phase Transition Canvas ---
+    const pCtx = eigPhaseCanvas.getContext('2d');
+    const pm = resizeCanvas(eigPhaseCanvas);
+    pCtx.save();
+    pCtx.fillStyle = pal.bg;
+    pCtx.fillRect(0, 0, pm.w, pm.h);
+    const pL = 38 * pm.dpr, pR = 16 * pm.dpr, pT = 14 * pm.dpr, pB = 24 * pm.dpr;
+    const pw = pm.w - pL - pR, ph = pm.h - pT - pB;
+    const px = qv => pL + (qv / 0.22) * pw;
+    const py = val => pT + ph - val * ph;
+
+    // Critical threshold vertical wall q_c
+    if (qc <= 0.22) {
+      pCtx.strokeStyle = pal.gold;
+      pCtx.setLineDash([4 * pm.dpr, 3 * pm.dpr]);
+      pCtx.lineWidth = 1.6 * pm.dpr;
+      pCtx.beginPath(); pCtx.moveTo(px(qc), pT); pCtx.lineTo(px(qc), pT + ph); pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.fillStyle = pal.gold;
+      pCtx.font = `700 ${8.5 * pm.dpr}px ui-monospace, monospace`;
+      pCtx.textAlign = 'left';
+      pCtx.fillText(`q_c=${qc.toFixed(3)}`, Math.min(pL + pw - 58 * pm.dpr, px(qc) + 4 * pm.dpr), pT + 11 * pm.dpr);
+    }
+
+    // Entropy curve (normalized, rose)
+    pCtx.strokeStyle = pal.rose;
+    pCtx.lineWidth = 2.0 * pm.dpr;
+    pCtx.beginPath();
+    qs.forEach((qv, i) => i === 0 ? pCtx.moveTo(px(qv), py(Hs[i] / maxH)) : pCtx.lineTo(px(qv), py(Hs[i] / maxH)));
+    pCtx.stroke();
+
+    // Master genome x_0(q) curve (emerald)
+    pCtx.strokeStyle = pal.emerald;
+    pCtx.lineWidth = 2.6 * pm.dpr;
+    pCtx.beginPath();
+    qs.forEach((qv, i) => i === 0 ? pCtx.moveTo(px(qv), py(x0s[i])) : pCtx.lineTo(px(qv), py(x0s[i])));
+    pCtx.stroke();
+
+    // Current q dot
+    pCtx.fillStyle = pal.gold;
+    pCtx.beginPath(); pCtx.arc(px(q), py(cur.x0), 5.2 * pm.dpr, 0, Math.PI * 2); pCtx.fill();
+
+    pCtx.fillStyle = pal.axis;
+    pCtx.font = `600 ${8 * pm.dpr}px ui-monospace, monospace`;
+    pCtx.textAlign = 'right';
+    pCtx.fillText('100%', pL - 4 * pm.dpr, pT + 7 * pm.dpr);
+    pCtx.fillText('0%', pL - 4 * pm.dpr, pT + ph);
+    pCtx.textAlign = 'center';
+    for (const qv of [0, 0.05, 0.10, 0.15, 0.20]) pCtx.fillText(qv.toFixed(2), px(qv), pm.h - 6 * pm.dpr);
+    pCtx.restore();
+
+    // --- Hamming Distance Distribution Bar Canvas ---
+    const dCtx = eigDistCanvas.getContext('2d');
+    const dm = resizeCanvas(eigDistCanvas);
+    dCtx.save();
+    dCtx.fillStyle = pal.bg;
+    dCtx.fillRect(0, 0, dm.w, dm.h);
+    const dL = 18 * dm.dpr, dR = 14 * dm.dpr, dT = 12 * dm.dpr, dB = 20 * dm.dpr;
+    const dw = dm.w - dL - dR, dh = dm.h - dT - dB;
+    const maxP = Math.max(0.22, ...cur.dist);
+    const colW = dw / (L + 1);
+    for (let d = 0; d <= L; d++) {
+      const bh = (cur.dist[d] / maxP) * dh;
+      dCtx.fillStyle = d === 0 ? pal.emerald : (melted ? pal.rose : pal.accent);
+      dCtx.fillRect(dL + d * colW + 1, dT + dh - bh, Math.max(2, colW - 2), Math.max(1, bh));
+      if (d % 2 === 0 || d === L) {
+        dCtx.fillStyle = pal.axis;
+        dCtx.font = `600 ${7.5 * dm.dpr}px ui-monospace, monospace`;
+        dCtx.textAlign = 'center';
+        dCtx.fillText(String(d), dL + (d + 0.5) * colW, dm.h - 5 * dm.dpr);
+      }
+    }
+    dCtx.restore();
+  }
+
+  slEigQ.addEventListener('input', drawEigen);
+  slEigL.addEventListener('input', drawEigen);
+  slEigS.addEventListener('input', drawEigen);
+  document.querySelectorAll('#tab-eigen [data-eq]').forEach(btn => {
+    btn.addEventListener('click', () => { slEigQ.value = btn.dataset.eq; drawEigen(); });
+  });
+
+  // Animation loop for Live 2D Gray-Scott
+  function animate() {
+    if (activeTab === 'morpho' && gsPlaying) {
+      stepGS(10);
+      drawGS();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('themechange', () => {
+    if (activeTab === 'morpho') drawGS();
+    if (activeTab === 'dispersion') drawDispersion();
+    if (activeTab === 'eigen') drawEigen();
+  });
+  window.addEventListener('resize', () => {
+    if (activeTab === 'morpho') drawGS();
+    if (activeTab === 'dispersion') drawDispersion();
+    if (activeTab === 'eigen') drawEigen();
+  });
+
+  // Boot
+  seedGS(true);
+  drawGS();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
