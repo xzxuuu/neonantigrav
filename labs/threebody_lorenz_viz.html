@@ -10,12 +10,12 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="fig8Btn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Figure-8 (∞)</button>
-        <button id="lagBtn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Lagrange △</button>
-        <button id="chaosBtn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Perturb (+3% Chaos)</button>
+        <button id="fig8Btn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Figure-eight</button>
+        <button id="lagBtn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Triangle, nudged 0.1%</button>
+        <button id="chaosBtn" class="b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Figure-eight, nudged 3%</button>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="twinBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Re-launch Lorenz Twins</button>
+        <button id="twinBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Restart Lorenz twins</button>
       </div>
     </div>
 
@@ -24,8 +24,8 @@
       <!-- Left: Newton's 3-Body Problem -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Newton’s 3-Body Gravity (Symplectic)</span>
-          <span id="tbReadout" class="font-mono text-[var(--muted-foreground)]">E = −1.287 · L = 0.000</span>
+          <span class="font-medium text-[var(--foreground)]">Three equal masses, Newton gravity</span>
+          <span id="tbReadout" class="font-mono text-[var(--muted-foreground)]">t 0.0 · E −1.2871</span>
         </div>
         <canvas id="tbCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 275px;"></canvas>
       </div>
@@ -33,8 +33,8 @@
       <!-- Right: 3D Lorenz Strange Attractor -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">3D Lorenz Attractor (Drag · Δ₀ = 0.001)</span>
-          <span id="lorReadout" class="font-mono text-[var(--muted-foreground)]">Δ(t) = 0.001 · D_KY ≈ 2.06</span>
+          <span class="font-medium text-[var(--foreground)]">Lorenz twins, 0.001 apart (drag)</span>
+          <span id="lorReadout" class="font-mono text-[var(--muted-foreground)]">t 0.0 · gap 0.001</span>
         </div>
         <canvas id="lorCanvas" class="w-full rounded border border-[var(--card-border)] cursor-grab block" style="height: 275px;"></canvas>
       </div>
@@ -42,74 +42,113 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Chenciner–Montgomery T = 6.3259 · closure err = 3×10⁻⁶</span>
-      <span>Σλ_i = −(σ+1+β) = −13.667 exact · zero-volume fractal</span>
+      <span id="closureLine">Figure-eight period T = 6.32591398</span>
+      <span>Lorenz: λ₁ ≈ 0.906 · dimension D_KY ≈ 2.06 · volumes shrink as e^(−13.667 t)</span>
     </div>
   </div>
 
+  <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: exact, deterministic laws allow orbits that repeat for ever and motion so sensitive that long forecasts fail.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> Three equal masses. On the figure-eight they chase each other round one curve (found numerically by Moore, 1993; proved to exist by Chenciner and Montgomery, 2000). Nudge one speed by 3% and the loops wobble but hold: this orbit is stable, as Simó’s numerics showed and Kapela and Simó later proved with computer help. The equilateral triangle is also an exact solution (Lagrange, 1772), but for equal masses it is unstable: a 0.1% nudge grows until the triangle breaks and one body is usually thrown out. A nudged figure-eight is not chaos.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> Lorenz’s three equations, run twice from points 0.001 apart. The small plot shows the gap on a log scale; on average it climbs along the dashed line, e^(0.906 t), until it is as large as the attractor. Both paths stay on the same butterfly-shaped set, which has zero volume and dimension about 2.06 (Kaplan–Yorke estimate). Tucker proved in 2002 that Lorenz’s attractor really exists.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two panels are different systems, side by side for contrast; nothing passes between them. Both are computed numerically, and after the twins separate, either path shows the kind of behaviour, not a trustworthy forecast of that particular point.</p>
+  </section>
+
   <script>
     // ========================================================
-    // 1. NEWTON'S 3-BODY SYMPLECTIC VELOCITY-VERLET ENGINE
+    // 1. NEWTON'S 3-BODY PROBLEM (adaptive RK4)
     // ========================================================
     let bodies = [];
-    let tbMode = 'fig8';
+    let tbMode = 'fig8', tbTime = 0;
+    const FIG8_T = 6.32591398;
+    const FRAME_TIME = 0.0225;   // model time per animation frame
 
-    function init3Body(mode) {
-      tbMode = mode;
-      if (mode === 'fig8' || mode === 'chaos') {
-        const pert = mode === 'chaos' ? 1.03 : 1.0;
-        bodies = [
-          { x: -0.97000436, y:  0.24308753, vx:  0.466203685, vy:  0.432365730, trail: [] },
-          { x:  0.97000436, y: -0.24308753, vx:  0.466203685, vy:  0.432365730, trail: [] },
-          { x:  0.0,        y:  0.0,        vx: -0.932407370 * pert, vy: -0.864731460, trail: [] }
-        ];
+    // state = [x1,y1,x2,y2,x3,y3, vx1,vy1,vx2,vy2,vx3,vy3], G = m = 1
+    function initialState(mode) {
+      let st;
+      if (mode === 'lag') {
+        // equilateral triangle on a circle of radius R, then one body 0.1% too fast
+        const R = 0.85, v = Math.sqrt(1.0 / (Math.sqrt(3) * R));
+        st = [];
+        for (let k = 0; k < 3; k++) st.push(R * Math.cos(k * 2 * Math.PI / 3), R * Math.sin(k * 2 * Math.PI / 3));
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2 * Math.PI / 3, f = k === 0 ? 1.001 : 1;
+          st.push(-v * Math.sin(a) * f, v * Math.cos(a) * f);
+        }
       } else {
-        // Exact Lagrange Equilateral Triangle circular orbit (R = 0.85, omega = sqrt(1 / (sqrt(3)*R^3)))
-        const R = 0.85;
-        const vCirc = Math.sqrt(1.0 / (Math.sqrt(3) * R));
-        bodies = [0, 1, 2].map((k) => {
-          const a = (k * 2 * Math.PI) / 3;
-          return {
-            x: R * Math.cos(a), y: R * Math.sin(a),
-            vx: -vCirc * Math.sin(a), vy: vCirc * Math.cos(a),
-            trail: []
-          };
-        });
+        st = [-0.97000436, 0.24308753, 0.97000436, -0.24308753, 0, 0,
+              0.466203685, 0.432365730, 0.466203685, 0.432365730, -0.932407370, -0.864731460];
+        if (mode === 'nudge') st[10] *= 1.03;
       }
+      // move to the centre-of-mass frame
+      for (let c = 0; c < 2; c++) {
+        const mx = (st[c] + st[2 + c] + st[4 + c]) / 3, mv = (st[6 + c] + st[8 + c] + st[10 + c]) / 3;
+        for (let k = 0; k < 3; k++) { st[2 * k + c] -= mx; st[6 + 2 * k + c] -= mv; }
+      }
+      return st;
+    }
+
+    function deriv(st) {
+      const d = new Array(12).fill(0);
+      for (let i = 0; i < 6; i++) d[i] = st[6 + i];
+      for (let i = 0; i < 3; i++) {
+        for (let j = i + 1; j < 3; j++) {
+          const dx = st[2 * j] - st[2 * i], dy = st[2 * j + 1] - st[2 * i + 1];
+          const r2 = dx * dx + dy * dy, inv3 = 1.0 / (r2 * Math.sqrt(r2));
+          d[6 + 2 * i] += dx * inv3; d[7 + 2 * i] += dy * inv3;
+          d[6 + 2 * j] -= dx * inv3; d[7 + 2 * j] -= dy * inv3;
+        }
+      }
+      return d;
+    }
+
+    const pairDistances = st => [[0, 1], [0, 2], [1, 2]].map(([i, j]) => Math.hypot(st[2 * j] - st[2 * i], st[2 * j + 1] - st[2 * i + 1]));
+
+    // Advance by `span` with RK4, taking shorter steps when two bodies come close
+    function advance3(st, span) {
+      let left = span, n = 0;
+      while (left > 1e-12 && n++ < 20000) {
+        const rmin = Math.min(...pairDistances(st));
+        const h = Math.min(left, 0.0045, 0.006 * Math.pow(rmin, 1.5));
+        const k1 = deriv(st);
+        const k2 = deriv(st.map((v, i) => v + 0.5 * h * k1[i]));
+        const k3 = deriv(st.map((v, i) => v + 0.5 * h * k2[i]));
+        const k4 = deriv(st.map((v, i) => v + h * k3[i]));
+        for (let i = 0; i < 12; i++) st[i] += (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+        left -= h;
+      }
+      return span - left;
+    }
+
+    function energy3(st) {
+      let e = 0;
+      for (let i = 6; i < 12; i++) e += 0.5 * st[i] * st[i];
+      for (const r of pairDistances(st)) e -= 1 / r;
+      return e;
+    }
+
+    // How far the page's own integrator is from the start after one period of the figure-eight
+    function closureError() {
+      const start = initialState('fig8'), st = start.slice();
+      advance3(st, FIG8_T);
+      return Math.max(...st.map((v, i) => Math.abs(v - start[i])));
+    }
+
+    let state3 = [];
+    function init3Body(mode) {
+      tbMode = mode; tbTime = 0;
+      state3 = initialState(mode);
+      bodies = [0, 1, 2].map(() => ({ trail: [] }));
+      syncBodies();
       document.querySelectorAll('.b-btn').forEach((b) => {
-        const on = (mode === 'fig8' && b.id === 'fig8Btn') || (mode === 'lag' && b.id === 'lagBtn') || (mode === 'chaos' && b.id === 'chaosBtn');
+        const on = (mode === 'fig8' && b.id === 'fig8Btn') || (mode === 'lag' && b.id === 'lagBtn') || (mode === 'nudge' && b.id === 'chaosBtn');
         b.className = on
           ? 'b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
           : 'b-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
       });
     }
-
-    function acc3(bs) {
-      const a = [[0, 0], [0, 0], [0, 0]];
-      const eps2 = tbMode === 'chaos' ? 0.002 : 0.0; // tiny softening only in chaotic close encounters
-      for (let i = 0; i < 3; i++) {
-        for (let j = i + 1; j < 3; j++) {
-          const dx = bs[j].x - bs[i].x, dy = bs[j].y - bs[i].y;
-          const r2 = dx * dx + dy * dy + eps2;
-          const inv3 = 1.0 / (r2 * Math.sqrt(r2));
-          a[i][0] += dx * inv3; a[i][1] += dy * inv3;
-          a[j][0] -= dx * inv3; a[j][1] -= dy * inv3;
-        }
-      }
-      return a;
-    }
-
-    function step3Body(dt) {
-      const a0 = acc3(bodies);
-      for (let i = 0; i < 3; i++) {
-        bodies[i].x += bodies[i].vx * dt + 0.5 * a0[i][0] * dt * dt;
-        bodies[i].y += bodies[i].vy * dt + 0.5 * a0[i][1] * dt * dt;
-      }
-      const a1 = acc3(bodies);
-      for (let i = 0; i < 3; i++) {
-        bodies[i].vx += 0.5 * (a0[i][0] + a1[i][0]) * dt;
-        bodies[i].vy += 0.5 * (a0[i][1] + a1[i][1]) * dt;
-      }
+    function syncBodies() {
+      bodies.forEach((b, k) => { b.x = state3[2 * k]; b.y = state3[2 * k + 1]; });
     }
 
     // ========================================================
@@ -119,7 +158,19 @@
     let lorA = null, lorB = null;
     let rotY = 0.55, rotX = 0.25, dragLor = false, lastX = 0, lastY = 0;
 
+    const LOR_DT = 0.008, GAP_SPAN = 40, LAMBDA1 = 0.906;
+    let lorTime = 0, gapHistory = [];
+    const lorGap = () => Math.hypot(lorA.x - lorB.x, lorA.y - lorB.y, lorA.z - lorB.z);
+
+    function stepTwins() {
+      rk4Lorenz(lorA, LOR_DT);
+      rk4Lorenz(lorB, LOR_DT);
+      lorTime += LOR_DT;
+      if (lorTime <= GAP_SPAN && Math.round(lorTime / LOR_DT) % 12 === 0) gapHistory.push([lorTime, lorGap()]);
+    }
+
     function initLorenz() {
+      lorTime = 0; gapHistory = [[0, 0.001]];
       lorA = { x: 1.0,   y: 1.0, z: 20.0, trail: [] };
       lorB = { x: 1.001, y: 1.0, z: 20.0, trail: [] };
     }
@@ -134,7 +185,7 @@
       p.y += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
       p.z += (dt / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
       p.trail.push([p.x, p.y, p.z]);
-      if (p.trail.length > 520) p.trail.shift();
+      if (p.trail.length > 700) p.trail.shift();
     }
 
     const tbCanvas = document.getElementById('tbCanvas');
@@ -176,9 +227,8 @@
       const c = getColors();
       ctx.clearRect(0, 0, w, h);
 
-      // Center camera on center of mass
-      const comX = (bodies[0].x + bodies[1].x + bodies[2].x) / 3;
-      const comY = (bodies[0].y + bodies[1].y + bodies[2].y) / 3;
+      // The centre of mass stays at the origin
+      const comX = 0, comY = 0;
       const maxR = Math.max(1.35, ...bodies.map((b) => Math.hypot(b.x - comX, b.y - comY) * 1.15));
       const sc = Math.min(w, h) * 0.43 / Math.min(maxR, 3.6);
       const cx = w / 2, cy = h / 2;
@@ -205,14 +255,8 @@
         ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.stroke();
       });
 
-      // Live energy & angular momentum
-      let ke = 0, pe = 0, L = 0;
-      for (let i = 0; i < 3; i++) {
-        ke += 0.5 * (bodies[i].vx ** 2 + bodies[i].vy ** 2);
-        L += (bodies[i].x - comX) * bodies[i].vy - (bodies[i].y - comY) * bodies[i].vx;
-        for (let j = i + 1; j < 3; j++) pe -= 1.0 / Math.max(0.05, Math.hypot(bodies[j].x - bodies[i].x, bodies[j].y - bodies[i].y));
-      }
-      tbReadout.textContent = `E = ${(ke + pe).toFixed(3)} · L = ${L.toFixed(3)}`;
+      const gone = bodies.some(b => Math.hypot(b.x, b.y) > 4.2);
+      tbReadout.textContent = `t ${tbTime.toFixed(1)} · E ${energy3(state3).toFixed(4)}${gone ? ' · one has left' : ''}`;
     }
 
     function drawLorenz() {
@@ -250,14 +294,36 @@
       drawTrail(lorA, c.c1, 0.72);
       drawTrail(lorB, c.c3, 0.85);
 
-      const sep = Math.hypot(lorA.x - lorB.x, lorA.y - lorB.y, lorA.z - lorB.z);
-      lorReadout.textContent = `Δ(t) = ${sep < 1 ? sep.toFixed(3) : sep.toFixed(1)} · ${sep > 8 ? '⚡ SPLIT WINGS' : 'Locked'}`;
-      lorReadout.style.color = sep > 8 ? c.c3 : c.muted;
+      drawGapPlot(ctx, w, h, c);
+      const sep = lorGap();
+      const side = (lorA.x > 0) === (lorB.x > 0) ? 'same wing' : 'opposite wings';
+      lorReadout.textContent = `t ${lorTime.toFixed(0)} · gap ${sep < 1 ? sep.toFixed(3) : sep.toFixed(1)} · ${side}`;
+    }
+
+    // Inset: gap between the twins on a log scale, with the slope of the largest Lyapunov exponent
+    function drawGapPlot(ctx, w, h, c) {
+      const pw = Math.min(170, w * 0.48), ph = 84, x0 = 6, y0 = h - ph - 6;
+      const px = t => x0 + 22 + (pw - 26) * t / GAP_SPAN;
+      const py = g => y0 + 12 + (ph - 16) * (2 - Math.log10(Math.max(g, 1e-4))) / 6;
+      ctx.save();
+      ctx.fillStyle = c.isLight ? 'rgba(255,255,255,0.88)' : 'rgba(12,14,22,0.85)';
+      ctx.fillRect(x0, y0, pw, ph);
+      ctx.strokeStyle = c.grid; ctx.strokeRect(x0, y0, pw, ph);
+      ctx.font = '9px ui-monospace, monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('gap (log) vs t, 0–40', x0 + 4, y0 + 9);
+      ctx.fillText('10', x0 + 3, py(10) + 3); ctx.fillText('.01', x0 + 3, py(0.01) + 3);
+      ctx.strokeStyle = c.c3; ctx.lineWidth = 1.2; ctx.beginPath();
+      gapHistory.forEach(([t, g], i) => i ? ctx.lineTo(px(t), py(g)) : ctx.moveTo(px(t), py(g)));
+      ctx.stroke();
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath();
+      ctx.moveTo(px(0), py(0.001)); ctx.lineTo(px(Math.log(1e4) / LAMBDA1), py(10)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
     document.getElementById('fig8Btn').addEventListener('click', () => init3Body('fig8'));
     document.getElementById('lagBtn').addEventListener('click', () => init3Body('lag'));
-    document.getElementById('chaosBtn').addEventListener('click', () => init3Body('chaos'));
+    document.getElementById('chaosBtn').addEventListener('click', () => init3Body('nudge'));
     document.getElementById('twinBtn').addEventListener('click', initLorenz);
 
     lorCanvas.addEventListener('pointerdown', (e) => { dragLor = true; lastX = e.clientX; lastY = e.clientY; lorCanvas.setPointerCapture(e.pointerId); });
@@ -274,11 +340,13 @@
 
     init3Body('fig8');
     initLorenz();
+    document.getElementById('closureLine').textContent =
+      `Figure-eight: after one period (T = ${FIG8_T}) this page's integrator is back within ${closureError().toExponential(0)}`;
     let frame = 0;
     function tick() {
       frame++;
-      // Step 3-body symplectically
-      for (let s = 0; s < 5; s++) step3Body(0.0045);
+      tbTime += advance3(state3, FRAME_TIME);
+      syncBodies();
       if (frame % 2 === 0) {
         bodies.forEach((b) => {
           b.trail.push([b.x, b.y]);
@@ -287,8 +355,8 @@
       }
       // Step twin Lorenz trajectories
       if (!dragLor) rotY += 0.004;
-      rk4Lorenz(lorA, 0.008);
-      rk4Lorenz(lorB, 0.008);
+      stepTwins();
+      stepTwins();
       draw3Body();
       drawLorenz();
       requestAnimationFrame(tick);

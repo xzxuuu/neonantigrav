@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -361,6 +361,19 @@ K_c = 2, R = √(1 − 2/K) for infinitely many oscillators, and the coexistence
 | E114 | “(Phase-Locked)” whenever K > 2 | It reported the slider, not the swarm. The readout now gives R now, its average and the formula | Page |
 | E115 | “Abrams–Strogatz α=1.457” | Abrams and Strogatz’s cosine coupling is used, but 1.457 is the lag Kuramoto and Battogtokh used with an exponential coupling; Abrams and Strogatz’s example had 1.39 | Page, script comment |
 | E116 | “Chimera gap: R_coh=1.00 vs R_chaos=0.20”; “symmetry breaking” with no other outcome shown | The numbers were typed (now live). A start with all phases nearly equal stays in step under the same rules, which the new button shows | Page and `data/` |
+
+### Lab 29 (three bodies and the Lorenz attractor)
+
+The figure-eight orbit, the Lorenz volume contraction −(σ + 1 + β) and the dimension D_KY ≈ 2.06 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E117 | “Perturb (+3% Chaos)” | With the true force the nudged figure-eight stays bound and regular; it is a stable orbit. The break-up came from a softening term added only in that mode. The term is gone, and the button shows the orbit surviving | Page, `data/` |
+| E118 | Energy readout in that mode and after break-ups | It swung widely for an isolated system (unsoftened formula on softened motion, steps too coarse for close passes). The integrator now shortens its step near close passes | Page |
+| E119 | “Lagrange △” shown as an orbit, flying apart unannounced | The equal-mass triangle is exact but unstable. It is now labelled as a nudged triangle and the instability is stated | Page, `data/` |
+| E120 | “closure err = 3×10⁻⁶” | It was the Python script’s step error, not the page’s. The page now computes its own | Page |
+| E121 | Lorenz readout “Locked” / “SPLIT WINGS” | It only tested whether the gap exceeded 8. It now gives the gap and which wing each point is on, with a log plot of the gap | Page |
+| E122 | Script prints λ₁ = 0.834, D = 2.054 | Its run was too short (t = 60). Now t = 500: 0.900 and 2.061 | Script |
 
 ### Lab 30 (vortices and double pendulum)
 

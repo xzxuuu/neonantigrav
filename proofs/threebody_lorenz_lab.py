@@ -88,7 +88,7 @@ for _ in range(4000):
 
 Q = np.eye(3)
 lyap_sum = np.zeros(3)
-n_lyap = 12000
+n_lyap = 100000
 for step in range(1, n_lyap + 1):
     # RK4 on state + tangent matrix Q
     k1 = lorenz_f(s); J1 = lorenz_J(s) @ Q
@@ -118,3 +118,59 @@ print(json.dumps({
     "exact_divergence_minus_sigma_1_beta": round(-(sigma + 1.0 + beta), 4),
     "lorenz_kaplan_yorke_fractal_dim": round(float(d_ky), 4)
 }, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+assert closure_err < 1e-5 and abs(max_dE) < 1e-6
+assert abs(np.sum(lyaps) + (sigma + 1 + beta)) < 0.01
+assert abs(lyaps[0] - 0.906) < 0.03 and abs(lyaps[1]) < 0.01 and abs(d_ky - 2.06) < 0.01
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "threebody_lorenz_viz.html").read_text()
+assert "eps2" not in page and "λ₁ ≈ 0.906" in page and "D_KY ≈ 2.06" in page and "e^(−13.667 t)" in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    js = "\n".join([
+        "const document = { querySelectorAll: () => [] };",
+        cut("let bodies = [];", "const tbCanvas"),
+        r"""
+        const out = { closure: closureError(), runs: {} };
+        for (const mode of ['fig8', 'nudge', 'lag']) {
+          const st = initialState(mode), E0 = energy3(st), span = mode === 'lag' ? 60 : 400;
+          let maxSep = 0, drift = 0, broke = null;
+          for (let t = 0; t < span - 1e-9; t += 0.0225) {
+            advance3(st, 0.0225);
+            const d = pairDistances(st);
+            maxSep = Math.max(maxSep, ...d);
+            drift = Math.max(drift, Math.abs(energy3(st) - E0));
+            if (mode === 'lag' && broke === null && Math.max(...d) / Math.min(...d) > 1.1) broke = t;
+          }
+          out.runs[mode] = { maxSep, drift, broke };
+        }
+        initLorenz();
+        for (let i = 0; i < 5000; i++) stepTwins();
+        out.gap = gapHistory;
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    r = got["runs"]
+    assert got["closure"] < 1e-6
+    assert r["fig8"]["maxSep"] < 2.3 and r["nudge"]["maxSep"] < 2.6          # both stay bound to t = 400
+    assert r["fig8"]["drift"] < 1e-6 and r["nudge"]["drift"] < 1e-5
+    assert r["lag"]["broke"] is not None and r["lag"]["broke"] < 40          # the triangle comes apart
+    assert r["lag"]["drift"] < 1e-3
+    gap = np.array(got["gap"])
+    first = lambda level: gap[np.argmax(gap[:, 1] > level), 0]
+    assert gap[:, 1].max() > 10
+    slope = math.log(10 / 0.01) / (first(10) - first(0.01))
+    assert 0.5 < slope < 1.5                                                  # one run, so only roughly 0.9
+    print(json.dumps({"page_closure": got["closure"], "page_runs": r,
+                      "twin_gap_growth_rate_this_run": round(float(slope), 3)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #29 checks passed")
