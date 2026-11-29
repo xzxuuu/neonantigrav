@@ -36,6 +36,7 @@
 #include <arm_neon.h>
 #define USE_NEON_TL1 1
 #endif
+#include "fp32_neon.hpp"
 
 struct SignedPerm3 {
     uint8_t col[3];
@@ -364,6 +365,27 @@ struct Fp32RnnBaseline {
     }
 };
 
+// Same recurrent cell as Fp32RnnBaseline, with vectorized matrix-vector products (ERRATA.md, E8).
+static inline void fp32_rnn_step_fast(const Fp32RnnBaseline& m, const float* x_in, float* h, float* u) {
+    float xh[80 + 256], tmp[256];
+    std::memcpy(xh, x_in, sizeof(float) * 80);
+    std::memcpy(xh + 80, h, sizeof(float) * 256);
+    fp32neon::gemv(m.w1.data(), xh, m.b1.data(), u, 256, 80 + 256);
+    for (int i = 0; i < 256; ++i) u[i] = (u[i] > 0.0f) ? (u[i] < 3.9375f ? u[i] : 3.9375f) : 0.0f;
+    fp32neon::gemv(m.w2.data(), u, m.b2.data(), tmp, 256, 256);
+    for (int i = 0; i < 256; ++i) {
+        float v = (tmp[i] > 0.0f ? tmp[i] : 0.0f) + h[i];
+        h[i] = (v < 3.9375f) ? v : 3.9375f;
+    }
+}
+static inline int fp32_rnn_readout_fast(const Fp32RnnBaseline& m, const float* h) {
+    float s[4];
+    fp32neon::gemv(m.wo.data(), h, m.bo.data(), s, 4, 256);
+    int best = 0;
+    for (int c = 1; c < 4; ++c) if (s[c] > s[best]) best = c;
+    return best;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::cerr << "Usage: " << argv[0] << " <export_txt_path>\n";
@@ -623,7 +645,29 @@ int main(int argc, char** argv) {
     }
     auto t5 = std::chrono::steady_clock::now();
     double fp_ms = std::chrono::duration<double, std::milli>(t5 - t4).count();
-    double fp_ns_round = (fp_ms * 1e6) / static_cast<double>(FP_BLOCKS * 5);
+    const double fp_scalar_ns_round = (fp_ms * 1e6) / static_cast<double>(FP_BLOCKS * 5);
+
+    // Vectorized FP32 baseline: same loop, including the input preparation.
+    auto run_block = [&](int s, bool fast) {
+        std::memset(fp_h, 0, sizeof(fp_h));
+        uint16_t pz = 0, px = 0;
+        for (int t = 0; t < 5; ++t) {
+            uint16_t dz = t5_detZ[s * 5 + t], dx = t5_detX[s * 5 + t];
+            build_d5_step_input(adj5, dz, dx, pz, px, t, in5);
+            for (int j = 0; j < 80; ++j) fp_x[j] = static_cast<float>(in5[j]) * (1.0f / 16.0f);
+            if (fast) fp32_rnn_step_fast(fp, fp_x, fp_h, fp_u);
+            else fp.step(fp_x, fp_h, fp_u);
+            pz = dz; px = dx;
+        }
+        return fast ? fp32_rnn_readout_fast(fp, fp_h) : fp.readout(fp_h);
+    };
+    long long fp_agree = 0;
+    for (int blk = 0; blk < n_t5; ++blk) fp_agree += (run_block(blk, false) == run_block(blk, true));
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int blk = 0; blk < FP_BLOCKS; ++blk) fp_sink ^= run_block(blk % n_t5, true);
+    auto tn1 = std::chrono::steady_clock::now();
+    double fp_ns_round = std::chrono::duration<double, std::nano>(tn1 - tn0).count() / static_cast<double>(FP_BLOCKS * 5);
+    fp32neon::report("spacetime_d5", d5_ns_round, fp_scalar_ns_round, fp_ns_round, fp_agree, n_t5);
 
     size_t d3_bytes = d3_l1.tl1_packed.size() + d3_l2.tl1_packed.size() + (64 * 4 / 4)
                     + (d3_l1.out_dim + d3_l2.out_dim + 4) * 4 + 12;

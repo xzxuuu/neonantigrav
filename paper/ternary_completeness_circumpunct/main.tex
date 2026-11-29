@@ -45,7 +45,7 @@
 \paragraph{Correction notice (2026-11-29).} An earlier version of this manuscript claimed that balanced ternary is the unique radix at which exact computation survives, and that four independent laws single it out. \textbf{That claim is withdrawn.} The depth-$7$ collapse of the $5$-level, $9$-level and $8$-bit quantizers was caused by a grid scaled by $\max|M|/\mathrm{half}$ instead of $1/\mathrm{half}$; the ``Landauer'' energy formula was a radix-economy digit count, not an energy; one item of the three-state classification was false; and a cited exhaustive census had not been performed. See \texttt{ERRATA.md} in the repository root; \texttt{errata/checks.py} reproduces the corrections.
 
 \begin{abstract}
-We collect elementary facts and measurements about balanced ternary weights $\mathcal{A}_3 = \{-1,0,+1\}$. (i) The integer orthogonal group $\Orth(k)\cap\Z^{k\times k}$ is the group $B_k$ of signed permutation matrices, already contained in $\mathcal{A}_3^{k\times k}$ (a textbook fact). (ii) We list the ways a set $\{0,1,\odot\}$ can be closed under multiplication. (iii) The radix-economy function $b/\ln b$ has integer minimum at $b=3$. (iv) On one learned $\SO(5)$ Barrington triple, rounding to any integer grid that contains $\{-1,0,+1\}$ and has a large enough snapping radius recovers an exact signed permutation solution; the radix itself is not what matters. (v) We report Hopfield recall and single-core latency measurements, with the caveat that the floating-point latency baseline was not vectorized.
+We collect elementary facts and measurements about balanced ternary weights $\mathcal{A}_3 = \{-1,0,+1\}$. (i) The integer orthogonal group $\Orth(k)\cap\Z^{k\times k}$ is the group $B_k$ of signed permutation matrices, already contained in $\mathcal{A}_3^{k\times k}$ (a textbook fact). (ii) We list the ways a set $\{0,1,\odot\}$ can be closed under multiplication. (iii) The radix-economy function $b/\ln b$ has integer minimum at $b=3$. (iv) On one learned $\SO(5)$ Barrington triple, rounding to any integer grid that contains $\{-1,0,+1\}$ and has a large enough snapping radius recovers an exact signed permutation solution; the radix itself is not what matters. (v) We report Hopfield recall and single-core latency measurements. Against a vectorized floating-point baseline the ternary kernel is $2.7\times$ faster, not the $16.30\times$ first reported, and native \texttt{INT8} is slightly faster than ternary.
 \end{abstract}
 
 \section{Introduction}
@@ -215,11 +215,28 @@ To test continuous superposition beyond discrete group crystals, we evaluate mod
 
 We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_completeness\_cpu.cpp}, \texttt{clang++ -O3 -std=c++17 -mcpu=native}) executing the exact same $3$-layer residual MLP ($256 \to 64 \to 64 \to 64$, $40\%$ ternary sparsity) across five hardware representations: $1$-Bit XNOR-Popcount, $1.58$-Bit ARM64 NEON \texttt{TL1} (\texttt{vqtbl1q\_s8}, zero weight multipliers), $4$-Bit packed \texttt{INT4}, $8$-Bit native \texttt{INT8}, and $32$-Bit \texttt{FP32} (Table~\ref{tab:silicon}, Fig.~\ref{fig:silicon}).
 
-\paragraph{Correction notice (2026-11-29).} The floating-point kernel below is scalar: \texttt{clang -O3} does not vectorize floating-point reductions. On a re-run, allowing reassociation and vectorization in that one function took it from $6{,}427$ to $1{,}059$~ns and the ternary speedup from $14.3\times$ to $2.8\times$ ($381$~ns ternary, $351$~ns \texttt{INT8}). The $16.30\times$ figure should not be quoted. The earlier table also listed a depth-$7$ circuit result for \texttt{INT4}, which was never run.
+\paragraph{Correction notice (2026-11-29).} The \texttt{FP32} kernel in Table~\ref{tab:silicon} was a scalar loop: \texttt{clang -O3} does not vectorize floating-point reductions. Table~\ref{tab:silicon_corrected} re-measures it against hand-written NEON and against Apple Accelerate (medians of seven runs; both reproduce the scalar kernel's decision on $2{,}000/2{,}000$ inputs). The $16.30\times$ figure should not be quoted. The earlier table also listed a depth-$7$ circuit result for \texttt{INT4}, which was never run.
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. Speedups are against a scalar \texttt{FP32} kernel; see the correction notice above.}
+  \caption{\textbf{Re-measured on the same network} (\texttt{research/rebenchmark\_fp32.py}; Apple M4, one core).}
+  \label{tab:silicon_corrected}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Kernel & Latency (ns) & Time relative to \texttt{TL1} \\
+    \midrule
+    \texttt{1.58-Bit TL1} (NEON) & $378$ & $1.00\times$ \\
+    \texttt{INT8} & $354$ & $0.94\times$ \\
+    \texttt{FP32}, hand-written NEON & $1{,}034$ & $2.73\times$ \\
+    \texttt{FP32}, Accelerate & $1{,}796$ & $4.75\times$ \\
+    \texttt{FP32}, scalar (as originally measured) & $5{,}889$ & $15.57\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. \textbf{As originally measured:} speedups are against a scalar \texttt{FP32} kernel; see Table~\ref{tab:silicon_corrected}.}
   \label{tab:silicon}
   \begin{tabular}{@{}lrrrrl@{}}
     \toprule
@@ -237,7 +254,7 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_silicon_5prec_frontier.pdf}
-  \caption{\textbf{Latency and footprint, original run.} The \texttt{FP32} comparison is inflated by a scalar baseline (see notice); ``Pareto'' and completeness labels drawn inside the figure are withdrawn.}
+  \caption{\textbf{Latency and footprint, original run.} The \texttt{FP32} comparison is inflated by a scalar baseline (see Table~\ref{tab:silicon_corrected}); ``Pareto'' and completeness labels drawn inside the figure are withdrawn.}
   \label{fig:silicon}
 \end{figure}
 

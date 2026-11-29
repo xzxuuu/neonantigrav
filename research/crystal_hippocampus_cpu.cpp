@@ -26,6 +26,7 @@
 #include <arm_neon.h>
 #define USE_NEON_TL1 1
 #endif
+#include "fp32_neon.hpp"
 
 static inline uint8_t enc_pair(int8_t w0, int8_t w1) {
     return static_cast<uint8_t>((w0 + 1) * 3 + (w1 + 1)); // 0..8
@@ -197,6 +198,34 @@ struct HopfieldTL1Memory {
         return best_idx;
     }
 
+    // Same attention as query_fp32_attention(), with vectorized products, softmax and aggregation (ERRATA.md, E8).
+    inline int query_fp32_attention_fast(const float* __restrict__ q, float beta, float* __restrict__ scores, float* __restrict__ out_pat) const {
+        fp32neon::gemv(pats_fp32.data(), q, nullptr, scores, N, D);
+        const int N4 = N & ~3;
+        float32x4_t mx = vdupq_n_f32(-1e30f);
+        for (int i = 0; i < N4; i += 4) mx = vmaxq_f32(mx, vld1q_f32(scores + i));
+        float max_s = vmaxvq_f32(mx);
+        for (int i = N4; i < N; ++i) max_s = scores[i] > max_s ? scores[i] : max_s;
+        int best_idx = 0;
+        while (best_idx < N - 1 && scores[best_idx] != max_s) ++best_idx;
+        float32x4_t zv = vdupq_n_f32(0.0f);
+        for (int i = 0; i < N4; i += 4) {
+            const float32x4_t e = fp32neon::exp4(vmulq_n_f32(vsubq_f32(vld1q_f32(scores + i), vdupq_n_f32(max_s)), beta));
+            vst1q_f32(scores + i, e);
+            zv = vaddq_f32(zv, e);
+        }
+        float z = vaddvq_f32(zv);
+        for (int i = N4; i < N; ++i) { scores[i] = std::exp(beta * (scores[i] - max_s)); z += scores[i]; }
+        const float inv_z = 1.0f / z;
+        std::memset(out_pat, 0, sizeof(float) * static_cast<size_t>(D));
+        for (int i = 0; i < N; ++i) {
+            const float w = scores[i] * inv_z;
+            if (w < 1e-6f) continue;
+            fp32neon::axpy(out_pat, &pats_fp32[static_cast<size_t>(i) * D], w, D);
+        }
+        return best_idx;
+    }
+
     // Standard FP32 Modern Hopfield Self-Attention baseline: q_new = X^T softmax(beta * X q)
     inline int query_fp32_attention(const float* __restrict__ q, float beta, float* __restrict__ scores, float* __restrict__ out_pat) const {
         float max_s = -1e30f;
@@ -289,7 +318,28 @@ int main(int argc, char** argv) {
         sink ^= static_cast<int>(out_fp[0] * 10.0f);
     }
     auto t3 = std::chrono::steady_clock::now();
-    double fp32_us = std::chrono::duration<double, std::micro>(t3 - t2).count() / FP32_REPS;
+    const double fp32_scalar_us = std::chrono::duration<double, std::micro>(t3 - t2).count() / FP32_REPS;
+
+    // Vectorized FP32 baseline: agreement (same retrieved index, outputs within 0.01), then timing.
+    long long fp_agree = 0;
+    float out_fast[64];
+    for (int qi = 0; qi < n_q; ++qi) {
+        const float* q = &q_fp[static_cast<size_t>(qi) * D];
+        const int a = mem.query_fp32_attention(q, 0.7f, sc_fp.data(), out_fp);
+        const int b = mem.query_fp32_attention_fast(q, 0.7f, sc_fp.data(), out_fast);
+        float worst = 0.0f;
+        for (int j = 0; j < D; ++j) worst = std::fmax(worst, std::fabs(out_fp[j] - out_fast[j]));
+        fp_agree += (a == b && worst < 0.01f);
+    }
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int r = 0; r < FP32_REPS * 5; ++r) {
+        int qi = r % n_q;
+        sink ^= mem.query_fp32_attention_fast(&q_fp[static_cast<size_t>(qi) * D], 0.7f, sc_fp.data(), out_fast);
+        sink ^= static_cast<int>(out_fast[0] * 10.0f);
+    }
+    auto tn1 = std::chrono::steady_clock::now();
+    double fp32_us = std::chrono::duration<double, std::micro>(tn1 - tn0).count() / (FP32_REPS * 5);
+    fp32neon::report("hopfield", tl1_us * 1e3, fp32_scalar_us * 1e3, fp32_us * 1e3, fp_agree, n_q);
 
     // 3. Benchmark 1,000,000 Consecutive 2D Entorhinal Hexagonal CRT Grid-Cell Steps (12 B state!)
     constexpr int CRT_STEPS = 1000000;

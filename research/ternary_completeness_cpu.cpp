@@ -28,6 +28,7 @@
 #include <arm_neon.h>
 #define USE_NEON_TL1 1
 #endif
+#include "fp32_neon.hpp"
 
 static inline uint8_t enc_pair(int8_t w0, int8_t w1) {
     return static_cast<uint8_t>((w0 + 1) * 3 + (w1 + 1)); // 0..8
@@ -297,6 +298,25 @@ static inline int run_net_fp32(
     return best;
 }
 
+// Same network as run_net_fp32(), with vectorized matrix-vector products (ERRATA.md, E8).
+static inline int run_net_fp32_fast(
+    const MultiPrecLayer& l1, const MultiPrecLayer& l2, const MultiPrecLayer& hd,
+    const float* x_in, float* h1, float* h2
+) {
+    fp32neon::gemv(l1.fp_w.data(), x_in, l1.fp_b.data(), h1, l1.out_dim, l1.in_dim);
+    for (int i = 0; i < l1.out_dim; ++i) h1[i] = (h1[i] > 0.0f) ? (h1[i] < 3.9375f ? h1[i] : 3.9375f) : 0.0f;
+    fp32neon::gemv(l2.fp_w.data(), h1, l2.fp_b.data(), h2, l2.out_dim, l2.in_dim);
+    for (int i = 0; i < l2.out_dim; ++i) {
+        float v = (h2[i] > 0.0f ? h2[i] : 0.0f) + h1[i];
+        h2[i] = v < 3.9375f ? v : 3.9375f;
+    }
+    float s[64];
+    fp32neon::gemv(hd.fp_w.data(), h2, hd.fp_b.data(), s, 64, hd.in_dim);
+    int best = 0;
+    for (int c = 1; c < 64; ++c) if (s[c] > s[best]) best = c;
+    return best;
+}
+
 // ---------------------------------------------------------------------------
 // Closed-form Integer Orthogonality Table: O(k) intersect A^{k x k}
 // Prints (does NOT count; ERRATA.md E2) unit-norm row and orthogonal matrix
@@ -386,7 +406,21 @@ int main(int argc, char** argv) {
     for (int r = 0; r < R_SLOW; ++r)
         sink ^= run_net_fp32(l1, l2, hd, &X_fp[static_cast<size_t>(r % n_test) * 256], fh1, fh2);
     auto t9 = std::chrono::steady_clock::now();
-    double ns_fp = std::chrono::duration<double, std::nano>(t9 - t8).count() / R_SLOW;
+    const double ns_fp_scalar = std::chrono::duration<double, std::nano>(t9 - t8).count() / R_SLOW;
+
+    // Vectorized FP32 baseline: agreement with the scalar kernel, then timing.
+    int fp_agree = 0;
+    for (int i = 0; i < n_test; ++i) {
+        const float* x = &X_fp[static_cast<size_t>(i) * 256];
+        fp_agree += (run_net_fp32(l1, l2, hd, x, fh1, fh2) == run_net_fp32_fast(l1, l2, hd, x, fh1, fh2));
+    }
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int r = 0; r < R_SLOW; ++r)
+        sink ^= run_net_fp32_fast(l1, l2, hd, &X_fp[static_cast<size_t>(r % n_test) * 256], fh1, fh2);
+    auto tn1 = std::chrono::steady_clock::now();
+    double ns_fp = std::chrono::duration<double, std::nano>(tn1 - tn0).count() / R_SLOW;
+    fp32neon::report("ternary", ns_tl1, ns_fp_scalar, ns_fp, fp_agree, n_test);
+    fp32neon::report("ternary_vs_int8", ns_tl1, ns_i8, ns_i8, n_test, n_test);
 
     size_t b_1b  = (l1.bin_packed.size() + l2.bin_packed.size() + hd.bin_packed.size()) * 8;
     size_t b_tl1 = l1.tl1_packed.size() + l2.tl1_packed.size() + hd.tl1_packed.size() + (64 + 64 + 64) * 4;

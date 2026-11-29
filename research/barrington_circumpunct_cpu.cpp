@@ -20,6 +20,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "fp32_neon.hpp"
 
 static constexpr int K = 5;
 
@@ -303,6 +304,80 @@ static int build_balanced_tree(std::vector<Node>& nodes, int depth, int n_vars, 
     return aid;
 }
 
+// Allocation-free, vectorized version of the FP32 formula evaluator in "barrington_fp32" mode.
+// The original evaluator builds a new std::vector for every matrix product, which dominates its
+// running time (ERRATA.md, E8). It is still used for the accuracy and drift numbers.
+template <int K>
+struct FastBarrington {
+    static constexpr int S = fp32neon::stride<K>();
+    struct Mat { float v[K * S]; };
+    Mat sig, sigT, u, v;
+
+    static Mat load(const std::vector<float>& a) {
+        Mat m{};
+        for (int i = 0; i < K; ++i)
+            for (int j = 0; j < K; ++j) m.v[i * S + j] = a[i * K + j];
+        return m;
+    }
+    static Mat mul(const Mat& a, const Mat& b) {
+        Mat c{};
+        fp32neon::matmul<K>(a.v, b.v, c.v);
+        return c;
+    }
+    static Mat tr(const Mat& a) {
+        Mat t{};
+        for (int i = 0; i < K; ++i)
+            for (int j = 0; j < K; ++j) t.v[i * S + j] = a.v[j * S + i];
+        return t;
+    }
+    void exec(const std::vector<Node>& nodes, int idx, uint32_t bits, const Mat& P, const Mat& PT,
+              bool inv_out, Mat& H, uint64_t& steps) const {
+        const Node& n = nodes[idx];
+        if (n.op == 0) {
+            if (((bits >> n.var_id) & 1u) != 0) H = mul(H, mul(P, mul(inv_out ? sigT : sig, PT)));
+            steps += 1;
+            return;
+        }
+        if (n.op == 1) {
+            if (!inv_out) {
+                H = mul(H, mul(P, mul(sig, PT)));
+                steps += 1;
+                exec(nodes, n.left, bits, P, PT, true, H, steps);
+            } else {
+                exec(nodes, n.left, bits, P, PT, false, H, steps);
+                H = mul(H, mul(P, mul(sigT, PT)));
+                steps += 1;
+            }
+            return;
+        }
+        const Mat PU = mul(P, u), PUT = tr(PU), PV = mul(P, v), PVT = tr(PV);
+        if (!inv_out) {
+            exec(nodes, n.left, bits, PU, PUT, false, H, steps);
+            exec(nodes, n.right, bits, PV, PVT, false, H, steps);
+            exec(nodes, n.left, bits, PU, PUT, true, H, steps);
+            exec(nodes, n.right, bits, PV, PVT, true, H, steps);
+        } else {
+            exec(nodes, n.right, bits, PV, PVT, false, H, steps);
+            exec(nodes, n.left, bits, PU, PUT, false, H, steps);
+            exec(nodes, n.right, bits, PV, PVT, true, H, steps);
+            exec(nodes, n.left, bits, PU, PUT, true, H, steps);
+        }
+    }
+    // evaluates one formula and returns the decoded truth value
+    bool run(const std::vector<Node>& nodes, int root, uint32_t bits, uint64_t& steps) const {
+        Mat eye{};
+        for (int i = 0; i < K; ++i) eye.v[i * S + i] = 1.0f;
+        Mat H = eye;
+        exec(nodes, root, bits, eye, eye, false, H, steps);
+        double dt = 0.0, df = 0.0;
+        for (int i = 0; i < K * S; ++i) {
+            dt += double(H.v[i] - sig.v[i]) * double(H.v[i] - sig.v[i]);
+            df += double(H.v[i] - eye.v[i]) * double(H.v[i] - eye.v[i]);
+        }
+        return dt < df;
+    }
+};
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::cerr << "Usage: " << argv[0] << " <mode: barrington|hybrid> <spec_file>\n";
@@ -508,6 +583,17 @@ int main(int argc, char** argv) {
             }
         };
 
+        if (k_dim != 3 && k_dim != 5) { std::cerr << "fast baseline supports k=3 and k=5\n"; return 1; }
+        FastBarrington<3> fast3;
+        FastBarrington<5> fast5;
+        if (k_dim == 3) {
+            fast3.sig = FastBarrington<3>::load(f_sig); fast3.sigT = FastBarrington<3>::load(f_sigT);
+            fast3.u = FastBarrington<3>::load(f_u); fast3.v = FastBarrington<3>::load(f_v);
+        } else {
+            fast5.sig = FastBarrington<5>::load(f_sig); fast5.sigT = FastBarrington<5>::load(f_sigT);
+            fast5.u = FastBarrington<5>::load(f_u); fast5.v = FastBarrington<5>::load(f_v);
+        }
+
         uint32_t rng = 20261128u;
         int depths[] = {2, 4, 6, 8, 9, 10, 11};
         int trials[] = {64, 64, 32, 16, 12, 8, 4};
@@ -518,6 +604,9 @@ int main(int argc, char** argv) {
             double max_err = 0.0;
             uint64_t total_steps = 0;
             auto dt0 = std::chrono::steady_clock::now();
+            double scalar_exec_ns = 0.0, fast_exec_ns = 0.0;
+            long long fp_agree = 0;
+            uint64_t fast_steps = 0;
             for (int t = 0; t < N; ++t) {
                 std::vector<Node> nodes;
                 int root = build_balanced_tree(nodes, D, 16, rng);
@@ -525,7 +614,15 @@ int main(int argc, char** argv) {
                 bool truth = eval_bool_truth(nodes, root, bits);
                 std::vector<float> H = eye;
                 uint64_t steps = 0;
+                auto es0 = std::chrono::steady_clock::now();
                 exec_fp(nodes, root, bits, eye, eye, false, H, steps);
+                auto es1 = std::chrono::steady_clock::now();
+                const bool fast_pred = (k_dim == 3) ? fast3.run(nodes, root, bits, fast_steps)
+                                                    : fast5.run(nodes, root, bits, fast_steps);
+                auto es2 = std::chrono::steady_clock::now();
+                scalar_exec_ns += std::chrono::duration<double, std::nano>(es1 - es0).count();
+                fast_exec_ns += std::chrono::duration<double, std::nano>(es2 - es1).count();
+                fp_agree += (fast_pred == (f_dist(H, f_sig) < f_dist(H, eye)));
                 double dt = f_dist(H, f_sig);
                 double df = f_dist(H, eye);
                 bool pred = (dt < df);
@@ -540,6 +637,9 @@ int main(int argc, char** argv) {
                       << " MAX_ERR=" << max_err
                       << " STEPS_PER_FORMULA=" << (total_steps / N)
                       << " SEC=" << sec << "\n";
+            const std::string label = "barrington_k" + std::to_string(k_dim) + "_D" + std::to_string(D);
+            fp32neon::report(label.c_str(), 0.0, scalar_exec_ns / static_cast<double>(total_steps),
+                             fast_exec_ns / static_cast<double>(fast_steps), fp_agree, N);
         }
         return 0;
     }

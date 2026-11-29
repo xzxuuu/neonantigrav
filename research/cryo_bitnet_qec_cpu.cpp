@@ -26,6 +26,7 @@
 #include <arm_neon.h>
 #define USE_NEON_TL1 1
 #endif
+#include "fp32_neon.hpp"
 
 struct SignedPerm3 {
     uint8_t col[3];
@@ -250,6 +251,31 @@ static inline int run_fp32_baseline(
     return best;
 }
 
+// Same network as run_fp32_baseline(), with vectorized matrix-vector products (ERRATA.md, E8).
+static inline int run_fp32_fast(
+    const std::vector<BitNetTL1Layer>& layers, const float* x_in, float* buf_a, float* buf_b
+) {
+    const int nL = static_cast<int>(layers.size());
+    const float* cur = x_in;
+    float* out = buf_a;
+    for (int l = 0; l < nL; ++l) {
+        const BitNetTL1Layer& L = layers[l];
+        fp32neon::gemv(L.fp_w.data(), cur, L.fp_b.data(), out, L.out_dim, L.in_dim);
+        if (l < nL - 1) {
+            for (int i = 0; i < L.out_dim; ++i) {
+                float v = out[i] < 0.0f ? 0.0f : out[i];
+                if (L.is_res) v += cur[i];
+                out[i] = v > 3.9375f ? 3.9375f : v;
+            }
+            cur = out;
+            out = (out == buf_a) ? buf_b : buf_a;
+        }
+    }
+    int best = 0;
+    for (int c = 1; c < 4; ++c) if (out[c] > out[best]) best = c;
+    return best;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::cerr << "Usage: cryo_bitnet_qec_cpu <tag> <spec_path>\n";
@@ -372,7 +398,28 @@ int main(int argc, char** argv) {
     }
     auto tf1 = std::chrono::steady_clock::now();
     double fp_sec = std::chrono::duration<double>(tf1 - tf0).count();
-    double fp_ns = (fp_sec * 1e9) / static_cast<double>(fp_cycles);
+    const double fp_scalar_ns = (fp_sec * 1e9) / static_cast<double>(fp_cycles);
+
+    // Vectorized FP32 baseline: same loop, including the input preparation.
+    auto load_input = [&](int idx) {
+        const uint8_t* sb = &syn_ver[static_cast<size_t>(idx) * raw_stab_dim];
+        for (int j = 0; j < raw_stab_dim; ++j) fx_tmp[j] = sb[j] ? 1.0f : -1.0f;
+        if (use_crystal_base) { fx_tmp[24] = -1.0f; fx_tmp[25] = -1.0f; }
+    };
+    long long fp_agree = 0;
+    for (int i = 0; i < n_verify; ++i) {
+        load_input(i);
+        const int a = run_fp32_baseline(layers, fx_tmp.data(), fbuf_a.data(), fbuf_b.data());
+        fp_agree += (a == run_fp32_fast(layers, fx_tmp.data(), fbuf_a.data(), fbuf_b.data()));
+    }
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int c = 0; c < fp_cycles; ++c) {
+        load_input(c % n_verify);
+        fp_chk += static_cast<uint64_t>(run_fp32_fast(layers, fx_tmp.data(), fbuf_a.data(), fbuf_b.data()));
+    }
+    auto tn1 = std::chrono::steady_clock::now();
+    double fp_ns = std::chrono::duration<double, std::nano>(tn1 - tn0).count() / static_cast<double>(fp_cycles);
+    fp32neon::report(tag.c_str(), bitnet_ns, fp_scalar_ns, fp_ns, fp_agree, n_verify);
     double speedup = fp_ns / bitnet_ns;
 
     int64_t neural_packed_bytes = (total_weights + 3) / 4;

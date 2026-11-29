@@ -1,6 +1,6 @@
 # ⊙ NeonAntigrav · The Grand Circumpunct Observatory
 
-> **Corrections (2026-11-29).** An independent review withdrew or corrected several headline claims, and the quoted speedups over FP32 are unreliable. Read [ERRATA.md](ERRATA.md) before citing anything here.
+> **Corrections (2026-11-29).** An independent review withdrew or corrected several headline claims, and the speedups over FP32 quoted below and in the roadmap are overstated (re-measured figures: ERRATA.md, E8). Read [ERRATA.md](ERRATA.md) before citing anything here.
 
 A standalone, offline-ready scientific observatory and computational research archive uniting:
 - **100 live interactive mathematical & physics simulations** (`labs/`, `71,415` HTML/JS LOC) and **102 Python demonstration & synthesis scripts** (`proofs/`, `22,956` Python LOC) across **8 constellations**, **494 cross-domain bridges** (`558` total edges, `Fiedler λ₂ = 0.28488` [`+90.5%`], `Diameter = 4`, `Mean Path = 2.2752 hops`, immutable **Centennial SHA-256 Seal `14b9b66e9c3d3bc6`**).

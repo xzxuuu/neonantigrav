@@ -6,7 +6,7 @@ An independent review found claims in this repository that do not survive testin
 python3 errata/checks.py
 ```
 
-reproduces E1–E7 from the repository (needs NumPy and PyTorch).
+reproduces E1–E7 from the repository (needs NumPy and PyTorch). E8 has its own harness, below.
 
 ## Withdrawn or corrected
 
@@ -20,21 +20,40 @@ reproduces E1–E7 from the repository (needs NumPy and PyTorch).
 | E6 | Exact isometry is necessary for unbounded depth, and contraction for equilibrium; the geodesic gate's residual decays | Both conditions are sufficient only. A damped gate with a rotating block has a constant residual | Preprint 3 |
 | E7 | (omission) Ternary d=5 decoder beats MWPM on 10/10 noise levels | The point estimates do, but its threshold is **12.73% vs MWPM 13.59%** and its suppression factor 1.94 vs 2.07 (p=0.05). Per-point unpaired z ≤ 1.16; no paired test | Preprint 7 |
 
-## E8. Speedups over FP32 are overstated (not yet re-benchmarked)
+## E8. Speedups over FP32 were measured against scalar loops
 
-The `FP32` kernels are scalar float reductions, which `clang -O3` does not vectorize. Single runs on one Apple M4, allowing vectorization (`-ffast-math`; for the ternary engine a pragma on the FP32 function only):
+The `FP32` kernels were scalar float reductions, which `clang -O3` does not vectorize. Eleven C++ engines have been re-measured against two vectorized baselines: hand-written NEON (`research/fp32_neon.hpp`) and Apple Accelerate. Each engine keeps its scalar kernel and times it in the same run. Medians of 7 runs, Apple M4, one core. A value below 1 means `FP32` is **faster** than the integer kernel.
 
-| Engine | Scalar FP32 (as run) | Vectorized FP32 |
-|---|---|---|
-| Ternary #50 | 14.3× | 2.8× |
-| 3D QEC #43 | 51.5× | 10.7× |
-| Ising #49 | 14.2× | 2.6× |
-| Hopfield #45 | 13.2× | 4.7× |
-| Chern #46 | 11.4× | 2.2× |
-| OAM #48 | 10.8× | 1.7× |
-| Modular #47 | 5.1× | 1.4× |
+| Comparison | First reported | Scalar FP32 (re-run) | vs NEON | vs Accelerate | **vs best vectorized** |
+|---|---|---|---|---|---|
+| #50 ternary MLP vs FP32 | 16.30× | 15.57× | 2.73× | 4.75× | **2.73×** |
+| #43 3D space-time decoder vs FP32 RNN | 51.49× | 50.57× | 7.22× | 2.62× | **2.62×** |
+| #49 Ising classifier | 14.17× | 13.94× | 1.57× | 1.39× | **1.39×** |
+| #45 Hopfield memory, N=4096 | 11.01× | 13.05× | 4.16× | 4.14× | **4.14×** |
+| #46 Chern classifier | 10.11× | 11.57× | 1.31× | 1.16× | **1.16×** |
+| #48 OAM classifier | 11.07× | 10.87× | 1.22× | 1.08× | **1.08×** |
+| #47 modular-curve classifier | 4.69× | 4.70× | 1.00× | 1.70× | **1.00×** |
+| #41 d=3 decoder vs same net in FP32 | 3.98× | 4.15× | 0.92× | 6.81× | **0.92×** |
+| #41 d=5 hybrid vs same net in FP32 | 8.52× | 8.80× | 1.58× | 2.25× | **1.58×** |
+| #41 d=5 hybrid vs larger standalone FP32 net | 22.39× | 21.15× | 3.97× | 3.61× | **3.61×** |
+| #40 1-qubit Clifford composition (3x3) | 7.28× | 8.13× | 4.14× | 46.12× | **4.14×** |
+| #40 2-qubit Clifford composition (15x15) | 114.01× | 113.29× | 15.66× | 143.62× | **15.66×** |
+| #42 24-cell composition (4x4) | 0.31× | 0.33× | 0.34× | 2.30× | **0.34×** |
+| #38 Barrington steps vs FP32 k=3 | 6.90× | 9.44× | 0.72× | 15.38× | **0.72×** |
+| #38 Barrington steps vs FP32 k=5 | 14.30× | 16.58× | 1.69× | 12.51× | **1.69×** |
 
-The input files for these engines are not in the repository. **Every FP32 speedup quoted anywhere in this repository should be treated as unreliable** until re-measured against an optimised baseline. This includes papers, README, ROADMAP, the web app and explorers; only Preprint 8 carries an inline notice.
+- The scalar column is close to the first reported figures, so the harness measures the same thing they did.
+- Integer kernels stayed bit-exact in every run. Fast and scalar `FP32` agree on every test input, except at Barrington depth 11, where the `FP32` state has diverged and its answers are noise.
+- For the ternary engine, native `INT8` takes 0.94× the ternary time, so it is slightly faster.
+- These are still upper bounds: a more specialised `FP32` kernel could do better, and no `INT8` baseline was added to the other engines.
+- Not re-measured: speedups over PyTorch, Triton or a Transformer with a KV cache (Preprints 2, 4, 5).
+- `research/*.json` keeps the original measurements. Re-running an experiment script now records the NEON baseline, not Accelerate (except Barrington, whose standard output is unchanged), and the manuscript checkers would then need the new values.
+
+```bash
+python3 research/rebenchmark_fp32.py --inputs <directory holding the weight exports and specs>
+```
+
+The inputs are not in the repository; their SHA-256 hashes are recorded in `research/fp32_rebenchmark.json`.
 
 ## Still open
 

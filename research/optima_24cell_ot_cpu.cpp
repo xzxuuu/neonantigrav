@@ -19,6 +19,7 @@
 #include <arm_neon.h>
 #define USE_NEON_F4 1
 #endif
+#include "fp32_neon.hpp"
 
 // Exact F_4 matrix stored in Q1 (scaled by 2):
 //   - If in B_4: entries in {-2, 0, +2} (1 nonzero per row/col)
@@ -294,7 +295,22 @@ int main(int argc, char** argv) {
     }
     auto tf1 = std::chrono::steady_clock::now();
     double fp_sec = std::chrono::duration<double>(tf1 - tf0).count();
-    double fp_mops = (static_cast<double>(fp_steps) / 1e6) / fp_sec;
+    const double fp_scalar_ns = fp_sec * 1e9 / static_cast<double>(fp_steps);
+
+    // Vectorized FP32 baseline: the same 4x4 products.
+    float buf_h[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, buf_t[16];
+    float *cur = buf_h, *nxt = buf_t;
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int64_t s = 0; s < fp_steps; ++s) {
+        fp32neon::matmul<4>(&fp_g[seq[s] * 16], cur, nxt);
+        std::swap(cur, nxt);
+    }
+    auto tn1 = std::chrono::steady_clock::now();
+    const double fp_fast_sec = std::chrono::duration<double>(tn1 - tn0).count();
+    long long fp_agree = 0;
+    for (int k = 0; k < 16; ++k) fp_agree += std::fabs(cur[k] - H_fp[k]) < 1e-3f;
+    double fp_mops = (static_cast<double>(fp_steps) / 1e6) / fp_fast_sec;
+    fp32neon::report("f4_24cell", 1e3 / f4_mops, fp_scalar_ns, 1e3 / fp_mops, fp_agree, 16);
     double speedup = f4_mops / fp_mops;
 
     // 3. Benchmark 1,000,000 zero-float D_4 (24-Cell) lattice quantizations vs Z^4!

@@ -1,6 +1,6 @@
 # ⊙ NeonAntigrav · Master Observatory Roadmap (Phases I–V)
 
-> **Corrections (2026-11-29).** The entries below are the original record and have not been rewritten. Claims marked “proves”, “verified” or quoting speedups over FP32 may be withdrawn or overstated: see [ERRATA.md](ERRATA.md).
+> **Corrections (2026-11-29).** The entries below are the original record and have not been rewritten. Claims marked “proves” or “verified” may be withdrawn, and speedups over FP32 are overstated (the ternary 16.3× is 2.7× against a vectorized baseline; 114× is 15.7×; several are about 1×): see [ERRATA.md](ERRATA.md).
 
 **Verified Observatory State:**
 - **100-Lab Centennial Observatory *(Complete ✓ — Immutable Seal `14b9b66e9c3d3bc6`)*:** **100 live simulations** (`71,415` HTML/JS LOC) · **102 verified Python proof & synthesis scripts** (`22,956` Python LOC) · **8 constellations** · **5 hidden mathematical spines** · **494 cross-domain bridges** (`558` total edges · `Fiedler λ₂ = 0.28488` [`+90.5%` vs 50-lab baseline] · `Diameter = 4` · `Mean Path = 2.2752 hops` · `Modularity Q = 0.3091`).

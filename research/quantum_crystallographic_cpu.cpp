@@ -16,6 +16,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include "fp32_neon.hpp"
 
 template <int K>
 struct MatK { int8_t a[K][K]; };
@@ -163,7 +164,31 @@ int run_clifford_bench(std::istream& in, const std::string& tag) {
     }
     auto tf1 = std::chrono::steady_clock::now();
     double fp_sec = std::chrono::duration<double>(tf1 - tf0).count();
-    double fp_mgates_s = (fp_sec > 0) ? (fp_steps / fp_sec / 1e6) : 0.0;
+    const double fp_scalar_ns = fp_sec * 1e9 / static_cast<double>(fp_steps);
+
+    // Vectorized FP32 baseline: the same dense products with rows padded to a multiple of four.
+    constexpr int S = fp32neon::stride<K>();
+    std::vector<float> pad_gates(static_cast<size_t>(G) * K * S, 0.0f);
+    for (int g = 0; g < G; ++g)
+        for (int i = 0; i < K; ++i)
+            for (int j = 0; j < K; ++j)
+                pad_gates[(static_cast<size_t>(g) * K + i) * S + j] = fp_gates[(g * K + i) * K + j];
+    float buf_h[K * S] = {0.0f}, buf_t[K * S] = {0.0f};
+    for (int i = 0; i < K; ++i) buf_h[i * S + i] = 1.0f;
+    float *cur = buf_h, *nxt = buf_t;
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int64_t s = 0; s < fp_steps; ++s) {
+        fp32neon::matmul<K>(cur, &pad_gates[static_cast<size_t>(seq[s]) * K * S], nxt);
+        std::swap(cur, nxt);
+    }
+    auto tn1 = std::chrono::steady_clock::now();
+    const double fp_fast_sec = std::chrono::duration<double>(tn1 - tn0).count();
+    long long fp_agree = 0;
+    for (int i = 0; i < K; ++i)
+        for (int j = 0; j < K; ++j) fp_agree += std::fabs(cur[i * S + j] - H_fp[i * K + j]) < 1e-3f;
+    double fp_mgates_s = (fp_fast_sec > 0) ? (fp_steps / fp_fast_sec / 1e6) : 0.0;
+    fp32neon::report(tag.c_str(), sec * 1e9 / static_cast<double>(N_STEPS), fp_scalar_ns,
+                     fp_fast_sec * 1e9 / static_cast<double>(fp_steps), fp_agree, K * K);
     double crys_mgates_s = (sec > 0) ? (N_STEPS / sec / 1e6) : 0.0;
 
     int ternary_weights = G * K * K;

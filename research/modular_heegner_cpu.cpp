@@ -30,6 +30,7 @@
 #include <arm_neon.h>
 #define USE_NEON_TL1 1
 #endif
+#include "fp32_neon.hpp"
 
 // ---------------------------------------------------------------------------
 // 1. Zero-Float 1.58-Bit TL1 ARM64 NEON Layer (Modular-⊙)
@@ -185,6 +186,25 @@ static inline int run_modular_fp32(
         s1 += hd.fp_w[hd.in_dim + j] * h2[j];
     }
     return (s1 > s0) ? 1 : 0;
+}
+
+// Same network as run_modular_fp32(), with vectorized matrix-vector products (ERRATA.md, E8).
+static inline int run_modular_fp32_fast(
+    const BitNetTL1Layer& l1, const BitNetTL1Layer& l2, const BitNetTL1Layer& hd,
+    const float* x_in, float* h1, float* h2
+) {
+    fp32neon::gemv(l1.fp_w.data(), x_in, l1.fp_b.data(), h1, l1.out_dim, l1.in_dim);
+    for (int i = 0; i < l1.out_dim; ++i) h1[i] = (h1[i] > 0.0f) ? (h1[i] < 3.9375f ? h1[i] : 3.9375f) : 0.0f;
+    fp32neon::gemv(l2.fp_w.data(), h1, l2.fp_b.data(), h2, l2.out_dim, l2.in_dim);
+    for (int i = 0; i < l2.out_dim; ++i) {
+        float v = (h2[i] > 0.0f ? h2[i] : 0.0f) + h1[i];
+        h2[i] = v < 3.9375f ? v : 3.9375f;
+    }
+    float s[2];
+    fp32neon::gemv(hd.fp_w.data(), h2, hd.fp_b.data(), s, 2, hd.in_dim);
+    int best = 0;
+    for (int c = 1; c < 2; ++c) if (s[c] > s[best]) best = c;
+    return best;
 }
 
 // ---------------------------------------------------------------------------
@@ -358,7 +378,21 @@ int main(int argc, char** argv) {
         sink ^= static_cast<uint64_t>(run_modular_fp32(l1, l2, hd, &X_fp[static_cast<size_t>(r % n_test) * 64], fh1, fh2));
     }
     auto t3 = std::chrono::steady_clock::now();
-    double fp32_ns = std::chrono::duration<double, std::nano>(t3 - t2).count() / FP32_REPS;
+    const double fp32_scalar_ns = std::chrono::duration<double, std::nano>(t3 - t2).count() / FP32_REPS;
+
+    // Vectorized FP32 baseline: agreement with the scalar kernel, then timing.
+    int fp_agree = 0;
+    for (int i = 0; i < n_test; ++i) {
+        const float* x = &X_fp[static_cast<size_t>(i) * 64];
+        fp_agree += (run_modular_fp32(l1, l2, hd, x, fh1, fh2) == run_modular_fp32_fast(l1, l2, hd, x, fh1, fh2));
+    }
+    auto tn0 = std::chrono::steady_clock::now();
+    for (int r = 0; r < FP32_REPS; ++r) {
+        sink ^= run_modular_fp32_fast(l1, l2, hd, &X_fp[static_cast<size_t>(r % n_test) * 64], fh1, fh2);
+    }
+    auto tn1 = std::chrono::steady_clock::now();
+    double fp32_ns = std::chrono::duration<double, std::nano>(tn1 - tn0).count() / FP32_REPS;
+    fp32neon::report("modular", tl1_ns, fp32_scalar_ns, fp32_ns, fp_agree, n_test);
 
     size_t tl1_bytes = l1.tl1_packed.size() + l2.tl1_packed.size() + (64 * 2 + 3) / 4
                      + (l1.out_dim + l2.out_dim + 2) * 4;

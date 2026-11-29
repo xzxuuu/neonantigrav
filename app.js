@@ -1366,6 +1366,7 @@
     },
     {
       id: '38',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: FP32 k=3 0.7× (first reported 6.9×); FP32 k=5 1.7× (first reported 14.3×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'ai',
       labNums: [3, 12, 18, 30, 42, 49, 68, 88, 100],
       sectorA: 'Burnside–Barrington 1.58-Bit Theorem (k_min=5, 19 B Universal NC¹) (•)',
@@ -1398,6 +1399,7 @@
     },
     {
       id: '40',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1-qubit 4.1× (first reported 7.28×); 2-qubit 15.7× (first reported 114.01×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'quantum',
       labNums: [7, 9, 12, 18, 54, 96, 100],
       sectorA: 'Quartimax Energy L_Q ≡ Quantum Magic M₂ & 1.58-Bit Clifford Crystals B_{4ⁿ−1}⁺ (•)',
@@ -1414,7 +1416,7 @@
     },
     {
       id: '41',
-      correction: 'Correction 2026-11-29: the ternary d=5 decoder has a lower threshold than MWPM (12.73% vs 13.59%). Speedups here are against a scalar FP32 baseline (ERRATA.md E7, E8).',
+      correction: 'Correction 2026-11-29: the ternary d=5 decoder has a lower threshold than MWPM (12.73% vs 13.59%) (ERRATA.md E7). Speed against vectorized FP32, re-measured: d=3 0.9× (first reported 3.98×); d=5 same net 1.6× (first reported 8.52×); d=5 standalone 3.6× (first reported 22.39×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'quantum',
       labNums: [7, 36, 42, 58, 60, 96, 100],
       sectorA: 'Exact Marginal Crystal (512 B) & B₃⁺ Pauli Frame (12 B) (•)',
@@ -1447,6 +1449,7 @@
     },
     {
       id: '43',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 2.6× (first reported 51.49×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'quantum',
       labNums: [7, 42, 58, 60, 63, 96, 100],
       sectorA: 'Exact 2^(k−1) 3D Blossom + O(m M²) Bayes Y-Wormhole Crystal (w=0) & B₃⁺ Frame (•)',
@@ -1479,6 +1482,7 @@
     },
     {
       id: '45',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 4.1× (first reported 11.01×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'ai',
       labNums: [45, 48, 50, 51, 77, 99, 100],
       sectorA: '12-Byte Entorhinal Hexagonal A₂/CRT Grid Crystal (1,002,001 Cells, 0 Drift) (•)',
@@ -1495,6 +1499,7 @@
     },
     {
       id: '46',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1.2× (first reported 10.11×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'complex',
       labNums: [16, 19, 37, 38, 84, 96, 100],
       sectorA: '1.58-Bit TL1 Chern-⊙ (5.56 KB L1D, 526.5 ns) & Frozen Arctic Corners (•)',
@@ -1511,6 +1516,7 @@
     },
     {
       id: '47',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1.0× (first reported 4.69×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'complex',
       labNums: [1, 4, 5, 44, 53, 92, 100],
       sectorA: 'Exact SL(2,ℤ) Hyperbolic Tree (D=60, 0.712 ns) & 9 Heegner CM Fields (•)',
@@ -1527,6 +1533,7 @@
     },
     {
       id: '48',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1.1× (first reported 11.07×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'quantum',
       labNums: [22, 23, 24, 31, 94, 95, 100],
       sectorA: 'Symplectic Yee-FDTD (5.28e−15), Yoshida-4 SO(4) & Arago Bright Dot (•)',
@@ -1543,6 +1550,7 @@
     },
     {
       id: '49',
+      correction: 'Correction 2026-11-29: Speed against vectorized FP32, re-measured: 1.4× (first reported 14.17×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'complex',
       labNums: [26, 29, 34, 70, 81, 93, 100],
       sectorA: 'Wolff 64×64 Ising Order, Rule 90 (log₂3=1.585b!) & Turing Spots (•)',
@@ -1559,7 +1567,7 @@
     },
     {
       id: '50',
-      correction: 'Correction 2026-11-29: central claim withdrawn. The radix collapse was a quantizer-grid artifact, b/ln b is not an energy, and the FP32 speedup used a scalar baseline (ERRATA.md E1-E3, E8).',
+      correction: 'Correction 2026-11-29: central claim withdrawn. The radix collapse was a quantizer-grid artifact, b/ln b is not an energy (ERRATA.md E1-E3). Speed against vectorized FP32, re-measured: 2.7× (first reported 16.3×). Below 1× means FP32 is faster (ERRATA.md E8).',
       group: 'ai',
       labNums: [12, 34, 47, 48, 62, 72, 73, 100],
       sectorA: 'Exact Integer Isometries O(k)∩ℤ^{k×k}=B_k & Landauer Min b=3 (•)',
