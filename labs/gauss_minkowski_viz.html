@@ -10,7 +10,7 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex items-center gap-1.5">
-        <button id="mobBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Möbius Strip (720°)</button>
+        <button id="mobBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Möbius Strip</button>
         <button id="torBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Torus (∫K dA = 0)</button>
       </div>
       <div class="flex items-center gap-2">
@@ -46,11 +46,17 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>Torus: Outer +4π + Inner −4π = 0 (Gauss–Bonnet) · Möbius: 1 side, 720°</span>
+      <span>Torus: outer +4π, inner −4π, total 0 · Möbius: one side, the normal flips each lap</span>
       <span>0.6c ⊕ 0.8c = 0.946c · Interval t²−x² err: 8.9×10⁻¹⁶</span>
     </div>
   </div>
 
+    <section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Two separate topics in geometry.</strong> One is about shapes of surfaces, the other about the geometry of spacetime.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left: global facts about surfaces.</strong> On a Möbius strip, carry an arrow pointing out of the surface once around and it comes back pointing the other way; after two laps it is restored, so the strip has only one side. On a torus, curvature is positive outside and negative inside, and the two cancel exactly: the total is 2π times the Euler characteristic, here zero (Gauss–Bonnet). Bend or squash the torus and the total stays zero.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right: Lorentz boosts.</strong> Changing velocity tilts the time and space axes towards the light cone. Light speed and the interval t² − x² stay the same for everyone, and velocities add by (u+v)/(1+uv) rather than u+v.</p>
+      <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Status.</strong> Theorems and standard special relativity.</p>
+    </section>
   <script>
     let topoMode = 'mobius'; // 'mobius' | 'torus'
     let beta = 0.55;
@@ -168,7 +174,7 @@
         topoReadout.textContent = `θ = ${deg}° · ${lap2 ? 'Lap 2 (Inverted −n!)' : 'Lap 1 (+n)'}`;
         topoReadout.style.color = lap2 ? c.c4 : c.c3;
       } else {
-        // 3D Torus T^2 colored by exact Gaussian curvature K ~ cos(v)!
+        // 3D torus coloured by its Gaussian curvature
         const Nu = 32, Nv = 18, R = 1.35, r = 0.56;
         const pt = (u, v) => [(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)];
         for (let iu = 0; iu < Nu; iu++) {
@@ -182,7 +188,9 @@
             const p01 = proj3(...pt(u0, v1), cx, cy, sc);
             const avgZ = 0.25 * (p00[2] + p10[2] + p11[2] + p01[2]);
             const Ksign = Math.cos(vm);
-            quads.push({ pts: [p00, p10, p11, p01], z: avgZ, Ksign });
+            // K = cos v / (r (R + r cos v)); strength is |K| relative to its largest value, on the inner equator
+            const Kabs = Math.abs(Math.cos(vm) / (R + r * Math.cos(vm))) * (R - r);
+            quads.push({ pts: [p00, p10, p11, p01], z: avgZ, Ksign, Kabs });
           }
         }
         quads.sort((a, b) => a.z - b.z);
@@ -192,7 +200,7 @@
           for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k][0], q.pts[k][1]);
           ctx.closePath();
           ctx.fillStyle = q.Ksign >= 0 ? c.c3 : c.c1;
-          ctx.globalAlpha = 0.16 + 0.55 * Math.abs(q.Ksign);
+          ctx.globalAlpha = 0.12 + 0.62 * q.Kabs;
           ctx.fill();
           ctx.strokeStyle = c.axis; ctx.globalAlpha = 0.22; ctx.lineWidth = 0.6; ctx.stroke();
           ctx.restore();

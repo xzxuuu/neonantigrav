@@ -94,3 +94,10 @@ print(json.dumps({
     "hyperbolic_tanh_sum_err": abs(beta_rel - beta_hyp),
     "minkowski_interval_invariance_err": abs(s2_before - s2_after)
 }, indent=2))
+
+# Checks that can fail
+assert abs(t_tot) < 1e-6 and abs(t_pos - 4 * math.pi) < 2e-3 and abs(t_neg + 4 * math.pi) < 2e-3  # grid error at the sign change
+assert abs(b_tot) < 1e-3, "a deformed torus keeps total curvature zero"
+assert np.dot(n0, n_2pi) < -0.999 and np.dot(n0, n_4pi) > 0.999
+assert abs(beta_rel - beta_hyp) < 1e-12 and abs(s2_before - s2_after) < 1e-12
+print("Lab #17 checks passed")

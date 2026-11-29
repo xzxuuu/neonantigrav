@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18 and 30 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17 and 30 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -255,6 +255,15 @@ What holds: the Barkley spirals with ±1 cores, and the Jones polynomials as lis
 | E75 | Right and left trefoil, cinquefoil drawings | Each trefoil button drew the other one, and the cinquefoil was mirrored | Page curves |
 | E76 | “Kauffman state sum” | The page did none: polynomials were typed beside unrelated curves | Page computes them from the curve |
 | E77 | “BZ” spirals | Barkley’s generic excitable-medium model, not a model of the BZ chemistry | Page heading and text |
+
+### Lab 17 (Möbius, torus and boosts)
+
+What holds: the lab’s mathematics holds.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E78 | “Möbius 720° normal flip” | The normal flips at 360° and is restored at 720° | App text and labels |
+| E79 | Torus “coloured by Gaussian curvature” | Colour strength followed |cos v|, not |K| | Page |
 
 ### Lab 30 (vortices and double pendulum)
 
