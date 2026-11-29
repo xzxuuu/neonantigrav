@@ -1,8 +1,9 @@
 """
-Verification lab (Lab #50 — 2D Conformal Field Theory & Random Geometry):
+Verification lab for Lab #38 (radial SLE and the Gaussian free field):
 1. Exact Radial Schramm-Loewner Evolution (SLE_kappa) inside the Unit Disk (rim -> center):
    - Exact closed-form Koebe-slit inverse map h(z) = exp(-dt) * h(w), h(z) = z/(1+z)^2
-   - Exact differential-equation check (< 1e-14) & chordal/radial fractal dimension scaling vs Beffara 1 + kappa/8
+   - Loewner equation checked by finite difference (error about 1e-7)
+   - Box counts of chordal traces are crude and do NOT measure Beffara's dimension 1 + kappa/8
 2. Exact 2D Gaussian Free Field (GFF) via Spectral Inverse Laplacian (-Delta)^(-1/2):
    - Exact logarithmic covariance slope -1/(2*pi) = -0.159155 (R^2 > 0.998)
    - Liouville Quantum Gravity measure exp(gamma * h) multifractal concentration
@@ -46,14 +47,12 @@ def generate_radial_sle(kappa, n_steps=450, T=2.2):
     theta = np.cumsum(np.sqrt(kappa) * dB)
     # Compose backwards: trace points z_k = f_1 o f_2 o ... o f_k(tip_k)
     # Start from tip of each step (w = 1 -> mapped inside slit) and propagate all existing points backward!
-    pts = np.array([1.0 + 0.0j], dtype=np.complex128)
+    pts = np.empty(0, dtype=np.complex128)
     for k in range(n_steps - 1, -1, -1):
         rot = np.exp(1j * theta[k])
-        # Push current points through f_k(w) = rot * inv_radial_slit(w / rot, dt)
-        pts = rot * inv_radial_slit(pts / rot, dt)
-        # Prepend the rim anchor
-        pts = np.concatenate(([rot], pts))
-    return pts
+        # The tip of step k goes through f_k itself, and so does everything grown after it
+        pts = rot * inv_radial_slit(np.concatenate(([rot], pts)) / rot, dt)
+    return np.concatenate(([1.0 + 0.0j], pts))
 
 # Measure chordal SLE_kappa box-counting fractal dimension (cleaner than radial near origin)
 def generate_chordal_sle(kappa, n_steps=1600, T=1.0):
@@ -61,12 +60,13 @@ def generate_chordal_sle(kappa, n_steps=1600, T=1.0):
     dU = np.sqrt(kappa) * rng.normal(0.0, np.sqrt(dt), size=n_steps)
     pts = np.array([0.0 + 0.0j], dtype=np.complex128)
     for k in range(n_steps - 1, -1, -1):
-        # Exact inverse chordal slit map: f(w) = sqrt(w^2 - 4*dt) + dU (upper half plane Im >= 0)
+        # Exact inverse chordal slit map: f(w) = sqrt(w^2 - 4*dt) + dU (upper half plane Im >= 0);
+        # the new tip (w = 0 in moving coordinates) goes through its own step too
+        pts = np.concatenate(([0.0 + 0.0j], pts))
         sq = np.sqrt(pts * pts - 4.0 * dt + 0j)
         sq = np.where(sq.imag < 0, -sq, sq)
         pts = sq + dU[k]
-        pts = np.concatenate(([0.0 + 0.0j], pts))
-    return pts
+    return np.concatenate(([0.0 + 0.0j], pts))
 
 def box_dim(pts):
     x, y = pts.real, pts.imag
@@ -88,10 +88,9 @@ for kappa, phys in [(0.0, "Radial ray"), (2.0, "Loop-Erased RW"), (3.0, "2D Isin
     sle_table.append({
         "kappa": kappa,
         "universality_class": phys,
-        "beffara_exact_D": round(min(2.0, 1.0 + kappa / 8.0), 4),
-        "empirical_box_D": round(float(np.mean(dims)), 3),
+        "beffara_theorem_D": round(min(2.0, 1.0 + kappa / 8.0), 4),
+        "crude_box_count_slope": round(float(np.mean(dims)), 3),
         "radial_tip_final_r": round(float(abs(rad_pts[-1])), 4),
-        "exact_tip_radius_check": bool(abs(rad_pts[-1]) < 0.25 if kappa == 0 else True),
     })
 
 # ============================================================
@@ -119,6 +118,7 @@ for idx_e in range(n_ens):
     cov_accum += ac
     if idx_e == 0:
         # Check Liouville Quantum Gravity exp(gamma * h) mass concentration (top 5% pixels share of total mass)
+        # (this gamma multiplies h itself; the usual LQG convention, correlation -ln r, has gamma_usual = gamma / sqrt(2 pi))
         for gam in [0.0, 0.8, 1.6, 2.4]:
             mu = np.exp(gam * h).ravel()
             mu /= mu.sum()
@@ -146,3 +146,61 @@ out = {
     },
 }
 print(json.dumps(out, indent=2))
+
+# ============================================================
+# Checks that can fail
+# ============================================================
+import shutil
+import subprocess
+from pathlib import Path
+
+
+def trace_from_increments(increments, dt):
+    theta = np.cumsum(increments)
+    pts = np.empty(0, dtype=np.complex128)
+    for k in range(len(theta) - 1, -1, -1):
+        rot = np.exp(1j * theta[k])
+        pts = rot * inv_radial_slit(np.concatenate(([rot], pts)) / rot, dt)
+    return np.concatenate(([1.0 + 0.0j], pts))
+
+
+assert loewner_ode_err < 1e-5
+assert abs(exact_slope - slope_gff) < 0.006 and r2_gff > 0.998
+straight = trace_from_increments(np.zeros(240), 0.01)
+assert np.max(np.abs(straight.imag)) < 1e-9 and np.all(np.diff(straight.real) < 0)   # kappa = 0 is a ray
+
+page = (Path(__file__).resolve().parent.parent / "labs" / "sle_gff_viz.html").read_text()
+assert "isZeroLine" not in page
+if shutil.which("node"):
+    cut = lambda a, b: page[page.index(a):page.index(b)]
+    inc = (rng.standard_normal(240) * np.sqrt(0.01)).tolist()
+    js = "\n".join([
+        cut("  let kappa = 3.0;", "  function resampleBrownian"),
+        cut("  // Inverse slit map", "  const sleCanvas"),
+        cut("  const MG = 128;", "  const gffOff"),
+        cut("  // Exact correlation of this lattice field", "  const gffCanvas"),
+        "const INC = " + json.dumps(inc) + ";",
+        r"""
+        const out = { traces: {}, slope: CORR_SLOPE };
+        for (const k of [0, 2, 3, 6]) {
+          kappa = k; brownianIncrements = Float64Array.from(INC); buildRadialSLE();
+          out.traces[k] = slePts;
+        }
+        console.log(JSON.stringify(out));
+        """])
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for k, pts in got["traces"].items():
+        mine = trace_from_increments(np.sqrt(float(k)) * np.array(inc), 2.4 / 240)
+        theirs = np.array([complex(x, y) for x, y in pts])
+        assert len(mine) == len(theirs) and np.max(np.abs(mine - theirs)) < 1e-6, k
+        assert np.max(np.abs(theirs[1:])) < 1.0                       # never back on the rim
+    assert abs(got["slope"] - exact_slope) < 0.001
+    mine_slope = np.polyfit(np.log(rs), [np.sum(np.cos(KX * r)[lam_k > 0] / lam_k[lam_k > 0]) / M ** 2 for r in rs], 1)[0]
+    assert abs(got["slope"] - mine_slope) < 1e-9
+    z = np.array([complex(x, y) for x, y in got["traces"]["3"]])
+    print(json.dumps({"page_corr_slope": round(got["slope"], 6), "page_kappa3_longest_over_median_segment":
+                      round(float(np.max(np.abs(np.diff(z))) / np.median(np.abs(np.diff(z)))), 1)}))
+else:
+    print("node not found: page code not run")
+
+print("Lab #38 checks passed")

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 and 37 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37 and 38 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -461,6 +461,19 @@ The exact domino shuffling, the circle of radius n/√2 as the large-n boundary 
 | E147 | “n = 40 (100% frozen outside n/√2)” | Right at the circle about 98% are frozen (n = 36); the script’s 100% was measured 7% further out, and the page uses n = 36. The page now counts the share for the tiling shown | Page, script, `data/` |
 | E148 | “±1 Coin Flips” | The matrix is not a ±1 matrix: it is a combination of two Hermitian matrices built from coin flips | Page, `data/` |
 | E149 | “Exact Wigner semicircle density curve” | An outline at an arbitrary height. It is now drawn on the same scale as a histogram of the eigenvalues | Page |
+
+### Lab 38 (radial SLE and the Gaussian free field)
+
+The single slit map, the dimension formula 1 + κ/8, the lattice names at κ = 2, 3, 4, 6, the field’s logarithmic correlations and the live top-5% share are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E150 | The drawn SLE_κ curve, from an “exact Loewner slit map” | Each new point skipped its own map, and rounding then often picked the mirror root: the curve made long straight jumps and returned to the rim, even at κ = 3 where it cannot. The script had the same fault. Both are composed correctly now | Page, script |
+| E151 | Model names while the slider moves | κ = 1.8 or 3.2 was called “Loop-Erased RW” or “Ising”. Names now appear only at κ = 2, 3, 4, 6 | Page |
+| E152 | “Gold line = h = 0 (SLE₄ contour)” | It marked every sign change, about 40% of all pixels. SLE₄ is a level line only with fixed boundary values, which this periodic field does not have. The marking is removed | Page, `data/` |
+| E153 | “Slope −1/(2π)”; “R² = 0.99975” | Typed. The page now computes its lattice’s correlation slope (−0.1589) | Page, `data/` |
+| E154 | “γ”; “Random 2D spacetime metric” | The slider’s γ was √(2π) times smaller than in the usual convention (its 1.6 was 0.64). It now uses the usual one. What is drawn is a random area weight, not a metric | Page |
+| E155 | Script: “exact_tip_radius_check”, an ODE check “< 1e-14”, dimensions against Beffara; title “(#50)” | The check could not fail, the error is about 1e-7, and the box counts do not measure the dimension. This is lab 38 | Script, title, `data/` |
 
 ### Concept pass on labs 1–8
 

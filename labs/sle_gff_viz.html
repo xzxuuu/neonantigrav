@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Lab #50 · Radial SLE_κ &amp; The 2D Gaussian Free Field</title>
+<title>Radial SLE and the Gaussian free field</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,8 +25,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate">Radial SLE_κ · Conformal ○ → •</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="sleSub">κ=3 Ising · Exact Loewner slit map · D = 1 + κ/8</div>
+          <div class="text-xs font-semibold tracking-tight truncate">Radial SLE_κ, rim towards centre</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="sleSub"></div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
           <button data-k="2" class="k-btn px-1.5 py-0.5 text-[10px] font-mono rounded border cursor-pointer">2</button>
@@ -52,8 +52,8 @@
     <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs font-semibold tracking-tight truncate" id="gffTitle">2D Gaussian Free Field · Zero SLE₄</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="gffSub">Exact (−Δ)⁻¹/² vacuum · C(r) ~ −(1/2π) ln r</div>
+          <div class="text-xs font-semibold tracking-tight truncate" id="gffTitle">Gaussian free field (periodic)</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate" id="gffSub">Correlation ≈ −(1/2π) ln r</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btnGffMode" class="px-1.5 py-0.5 text-[10px] font-medium rounded border cursor-pointer">GFF</button>
@@ -67,12 +67,19 @@
       </div>
 
       <div class="flex items-center gap-2 text-[11px] min-h-[24px]">
-        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">γ=<span id="gamVal">1.6</span></span>
-        <input id="gamSlider" type="range" min="0.0" max="2.6" step="0.1" value="1.6" class="flex-1 h-1.5 cursor-pointer" />
+        <span class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0">γ=<span id="gamVal">1.0</span></span>
+        <input id="gamSlider" type="range" min="0.0" max="2.0" step="0.1" value="1.0" class="flex-1 h-1.5 cursor-pointer" />
         <div id="gffStat" class="font-mono text-[10.5px] text-[var(--muted-foreground)] shrink-0"></div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: two-dimensional randomness has universal shapes, a random curve (SLE) and a random surface (the Gaussian free field).</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Left.</strong> A curve grown from the rim by Loewner’s equation with a driving angle that does a random walk of size √κ. Small κ gives smooth wandering; above κ = 4 the curve touches itself. At κ = 2, 3, 4 and 6 it is the limit of a lattice model (Schramm, Smirnov and others; some proofs are for one particular lattice). The dimension 1 + κ/8 (Beffara) is quoted, not measured. Each step is an exact conformal map; joining the points with straight segments is an approximation.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Right.</strong> A random height field whose values at distance r are correlated like −(1/2π) ln r; the slope is computed for this lattice. With e^{γh} the field becomes a random way of measuring area that piles up on a few spots as γ grows (Liouville quantum gravity; pixel weights here, without the limiting procedure of the theory).</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The two panels are not linked here. They are linked in theory: SLE₄ appears as a level line of the free field (Schramm and Sheffield), but only when the field is given particular fixed values on a boundary. This field wraps round and has none, so no line in the picture is an SLE₄.</p>
+</section>
 
 <script>
 (() => {
@@ -131,7 +138,7 @@
   }
 
   // =========================================================================
-  // LEFT PANEL: EXACT RADIAL SLE_KAPPA INSIDE UNIT DISK ⊙
+  // LEFT PANEL: RADIAL SLE_KAPPA IN THE UNIT DISK, built from exact slit maps
   // =========================================================================
   let kappa = 3.0;
   const N_SLE = 240;
@@ -146,7 +153,7 @@
     for (let i = 0; i < N_SLE; i++) brownianIncrements[i] = randn() * sq;
   }
 
-  // Complex helpers for exact Koebe inverse slit map: h(z) = exp(-dt) * h(w), h(z) = z/(1+z)^2
+  // Inverse slit map: the z in the disk with h(z) = exp(-dt) * h(w), h(z) = z/(1+z)^2
   function invRadialSlit(wr, wi, expNegDt) {
     // 1 + w
     const pr = 1 + wr, pi = wi;
@@ -185,9 +192,12 @@
       theta[i] = acc;
     }
 
-    const ptsR = [1.0], ptsI = [0.0];
+    // Vertex m is f_0 ∘ f_1 ∘ … ∘ f_m applied to the driving point e^{iθ_m}; f_k is the slit map turned to θ_k
+    const ptsR = [], ptsI = [];
     for (let k = N_SLE - 1; k >= 0; k--) {
       const c = Math.cos(theta[k]), s = Math.sin(theta[k]);
+      ptsR.unshift(c);
+      ptsI.unshift(s);
       for (let j = 0; j < ptsR.length; j++) {
         // Rotate by -theta[k]
         const wr = ptsR[j] * c + ptsI[j] * s;
@@ -197,9 +207,9 @@
         ptsR[j] = zr * c - zi * s;
         ptsI[j] = zr * s + zi * c;
       }
-      ptsR.unshift(c);
-      ptsI.unshift(s);
     }
+    ptsR.unshift(1);   // where the curve leaves the rim
+    ptsI.unshift(0);
     slePts = [];
     for (let i = 0; i < ptsR.length; i++) slePts.push([ptsR[i], ptsI[i]]);
     revealIdx = 12;
@@ -214,13 +224,15 @@
   const kBtns = [...document.querySelectorAll('.k-btn')];
   const btnNewSLE = document.getElementById('btnNewSLE');
 
+  // Named scaling limits exist at particular κ only
   function sleClassName(k) {
-    if (k < 0.2) return 'Straight radial ray';
-    if (Math.abs(k - 2) < 0.25) return 'Loop-Erased RW';
-    if (Math.abs(k - 3) < 0.25) return '2D Ising Interface';
-    if (Math.abs(k - 4) < 0.25) return 'GFF Zero Contour';
-    if (Math.abs(k - 6) < 0.35) return '2D Percolation Hull';
-    return k < 4 ? 'Simple curve (no self-hit)' : 'Self-touching fractal';
+    const at = v => Math.abs(k - v) < 0.01;
+    if (at(0)) return 'a straight ray';
+    if (at(2)) return 'loop-erased random walk';
+    if (at(3)) return 'Ising spin interface';
+    if (at(4)) return 'Gaussian free field level line';
+    if (at(6)) return 'percolation interface';
+    return k < 4 ? 'simple curve' : 'curve that touches itself';
   }
 
   function updateSLEUI() {
@@ -229,7 +241,7 @@
     styleBtn(btnNewSLE, false);
     const D = Math.min(2.0, 1.0 + kappa / 8.0);
     sleSub.textContent = `κ=${kappa.toFixed(1)} · ${sleClassName(kappa)}`;
-    sleStat.textContent = `D_H = ${D.toFixed(3)}`;
+    sleStat.textContent = `theory: dim ${D.toFixed(3)}`;
   }
 
   function drawSLE() {
@@ -317,8 +329,8 @@
   // RIGHT PANEL: EXACT 128x128 2D FFT GAUSSIAN FREE FIELD & LIOUVILLE GRAVITY
   // =========================================================================
   const MG = 128;
-  let gffMode = 'gff'; // 'gff' (with zero-contour SLE4) | 'lqg' (exp(gamma * h))
-  let gammaLQG = 1.6;
+  let gffMode = 'gff'; // 'gff' | 'lqg' (exp(γ √(2π) h): γ in the convention where correlation is −ln r)
+  let gammaLQG = 1.0;
   let gffField = new Float32Array(MG * MG);
 
   function fft1D(re, im, inv) {
@@ -429,15 +441,8 @@
         for (let x = 0; x < MG; x++) {
           const idx = y * MG + x;
           const v = gffField[idx];
-          // Detect exact zero-level crossing h = 0 (Schramm-Sheffield SLE_4 interface!)
-          const vR = gffField[y * MG + ((x + 1) & 127)];
-          const vD = gffField[((y + 1) & 127) * MG + x];
-          const isZeroLine = (v * vR < 0) || (v * vD < 0);
-
           let r, g, b;
-          if (isZeroLine) {
-            r = 252; g = 211; b = 77; // blazing gold SLE_4 zero-level interface!
-          } else if (v >= 0) {
+          if (v >= 0) {
             const s = Math.pow(Math.min(1, v / maxAbs), 0.78);
             r = Math.round(10 + 38 * s);
             g = Math.round(18 + 185 * s);
@@ -453,11 +458,11 @@
         }
       }
     } else {
-      // Liouville Quantum Gravity measure mu = exp(gamma * h)
+      // Weights exp(γ √(2π) h) per pixel, divided by their total
       const vals = new Float64Array(MG * MG);
       let sum = 0, maxV = 0;
       for (let i = 0; i < MG * MG; i++) {
-        const mv = Math.exp(gammaLQG * gffField[i]);
+        const mv = Math.exp(gammaLQG * Math.sqrt(2 * Math.PI) * gffField[i]);
         vals[i] = mv;
         sum += mv;
         if (mv > maxV) maxV = mv;
@@ -492,6 +497,27 @@
     gffOffCtx.putImageData(gffImg, 0, 0);
   }
 
+  // Exact correlation of this lattice field, E h(0)h(r) = Σ_{k≠0} cos(k_x r) / λ_k / MG²,
+  // and the slope of its fit against ln r for r = 2 … 16
+  function latticeCorrelationSlope() {
+    const column = new Float64Array(MG);   // Σ over k_y of 1/λ for each k_x
+    for (let x = 0; x < MG; x++) {
+      for (let y = 0; y < MG; y++) {
+        if (!x && !y) continue;
+        column[x] += 1 / (4 * (Math.sin(Math.PI * x / MG) ** 2 + Math.sin(Math.PI * y / MG) ** 2));
+      }
+    }
+    const pts = [];
+    for (let r = 2; r <= 16; r++) {
+      let c = 0;
+      for (let x = 0; x < MG; x++) c += Math.cos(2 * Math.PI * x * r / MG) * column[x];
+      pts.push([Math.log(r), c / (MG * MG)]);
+    }
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    return pts.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / pts.reduce((a, [x]) => a + (x - mx) ** 2, 0);
+  }
+  const CORR_SLOPE = latticeCorrelationSlope();
+
   const gffCanvas = document.getElementById('gffCanvas');
   const fctx = gffCanvas.getContext('2d');
   const btnGffMode = document.getElementById('btnGffMode');
@@ -509,13 +535,13 @@
     styleBtn(btnNewGff, false);
     gamVal.textContent = gammaLQG.toFixed(1);
     if (gffMode === 'gff') {
-      gffTitle.textContent = '2D Gaussian Free Field · Zero SLE₄';
-      gffSub.textContent = 'Exact (−Δ)⁻¹/² vacuum · Gold line = h=0 (SLE₄ contour)';
-      gffStat.textContent = 'Slope −1/(2π)';
+      gffTitle.textContent = 'Gaussian free field (periodic)';
+      gffSub.textContent = 'One sample; colour shows the sign of h';
+      gffStat.textContent = `corr. slope ${CORR_SLOPE.toFixed(4)} (−1/2π ${(-1 / (2 * Math.PI)).toFixed(4)})`;
     } else {
-      gffTitle.textContent = 'Liouville Quantum Gravity · e^{γh}';
-      gffSub.textContent = 'Random 2D spacetime metric concentrates into fractal peaks';
-      gffStat.textContent = `Top 5% = ${(top5Share * 100).toFixed(0)}% mass`;
+      gffTitle.textContent = 'Liouville measure e^{γh}';
+      gffSub.textContent = 'The same sample used as a random area weight';
+      gffStat.textContent = `top 5% of pixels: ${(top5Share * 100).toFixed(0)}% of weight`;
     }
   }
 
@@ -532,7 +558,7 @@
 
     fctx.font = `${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
     fctx.fillStyle = '#fde68a';
-    fctx.fillText(gffMode === 'gff' ? '— h=0 (SLE₄)' : `LQG γ=${gammaLQG.toFixed(1)}`, 8 * dpr, 13 * dpr);
+    fctx.fillText(gffMode === 'gff' ? 'sign of h' : `γ=${gammaLQG.toFixed(1)}`, 8 * dpr, 13 * dpr);
     fctx.restore();
   }
 
