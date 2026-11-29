@@ -74,6 +74,19 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 | E15 | (omission) A universal Barrington triple is discovered from noise | Best of five restarts. Only 3 of 20 seeds give an exact solution (1 of the 5 used); 0 of 20 without the Quartimax term, too few to claim an effect | Preprint 8, app card |
 | E16 | Every number in the manuscripts is verified | The verifiers caught 49 of 320 deliberately corrupted table digits (15%) on the original snapshot and 52 (16%) after these corrections | Preprints 4 and 5 |
 
+## Lab audit: lab 30 (vortices and double pendulum)
+
+From a later audit of the 100 labs (branch `lab-audit`, `lab-audit/batch-26-33/`). Only lab 30 is recorded here.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E17 | The page's two vortex clusters merge into one (“Vortex Merger 2→1”, “Inverse Cascade: 2 → 1”) | What looked like merging was an artifact of a stepper that moved one vortex at a time. Stepped together, the cluster centres stay 1.03–1.04 apart for 36,000 frames (10 minutes at 60 frames/s) and begin exchanging vortices only after about 10.5 minutes | Page labels and source comments; lab title in `data/` |
+| E18 | The page shows “2D Euler / Navier–Stokes vortices” | It advances softened point vortices. There is no vorticity field and no viscosity | Page heading and source comments |
+| E19 | “2D Navier–Stokes 6× vortex merger” | The figures are from the script's own run, not the page. It stops at t = 5.6 with two vorticity maxima still present (one remains from t ≈ 10 if continued). The 6× is ω at the midpoint, which starts in the gap; peak ω falls 27% | Page footer; `data/` description. **Script wording left in place** (see below) |
+| E20 | Double pendulum energy drift is 10⁻⁹ | That is the script's low-energy regular run. The chaotic run beside it drifts 1.5×10⁻⁴ in the script and 3.5×10⁻⁴ at the page's step, over 14 s | Page footer |
+
+`proofs/vortex_pendulum_lab.py` still says the two vortices “merge into ONE” and names its output `center_vorticity_after_merge` and `mean_k_after_inverse_cascade`. `proofs/atlas_graph_lab.py` still carries the old lab title. Neither was edited, because the Centennial seal covers the bytes of `proofs/*.py`.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.
@@ -81,6 +94,6 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 - **Verification does not test correctness.** `verify_paper_numbers.py` checks that selected strings appear somewhere in a `.tex` file; edited results still pass. The Centennial seal covers five fields of `data/labs.json` and the bytes of `proofs/*.py`, not labs, research or papers, and the script never compares against an expected value. 55 of the 102 proof scripts contain no assertion.
 - **Statements still labelled theorem without proof:** the induction-sandwich, Triton and NoPE statements (Preprint 2), 2D space–depth factorization (Preprint 3). The fast-weight recovery argument (Preprint 5) is heuristic, and the `O(√N)` regret claim (Preprint 4) is not proved.
 - **Baselines:** "Llama-3" means a very small byte-level model with no scaled-RoPE or sliding-window control; classical compressors were run without the warm-up context the method receives, and the projected enwik9 size is larger than `xz -9e`; several classifier comparisons use naive estimators on synthetic noise.
-- **Not corrected in place:** figures with titles or labels drawn inside them, `research/` scripts, explorers and JSON (including their docstrings), `labs/`, `proofs/` and `data/` (left untouched so the seal still matches), older wording in `ROADMAP.md` and `README.md`, and the web app's descriptions and “Verified” badges (five discovery cards carry a correction note).
+- **Not corrected in place:** figures with titles or labels drawn inside them, `research/` scripts, explorers and JSON (including their docstrings), `labs/`, `proofs/` and `data/` (`proofs/` is untouched so the seal still matches; the seal covers only identifier fields of `data/labs.json`), older wording in `ROADMAP.md` and `README.md`, and the web app's descriptions and “Verified” badges (five discovery cards carry a correction note).
 - **Reproducibility and publication:** hardcoded local paths, weights and data outside the repository, no requirements file or licence, no human author or AI-assistance statement.
-- **Not examined:** long training runs, GPU experiments, most research scripts, LaTeX compilation, and the physics in the labs.
+- **Not examined:** long training runs, GPU experiments, most research scripts, LaTeX compilation, and, in these reviews, the physics in the labs (the later lab audit is recorded here only for lab 30).

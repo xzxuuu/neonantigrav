@@ -10,7 +10,7 @@
     <!-- Controls -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs font-mono">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="mergeBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Vortex Merger (2→1 ⊙)</button>
+        <button id="mergeBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">Two Vortex Clusters</button>
         <button id="dipBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">Dipole (+/−)</button>
         <button id="quadBtn" class="v-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">4-Vortex Star</button>
       </div>
@@ -25,8 +25,8 @@
       <!-- Left: 2D Fluid Vortex Dynamics (Click to Drop Vortex) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">2D Euler / Navier–Stokes Vortices (Click)</span>
-          <span id="vortReadout" class="font-mono text-[var(--muted-foreground)]">Inverse Cascade: 2 → 1 ⊙</span>
+          <span class="font-medium text-[var(--foreground)]">Softened Point Vortices (Click)</span>
+          <span id="vortReadout" class="font-mono text-[var(--muted-foreground)]">Co-orbiting, no quick merger</span>
         </div>
         <canvas id="vortCanvas" class="w-full rounded border border-[var(--card-border)] cursor-crosshair block" style="height: 270px;"></canvas>
       </div>
@@ -43,16 +43,16 @@
 
     <!-- Footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs font-mono text-[var(--muted-foreground)]">
-      <span>2D NS merger: center ω jumps 6× · 93% energy kept, 28% enstrophy shed</span>
-      <span>Double pendulum E drift: 10⁻⁹ · Chaos split at t ≈ 8.8s</span>
+      <span>Python script's Navier–Stokes run, not this page (stopped mid-merger): midpoint ω ×6, peak ω −27% · 93% energy kept, 28% enstrophy shed</span>
+      <span>Chaos Twins: E drift 3.5×10⁻⁴ in first 14 s · split at t ≈ 8.8s</span>
     </div>
   </div>
 
   <script>
     // ========================================================
-    // 1. 2D INCOMPRESSIBLE VORTEX DYNAMICS + 320 FLUID TRACERS
-    //    Velocity from Gaussian-core Lamb-Oseen vortices:
-    //    u_i = sum_j (Gamma_j / 2pi) * (-(y-y_j), (x-x_j)) / (r^2 + a^2)
+    // 1. SOFTENED 2D POINT VORTICES + PASSIVE TRACERS (not an Euler or Navier-Stokes field solver)
+    //    u_i = sum_j g_j * (-(y-y_j), (x-x_j)) / (r^2 + a^2), a^2 = 0.055
+    //    (the dipole preset uses the same vortices repeated periodically in x)
     // ========================================================
     let vortices = [];
     let tracers = [];
@@ -63,7 +63,7 @@
       vortices = [];
       tracers = [];
       if (mode === 'merge') {
-        // Two same-sign vortex clusters (each made of 6 sub-vortices so they visibly spiral & merge into ONE ⊙!)
+        // Two same-sign clusters of 7 point vortices each: they orbit each other without a quick merger
         for (const cx of [-0.52, 0.52]) {
           for (let k = 0; k < 7; k++) {
             const r = k === 0 ? 0 : 0.16;
@@ -78,7 +78,7 @@
           const a = Math.random() * Math.PI * 2;
           tracers.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), col: left ? 0 : 1 });
         }
-        document.getElementById('vortReadout').textContent = 'Inverse Cascade: 2 → 1 ⊙';
+        document.getElementById('vortReadout').textContent = 'Co-orbiting, no quick merger';
       } else if (mode === 'dipole') {
         vortices = [
           { x: -1.1, y:  0.34, g:  1.65, c: 0 },
