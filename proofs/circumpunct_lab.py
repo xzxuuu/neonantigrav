@@ -1,10 +1,12 @@
 import json
 import math
+import sys
 import numpy as np
 
 # ------------------------------------------------------------
-# 1. Compute 800 high-accuracy Riemann zeta zeros in [100, ~1070]
-#    (where Riemann-Siegel asymptotic expansion is accurate to < 1e-5)
+# 1. Compute 900 Riemann zeta zeros above t = 100 from the Riemann-Siegel
+#    formula with one correction term. Against mpmath the error is below 1e-3
+#    (worst at the low end, about 5e-5 typically); checked at the end of this file
 # ------------------------------------------------------------
 def riemann_siegel_Z(t):
     theta = (
@@ -252,8 +254,58 @@ summary = {
     }
 }
 
-out_path = "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/lab_results.json"
-with open(out_path, "w") as f:
-    json.dump(summary, f)
+if len(sys.argv) > 1:  # optional: python3 circumpunct_lab.py results.json
+    with open(sys.argv[1], "w") as f:
+        json.dump(summary, f)
 
 print(json.dumps({k: v for k, v in summary.items() if k != "data"}, indent=2))
+
+# ------------------------------------------------------------
+# 5. Checks for lab #01 (labs/circumpunct_mirror.html): these can fail
+# ------------------------------------------------------------
+assert len(zeros) == 900
+
+# (a) w = 1/z carries the disk metric to the exterior-disk metric, at many points.
+#     True by construction (the exterior metric is the pull-back); this guards the formulas.
+pts = np.sqrt(rng.uniform(0.01, 0.9, 1000)) * np.exp(2j * math.pi * rng.uniform(size=1000))
+tangent = np.exp(2j * math.pi * rng.uniform(size=1000))
+inner = 2.0 * np.abs(tangent) / (1.0 - np.abs(pts) ** 2)
+outer = 2.0 * np.abs(-tangent / pts ** 2) / (np.abs(1.0 / pts) ** 2 - 1.0)
+assert float(np.max(np.abs(inner - outer) / inner)) < 1e-12
+
+# (b) The page's unweighted wave -sum cos(gamma_n ln x) over the first 30 zeros:
+#     its tallest peaks on [1.4, 24.5] sit at prime powers. One zero is not enough.
+FIRST_30 = [
+    14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178,
+    40.918719, 43.327073, 48.005151, 49.773832, 52.970321, 56.446248,
+    59.347044, 60.831779, 65.112544, 67.079811, 69.546402, 72.067158,
+    75.704691, 77.144840, 79.337375, 82.910381, 84.735493, 87.425275,
+    88.809111, 92.491899, 94.651344, 95.870634, 98.831194, 101.317851,
+]
+PRIME_POWERS = [2, 3, 4, 5, 7, 8, 9, 11, 13, 16, 17, 19, 23]
+
+
+def peak_hits(n_zeros, tol=0.25):
+    x = np.linspace(1.4, 24.5, 2001)
+    wave = -np.cos(np.outer(FIRST_30[:n_zeros], np.log(x))).sum(axis=0)
+    i = np.where((wave[1:-1] > wave[:-2]) & (wave[1:-1] >= wave[2:]))[0] + 1
+    tallest = i[np.argsort(-wave[i])][: len(PRIME_POWERS)]
+    hits = sum(min(abs(x[j] - q) for q in PRIME_POWERS) <= tol for j in tallest)
+    return int(hits), int(len(tallest))
+
+
+assert peak_hits(30) == (13, 13)
+assert peak_hits(1) == (2, 6)
+print(f"Lab #01: tallest peaks at prime powers, N=30: {peak_hits(30)}, N=1: {peak_hits(1)}")
+
+# (c) Zero accuracy against an independent source, if mpmath is installed
+try:
+    import mpmath
+except ImportError:
+    print("mpmath not installed: zero accuracy NOT checked")
+else:
+    # zeros[k] is zero number 30 + k (zero #30 is the first above t = 100)
+    assert max(abs(FIRST_30[n - 1] - float(mpmath.zetazero(n).imag)) for n in range(1, 31)) < 1e-6
+    worst = max(abs(zeros[k] - float(mpmath.zetazero(30 + k).imag)) for k in range(0, 900, 60))
+    assert worst < 1e-3
+    print(f"Zeros match mpmath: first 30 to 1e-6, sampled Riemann-Siegel to {worst:.1e}")

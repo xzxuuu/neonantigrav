@@ -74,9 +74,24 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 | E15 | (omission) A universal Barrington triple is discovered from noise | Best of five restarts. Only 3 of 20 seeds give an exact solution (1 of the 5 used); 0 of 20 without the Quartimax term, too few to claim an effect | Preprint 8, app card |
 | E16 | Every number in the manuscripts is verified | The verifiers caught 49 of 320 deliberately corrupted table digits (15%) on the original snapshot and 52 (16%) after these corrections | Preprints 4 and 5 |
 
-## Lab audit: lab 30 (vortices and double pendulum)
+## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`, `lab-audit/batch-26-33/`). Only lab 30 is recorded here.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1 and 30 are recorded here so far.
+
+**Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
+
+### Lab 1 (Poincaré mirror and zeta zeros)
+
+What holds: `w = 1/z` is an isometry of the two disk metrics, and with 30 zeros the 13 tallest peaks of `−Σcos(γₙ ln x)` on [1.4, 24.5] are at prime powers.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E21 | “PSL(2,ℤ) mirror + spectral duality” | `z → 1/z` has determinant −1: it is in PGL(2,ℤ), not PSL(2,ℤ). No duality links the two panels | Page footer |
+| E22 | “γ₁..γ_N interfering → peaks lock onto primes”, shown for every N, with dots drawn at the primes | Peaks are at prime **powers**, and only with enough zeros: 2 of 6 at N=1, 12 of 13 at N=24 (the old default), 13 of 13 at N=30 | Page now finds the peaks and counts them live; default N=30 |
+| E23 | Script: zeros accurate to better than 1e-5 | Up to 9.3e-4 near t=100 (median of a sample 5e-5) | Script comment; script now checks against mpmath |
+| E24 | “Blow-up”, “modular geodesics” | A decorative ring and lines, and ordinary disk-model geodesics. No blow-up or modular group is computed | Slider label and source comments |
+
+### Lab 30 (vortices and double pendulum)
 
 | # | Claim | What is actually true | Where corrected |
 |---|---|---|---|
@@ -94,6 +109,6 @@ From a later audit of the 100 labs (branch `lab-audit`, `lab-audit/batch-26-33/`
 - **Verification does not test correctness.** `verify_paper_numbers.py` checks that selected strings appear somewhere in a `.tex` file; edited results still pass. The Centennial seal covers five fields of `data/labs.json` and the bytes of `proofs/*.py`, not labs, research or papers, and the script never compares against an expected value. 55 of the 102 proof scripts contain no assertion.
 - **Statements still labelled theorem without proof:** the induction-sandwich, Triton and NoPE statements (Preprint 2), 2D space–depth factorization (Preprint 3). The fast-weight recovery argument (Preprint 5) is heuristic, and the `O(√N)` regret claim (Preprint 4) is not proved.
 - **Baselines:** "Llama-3" means a very small byte-level model with no scaled-RoPE or sliding-window control; classical compressors were run without the warm-up context the method receives, and the projected enwik9 size is larger than `xz -9e`; several classifier comparisons use naive estimators on synthetic noise.
-- **Not corrected in place:** figures with titles or labels drawn inside them, `research/` scripts, explorers and JSON (including their docstrings), `labs/`, `proofs/` and `data/` (`proofs/` is untouched so the seal still matches; the seal covers only identifier fields of `data/labs.json`), older wording in `ROADMAP.md` and `README.md`, and the web app's descriptions and “Verified” badges (five discovery cards carry a correction note).
+- **Not corrected in place:** figures with titles or labels drawn inside them, `research/` scripts, explorers and JSON (including their docstrings), `labs/`, `proofs/` and `data/` (proof scripts are now being corrected lab by lab, see the seal note above; the seal covers only identifier fields of `data/labs.json`), older wording in `ROADMAP.md` and `README.md`, and the web app's descriptions and “Verified” badges (five discovery cards carry a correction note).
 - **Reproducibility and publication:** hardcoded local paths, weights and data outside the repository, no requirements file or licence, no human author or AI-assistance statement.
 - **Not examined:** long training runs, GPU experiments, most research scripts, LaTeX compilation, and, in these reviews, the physics in the labs (the later lab audit is recorded here only for lab 30).

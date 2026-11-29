@@ -16,15 +16,15 @@
           <span id="lambdaVal" class="font-mono tabular-nums text-[var(--foreground)] w-9">+0.14</span>
         </label>
         <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-          <span>Blow-up 0→⊙</span>
+          <span>Origin ring (decorative)</span>
           <input id="blowupSlider" type="range" min="0" max="1" step="0.02" value="0.15" class="w-16 accent-[var(--primary)]" />
         </label>
       </div>
       <div class="flex items-center gap-3">
         <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
           <span>Zeta zeros N</span>
-          <input id="zerosSlider" type="range" min="1" max="30" step="1" value="24" class="w-20 accent-[var(--primary)]" />
-          <span id="zerosVal" class="font-mono tabular-nums text-[var(--foreground)] w-5">24</span>
+          <input id="zerosSlider" type="range" min="1" max="30" step="1" value="30" class="w-20 accent-[var(--primary)]" />
+          <span id="zerosVal" class="font-mono tabular-nums text-[var(--foreground)] w-5">30</span>
         </label>
         <button id="animateBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 transition text-xs font-mono">
           Pause
@@ -46,8 +46,8 @@
       <!-- Right: Riemann Explicit Formula (Zeta Zeros -> Primes) -->
       <div class="space-y-1">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-[var(--foreground)]">Explicit Formula: −Σ cos(γₙ ln x)</span>
-          <span class="font-mono text-[var(--muted-foreground)]">primes p = 2, 3, 5, 7…</span>
+          <span class="font-medium text-[var(--foreground)]">Zeta-zero wave: −Σ cos(γₙ ln x), unweighted</span>
+          <span class="font-mono text-[var(--muted-foreground)]">tall peaks vs prime powers</span>
         </div>
         <canvas id="zetaCanvas" class="w-full rounded border border-[var(--card-border)] block" style="height: 295px;"></canvas>
       </div>
@@ -56,7 +56,7 @@
     <!-- Compact footer telemetry -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] font-mono">
       <span id="dualReadout">z = 0.45 + 0.28i  ⇄  1/z = 1.60 − 1.00i  (|z|·|w| = 1)</span>
-      <span id="statusReadout">PSL(2,ℤ) mirror + spectral duality</span>
+      <span id="statusReadout">z → 1/z: disk ↔ exterior isometry (det −1, so not in PSL(2,ℤ))</span>
     </div>
   </div>
 
@@ -71,6 +71,8 @@
     ];
     const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23];
     const PRIME_POWERS = [4, 8, 9, 16];
+    const ALL_PRIME_POWERS = [...PRIMES, ...PRIME_POWERS]; // every p^k inside the plotted window
+    const PEAK_TOL = 0.25;
 
     const pCanvas = document.getElementById('poincareCanvas');
     const zCanvas = document.getElementById('zetaCanvas');
@@ -94,7 +96,7 @@
       phase: 0,
       lambda: 0.14,
       blowup: 0.15,
-      numZeros: 24
+      numZeros: 30
     };
 
     function getColors() {
@@ -147,7 +149,7 @@
       pCtx.fillStyle = c.surface;
       pCtx.fill();
 
-      // Hyperbolic modular geodesics (circles orthogonal to |z|=1) + their mirror arcs
+      // Disk-model geodesics (circles orthogonal to |z|=1) and their exterior parts; not a modular tessellation
       pCtx.save();
       pCtx.strokeStyle = c.grid;
       pCtx.lineWidth = 1;
@@ -226,7 +228,7 @@
       pCtx.stroke();
       pCtx.restore();
 
-      // Algebraic blow-up at origin (0 -> exceptional sphere ⊙)
+      // Decorative ring and lines at the origin (no blow-up map is computed)
       const blowR = 2.5 + state.blowup * R * 0.26;
       pCtx.save();
       pCtx.strokeStyle = c.rose;
@@ -234,7 +236,7 @@
       pCtx.beginPath();
       pCtx.arc(cx, cy, blowR, 0, Math.PI * 2);
       pCtx.stroke();
-      // Direction fibers piercing through the blow-up
+      // Decorative lines through the origin
       if (state.blowup > 0.04) {
         pCtx.strokeStyle = c.rose;
         pCtx.globalAlpha = 0.35;
@@ -307,7 +309,7 @@
       pCtx.fillText('1/z', Math.min(w - 26, Math.max(6, wpx + 8)), Math.min(h - 8, Math.max(14, wpy - 6)));
       pCtx.fillStyle = c.muted;
       pCtx.fillText('|z|=1 (mirror ○)', cx - 44, cy - R - 7);
-      pCtx.fillText('0→⊙', cx + blowR + 4, cy + 4);
+      pCtx.fillText('⊙', cx + blowR + 4, cy + 4);
       pCtx.restore();
 
       const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
@@ -328,7 +330,7 @@
       const xToPx = (x) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
 
       // Sample explicit formula wave f(x) = -sum_{n=1}^N cos(gamma_n * ln x)
-      const samples = 420;
+      const samples = 2000; // near x = 1.4 the fastest term has period about 0.09
       const vals = new Float64Array(samples + 1);
       let maxAbs = 1;
       for (let i = 0; i <= samples; i++) {
@@ -400,24 +402,29 @@
       }
       zCtx.stroke();
 
-      // Highlight peaks at primes
-      for (const p of PRIMES) {
-        const lnp = Math.log(p);
-        let sum = 0;
-        for (let k = 0; k < N; k++) sum -= Math.cos(ZETA_ZEROS[k] * lnp);
-        const px = xToPx(p);
-        const py = yToPx(sum);
-        zCtx.fillStyle = c.accent;
+      // Mark the tallest peaks the wave actually has, then count how many sit on a prime power
+      const peaks = [];
+      for (let i = 1; i < samples; i++) {
+        if (vals[i] > vals[i - 1] && vals[i] >= vals[i + 1]) {
+          peaks.push({ x: xMin + (i / samples) * (xMax - xMin), v: vals[i] });
+        }
+      }
+      const tallest = peaks.sort((p, q) => q.v - p.v).slice(0, ALL_PRIME_POWERS.length);
+      let hits = 0;
+      for (const peak of tallest) {
+        const hit = ALL_PRIME_POWERS.some((q) => Math.abs(q - peak.x) <= PEAK_TOL);
+        if (hit) hits++;
         zCtx.beginPath();
-        zCtx.arc(px, py, 3, 0, Math.PI * 2);
-        zCtx.fill();
+        zCtx.arc(xToPx(peak.x), yToPx(peak.v), 3, 0, Math.PI * 2);
+        if (hit) { zCtx.fillStyle = c.accent; zCtx.fill(); }
+        else { zCtx.strokeStyle = c.rose; zCtx.lineWidth = 1.4; zCtx.stroke(); }
       }
 
       // Top status label inside zeta canvas
       zCtx.fillStyle = c.muted;
       zCtx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       zCtx.textAlign = 'left';
-      zCtx.fillText(`γ₁..γ_${N} interfering → peaks lock onto primes`, padL + 4, padT + 4);
+      zCtx.fillText(`N=${N}: ${hits} of ${tallest.length} tallest peaks within ${PEAK_TOL} of a prime power`, padL + 4, padT - 7);
       zCtx.restore();
     }
 
@@ -436,8 +443,10 @@
       let nx = (px - cx) / R;
       let ny = -(py - cy) / R;
       const mag = Math.hypot(nx, ny);
-      if (mag < 0.22) {
-        const s = 0.22 / (mag || 1);
+      if (mag === 0) {
+        nx = 0.22; ny = 0;
+      } else if (mag < 0.22) {
+        const s = 0.22 / mag;
         nx *= s; ny *= s;
       } else if (mag > 2.6) {
         const s = 2.6 / mag;
@@ -445,7 +454,8 @@
       }
       state.zx = nx;
       state.zy = ny;
-      coordReadout.textContent = mag < 1 ? 'inside Poincaré 𝔻' : 'in Inverse Disk 𝔻*';
+      const r = Math.hypot(nx, ny);
+      coordReadout.textContent = Math.abs(r - 1) < 0.005 ? 'on the circle |z| = 1' : r < 1 ? 'inside Poincaré 𝔻' : 'in Inverse Disk 𝔻*';
       drawPoincare();
     }
 
