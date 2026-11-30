@@ -164,7 +164,7 @@
     <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span id="chlCanvasTitle" class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--violet);">NATURAL DEDUCTION PROOF TREE &amp; CCC MORPHISM</span>
-        <span id="chlBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">INHABITED · TYPE-CHECKED ✓</span>
+        <span id="chlBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">INHABITED · term shown below</span>
       </div>
       <canvas id="chlCanvas" style="height:375px;"></canvas>
       <div id="chlTermBar" class="subcard p-3 text-xs mono flex flex-wrap items-center justify-between gap-2"></div>
@@ -251,6 +251,12 @@
 
 </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: a proof can be run as a program, and a path can be treated as a proof that two things are equal.</strong> The three tabs are three places where logic and computation meet; they are not computed from one another.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Reduction.</strong> The λ and combinator engines really run the terms shown; step counts depend on the order of reduction.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Types as propositions.</strong> The Curry–Howard–Lambek correspondence is a theorem. The page shows terms for each type but has no type checker; the proof script has one. The two-world model shows that Peirce’s law has no intuitionistic proof.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Paths.</strong> Theorems of homotopy type theory, illustrated by drawings. Nothing here is machine-checked type theory.</p>
+  </section>
 <script>
 (() => {
   // =========================================================================
@@ -422,7 +428,7 @@
     plus:  { isSKI: false, build: () => AppN(PLUS, church(2), church(3)), explain: 'Church Addition PLUS 2 3 reduces in 6 exact β-steps to λf.λx. f(f(f(f(f x)))) = Church 5!' },
     mult:  { isSKI: false, build: () => AppN(MULT, church(2), church(3)), explain: 'Church Multiplication MULT 2 3 = λf. 2 (3 f) composes functions to reach Church 6 in 7 β-steps!' },
     exp:   { isSKI: false, build: () => AppN(EXP, church(2), church(3)),  explain: 'Church Exponentiation EXP 2 3 = 3 2 (applying 3 to 2 directly!) evaluates 2³ = 8 in 16 β-steps!' },
-    cr:    { isSKI: false, build: () => A(L('x', AppN(PLUS, V('x'), V('x'))), AppN(MULT, church(2), church(2))), explain: 'Church–Rosser Confluence: Normal Order takes 21 steps while Applicative Order takes 14 steps — yet BOTH reach the exact same normal form (Church 8)!' },
+    cr:    { isSKI: false, build: () => A(L('x', AppN(PLUS, V('x'), V('x'))), AppN(MULT, church(2), church(2))), explain: 'One example of the Church–Rosser theorem: normal order takes 21 steps and applicative order 14, and both reach the same normal form (Church 8). One term illustrates the theorem; it does not prove it.' },
     omega: { isSKI: false, build: () => A(L('x', church(2)), OMEGA), explain: 'Normalization Theorem: (λx. 2) Ω discards the infinite loop Ω = (λx.xx)(λx.xx) in 1 Normal-Order step (→ 2), whereas Applicative Order evaluates Ω forever!' },
     ski:   { isSKI: true,  build: () => AppN(toSKI(AppN(PLUS, church(2), church(3))), V('F'), V('X')), explain: 'Pure {S, K} Combinator Logic: PLUS 2 3 compiled with ZERO variables (I = S K K). Only two rules (K x y → x and S x y z → x z (y z)) execute 2+3 = 5 in 123 exact steps!' },
   };
@@ -636,7 +642,7 @@
         ['(f x)(g x) : C', 'Modus Ponens (→E)'],
         ['λf.λg.λx.(f x)(g x)', '3× →I (Q.E.D. ✓)'],
       ],
-      explain: 'Every Hilbert-style intuitionistic proof translates directly into an SKI combinator tree via K and S alone!'
+      explain: 'Every Hilbert-style proof using implication alone translates into a combinator built from K and S.'
     },
     swap: {
       ok: true,
@@ -674,7 +680,7 @@
       term: 'UNINHABITED IN STLC (Needs call/cc!)',
       logic: 'Classical Tautology · FAILS Constructively!',
       prog: 'No pure λ-term exists! (Control operator call/cc)',
-      cat: 'Fails in general CCC (requires Boolean topos)',
+      cat: 'Fails in a general CCC; holds in Boolean algebras',
       explain: 'Peirce\'s Law is true in all 4 classical Boolean truth rows, yet our 2-world Intuitionistic Kripke Frame (w₀ ≤ w₁, V(A)={w₁}, V(B)=∅) falsifies it at w₀! Proving it requires classical continuations (call/cc).'
     }
   };
@@ -694,7 +700,7 @@
 
     const badge = document.getElementById('chlBadge');
     if (d.ok) {
-      badge.textContent = 'INHABITED · TYPE-CHECKED ✓';
+      badge.textContent = 'INHABITED · term shown below';
       badge.style.background = 'rgba(52,211,153,0.16)'; badge.style.color = pal.emerald;
       document.getElementById('chlCanvasTitle').textContent = 'NATURAL DEDUCTION PROOF TREE & EXECUTABLE λ-TERM';
     } else {
@@ -830,7 +836,7 @@
 
       // Draw universal covering helix ℝ -> S^1 projected cleanly!
       const cx = w * 0.50, baseY = h * 0.80, rx = w * 0.25, ry = 22 * dpr;
-      const zScale = 22 * dpr;
+      let zScale = 0;
 
       // Base circle S^1 at bottom
       ctx.strokeStyle = pal.axis;
@@ -843,15 +849,16 @@
       ctx.fillText('base : S¹', cx + rx + 10 * dpr, baseY + 3 * dpr);
 
       // Vertical fiber over base showing integer sheets Z
-      const yZero = h * 0.44;
+      const top = 30 * dpr, bottom = baseY - ry - 10 * dpr;
+      const yZero = (top + bottom) / 2; // room for lifts from -8 to 8
       ctx.strokeStyle = pal.grid;
       ctx.setLineDash([4 * dpr, 4 * dpr]);
       ctx.beginPath(); ctx.moveTo(cx + rx, 24 * dpr); ctx.lineTo(cx + rx, baseY); ctx.stroke();
       ctx.setLineDash([]);
 
-      for (let z = -4; z <= 4; z++) {
+      zScale = (bottom - top) / 17;
+      for (let z = -8; z <= 8; z++) {
         const py = yZero - z * zScale;
-        if (py < 24 * dpr || py > baseY - 24 * dpr) continue;
         ctx.fillStyle = z === 0 ? pal.emerald : (z === sum ? pal.violet : pal.axis);
         ctx.beginPath(); ctx.arc(cx + rx, py, (z === 0 || z === sum ? 4.5 : 2.5) * dpr, 0, Math.PI * 2); ctx.fill();
         ctx.font = `700 ${8.5 * dpr}px ui-monospace, monospace`;
@@ -892,11 +899,11 @@
       metEl.innerHTML =
         `<div class="subcard p-2"><div style="color:var(--muted)">Path Type</div><div class="font-bold text-sm" style="color:var(--gold)">base =_S¹ base</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Homomorphism</div><div class="font-bold text-sm" style="color:var(--emerald)">w(p·q) = ${sum} ✓</div></div>`;
-      expEl.textContent = 'In Homotopy Type Theory, an equality proof p : base = base is a continuous loop on S¹. Lifting paths into the universal covering helix proves π₁(S¹) ≅ ℤ purely inside type theory!';
+      expEl.textContent = 'In homotopy type theory an equality p : base = base is read as a loop on S¹. The theorem π₁(S¹) ≅ ℤ is proved inside the theory by lifting loops to this helix, and the proof uses the univalence axiom. The panel only draws the lifts and adds their winding numbers.';
     } else {
       // Eckmann-Hilton 2-Path Homotopy on [0,1]^2!
       titleEl.textContent = 'ECKMANN–HILTON 2-PATH HOMOTOPY · α ∘ β  ≃  β ∘ α  (π₂ IS ABELIAN!)';
-      badgeEl.textContent = `s = ${ehS.toFixed(2)} · BOUNDARY ERR = 0.00e+00 ✓`;
+      badgeEl.textContent = `s = ${ehS.toFixed(2)} · drawing of the idea`;
 
       const size = Math.min(w - 80 * dpr, h - 60 * dpr);
       const x0 = (w - size) / 2, y0 = (h - size) / 2;
@@ -958,11 +965,11 @@
       const stage = ehS < 0.25 ? 'α ∘ β (Vertical)' : (ehS < 0.75 ? 'α ⋆ β (Horizontal Interchange!)' : 'β ∘ α (Swapped Vertical!)');
       botEl.innerHTML =
         `<span style="color:var(--violet)">Current 2-Cell Stage: <strong>${stage}</strong></span>` +
-        `<span style="color:var(--emerald)">Fixed Boundary Err = 0.00e+00</span>`;
+        `<span style="color:var(--emerald)">Both bumps stay clear of the edge, as drawn</span>`;
       metEl.innerHTML =
         `<div class="subcard p-2"><div style="color:var(--muted)">2-Path Type</div><div class="font-bold text-sm" style="color:var(--violet)">refl = refl</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Commutativity</div><div class="font-bold text-sm" style="color:var(--emerald)">α · β = β · α ✓</div></div>`;
-      expEl.textContent = 'Because 2-paths live inside a 2D square with trivial boundary (refl), α and β have an extra spatial dimension to slide around each other — proving every higher homotopy group π_n (n ≥ 2) is automatically Abelian!';
+      expEl.textContent = 'Because 2-paths live inside a 2D square with trivial boundary (refl), α and β have room to slide around each other. This is the idea behind the theorem that π_n is Abelian for n ≥ 2; the animation illustrates it and proves nothing.';
     }
     ctx.restore();
   }

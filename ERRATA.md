@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71 and 72 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72 and 73 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -843,6 +843,17 @@ The Yoneda counts (3 of 324 and 3 of 27), the naturality squares, the interchang
 | E282 | “TRIANGLE IDENTITIES = 0.00e+00”, “‖Uncurry(Curry f) − f‖ = 0”, unit-law ticks | These were typed. The page now builds the matrices and checks the lists | Page, script |
 | E283 | Teleportation transmits with “fidelity = 1.000000”; deforming keeps contractions invariant; Eckmann–Hilton | The snake identity is one Bell outcome (probability 1/4); the slider moves only the drawing; the interchange law is functoriality of ⊗ | Page, script, `data/` |
 | E284 | Loop value −1/φ “connects directly to Fibonacci anyons”; meaning in an LLM “just as” Yoneda | Fibonacci anyons have +φ; −1/φ is its conjugate. The language comparison is an analogy | Page, `data/` |
+
+### Lab 73 (λ-calculus, Curry–Howard and homotopy type theory)
+
+All the reduction counts (6, 7, 16, 21 against 14, 123 in S and K, 3,873 for the factorial), the typed terms, the two-world model against Peirce’s law and π₁(S¹) ≅ ℤ are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E285 | “INHABITED · TYPE-CHECKED ✓” | The page has no type checker; the script does | Page |
+| E286 | Every Hilbert-style intuitionistic proof becomes S and K; Peirce “requires a Boolean topos” | The first holds for the implication-only fragment; Peirce holds in any Boolean algebra | Page |
+| E287 | The helix shows the lifted endpoint m + n | Dots were drawn only from −4 to 4, so 20 of 81 settings had none and long paths left the canvas. The helix now runs from −8 to 8 | Page, script |
+| E288 | π₁(S¹) ≅ ℤ “purely inside type theory”; “BOUNDARY ERR = 0.00e+00”; one example as Church–Rosser | The proof uses univalence; the boundary figure was typed; one term illustrates the theorem | Page, script |
 
 ### Concept pass on labs 1–8
 

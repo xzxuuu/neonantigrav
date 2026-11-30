@@ -34,6 +34,10 @@ correspondence and its 21st-century topological lift (Proofs = Paths):
 """
 
 from dataclasses import dataclass
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import math
 import numpy as np
 
@@ -511,6 +515,61 @@ def verify_hott_paths():
     return {"n_winding": 17, "hom_checks": hom_checks, "eh_bdy_err": max_bdy_err}
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['LAM_PRESETS', 'stepNormal', 'stepApplicative', 'stepSKI'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const run = (term, step) => { let n = 0; for (; n < 5000; n++) { const [next, ok] = step(term); if (!ok) break; term = next; } return n; };
+const P = x.LAM_PRESETS, out = {};
+for (const k of ['plus', 'mult', 'exp', 'cr', 'omega']) out[k] = run(P[k].build(), x.stepNormal);
+out.crApp = run(P.cr.build(), x.stepApplicative);
+out.ski = run(P.ski.build(), x.stepSKI);
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(ls):
+    html, page = run_page("lambda_hott_viz.html")
+    for gone in ["TYPE-CHECKED ✓", "requires Boolean topos", "BOUNDARY ERR", "Fixed Boundary Err", "purely inside type theory"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and "univalence" in html
+    assert "for (let z = -8; z <= 8; z++)" in html  # every lift endpoint m + n has a sheet
+    if page is None:
+        return
+    want = {"plus": ls["add"][1], "mult": ls["mul"][1], "exp": ls["exp"][1], "cr": ls["cr_normal_steps"],
+            "crApp": ls["cr_app_steps"], "omega": ls["omega_normal_steps"], "ski": ls["ski_add_steps"]}
+    print(f"\n[4] The page's reducers: {page}")
+    assert page == want, (page, want)
+
+
 def main():
     print("=" * 74)
     print("LAB #73 — LAMBDA CALCULUS, CURRY–HOWARD–LAMBEK & HOMOTOPY TYPE THEORY")
@@ -534,7 +593,9 @@ def main():
     print("\n[3] Homotopy Type Theory (HoTT): Paths = Proofs:")
     print(f"    pi_1(S^1) ≅ Z       = {ht['n_winding']}/{ht['n_winding']} exact encode-decode roundtrips (n in [-8..+8])")
     print(f"    Path Homomorphism   = {ht['hom_checks']}/{ht['hom_checks']} exact winding(p.q) = w(p) + w(q)")
-    print(f"    Eckmann-Hilton 2D   = smooth 2-path swap boundary err = {ht['eh_bdy_err']:.2e} (pi_2 is Abelian!)")
+    print(f"    Eckmann-Hilton 2D   = swap of two bumps, boundary err {ht['eh_bdy_err']:.2e} (zero by construction; an illustration, not a proof)")
+
+    verify_page(ls)
 
     print("\nALL LAB #73 LAMBDA CALCULUS, CURRY-HOWARD & HoTT CHECKS PASSED ✓")
 
