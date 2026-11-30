@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy only, about seven minutes on 10 cores
+    python3 -B errata/discovery_checks.py        # NumPy only, about eight minutes on 10 cores
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -525,6 +525,87 @@ def d05_moufang_and_octonion():
     print("[E436-E442] #05 assertions hold")
 
 
+def d06_copy():
+    """Discovery #06's script, run from memory with the readout's penalty ratio added to its result."""
+    path = ROOT / "research/schatten_octonion_grokking_discovery.py"
+    old = '"seed": seed,\n        "t_95"'
+    new = ('"ratio": float(np.mean([np.sum(W * W) for W in params[2:]]) / np.sum(sv ** (2.0 / len(params[2:]))))'
+           ' if arch.startswith("bilin_d") else None,\n        ' + old)
+    src = path.read_text()
+    assert src.count(old) == 1
+    ns = {"__name__": "d06_copy", "__file__": str(path)}
+    exec(compile(src.replace(old, new), str(path), "exec"), ns)
+    return ns
+
+
+def d06_run(job):
+    tag, seed, kw = job
+    g = d06_copy()
+    O = g["direct_prod"](g["build_cd_loop"](8), g["build_Z"](2))
+    r = g["train_model"](O, lambda y: ((y // 2) % 8) * 2 + (y % 2), seed=seed, **kw)
+    return (tag, seed), r
+
+
+def d06_factored_readout():
+    """E443-E450: what the depth-d readout comparison supports (octonion table, 55% of pairs)."""
+    g = d06_copy()
+    saved = json.loads((ROOT / "research/schatten_octonion_grokking_data.json").read_text())
+
+    # E443: the balanced factorisation attains the penalty; a rescaled one with the same product costs more.
+    rng = np.random.default_rng(0)
+    M = rng.normal(size=(40, 24))
+    U, s, Vt = np.linalg.svd(M, full_matrices=False)
+    A, B = U * np.sqrt(s), np.sqrt(s)[:, None] * Vt
+    G = rng.normal(size=(24, 24)) + 5 * np.eye(24)
+    A2, B2 = A @ G, np.linalg.solve(G, B)
+    assert np.allclose(A2 @ B2, M) and np.sum(A ** 2) + np.sum(B ** 2) < np.sum(A2 ** 2) + np.sum(B2 ** 2)
+    assert math.isclose((np.sum(A ** 2) + np.sum(B ** 2)) / 2, s.sum())
+    ids = [v["identity_rel_err"] for v in saved["schatten_identity"].values()]
+    assert max(ids) == 2.39e-16
+
+    # E448: the rank 8 is that of the 8x8 octonion sign matrix.
+    sign = np.array([[g["cd_mul_signed"](8, i, j)[0] for j in range(8)] for i in range(8)])
+    assert np.linalg.matrix_rank(sign) == 8
+
+    def kw(arch, wd, lr=4e-3):
+        return dict(arch=arch, wd=wd, lr=lr, train_frac=0.55, n_epochs=3200)
+
+    arms = {"quad": kw("quad", 4.0), "d1": kw("bilin_d1", 2.0, 1.6e-2), "d2": kw("bilin_d2", 2.0),
+            "d2wd4": kw("bilin_d2", 4.0), "d3": kw("bilin_d3", 2.2), "d3t": kw("bilin_d3", 4.0, 8e-3),
+            "relu": kw("bilin_relu", 2.2), "relu4": kw("bilin_relu", 4.0),
+            "d1wd0": kw("bilin_d1", 0.0), "d2wd0": kw("bilin_d2", 0.0)}
+    jobs = [(t, k, v) for t, v in arms.items() for k in range(3)]
+    jobs += [("d3", 42, arms["d3"]), ("d2", 42, arms["d2"])]
+    os.environ.update(OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        out = dict(pool.map(d06_run, jobs, chunksize=1))
+
+    for arch, tag in [("bilin_d2", "d2"), ("bilin_d3", "d3")]:
+        pub = saved["octonion_shootout"][arch]["runs"][0]
+        assert all(out[tag, 42][k] == pub[k] for k in ("t_95", "te_final", "eff_rank_W")), "published run"
+
+    te = {t: np.mean([out[t, k]["te_final"] for k in range(3)]) for t in arms}
+    ratio = {t: np.mean([out[t, k]["ratio"] for k in range(3)]) for t in ("d2", "d3", "d2wd4", "d2wd0")}
+    print("\n[E443-E450] #06 test accuracy, seeds 0-2: " + ", ".join(f"{t} {v:.3f}" for t, v in te.items()))
+    print("    sum of factor norms / variational minimum: " + ", ".join(f"{t} {v:.3f}" for t, v in ratio.items()))
+
+    # E444: near the minimum at the published settings, not at the stronger decay that does better.
+    assert ratio["d2"] < 1.1 and ratio["d3"] < 1.1 and ratio["d2wd4"] > 1.25
+    # E445 (kept): two factors beat one and the quadratic MLP, with those two tuned; decay is needed.
+    assert min(te["d2"], te["d2wd4"]) > max(te["d1"], te["quad"]) + 0.15
+    assert te["d2wd0"] < te["d1wd0"] < 0.45
+    # E446: tuned Bilinear-ReLU matches depth 2.
+    assert te["relu"] < te["d2"] and abs(te["relu4"] - te["d2wd4"]) < 0.04
+    # E447: depth 3 is low at the published setting and not at another.
+    assert te["d3"] < 0.85 < 0.9 < te["d3t"]
+    # E448: a published run above 95% test with fewer than 8 singular values above 1% of the largest.
+    pub3 = saved["octonion_shootout"]["bilin_d3"]
+    assert sum(v > 0.01 for v in pub3["rep_sv"]) == 7 and pub3["runs"][0]["te_final"] > 0.95
+    # E449: the Latin control was run at depth 3 only and sits near 1/32.
+    assert abs(saved["latin_control"]["mean_te"] - 1 / 32) < 0.01
+    print("[E443-E450] #06 assertions hold")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -533,4 +614,5 @@ if __name__ == "__main__":
     d03_random_embeddings_and_control()
     d04_entropy_force()
     d05_moufang_and_octonion()
+    d06_factored_readout()
     print("\nAll discovery checks hold.")

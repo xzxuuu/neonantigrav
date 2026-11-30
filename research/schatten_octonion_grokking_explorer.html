@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #06 · Shattering the Octonion Barrier ⊙</title>
+<title>Discovery #06 · Factored Bilinear Readout ⊙</title>
 <style>
   :root {
     --bg: #070b14;
@@ -156,19 +156,22 @@
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #06 · LAB #03 × #49 × #55 × #62 · DEPTH-INDUCED SCHATTEN-p IMPLICIT BIAS</div>
-    <h1>Shattering the Octonion Cohomological Barrier Without Adding Expressivity</h1>
+    <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #06 · LAB #03 × #49 × #55 × #62 · FACTORED BILINEAR READOUT</div>
+    <h1>One Readout Matrix or Two on the Octonion Table</h1>
     <p class="hero-sub">
-      Factoring a pure multiplicative bilinear readout into <code>d</code> <strong>linear</strong> layers <code>(E_a ⊙ E₂,b) W₁⋯W_d</code> adds <em>zero</em> nonlinear expressivity, yet transforms L2 weight decay into the <strong>Schatten-(2/d) quasi-norm</strong>. On non-associative <strong>Octonions O₁₆×ℤ₂ (55% train)</strong>, <strong>Schatten-1 (d=2)</strong> shatters the cohomological wall from <code>42.4%</code> (Quad) and <code>60.9%</code> (d=1) to <strong><code>93.1% ± 5.3%</code> (peak <code>99.8%</code>)</strong>—beating nonlinear SwiGLU-style <code>Bilinear-ReLU</code> (<code>88.0%</code>)—while Random Latin <code>L₃₂</code> stays at <code>2.9%</code>!
+      Writing a bilinear readout <code>(E_a ⊙ E₂,b) W₁⋯W_d</code> as <code>d</code> matrices keeps the same function class. At equal settings on the octonion table (55% train), test accuracy is <strong><code>62%</code> for d=1 and <code>94%</code> for d=2</strong> (means over 10 seeds; d=2 higher on all 10). The figures drawn below are the original 3-seed runs.
+    </p>
+    <p class="hero-sub" id="correction" style="border:1px solid #fbbf24;border-radius:10px;padding:10px 12px">
+      <strong>Correction 2026-11-30</strong> (ERRATA.md E443–E450). Withdrawn: a fixed octonion “wall” that depth shatters; “+50.6 pts” as an effect of depth (the quadratic baseline also differed in architecture, weight decay and learning rate); a d=2 “Goldilocks” peak and d=3 “bistability” as properties of depth; an advantage over Bilinear-ReLU; the need for readout rank 8. Best found in a small grid: quadratic MLP 61%, d=1 71%, d=2 96%, d=3 94% (5 seeds), Bilinear-ReLU 96%. The Schatten identity is known, and the trained models were not shown to minimise it.
     </p>
     <div class="kpi-row" id="kpiRow"></div>
   </header>
 
   <div class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="0">1. Shootout &amp; Goldilocks Curve</button>
-    <button class="tab-btn" data-tab="1">2. Phase-Boundary Shift (O₃₂ &amp; S₃₂)</button>
-    <button class="tab-btn" data-tab="2">3. Singular Value Collapse &amp; Trajectories</button>
-    <button class="tab-btn" data-tab="3">4. Exact AM–GM Proof &amp; Audit</button>
+    <button class="tab-btn active" data-tab="0">1. Six Architectures (3 Seeds)</button>
+    <button class="tab-btn" data-tab="1">2. Training Fraction (1 Seed)</button>
+    <button class="tab-btn" data-tab="2">3. Singular Values &amp; Trajectories</button>
+    <button class="tab-btn" data-tab="3">4. Identity &amp; Per-Seed Table</button>
   </div>
 
   <!-- TAB 0 -->
@@ -183,48 +186,47 @@
       </div>
       <div class="card">
         <div class="card-title">
-          <span>The Goldilocks Schatten-(2/d) Mechanism</span>
-          <span class="mono-dim">Identical Expressive Class for d = 1, 2, 3</span>
+          <span>What the Settings Do (reruns, ERRATA.md)</span>
+          <span class="mono-dim">Same function class for d = 1, 2, 3</span>
         </div>
         <div class="eq-box">
-min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^{2/d}
+min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^{2/d}   (known; a property of the minimum)
         </div>
         <div class="stage-list">
           <div class="stage-item" style="border-color:rgba(56,189,248,0.35);">
-            <strong style="color:var(--cyan)">d = 1 · Schatten-2 (Frobenius) — Under-Compressed</strong>
-            <span><code>60.9% ± 2.1%</code> · <code>eff_rank(W) = 29.33 / 32</code>. Too weak to prune noisy memorization modes across the 32 output directions.</span>
+            <strong style="color:var(--cyan)">d = 1</strong>
+            <span>10 seeds: <code>62%</code>. Best found (weight decay 2, learning rate 0.016): <code>71%</code>.</span>
           </div>
           <div class="stage-item" style="border-color:rgba(52,211,153,0.5);">
-            <strong style="color:var(--emerald)">d = 2 · Schatten-1 (Nuclear) — Exact Goldilocks Sweet Spot!</strong>
-            <span><code>93.1% ± 5.3%</code> (Seed 7: <code>99.8%</code>, <code>T₉₅=1760</code>) · <code>eff_rank(W) = 6.15</code>. Convex spectral compression beats even nonlinear <code>Bilinear-ReLU</code> (<code>88.0%</code>) by +5.1% with zero extra nonlinearity!</span>
+            <strong style="color:var(--emerald)">d = 2</strong>
+            <span>10 seeds: <code>94%</code>; at weight decay 4: <code>96%</code>, 9 of 10 reach 95%. Without weight decay: <code>22%</code>.</span>
           </div>
           <div class="stage-item" style="border-color:rgba(251,191,36,0.4);">
-            <strong style="color:var(--gold)">d = 3 · Schatten-2/3 (Non-Convex) — High-Peak Bistable Cliff</strong>
-            <span><code>83.0% ± 17.0%</code> (Seed 42: <code>98.1%</code>, Seed 137: <code>92.4%</code>, Seed 7: <code>59.6%</code>). Non-convex quasi-norm achieves fastest peak (<code>T₉₅=1680</code>) but risks rank over-collapse (<code>eff_rank → 2.45</code>).</span>
+            <strong style="color:var(--gold)">d = 3</strong>
+            <span>10 seeds at the published setting: <code>69%</code> (the 3 published seeds averaged 83%). At weight decay 4, learning rate 0.008: <code>94%</code> over 5 seeds.</span>
           </div>
           <div class="stage-item" style="border-color:rgba(251,113,133,0.4);">
-            <strong style="color:var(--rose)">Falsification Control · Random Latin Square L₃₂ (d = 3)</strong>
-            <span><code>2.9% ± 0.7%</code> (below <code>1/32 = 3.1%</code> chance). Proves Schatten compression ONLY unlocks genuine hidden algebraic structure—zero leakage!</span>
+            <strong style="color:var(--rose)">Controls</strong>
+            <span>Bilinear-ReLU at weight decay 4: <code>96%</code> over 10 seeds. Random Latin square: <code>3.6–4.5%</code> for d=1,2,3, about <code>1/32 = 3.1%</code> chance; it has little to generalise, so this checks for leaks only.</span>
           </div>
         </div>
       </div>
     </div>
   </section>
-
   <!-- TAB 1 -->
   <section id="tab1" class="pane">
     <div class="grid-eq">
       <div class="card">
         <div class="card-title">
           <span>Octonions O₁₆×ℤ₂ (𝔽₂ deg 3): Quad vs Schatten-2/3 (d=3)</span>
-          <span class="mono-dim">+51% jump at 45% train · +49% jump at 55% train</span>
+          <span class="mono-dim">one seed per point · quadratic baseline untuned</span>
         </div>
         <canvas id="cvShiftO" height="320"></canvas>
       </div>
       <div class="card">
         <div class="card-title">
           <span>Sedenions S₃₂ (𝔽₂ deg 4, Non-Alt): Quad vs Schatten-2/3 (d=3)</span>
-          <span class="mono-dim">Consistent +19% to +25% gain across every data fraction</span>
+          <span class="mono-dim">one seed per point · quadratic baseline untuned</span>
         </div>
         <canvas id="cvShiftS" height="320"></canvas>
       </div>
@@ -238,7 +240,7 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
       <div class="card">
         <div class="card-title">
           <span>Normalized Readout Singular Value Spectrum σ_i / σ₁ (Seed 42)</span>
-          <span class="mono-dim">Watch Schatten depth crush memorization tail modes</span>
+          <span class="mono-dim">one seed; accurate runs keep 7–11 values above 1%</span>
         </div>
         <canvas id="cvSV" height="320"></canvas>
       </div>
@@ -258,7 +260,7 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
     <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
         <span>Module 1: Exact AM–GM Schatten-(2/d) Mathematical Identity Verification</span>
-        <span class="mono-dim">Verified across d = 1, 2, 3, 4 to machine precision ≤ 2.39e-16</span>
+        <span class="mono-dim">checks that the balanced factorisation attains the value, not minimality</span>
       </div>
       <div class="stat-strip" id="idStrip" style="margin-top:4px;"></div>
     </div>
@@ -306,11 +308,11 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
     const qd = DATA.octonion_shootout.quad.summary;
     const lc = DATA.latin_control;
     const items = [
-      { v: `${(d2.mean_te*100).toFixed(1)}% ± ${(d2.std_te*100).toFixed(1)}%`, c: '#34d399', l: 'Schatten-1 (d=2) Octonion Mean (Peak 99.8%)' },
-      { v: `+${((d2.mean_te - qd.mean_te)*100).toFixed(1)} pts`, c: '#38bdf8', l: 'Gain Over Quad MLP (42.4%) at 55% Train' },
-      { v: `+${((d2.mean_te - d1.mean_te)*100).toFixed(1)} pts`, c: '#fbbf24', l: 'Pure Linear-Depth Gain (d=1 → d=2, Same Class!)' },
-      { v: `${d1.mean_eff_rank} → ${d2.mean_eff_rank}`, c: '#c084fc', l: 'Readout eff_rank(W_eff) Collapse (of 32)' },
-      { v: `${(lc.mean_te*100).toFixed(1)}% ± ${(lc.std_te*100).toFixed(1)}%`, c: '#fb7185', l: 'Random Latin L₃₂ Control (Zero Leakage)' },
+      { v: `${(d2.mean_te*100).toFixed(1)}% ± ${(d2.std_te*100).toFixed(1)}%`, c: '#34d399', l: 'd=2 mean, 3 published seeds' },
+      { v: `+${((d2.mean_te - qd.mean_te)*100).toFixed(1)} pts`, c: '#38bdf8', l: 'Above published quad (other settings differ)' },
+      { v: `+${((d2.mean_te - d1.mean_te)*100).toFixed(1)} pts`, c: '#fbbf24', l: 'd=1 → d=2 at equal settings' },
+      { v: `${d1.mean_eff_rank} → ${d2.mean_eff_rank}`, c: '#c084fc', l: 'Readout effective rank, d=1 → d=2 (of 32)' },
+      { v: `${(lc.mean_te*100).toFixed(1)}% ± ${(lc.std_te*100).toFixed(1)}%`, c: '#fb7185', l: 'Latin square, d=3 (chance 3.1%)' },
     ];
     document.getElementById('kpiRow').innerHTML = items.map(it =>
       `<div class="kpi"><div class="kpi-val" style="color:${it.c}">${it.v}</div><div class="kpi-lbl">${it.l}</div></div>`
@@ -473,10 +475,10 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
     drawShiftPair('cvShiftO', 'O32_quad', 'O32_d3', '#34d399');
     drawShiftPair('cvShiftS', 'S32_quad', 'S32_d3', '#fb923c');
     document.getElementById('shiftStrip').innerHTML = [
-      { t: 'Octonion @ 45% Train', c: '#34d399', v: 'Quad 37% → Schatten 88% (+51 pts!)' },
-      { t: 'Octonion @ 55% Train', c: '#38bdf8', v: 'Quad 49% → Schatten 98% (+49 pts!)' },
-      { t: 'Sedenion @ 65% Train', c: '#fb923c', v: 'Quad 54% → Schatten 79% (+25 pts!)' },
-      { t: 'Sedenion @ 75% Train', c: '#fbbf24', v: 'Quad 69% → Schatten 88% (+19 pts!)' },
+      { t: 'Octonion @ 45% Train', c: '#34d399', v: 'Quad 35% · d=3 87%' },
+      { t: 'Octonion @ 55% Train', c: '#38bdf8', v: 'Quad 40% · d=3 98% (10-seed d=3 mean: 69%)' },
+      { t: 'Octonion @ 75% Train', c: '#fb923c', v: 'Quad 98% · d=3 100%' },
+      { t: 'Sedenion @ 75% Train', c: '#fbbf24', v: 'Quad 48% · d=3 88%' },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
@@ -587,9 +589,8 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
     const ln3 = DATA.octonion_shootout.bilin_d3.summary.rep_layer_norms;
     document.getElementById('svStrip').innerHTML = [
       { t: 'd=1 Norm (Unfactored)', c: '#38bdf8', v: `‖W₁‖ = ${DATA.octonion_shootout.bilin_d1.summary.rep_layer_norms[0]} (flat rank 29.3)` },
-      { t: 'd=2 Balanced Factors', c: '#34d399', v: `‖W₁‖=${ln2[0]}, ‖W₂‖=${ln2[1]} (rank 5.1)` },
-      { t: 'd=3 Balanced Factors', c: '#fbbf24', v: `‖W‖ = [${ln3.join(', ')}] (exact balance!)` },
-      { t: 'Why Rank Drops Before Acc Rises', c: '#c084fc', v: 'Factor balancing prunes noise singular values first' },
+      { t: 'd=2 Factor Norms (one seed)', c: '#34d399', v: `‖W₁‖=${ln2[0]}, ‖W₂‖=${ln2[1]} (rank 5.1)` },
+      { t: 'd=3 Factor Norms (one seed)', c: '#fbbf24', v: `‖W‖ = [${ln3.join(', ')}] (similar norms)` },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
@@ -601,7 +602,7 @@ min_{W₁⋯W_d = W_eff} (1/2) Σ_k ‖W_k‖_F² = (d/2) ‖W_eff‖_{S_{2/d}}^
       </div>
     `).join('');
 
-    let html = `<thead><tr><th>Architecture</th><th>Implicit Bias</th><th>Mean Test Acc</th><th>Seed 42</th><th>Seed 7</th><th>Seed 137</th><th>Quot Acc</th><th>eff_rank(W)</th></tr></thead><tbody>`;
+    let html = `<thead><tr><th>Architecture</th><th>Label</th><th>Mean Test Acc</th><th>Seed 42</th><th>Seed 7</th><th>Seed 137</th><th>Quot Acc</th><th>eff_rank(W)</th></tr></thead><tbody>`;
     DATA.arch_order.forEach(id => {
       const a = DATA.octonion_shootout[id];
       const s = a.summary;

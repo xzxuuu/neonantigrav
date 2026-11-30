@@ -1,32 +1,26 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #06 — Shattering the Octonion Cohomological Barrier:
-Depth-Induced Schatten-(2/d) Implicit Bias Unlocks Non-Associative Grokking Without Extra Expressivity
-======================================================================================================
-Direct sequel to Discovery #05 (where Quad, Cubic, and 2-Layer ReLU MLPs all slammed into the
-~42% Cohomological Sign Wall on Octonions O_16 x Z_2 at 55% train).
+NeonAntigrav Discovery #06 — Factored bilinear readouts on the octonion table
+==============================================================================
+Corrected 2026-11-30 (ERRATA.md E443-E450). Model:
+    f(a, b) = (E_a * E2_b) @ W_1 @ ... @ W_d,   d = 1, 2, 3 (same function class)
+Known identity (not new): the minimum over factorisations of (1/d) sum ||W_k||_F^2 is
+||W_eff||_{S_{2/d}}^{2/d}. It concerns the regulariser; these AdamW runs were not shown to
+minimise it, and the embeddings are decayed too.
 
-Key Theorem (Exact AM-GM Schatten-(2/d) Factorization):
-  For a pure multiplicative bilinear network with d linear readout factors:
-      f(a, b) = (E_a * E2_b) @ W_1 @ W_2 @ ... @ W_d = (E_a * E2_b) @ W_eff
-  ALL depths d = 1, 2, 3 share the EXACT SAME expressive function class (zero extra nonlinearities!),
-  yet L2 weight decay minimizes the increasingly non-convex Schatten-(2/d) quasi-norm:
-      min_{W_1...W_d = W_eff} (1/2) sum_{k=1}^d ||W_k||_F^2  =  (d/2) ||W_eff||_{S_{2/d}}^{2/d}.
-    - d = 1: Schatten-2 (Frobenius) -> flat spectrum, fails Octonions (~60% at 55% train)
-    - d = 2: Schatten-1 (Nuclear)   -> compresses rank, climbs to ~88-90%
-    - d = 3: Schatten-2/3 (Non-Convex Quasi-Norm) -> SHATTERS the Octonion 3-cocycle barrier
-      to ~97-99% at 55% train!
+At equal settings, 55% of pairs, 10 seeds: test accuracy d=1 62%, d=2 94%, d=3 69%.
+Best found in a small grid: quadratic MLP 61%, d=1 71%, d=2 96%, d=3 94% (5 seeds),
+Bilinear-ReLU 96%. So two matrices beat one, but the d=2 "peak" and the advantage over
+Bilinear-ReLU depend on the settings. The quadratic MLP used here differs from the bilinear
+models in more than depth. No fixed "octonion wall" exists (E439), and the readout does not
+need rank 8 (E448).
 
-Modules:
-  1. Exact AM-GM Schatten-(2/d) Mathematical Identity Verification (< 1e-14).
-  2. Multi-seed (3 seeds) 6-Architecture Shootout on Octonions O_16 x Z_2 at 55% train:
-     Quad MLP, Deep-2 ReLU MLP, Bilinear d=1 (S_2), Bilinear d=2 (S_1), Bilinear d=3 (S_{2/3}),
-     and Bilinear-ReLU Deep (SwiGLU-style), plus Random Latin Square L_32 falsification control.
-  3. Phase-Boundary Shift Sweep (45%, 55%, 65%, 75%) comparing Quad vs Schatten-2/3 (d=3)
-     on BOTH Octonions (F_2 deg 3) and Non-Alternative Sedenions S_32 (F_2 deg 4).
-  4. Spectral & Layer-Balance Anatomy: singular value spectra of W_eff at d=1,2,3 & training trajectories.
+Modules: (1) the constructed balanced factorisation attains the identity (it does not check
+minimality); (2) six architectures on O_16 x Z_2, 3 seeds, plus a Latin-square control run
+at d=3 only; (3) training-fraction sweep, one seed per point, quadratic baseline untuned;
+(4) singular values and trajectories.
 
-Exports verified telemetry to research/schatten_octonion_grokking_data.json.
+Exports to research/schatten_octonion_grokking_data.json.
 """
 
 import json
@@ -364,12 +358,12 @@ def train_model(mul, qfn, arch="bilin_d3", seed=42, train_frac=0.55, H=200,
 
 def main():
     t0 = time.time()
-    print("NeonAntigrav Discovery #06 — Shattering the Octonion Cohomological Barrier")
+    print("NeonAntigrav Discovery #06 — Factored bilinear readouts on the octonion table (see ERRATA.md E443-E450)")
     print("=" * 80)
 
     # Module 1: Exact AM-GM Schatten-(2/d) Identity
     schatten_id = verify_schatten_identity()
-    print("[PASS] Module 1: Exact AM-GM Schatten-(2/d) Identity Verified:")
+    print("[PASS] Module 1: balanced factorisation attains the Schatten-(2/d) value (known identity):")
     for k, v in schatten_id.items():
         print(f"  depth={v['depth']} (Schatten p={v['p_exponent']:.3f}) | rec_err={v['reconstruction_err']:.2e} | id_rel_err={v['identity_rel_err']:.2e}")
 
@@ -444,11 +438,11 @@ def main():
         "mean_eff_rank": round(float(np.mean([r["eff_rank_W"] for r in latin_runs])), 2),
         "runs": [{k: v for k, v in r.items() if k not in ("traj", "sv_norm")} for r in latin_runs],
     }
-    print(f"  [CONTROL] Random Latin L_32 (d=3) | grok 0/3 | te={latin_ctrl['mean_te']:.3f}±{latin_ctrl['std_te']:.3f} | eff_rank(W)={latin_ctrl['mean_eff_rank']:5.2f} (ZERO LEAKAGE!)")
+    print(f"  [CONTROL] Random Latin L_32 (d=3) | grok 0/3 | te={latin_ctrl['mean_te']:.3f}±{latin_ctrl['std_te']:.3f} | eff_rank(W)={latin_ctrl['mean_eff_rank']:5.2f} (chance 1/32 = 0.031)")
 
     # Module 3: Phase-Boundary Shift Sweep (45%, 55%, 65%, 75%) — Quad vs Schatten-2/3 (d=3) on O_32 & S_32!
     fracs = [0.45, 0.55, 0.65, 0.75]
-    print(f"\n[MODULE 3] Cohomological Phase-Boundary Shift {fracs}: Quad vs Schatten-2/3 (Bilinear d=3)")
+    print(f"\n[MODULE 3] Training-fraction sweep {fracs}, one seed: quadratic MLP vs bilinear d=3")
     shift = {"O32_quad": [], "O32_d3": [], "S32_quad": [], "S32_d3": []}
     for key, mul, qfn, arch, wd, lr in [
         ("O32_quad", O32, q_O32, "quad",     1.2, 5.0e-3),
