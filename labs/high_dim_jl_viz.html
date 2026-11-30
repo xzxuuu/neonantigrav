@@ -29,7 +29,7 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">r_c = (√d − 1)/2 · Peel = 1 − 0.99ᵈ · cos θ ~ N(0, 1/d)</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Raise dimension d past 9 to watch the "inner" tangent sphere explode outside the hypercube box — while all volume retreats into a 1% peel and random vectors lock to 90°!
+          Past d = 9 the “inner” sphere reaches outside the box; as d grows almost all of a ball’s volume lies near its surface and random directions are nearly at right angles.
         </div>
       </div>
 
@@ -46,7 +46,7 @@
           <canvas id="paradoxCanvas" class="w-full h-[270px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span id="paradoxLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              Left: Poking-Out Inner Sphere ⊙ · Right: Gaussian Soap Bubble &amp; 1% Peel
+              Left: inner sphere ⊙ (a schematic, not a true slice) · Right: 1% skin
             </span>
             <span id="escapeBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
               ESCAPES BOX!
@@ -62,9 +62,9 @@
           <input id="dimSlider" type="range" min="0" max="100" step="1" value="26" class="w-full cursor-pointer" />
           <div class="flex items-center gap-1 flex-wrap">
             <button data-d="2" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=2</button>
-            <button data-d="5" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=5 (Peak V_d · r=φ⁻¹)</button>
+            <button data-d="5" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=5 (largest V_d)</button>
             <button data-d="9" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=9 (Touches Box)</button>
-            <button data-d="10" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=10 (Escapes!)</button>
+            <button data-d="10" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=10 (sticks out)</button>
             <button data-d="100" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=100</button>
             <button data-d="1000" class="d-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">d=1000</button>
           </div>
@@ -94,7 +94,7 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Why LLM Superposition works:</strong> In d = 1000, 95% of random directions sit within 90° ± 3.6° — letting neural networks pack <em>exponentially many</em> almost-orthogonal concepts into a single residual stream!
+          <strong class="text-[var(--foreground)]">Room for many directions:</strong> in d = 1000, 95% of random directions lie within about 3.6° of a right angle, and exponentially many (in d) nearly orthogonal ones exist. This is one reason offered for how neural networks might store more features than they have dimensions; it does not show that they do.
         </div>
       </div>
     </div>
@@ -109,14 +109,14 @@
               1,128 Pairwise Distances · True D = 512 → Random Projection k = 64 (8.0×)
             </span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
-              ┄ Exact Isometric y = x
+              ┄ unchanged distance y = x
             </span>
           </div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
           <div class="flex items-center justify-between text-xs">
-            <label for="kSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Projected Dimension k (Blind Gaussian Matrix P ∈ ℝ^(k×512))</label>
+            <label for="kSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Projected Dimension k (Gaussian matrix P ∈ ℝ^(k×512), blind to the data)</label>
             <span id="kVal" class="font-mono font-bold text-xs text-[var(--primary)]">k = 64 (8.0× compression)</span>
           </div>
           <input id="kSlider" type="range" min="8" max="256" step="8" value="64" class="w-full cursor-pointer" />
@@ -137,7 +137,7 @@
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Distortion Std (Emp / Th)</div>
             <div id="valJLStd" class="text-base font-mono font-bold" style="color:#38bdf8">0.088 / 0.088</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Exact theory 1 / √(2k)</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">theory ≈ 1 / √(2k)</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">95% Pairwise Error ≤ ε</div>
@@ -154,11 +154,18 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Dimension-Free Miracle:</strong> A completely blind random matrix P preserves all 1,128 pairwise distances with accuracy depending <em>only</em> on k (std = 1/√(2k)), completely independent of ambient dimension D!
+          <strong class="text-[var(--foreground)]">The original dimension drops out:</strong> a random matrix chosen without looking at the data keeps the distances approximately, with a typical error set by k (about 1/√(2k)), not by D. The lemma’s guarantee for <em>every</em> pair also needs k to grow with the logarithm of the number of points.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: with many coordinates, averages settle down so firmly that geometry stops looking like what we know from three dimensions.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Geometry.</strong> Put unit-width spheres in the corners of a cube; the sphere that fits between them has radius (√d − 1)/2, which passes the cube’s face after d = 9. The unit ball’s volume is largest at d = 5; that this is also where the radius equals 1/φ is a coincidence. The angle band is the exact 95% range for two random directions.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Projection.</strong> The same settling-down at work: a random matrix with k rows changes each distance by a factor close to 1. The second tab is one random draw each time; press the button to see the scatter. The theory value is the spread of one distance over many matrices; within a single draw all distances share the matrix, so the spread shown is usually a little smaller.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The formulas and the Johnson–Lindenstrauss lemma are proven mathematics. The plots are samples, and the remarks about neural networks are a suggestion, not a result of this lab.</p>
+</section>
 
 <script>
 (() => {
@@ -173,6 +180,21 @@
     const t = z + p.length - 0.5;
     return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
   }
+  // log10 of the unit ball volume, so that large d does not underflow
+  const log10BallVol = d => ((d / 2) * Math.log(Math.PI) - logGamma(d / 2 + 1)) / Math.LN10;
+
+  // Half-width in degrees around 90° holding 95% of the angles between random directions.
+  // With cos θ = sin φ the density of φ is proportional to cos(φ)^(d−2).
+  function angleBand95(d) {
+    const n = 4000, h = (Math.PI / 2) / n;
+    const cum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) cum[i + 1] = cum[i] + Math.pow(Math.cos((i + 0.5) * h), d - 2) * h;
+    const target = 0.95 * cum[n];
+    let i = 0;
+    while (cum[i + 1] < target) i++;
+    return ((i + (target - cum[i]) / (cum[i + 1] - cum[i])) * h * 180) / Math.PI;
+  }
+
   function unitBallVol(d) {
     const lv = (d / 2) * Math.log(Math.PI) - logGamma(d / 2 + 1);
     return lv < -700 ? 0 : Math.exp(lv);
@@ -220,9 +242,10 @@
 
     dimVal.textContent = `d = ${d}`;
     valRc.textContent = rc.toFixed(3);
-    valRcSub.textContent = d === 5 ? 'Exact φ⁻¹ = 0.6180!' : `(√${d}−1)/2 vs box 1.0`;
+    valRcSub.textContent = d === 5 ? 'equals 1/φ = 0.6180' : `(√${d}−1)/2 vs box 1.0`;
     valPeel.textContent = `${(100 * peel).toFixed(d >= 500 ? 3 : 2)}%`;
-    valVol.textContent = d > 250 ? 'V_d < 1e-180 (→ 0!)' : `V_d = ${vol < 0.01 ? vol.toExponential(2) : vol.toFixed(3)}`;
+    const lv = log10BallVol(d), e = Math.floor(lv);
+    valVol.textContent = `V_d = ${vol >= 0.01 ? vol.toFixed(3) : `${Math.pow(10, lv - e).toFixed(2)}e${e}`}`;
 
     if (rc < 0.999) {
       escapeBadge.textContent = `INSIDE BOX (r_c = ${rc.toFixed(2)})`;
@@ -311,7 +334,7 @@
 
     // --- RIGHT BOTTOM: EXACT PAIRWISE COSINE DISTRIBUTION ON S^(d-1) ---
     // Exact PDF of u.v on S^(d-1): proportional to (1 - c^2)^((d-3)/2) on [-1, 1]
-    const band95 = Math.min(90, (180 / Math.PI) * Math.asin(Math.min(1, 1.96 / Math.sqrt(d))));
+    const band95 = angleBand95(d);
     valAngleBand.textContent = `95% within 90° ± ${band95.toFixed(1)}°`;
 
     const oCtx = orthoCanvas.getContext('2d');
@@ -453,7 +476,7 @@
 
     valJLStd.textContent = `${std.toFixed(3)} / ${thStd.toFixed(3)}`;
     valJLErr.textContent = `${(100 * p95).toFixed(1)}%`;
-    valJLMean.textContent = `Mean ratio = ${mean.toFixed(3)}`;
+    valJLMean.textContent = `mean ratio ${mean.toFixed(3)} · worst pair off ${(100 * absErr[absErr.length - 1]).toFixed(0)}%`;
 
     const isLight = document.documentElement.dataset.theme === 'light';
 
@@ -575,11 +598,11 @@
     paneJL.classList.toggle('hidden', t !== 'jl');
     if (t === 'paradox') {
       eqBadge.textContent = 'r_c = (√d − 1)/2 · Peel = 1 − 0.99ᵈ · cos θ ~ N(0, 1/d)';
-      subDesc.textContent = 'Raise dimension d past 9 to watch the "inner" tangent sphere explode outside the hypercube box — while all volume retreats into a 1% peel and random vectors lock to 90°!';
+      subDesc.textContent = 'Past d = 9 the “inner” sphere reaches outside the box; as d grows almost all of a ball’s volume lies near its surface and random directions are nearly at right angles.';
       drawParadoxes();
     } else {
       eqBadge.textContent = 'Johnson–Lindenstrauss · ‖Px_i−Px_j‖ ≈ ‖x_i−x_j‖ · std = 1/√(2k)';
-      subDesc.textContent = 'Smash 512-D vectors down to k dimensions with a completely blind Gaussian matrix and watch all 1,128 pairwise distances survive!';
+      subDesc.textContent = 'Project 512-dimensional points down to k dimensions with a random matrix and compare all 1,128 distances before and after.';
       if (!trueDists.length) buildHighDimDataset();
       runJLProjection();
     }
