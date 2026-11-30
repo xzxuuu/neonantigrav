@@ -29,7 +29,7 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">I_max(Φ) = 2 I_c |cos(π Φ / Φ₀)| · Φ₀ = h / 2e</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          A superconducting loop (○) enclosing magnetic flux (•) is a macroscopic quantum interferometer: sweeping Φ_ext modulates supercurrent identically to a double-slit!
+          A superconducting loop (○) with two junctions: the largest current it can carry rises and falls with the magnetic flux (•) through it.
         </div>
       </div>
 
@@ -64,7 +64,7 @@
             <div id="valImax" class="text-base font-mono font-bold" style="color:#34d399">0.000 I_c</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
-            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Fluxoid Winding n</div>
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Nearest flux quanta n</div>
             <div id="valWinding" class="text-base font-mono font-bold text-[var(--primary)]">n = 0</div>
           </div>
         </div>
@@ -72,8 +72,8 @@
         <!-- LIVE SQUID INTERFERENCE CURVE -->
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Macroscopic Quantum Interference Pattern I_max(Φ_ext / Φ₀)</span>
-            <span style="color:#38bdf8">━ Exact β_L Curve</span>
+            <span>Largest supercurrent I_max against Φ_ext / Φ₀</span>
+            <span style="color:#38bdf8">━ computed for this β_L</span>
           </div>
           <canvas id="squidCurveCanvas" class="w-full h-[145px] rounded"></canvas>
         </div>
@@ -98,8 +98,8 @@
 
           <div class="flex items-center gap-1.5 flex-wrap">
             <button data-phi="0.00" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=0 (Max 2I_c)</button>
-            <button data-phi="0.50" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=½Φ₀ (Destructive 0)</button>
-            <button data-phi="1.00" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=1Φ₀ (Fluxon In!)</button>
+            <button data-phi="0.50" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=½Φ₀ (zero if β_L = 0)</button>
+            <button data-phi="1.00" class="phi-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Φ=1Φ₀ (max again)</button>
             <button id="btnSweepPhi" class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded border border-[var(--border)] cursor-pointer">▶ Sweep Φ</button>
           </div>
         </div>
@@ -113,7 +113,7 @@
           <canvas id="washboardCanvas" class="w-full h-[210px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              Tilted Washboard U(φ) = −cos φ − i_bias φ
+              U(φ) = −cos φ − (i_bias + i_rf sin Ωt) φ
             </span>
             <span id="wbStatePill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
               SHAPIRO LOCKED
@@ -148,9 +148,9 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button data-preset="shapiro" class="jj-preset px-2 py-0.5 text-[10px] font-mono font-semibold rounded border border-[var(--border)] cursor-pointer">Shapiro Steps (SI Volt)</button>
+            <button data-preset="shapiro" class="jj-preset px-2 py-0.5 text-[10px] font-mono font-semibold rounded border border-[var(--border)] cursor-pointer">Shapiro steps</button>
             <button data-preset="hysteresis" class="jj-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Hysteretic Loop (β_c=4)</button>
-            <button data-preset="overdamped" class="jj-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">Exact √(i²−1) (β_c=0)</button>
+            <button data-preset="overdamped" class="jj-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">√(i²−1) law (β_c=0)</button>
           </div>
         </div>
       </div>
@@ -178,11 +178,18 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">SI Volt Standard:</strong> Under microwave drive Ω = 0.80, the Josephson phase locks to integer harmonics, carving razor-flat voltage plateaus at exact multiples V_n = n(ħω/2e) — defining the Volt worldwide!
+          <strong class="text-[var(--foreground)]">Why metrologists care:</strong> under a drive of frequency Ω the phase can lock to it, and the average voltage then sits at a whole multiple V = n(ħΩ/2e), here Ω = 0.80. Because only the frequency and constants enter, arrays of junctions are used to realise the volt.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: a superconductor has a single quantum phase, and across a Josephson junction that phase controls both current and voltage.</strong> The two tabs are two consequences.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Loop.</strong> Two equal junctions in a ring. With no self-inductance the largest supercurrent is 2I_c|cos(πΦ/Φ₀)|, repeating once per flux quantum Φ₀ = h/2e. It resembles a double slit, though a double slit’s brightness follows cos², not |cos|. Inductance makes the zeros fill in.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Single junction.</strong> The phase behaves like a particle on a tilted washboard (tilt = total current, which the drive rocks to and fro). Above a critical tilt it runs and a voltage appears. Under a drive its average speed can lock to whole multiples of the drive frequency.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The relations are established physics. The curves are numerical solutions of the standard circuit model in dimensionless units; the steps shown are averages over whole drive periods. Noise and unequal junctions are left out.</p>
+</section>
 
 <script>
 (() => {
@@ -293,8 +300,8 @@
     ctx.fillStyle = fGrad;
     ctx.beginPath(); ctx.arc(cx, cy, R * 0.85, 0, Math.PI * 2); ctx.fill();
 
-    // Draw quantized fluxon dots (⊙ markers) inside the loop proportional to phiExt
-    const nDots = Math.max(1, Math.round(phiExt * 3));
+    // One marker per whole flux quantum through the loop
+    const nDots = Math.round(phiExt);   // one dot per flux quantum
     for (let k = 0; k < nDots && phiExt > 0.04; k++) {
       const a = (2 * Math.PI * k) / nDots + animT * 0.5;
       const dr = nDots === 1 ? 0 : R * 0.38;
@@ -445,49 +452,48 @@
   const valVinst = document.getElementById('valVinst');
   const ivLegend = document.getElementById('ivLegend');
 
+  const DRIVE_PERIOD = 2 * Math.PI / OMEGA_RF;
+
+  // Time-averaged voltage of the junction. With a drive, average over a whole number of drive periods,
+  // so a locked state gives exactly n·Ω. Without one, time a whole number of 2π turns of the phase.
   function rcsjAvgV(idc, bc, rf, p0 = 0, v0 = 0) {
+    const dt = DRIVE_PERIOD / 160;
     let p = p0, v = v0, t = 0;
-    const dt = 0.05;
-    if (bc < 0.05) {
-      for (let k = 0; k < 420; k++) {
-        const k1 = idc + rf * Math.sin(OMEGA_RF * t) - Math.sin(p);
-        const k2 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k1);
-        const k3 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k2);
-        const k4 = idc + rf * Math.sin(OMEGA_RF * (t + dt)) - Math.sin(p + dt * k3);
+    const force = (time, phase) => idc + rf * Math.sin(OMEGA_RF * time) - Math.sin(phase);
+    function step() {
+      if (bc < 0.05) {
+        const k1 = force(t, p);
+        const k2 = force(t + 0.5 * dt, p + 0.5 * dt * k1);
+        const k3 = force(t + 0.5 * dt, p + 0.5 * dt * k2);
+        const k4 = force(t + dt, p + dt * k3);
         p += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
-        t += dt;
+      } else {
+        const a1 = (force(t, p) - v) / bc;
+        const p2 = p + 0.5 * dt * v, v2 = v + 0.5 * dt * a1;
+        const a2 = (force(t + 0.5 * dt, p2) - v2) / bc;
+        p += dt * v2; v += dt * a2;
       }
-      const pStart = p, tStart = t;
-      for (let k = 0; k < 720; k++) {
-        const k1 = idc + rf * Math.sin(OMEGA_RF * t) - Math.sin(p);
-        const k2 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k1);
-        const k3 = idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - Math.sin(p + 0.5 * dt * k2);
-        const k4 = idc + rf * Math.sin(OMEGA_RF * (t + dt)) - Math.sin(p + dt * k3);
-        p += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
-        t += dt;
-      }
-      return { vAvg: (p - pStart) / (t - tStart), p, v: 0 };
+      t += dt;
     }
-    const inv = 1 / bc;
-    for (let k = 0; k < 450; k++) {
-      const a1 = inv * (idc + rf * Math.sin(OMEGA_RF * t) - v - Math.sin(p));
-      const p2 = p + 0.5 * dt * v, v2 = v + 0.5 * dt * a1;
-      const a2 = inv * (idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - v2 - Math.sin(p2));
-      p += dt * v2; v += dt * a2; t += dt;
-    }
+    for (let k = 0; k < 30 * 160; k++) step();                 // let transients die away
     const pStart = p, tStart = t;
-    for (let k = 0; k < 520; k++) {
-      const a1 = inv * (idc + rf * Math.sin(OMEGA_RF * t) - v - Math.sin(p));
-      const p2 = p + 0.5 * dt * v, v2 = v + 0.5 * dt * a1;
-      const a2 = inv * (idc + rf * Math.sin(OMEGA_RF * (t + 0.5 * dt)) - v2 - Math.sin(p2));
-      p += dt * v2; v += dt * a2; t += dt;
+    if (rf > 0.05) {
+      for (let k = 0; k < 20 * 160; k++) step();
+      return { vAvg: (p - pStart) / (t - tStart), p, v };
     }
-    return { vAvg: (p - pStart) / (t - tStart), p, v };
+    let turns = 0, tTurn = tStart;
+    for (let k = 0; k < 120 * 160 && turns < 12; k++) {
+      const pBefore = p, tBefore = t;
+      step();
+      const target = pStart + 2 * Math.PI * (turns + 1);
+      if (p >= target) { tTurn = tBefore + dt * (target - pBefore) / (p - pBefore); turns++; }
+    }
+    return { vAvg: turns ? 2 * Math.PI * turns / (tTurn - tStart) : 0, p, v };
   }
 
   function rebuildIVCurve() {
     ivUp = []; ivDown = [];
-    const N = 64;
+    const N = 120;
     let p = 0, v = 0;
     for (let k = 0; k <= N; k++) {
       const idc = (3.0 * k) / N;
@@ -504,9 +510,9 @@
       }
       ivLegend.textContent = '━ Ramp Up (Switch) · ━ Ramp Down (Retrap)';
     } else if (iRf > 0.05) {
-      ivLegend.textContent = '━ Quantized Shapiro Steps (V = n·Ω)';
+      ivLegend.textContent = '━ driven: steps at V = n·Ω';
     } else {
-      ivLegend.textContent = '━ Exact Overdamped √(i² − 1)';
+      ivLegend.textContent = '━ overdamped, no drive: √(i² − 1)';
     }
     drawIV();
   }
@@ -539,13 +545,14 @@
 
     // Center camera window smoothly around particle phase wbPhi
     const phiCenter = wbPhi;
-    const span = 5.5 * Math.PI;
+    const span = 3 * Math.PI;
     const pMin = phiCenter - span * 0.45;
     const pMax = phiCenter + span * 0.55;
-    const tilt = Math.min(1.6, iBias) * 0.28; // visual tilt slope
+    const tilt = iBias + iRf * Math.sin(OMEGA_RF * wbT);   // total current: the drive rocks the board
+    const yScale = h * 0.13;   // fixed, so the true slope is what changes; steep parts run off the picture
     const toX = p => ((p - pMin) / (pMax - pMin)) * w;
     const uVal = p => -Math.cos(p) - tilt * (p - phiCenter);
-    const toY = u => h * 0.56 + u * (h * 0.14);
+    const toY = u => h * 0.58 - (u + Math.cos(wbPhi)) * yScale;   // higher energy is drawn higher
 
     // Potential curve U(phi)
     ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
@@ -575,22 +582,27 @@
     irfVal.textContent = iRf.toFixed(2);
     betacVal.textContent = betaC.toFixed(1);
 
-    // Find current interpolated V from ivUp
-    let curV = 0;
-    for (let k = 0; k < ivUp.length; k++) {
-      if (ivUp[k].i >= iBias) { curV = ivUp[k].v; break; }
+    // Voltage at exactly this bias. With inertia and no drive the answer depends on history,
+    // so there it is read from the ramp-up branch.
+    let curV;
+    if (betaC >= 0.5 && iRf < 0.05) {
+      const k = Math.min(ivUp.length - 2, Math.floor(iBias / (ivUp[1].i - ivUp[0].i)));
+      const f = (iBias - ivUp[k].i) / (ivUp[k + 1].i - ivUp[k].i);
+      curV = ivUp[k].v + f * (ivUp[k + 1].v - ivUp[k].v);
+    } else {
+      curV = rcsjAvgV(iBias, betaC, iRf).vAvg;
     }
     valVavg.textContent = curV.toFixed(3);
     const ratio = curV / OMEGA_RF;
     const nearN = Math.round(ratio);
-    const isLocked = iRf > 0.1 && Math.abs(ratio - nearN) < 0.04;
+    const isLocked = iRf > 0.1 && Math.abs(ratio - nearN) < 0.001;
     if (curV < 0.02) {
-      valStepN.textContent = 'V = 0 (Zero-Resistance Supercurrent!)';
+      valStepN.textContent = 'V = 0 (supercurrent, no resistance)';
       wbStatePill.textContent = 'SUPERCONDUCTING · V = 0';
       wbStatePill.style.color = '#38bdf8';
       wbStatePill.style.borderColor = 'rgba(56,189,248,0.65)';
     } else if (isLocked) {
-      valStepN.textContent = `⟨V⟩/Ω = ${ratio.toFixed(3)} (Shapiro Step n=${nearN}!)`;
+      valStepN.textContent = `⟨V⟩/Ω = ${ratio.toFixed(3)} (on Shapiro step n=${nearN})`;
       wbStatePill.textContent = `SHAPIRO LOCKED · n = ${nearN}`;
       wbStatePill.style.color = '#fbbf24';
       wbStatePill.style.borderColor = 'rgba(251,191,36,0.75)';
@@ -683,11 +695,11 @@
     paneShapiro.classList.toggle('hidden', t !== 'shapiro');
     if (t === 'squid') {
       eqBadge.textContent = 'I_max(Φ) = 2 I_c |cos(π Φ / Φ₀)| · Φ₀ = h / 2e';
-      subDesc.textContent = 'A superconducting loop (○) enclosing magnetic flux (•) is a macroscopic quantum interferometer: sweeping Φ_ext modulates supercurrent identically to a double-slit!';
+      subDesc.textContent = 'A superconducting loop (○) with two junctions: the largest current it can carry rises and falls with the magnetic flux (•) through it.';
       drawSquid();
     } else {
       eqBadge.textContent = 'β_c φ̈ + φ̇ + sin φ = i_dc + i_rf sin(Ωt) · V_n = n(ħω/2e)';
-      subDesc.textContent = 'Watch the Josephson phase roll down a tilted washboard — locking onto razor-flat quantized Shapiro voltage steps or tracing a superconducting hysteresis loop!';
+      subDesc.textContent = 'The junction phase moves like a particle on a tilted washboard. Its average speed is the voltage.';
       if (!ivUp.length) rebuildIVCurve();
       else drawIV();
     }

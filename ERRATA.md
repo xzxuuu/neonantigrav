@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58 and 59 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59 and 60 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -699,6 +699,17 @@ The volume peak at d = 5, the inner sphere radius, the 1% skin, the 1/√d cosin
 | E229 | “95% within 90° ± x” | A large-d approximation (±90° shown at d = 2, exact ±85.5°). Now the exact band | Page |
 | E230 | “std 0.06248 vs 0.06250”; “Exact theory” | One lucky draw: single draws give 0.050–0.073. 1/√(2k) is a large-k value | Page, script, `data/` |
 | E231 | “Why LLM Superposition works”; all volume “retreats”, distances “survive”; the sphere picture | A suggested reason, not a demonstration; the skin share and distances are statements in the limit or approximations; the picture is a schematic | Page |
+
+### Lab 60 (Josephson junctions and SQUID)
+
+The SQUID interference law and screened curves, the hysteresis and the existence of quantized Shapiro steps are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E232 | ⟨V⟩/Ω readouts and “Step n=1!”; “Exact √(i²−1)” | The average covered 4.58 drive periods and was read at a neighbouring bias: the n = 1 plateau showed 0.955–0.980 and the preset 0.941 instead of 0.980. Now whole periods, at the bias shown | Page |
+| E233 | Tilted washboard | The slope was capped far below the true value and the energy was drawn upside down, so the ball appeared to climb. Drawn with the true total current | Page |
+| E234 | “n=1,2 to 5.1e−4” | n = 2 was 1.1e−3, for other drive settings than the page’s. Script now uses the page’s settings | Script, `data/` |
+| E235 | “Identically to a double-slit”; “Fluxoid winding”; “defining the Volt worldwide” | A double slit follows cos², not \|cos\|; n is the nearest whole number of flux quanta; Josephson arrays realise the volt | Page |
 
 ### Concept pass on labs 1–8
 

@@ -5,29 +5,21 @@ Lab #60: Superconductivity, Josephson Junctions & SQUID Flux Quantization (O-dot
 Macroscopic quantum coherence where billions of Cooper pairs share one wavefunction
 Psi = sqrt(n_s) exp(i phi), enforcing flux quantization Phi = n Phi_0 around a loop!
 
-We numerically verify 4 exact superconducting phenomena from scratch:
-  1. DC SQUID Macroscopic Quantum Interference:
-       I_max(Phi_ext) = 2 I_c |cos(pi * Phi_ext / Phi_0)|  (for beta_L -> 0)
-     and exact self-consistent finite-inductance screening (beta_L = 2 L I_c / Phi_0):
-       phi_1 - phi_2 = 2*pi*(Phi_ext/Phi_0) - pi*beta_L*(sin(phi_1) - sin(phi_2))/2
-     Verify exact constructive maxima (2.000 I_c) at integer Phi_ext/Phi_0,
-     exact destructive nodes (0.000 I_c) at half-integer Phi_ext/Phi_0 for beta_L = 0,
-     and exact screening-depth lifting for beta_L = 0.5 and beta_L = 1.5!
-  2. Overdamped RCSJ Josephson I-V Curve (beta_c = 0):
-       d(phi)/dt + sin(phi) = i_bias
-     Verify RK4 time-averaged voltage <d(phi)/dt> matches the exact analytic law
-       <V> = 0 (|i| <= 1),  <V> = sqrt(i^2 - 1) (|i| > 1)  to ~1e-5!
-  3. Underdamped Hysteretic I-V Curve (beta_c = 4.0):
-       beta_c * d^2(phi)/dt^2 + d(phi)/dt + sin(phi) = i_bias
-     Verify sharp switching at i_c = 1.00 on ramp-up and lower retrapping current
-     i_r ~ 4/(pi * sqrt(beta_c)) = 0.637 on ramp-down!
-  4. Microwave-Driven Quantized Shapiro Steps (SI Volt Metrology Standard!):
-       beta_c * phi'' + phi' + sin(phi) = i_dc + i_rf * sin(Omega * t)
-     With Omega = 1.0, i_rf = 1.2, beta_c = 0.15, verify razor-flat phase-locked
-     voltage plateaus at exact integers <V> / Omega = 0, 1, 2, 3 to < 1e-4!
+Numerical solutions of standard circuit models (symmetric junctions, no noise):
+  1. DC SQUID: I_max = 2 I_c |cos(pi Phi_ext / Phi_0)| for beta_L = 0, and the self-consistent
+     screened curve for beta_L = 0.5 and 1.5.
+  2. Overdamped junction: <V> = sqrt(i^2 - 1) above the critical current.
+  3. Underdamped junction (beta_c = 4): switching near 1 on the way up, retrapping lower down
+     (4 / (pi sqrt(beta_c)) = 0.637 is a large-beta_c estimate).
+  4. Shapiro steps with the page's drive (Omega = 0.8, i_rf = 1.6, beta_c = 0), averaging over
+     whole drive periods: <V> = n Omega on each plateau, n = 0..3.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -119,18 +111,38 @@ def rcsj_avg_voltage(i_dc, beta_c=0.0, i_rf=0.0, omega=1.0, phi0=0.0, v0=0.0, t_
     return (phi - phi_start) / (t - t_start), phi, v
 
 
+def locked_voltage(i_dc, i_rf=1.6, omega=0.8, warm=30, meas=20, per_period=160):
+    """Average voltage of the overdamped driven junction over whole drive periods."""
+    dt = 2.0 * math.pi / omega / per_period
+    p, t = 0.0, 0.0
+    start = None
+    for k in range((warm + meas) * per_period):
+        if k == warm * per_period:
+            start = (p, t)
+        k1 = i_dc + i_rf * math.sin(omega * t) - math.sin(p)
+        mid = i_dc + i_rf * math.sin(omega * (t + 0.5 * dt))
+        k2 = mid - math.sin(p + 0.5 * dt * k1)
+        k3 = mid - math.sin(p + 0.5 * dt * k2)
+        k4 = i_dc + i_rf * math.sin(omega * (t + dt)) - math.sin(p + dt * k3)
+        p += dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+        t += dt
+    return (p - start[0]) / (t - start[1])
+
+
 def main():
     print("=" * 78)
     print("LAB #60: SUPERCONDUCTIVITY, JOSEPHSON JUNCTIONS & SQUID FLUX QUANTIZATION")
     print("=" * 78)
 
     # [1] DC SQUID Interference & Screening Inductance
+    results = {}
     print("\n[1] DC SQUID Macroscopic Quantum Interference I_max(Phi_ext) / I_c:")
     print(f"  {'Phi/Phi_0':>9} | {'beta_L=0.0 (exact)':>18} | {'beta_L=0.5':>11} | {'beta_L=1.5':>11}")
     for pe in [0.00, 0.25, 0.50, 0.75, 1.00]:
         i0 = squid_ic_max(pe, 0.0)
         i5 = squid_ic_max(pe, 0.5)
         i15 = squid_ic_max(pe, 1.5)
+        results[f"squid_{pe}"] = (i0, i5, i15)
         print(f"  {pe:9.2f} | {i0:18.6f} | {i5:11.6f} | {i15:11.6f}")
 
     # [2] Overdamped RCSJ exact analytic check <V> = sqrt(i^2 - 1)
@@ -143,6 +155,7 @@ def main():
         max_ov_err = max(max_ov_err, err)
         print(f"  i_dc = {i_dc:4.2f} -> RK4 <V> = {v_emp:8.5f}, exact = {v_th:8.5f}, err = {err:.2e}")
 
+    results["overdamped_err"] = max_ov_err
     # [3] Underdamped Hysteresis (beta_c = 4.0)
     print("\n[3] Underdamped Hysteretic Josephson Junction (beta_c = 4.0; theory i_r ~ 4/(pi*sqrt(4)) = 0.637):")
     phi, vel = 0.0, 0.0
@@ -159,21 +172,95 @@ def main():
     print(f"  Ramp-UP switching current i_c   = {i_switch:.3f} (exact critical current 1.000)")
     print(f"  Ramp-DOWN retrapping current i_r = {i_retrap:.3f} (hysteresis gap = {i_switch - i_retrap:.3f})")
 
-    # [4] Quantized Shapiro Steps under Microwave RF Drive (Omega = 1.0, i_rf = 1.4, beta_c = 0.0)
-    print("\n[4] Quantized Shapiro Voltage Plateaus (Omega = 1.0, i_rf = 1.4, beta_c = 0.0):")
-    # Scan bias current i_dc across [0, 3.6] and verify locked integer plateaus n = 0, 1, 2, 3!
-    i_grid = np.linspace(0.0, 3.6, 145)
-    vs = np.array([rcsj_avg_voltage(float(ib), beta_c=0.0, i_rf=1.4, omega=1.0, t_warm=60.0, t_meas=120.0, dt=0.04)[0] for ib in i_grid])
+    results.update(switch=i_switch, retrap=i_retrap)
+
+    # [4] Shapiro steps, the page's drive, averages over whole drive periods
+    print("\n[4] Shapiro plateaus (Omega = 0.8, i_rf = 1.6, beta_c = 0.0):")
+    omega = 0.8
+    i_grid = np.linspace(0.0, 3.0, 121)
+    vs = np.array([locked_voltage(float(i)) for i in i_grid]) / omega
+    results["steps"] = {}
     for n_step in [0, 1, 2, 3]:
-        locked = np.where(np.abs(vs - float(n_step)) < 2e-3)[0]
-        if len(locked) > 0:
-            i_lo, i_hi = float(i_grid[locked[0]]), float(i_grid[locked[-1]])
-            v_mid = float(vs[locked[len(locked) // 2]])
-            print(
-                f"  Shapiro Step n = {n_step}: locked on i_dc in [{i_lo:5.3f}, {i_hi:5.3f}] "
-                f"(width = {i_hi - i_lo:5.3f}), <V>/Omega = {v_mid:.6f} (err {abs(v_mid - n_step):.2e})"
-            )
+        locked = np.where(np.abs(vs - n_step) < 1e-3)[0]
+        worst = float(np.max(np.abs(vs[locked] - n_step)))
+        results["steps"][n_step] = (len(locked), worst)
+        print(f"  n = {n_step}: {len(locked):3d} grid points locked, i_dc {i_grid[locked[0]]:.3f} to {i_grid[locked[-1]]:.3f}, "
+              f"largest |<V>/Omega - n| there {worst:.1e}")
+    return results
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['rcsjAvgV', 'switchTab', 'ivUp', 'ivDown', 'squidIcMax', 'iRf', 'betaC', 'iBias', 'rebuildIVCurve'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { squid: [0, 0.25, 0.5].map(p => [p, x.squidIcMax(p, 0), x.squidIcMax(p, 0.5), x.squidIcMax(p, 1.5)]) };
+x.switchTab('shapiro');
+out.driven = x.ivUp.map(p => [p.i, p.v]);
+out.readout = el('valVavg').textContent;
+x.iRf = 0; x.iBias = 1.4; x.rebuildIVCurve();
+out.overdamped = x.ivUp.map(p => [p.i, p.v]); out.sqrtReadout = el('valVavg').textContent;
+x.betaC = 4; x.iBias = 0.85; x.rebuildIVCurve();
+out.up = x.ivUp.find(p => p.v > 0.05).i; out.down = x.ivDown.find(p => p.v < 0.02).i;
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def check(r):
+    assert abs(r["squid_0.0"][0] - 2) < 1e-9 and r["squid_0.5"][0] < 1e-9
+    assert r["squid_0.5"][2] > r["squid_0.5"][1] > 0.3                    # inductance fills in the zero
+    assert r["overdamped_err"] < 2e-2 and 0.95 < r["switch"] < 1.08 and 0.5 < r["retrap"] < 0.68
+    assert all(count >= 5 and worst < 1e-4 for count, worst in r["steps"].values()), r["steps"]
+
+    page, got = run_page("josephson_squid_viz.html")
+    for gone in ("identically to a double-slit", "defining the Volt", "razor-flat", "Math.min(1.6, iBias)"):
+        assert gone not in page, gone
+    if got is None:
+        return
+    for p, i0, i5, i15 in got["squid"]:
+        for have, bl in ((i0, 0.0), (i5, 0.5), (i15, 1.5)):
+            assert abs(have - squid_ic_max(p, bl)) < 2e-3, (p, bl)
+    v = {round(i, 4): val for i, val in got["driven"]}
+    for i, val in got["driven"][::6]:
+        assert abs(val - locked_voltage(i)) < 0.05, i                     # page = script (unlocked: window error)
+    for n in (1, 2, 3):
+        on = [val for val in v.values() if abs(val / 0.8 - n) < 1e-3]
+        assert len(on) >= 8 and max(abs(val / 0.8 - n) for val in on) < 3e-4, (n, len(on))
+    assert got["readout"] == "0.800" and got["sqrtReadout"] == f"{math.sqrt(1.4 ** 2 - 1):.3f}"
+    assert max(abs(val - (math.sqrt(i * i - 1) if i > 1 else 0)) for i, val in got["overdamped"]) < 1e-3
+    assert 0.97 < got["up"] < 1.08 and 0.52 < got["down"] < 0.63
+    print({"page_switch": got["up"], "page_retrap": got["down"], "page_sqrt_readout": got["sqrtReadout"]})
 
 
 if __name__ == "__main__":
-    main()
+    check(main())
+    print("Lab #60 checks passed")
