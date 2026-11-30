@@ -121,7 +121,7 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Busy Beaver Champions, Chaitin's Ω &amp; Kolmogorov Complexity</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Run exact Turing Machine Busy Beaver champions BB(1)–BB(4) (107 steps) &amp; the July 2024 Coq-proven BB(5) (47.17M steps), enumerate Chaitin's halting probability Ω, and contrast Kolmogorov K(x) against Shannon entropy H.
+          Run the Busy Beaver step champions for 1 to 5 states, build a halting probability for a deliberately weak toy machine, and compare Shannon entropy with the idea of a shortest description.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
@@ -170,7 +170,7 @@
           <div class="flex flex-wrap gap-1.5 pt-1">
             <button class="pill-btn primary" id="btnBbPlay">▶ Play</button>
             <button class="pill-btn" id="btnBbStep">+1 Step</button>
-            <button class="pill-btn" id="btnBbFast">⏭ Run Full / +400</button>
+            <button class="pill-btn" id="btnBbFast">⏭ Run To Halt</button>
             <button class="pill-btn" id="btnBbReset">↺ Reset Tape</button>
           </div>
         </div>
@@ -179,7 +179,7 @@
           <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Active State Transition Table (Read 0 | Read 1)</div>
           <div id="bbRuleTable" class="space-y-1 mono text-[11px] flex-1"></div>
           <div class="text-[10.5px] pt-2 mt-1 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);">
-            <strong>Uncomputable Growth:</strong> BB(1)=1, BB(2)=6, BB(3)=21, BB(4)=107, BB(5)=47,176,870 (Coq-verified July 2024), BB(6) &gt; 10↑↑15, and BB(745) is independent of ZFC!
+            <strong>Uncomputable Growth:</strong> BB(1)=1, BB(2)=6, BB(3)=21, BB(4)=107, BB(5)=47,176,870 (Coq-verified July 2024), BB(6) is at least a tower of tens 15 high, and if ZFC is consistent, it cannot settle the value of BB(745).
           </div>
         </div>
       </div>
@@ -195,7 +195,7 @@
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="omValBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Ω_T = 0.780579</span>
         </div>
         <canvas id="kraftCanvas" style="height: 155px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Monotone Lower-Bound Convergence Ω_T vs. Step Budget T (Uncomputably Slow Limit!)</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Lower bounds Ω_T against the step budget T</div>
         <canvas id="omegaCurveCanvas" style="height: 185px;"></canvas>
       </div>
 
@@ -231,10 +231,10 @@
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs">
-          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Binary Expansion of Ω_T (Martin-Löf Random Real!)</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Binary expansion of Ω_T</div>
           <div id="omBinaryStrip" class="mono text-sm font-bold p-2 rounded-md break-all" style="background: var(--bg); color: var(--emerald);">0.1100011111010100...</div>
           <div class="text-[11px] leading-relaxed" style="color: var(--muted);">
-            <strong>Prefix-Free Instruction Set:</strong> <span class="mono">00</span>=HALT (delimiter), <span class="mono">01</span>=INC, <span class="mono">10</span>=DEC (underflow halts), <span class="mono">11</span>=JNZ 0. Every program <span class="mono">01 11 00</span> loops forever (<span class="mono">r=1→JNZ 0</span>), keeping <span class="mono">Ω &lt; 1</span>! Knowing the first <span class="mono">N</span> bits of true <span class="mono">Ω</span> would decide halting for ALL <span class="mono">N</span>-bit programs!
+            <strong>Prefix-Free Instruction Set:</strong> <span class="mono">00</span>=HALT (delimiter), <span class="mono">01</span>=INC, <span class="mono">10</span>=DEC (underflow halts), <span class="mono">11</span>=JNZ 0. The program <span class="mono">01 11 00</span> loops for ever. <span id="omExact">…</span> So this machine’s Ω is an ordinary computable number. For a <em>universal</em> prefix-free machine no such decision method exists: its Ω is random in Martin-Löf’s sense, and its first N bits would settle halting for all programs up to N bits.
           </div>
         </div>
       </div>
@@ -247,10 +247,10 @@
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">2,048-Bit Visual Raster (64×32) · Can Your Eye Tell π From White Noise?</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="kolmBadge" style="background: rgba(167,139,250,0.16); color: var(--violet);">Binary Digits of π · K(π) = O(1)!</span>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="kolmBadge" style="background: rgba(167,139,250,0.16); color: var(--violet);">…</span>
         </div>
         <canvas id="bitGridCanvas" style="height: 195px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Shannon Bit Entropy H vs. Live LZ78 Compressibility vs. True Kolmogorov Complexity K(x)/N</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Two computable tests: single-bit entropy H and an LZ78 length ratio</div>
         <canvas id="kolmBarCanvas" style="height: 150px;"></canvas>
       </div>
 
@@ -262,9 +262,9 @@
             <div class="mono text-[10px]" id="valKolmPhrases" style="color: var(--muted);">LZ78 phrases: 268</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">True Kolmogorov K(x)</div>
-            <div class="mono text-lg font-bold" id="valKolmTrue" style="color: var(--emerald);">~120 bits</div>
-            <div class="mono text-[10px]" id="valKolmGap" style="color: var(--rose);">UNCOMPUTABLE GAP!</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Short Rule Known</div>
+            <div class="mono text-lg font-bold" id="valKolmTrue" style="color: var(--emerald);">…</div>
+            <div class="mono text-[10px]" id="valKolmGap" style="color: var(--rose);">…</div>
           </div>
         </div>
 
@@ -275,18 +275,24 @@
             <button class="pill-btn" data-ks="periodic">Periodic 0110</button>
             <button class="pill-btn" data-ks="thue">Thue–Morse</button>
             <button class="pill-btn active" data-ks="pi">Binary Digits of π</button>
-            <button class="pill-btn" data-ks="random">IID Random / Ω</button>
+            <button class="pill-btn" data-ks="random">Browser Random Bits</button>
           </div>
-          <button class="pill-btn primary w-full" id="btnFreshRand">🎲 Generate Fresh IID Random Bits</button>
+          <button class="pill-btn primary w-full" id="btnFreshRand">🎲 Fresh Random Bits</button>
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);" id="kolmExplain">
-          <strong>The π Paradox (Why K(x) Is Uncomputable):</strong> The binary digits of <span class="mono">π</span> have maximum Shannon entropy (<span class="mono">H = 1.000</span>) and defeat every local statistical compressor (<span class="mono">LZ78 ≈ 1.03</span>) — yet a tiny ~120-bit Machin/Spigot program outputs all 2,048 bits! By the <strong>Counting Theorem</strong>, 99.90% of all <span class="mono">N</span>-bit strings cannot be compressed by even 10 bits.
+          
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: some perfectly definite quantities cannot be computed by any program.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Busy Beaver.</strong> Theorem (Radó): the longest running time of a halting n-state machine grows faster than any computable function. The values up to n = 5 are proved; the page runs the champion machines, and running one does not prove it is the champion.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Halting probability.</strong> A toy that shows how Ω is built from below. It is far too weak to give an uncomputable number.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Descriptions.</strong> Kolmogorov complexity K, the length of a shortest program, is uncomputable (a theorem). The entropy and LZ78 figures are computable and measure something weaker.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -353,7 +359,7 @@
       },
     },
     3: {
-      goal: 'Exact S(3) = 21 steps · Σ(3) = 5 (Lin–Rado)',
+      goal: 'S(3) = 21 steps (Lin–Radó). Leaves 5 ones; the most any 3-state machine leaves is Σ(3) = 6, by another machine',
       rules: {
         A: [[1, 1, 'B'], [1, 1, 'H']],
         B: [[1, -1, 'B'], [0, 1, 'C']],
@@ -449,7 +455,7 @@
 
     const badge = document.getElementById('bbStatusBadge');
     badge.textContent = halted
-      ? `HALTED ✓ · S(${bbState.n}) = ${bbState.step} · Σ = ${ones}`
+      ? `HALTED ✓ · ${bbState.step.toLocaleString()} steps · ${ones.toLocaleString()} ones`
       : `RUNNING BB(${bbState.n}) · Step ${bbState.step.toLocaleString()} (State ${bbState.st})`;
     badge.style.color = halted ? pal.emerald : pal.gold;
     badge.style.background = halted ? 'rgba(52,211,153,0.16)' : 'rgba(251,191,36,0.16)';
@@ -524,7 +530,34 @@
     e.currentTarget.textContent = bbState.playing ? '⏸ Pause' : '▶ Play';
   });
   document.getElementById('btnBbStep').addEventListener('click', () => { stepBBOne(); drawBB(); });
+  // The 5-state champion run to its end on an array tape (about 47 million steps)
+  function runChampionToHalt(n) {
+    const rules = BB_TABLES[n].rules;
+    const names = Object.keys(rules);
+    const wr = [], mv = [], nx = [];
+    names.forEach(st => rules[st].forEach(([w, d, next]) => { wr.push(w); mv.push(d); nx.push(next === 'H' ? -1 : names.indexOf(next)); }));
+    const tape = new Uint8Array(1 << 18);
+    const mid = 1 << 17;
+    let head = mid, st = 0, step = 0, lo = mid, hi = mid;
+    while (st >= 0) {
+      const k = 2 * st + tape[head];
+      tape[head] = wr[k]; head += mv[k]; st = nx[k]; step++;
+      if (head < lo) lo = head; else if (head > hi) hi = head;
+    }
+    const ones = [];
+    for (let i = lo; i <= hi; i++) if (tape[i]) ones.push(i - mid);
+    return { step, ones, head: head - mid, lo: lo - mid, hi: hi - mid };
+  }
+
   document.getElementById('btnBbFast').addEventListener('click', () => {
+    if (bbState.n === 5) {
+      const r = runChampionToHalt(5);
+      Object.assign(bbState, { step: r.step, head: r.head, st: 'H', minH: r.lo, maxH: r.hi, playing: false });
+      bbState.tape = new Map(r.ones.map(p => [p, 1]));
+      bbState.history.push({ head: r.head, ones: r.ones });
+      drawBB();
+      return;
+    }
     const cap = bbState.n <= 4 ? 200 : 400;
     for (let i = 0; i < cap && bbState.st !== 'H'; i++) stepBBOne();
     drawBB();
@@ -548,6 +581,31 @@
     return [false, st];
   }
 
+  // This machine has one counter and jumps only to the start, so halting can be decided outright.
+  function decidesHalting(ops) {
+    let r = 0;
+    const seen = new Set();
+    for (;;) {
+      // one pass from the first instruction
+      let i = 0, jumped = false;
+      for (; i < ops.length; i++) {
+        const op = ops[i];
+        if (op === 0) return true;
+        if (op === 1) r++;
+        else if (op === 2) { if (r === 0) return true; r--; }
+        else if (r !== 0) { jumped = true; break; }
+      }
+      if (!jumped) return true;
+      if (seen.has(r)) return false;           // same state again: loops for ever
+      seen.add(r);
+      if (r > 2 * ops.length) {                // so large that every later test sees a non-zero counter
+        let delta = 0;
+        for (const op of ops) { if (op === 3) break; delta += op === 1 ? 1 : op === 2 ? -1 : 0; }
+        if (delta >= 0) return false;
+      }
+    }
+  }
+
   const omCache = {};
   function getPrefixPrograms(maxBits) {
     if (omCache[maxBits]) return omCache[maxBits];
@@ -557,7 +615,7 @@
       if (pref.length === k - 1) {
         const ops = [...pref, 0];
         const [halted, st] = runPrefixVM(ops, 40);
-        progs.push({ bits: 2 * k, w: Math.pow(2, -2 * k), halted, st });
+        progs.push({ bits: 2 * k, w: Math.pow(2, -2 * k), halted, st, halts: decidesHalting(ops) });
         return;
       }
       for (const op of [1, 2, 3]) gen([...pref, op], k);
@@ -567,6 +625,7 @@
     return progs;
   }
 
+  let omOut = {};
   const slOmL = document.getElementById('slOmL');
   const slOmT = document.getElementById('slOmT');
   const kraftCanvas = document.getElementById('kraftCanvas');
@@ -584,6 +643,12 @@
       if (p.halted && p.st <= T) { omega += p.w; nHalted++; }
     }
     const nLoop = progs.length - nHalted;
+    let exact = 0, exactLoopers = 0, slowest = 0;
+    for (const p of progs) {
+      if (p.halts) { exact += p.w; if (p.st > slowest) slowest = p.st; } else exactLoopers++;
+    }
+    omOut = { omega, exact, exactLoopers, slowest, kraft, n: progs.length, decided: progs.every(p => p.halts === p.halted) };
+    document.getElementById('omExact').textContent = `Because halting is decidable here, the limit is known exactly: Ω = ${exact.toFixed(6)}, with ${exactLoopers.toLocaleString()} programs proved to loop and no halter needing more than ${slowest} steps.`;
 
     document.getElementById('lblOmL').textContent = `${maxBits} bits (${progs.length.toLocaleString()} programs)`;
     document.getElementById('lblOmT').textContent = `T = ${T} steps`;
@@ -591,7 +656,7 @@
     document.getElementById('omValBadge').textContent = `Ω_T = ${omega.toFixed(6)}`;
     document.getElementById('valOmKraft').textContent = `Kraft ceiling = ${kraft.toFixed(4)}`;
     document.getElementById('valOmCount').textContent = `${nHalted.toLocaleString()} / ${progs.length.toLocaleString()}`;
-    document.getElementById('valOmLoop').textContent = `${nLoop.toLocaleString()} non-halting / >T`;
+    document.getElementById('valOmLoop').textContent = `${nLoop.toLocaleString()} not halted by T`;
 
     // Binary expansion of Omega_T (24 bits)
     let rem = omega, binStr = '0.';
@@ -631,7 +696,7 @@
     kCtx.textAlign = 'left';
     kCtx.fillText(`■ Halting Mass Ω = ${omega.toFixed(4)}`, padL, 16 * km.dpr);
     kCtx.fillStyle = pal.rose;
-    kCtx.fillText(`■ Loops = ${(kraft - omega).toFixed(4)}`, padL + 170 * km.dpr, 16 * km.dpr);
+    kCtx.fillText(`■ not halted yet or looping = ${(kraft - omega).toFixed(4)}`, padL + 170 * km.dpr, 16 * km.dpr);
     kCtx.fillStyle = pal.axis;
     kCtx.textAlign = 'right';
     kCtx.fillText(`Unexplored (3/4)^k = ${(1 - kraft).toFixed(4)}`, padL + bwTot, 16 * km.dpr);
@@ -682,7 +747,7 @@
     cCtx.fillText('0.5', cL - 5 * cm.dpr, cy(0.5) + 3 * cm.dpr);
     cCtx.fillText('0.0', cL - 5 * cm.dpr, cT + ch);
     cCtx.textAlign = 'center';
-    cCtx.fillText('Step Budget T (1 → 24) · Monotonically Increasing Yet Uncomputably Slow', cL + cw / 2, cm.h - 6 * cm.dpr);
+    cCtx.fillText('Step budget T (1 → 24) · rises, and here reaches its limit by T = 7', cL + cw / 2, cm.h - 6 * cm.dpr);
     cCtx.restore();
   }
 
@@ -757,12 +822,13 @@
     return c;
   });
 
+  // No value of K(x) is shown: K cannot be computed. What can be said is whether a short rule is known.
   const KOLM_META = {
-    zeros:    { lbl: 'All Zeros (0000...)',     trueK: 0.01, kTxt: '~12 bits',   gap: 'Trivially Compressible', explain: 'All-zeros has zero Shannon entropy (H = 0), collapses under LZ78, and requires only O(log N) bits to specify ("print N zeros").' },
-    periodic: { lbl: 'Periodic (0110...)',      trueK: 0.015,kTxt: '~16 bits',   gap: 'H = 1.00, Yet K ≈ 0!', explain: 'Periodic 0110... has 50% ones (1-bit Shannon H = 1.00), yet LZ78 immediately spots the period and crushes it.' },
-    thue:     { lbl: 'Thue–Morse (Aperiodic)',  trueK: 0.025,kTxt: '~40 bits',   gap: 'Aperiodic Yet Low K!', explain: 'Thue–Morse never repeats periodically, yet its recursive parity rule (popcount(i) mod 2) gives tiny Kolmogorov complexity K = O(log N)!' },
-    pi:       { lbl: 'Binary Digits of π',      trueK: 0.06, kTxt: '~120 bits',  gap: 'THE π PARADOX (UNCOMPUTABLE!)', explain: 'The binary digits of π have Shannon H = 1.000 and completely defeat LZ78 (ratio > 1.0, indistinguishable from IID noise) — yet a tiny 120-bit Machin/Spigot program generates all 2,048 bits! No algorithm can compute true K(x) in general.' },
-    random:   { lbl: 'IID Random / Chaitin Ω',  trueK: 1.00, kTxt: '~2,048 bits',gap: 'MARTIN-LÖF INCOMPRESSIBLE!', explain: 'By the Counting Theorem, >99.90% of all N-bit strings cannot be compressed by even 10 bits: their shortest program is literally printing the string verbatim (K(x) ≈ N)!' },
+    zeros:    { lbl: 'All zeros', rule: 'print N zeros', gap: 'Short rule, low H', explain: 'No entropy, LZ78 shrinks it, and “print N zeros” describes it in about log₂N bits plus a constant.' },
+    periodic: { lbl: 'Periodic 0110', rule: 'repeat 0110', gap: 'H = 1, short rule', explain: 'Half ones, so the single-bit entropy is 1, yet the period gives a very short description and LZ78 finds it.' },
+    thue:     { lbl: 'Thue–Morse', rule: 'parity of i’s bits', gap: 'Never periodic, short rule', explain: 'The n-th bit is the parity of the number of ones in n, so the description is short although the string never becomes periodic.' },
+    pi:       { lbl: 'Binary digits of π', rule: 'a π algorithm', gap: 'Looks random, short rule', explain: 'Half ones and this LZ78 count does not shrink it, yet a fixed program for π plus the length N produces it. Statistics of symbols cannot see that.' },
+    random:   { lbl: 'Browser random bits', rule: 'none visible', gap: 'Looks random here', explain: 'These come from the browser’s pseudo-random generator, so a short description exists in principle (the generator and its state). They are not Ω. Counting shows that at least 99.8% of all N-bit strings cannot be shortened by 10 bits or more; no test here can certify that a given string is one of them.' },
   };
 
   let kolmKey = 'pi';
@@ -784,10 +850,10 @@
     const H = bitEntropy(bits);
     const lz = lz78CompressRatio(bits);
 
-    document.getElementById('kolmBadge').textContent = `${meta.lbl} · True K ≈ ${meta.kTxt}`;
+    document.getElementById('kolmBadge').textContent = `${meta.lbl} · rule: ${meta.rule}`;
     document.getElementById('valKolmLz').textContent = `${H.toFixed(2)} / ${lz.ratio.toFixed(2)}`;
     document.getElementById('valKolmPhrases').textContent = `LZ78 phrases: ${lz.phrases}`;
-    document.getElementById('valKolmTrue').textContent = meta.kTxt;
+    document.getElementById('valKolmTrue').textContent = meta.rule;
     document.getElementById('valKolmGap').textContent = meta.gap;
     document.getElementById('kolmExplain').innerHTML = `<strong>${meta.gap}:</strong> ${meta.explain}`;
 
@@ -821,9 +887,8 @@
     const items = [
       { lbl: 'Shannon Bit H', val: H, col: pal.accent },
       { lbl: 'LZ78 Ratio',    val: lz.ratio, col: pal.gold },
-      { lbl: 'True K(x) / N', val: meta.trueK, col: meta.trueK > 0.5 ? pal.rose : pal.emerald },
     ];
-    const rowH = bh / 3;
+    const rowH = bh / items.length;
     items.forEach((it, i) => {
       const y = bT + i * rowH;
       bCtx.fillStyle = pal.text;

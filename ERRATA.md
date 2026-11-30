@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69 and 70 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70 and 71 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -821,6 +821,17 @@ Re λ(0) = −0.100, d_c = 8.568, the unstable band and k* = 0.486, the Gray–S
 | E274 | The 2D FFT “matches” k* with 0.494 | One seed. Seeds 70–75 give 0.49 to 0.55, with wavenumber steps of about 0.17 | Script, `data/` |
 | E275 | An activator–inhibitor pair; Gray–Scott patterns as Turing’s instability | Schnakenberg is activator–substrate; the Gray–Scott background is stable and its patterns grow from painted patches | Page |
 | E276 | “RNA Virus Edge (q = 0.10)”; the threshold “explains why DNA error correction had to evolve” | A one-peak toy of about 20 sites; real per-base error rates are far smaller (from general knowledge). The claims are now stated as ideas it has motivated | Page |
+
+### Lab 71 (Busy Beaver, a toy halting probability and description length)
+
+The step champions for 1–5 states, the 1,093 programs, the Kraft sum 0.8665, Ω₁₄ = 0.780579 with 328 loops, and π’s H = 1.00 with a short rule are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E277 | “Σ(3) = 5” | 5 is what the 3-state step champion leaves; Σ(3) = 6, reached by another machine (now run by the script) | Page, script |
+| E278 | The toy machine’s Ω is “Martin-Löf random” and approached “uncomputably slowly” | Halting is decidable for this one-counter machine, so its Ω is computable; no halter needs more than 7 steps. The page now decides every program | Page, script, `data/` |
+| E279 | “True K(x)” of 12, 16, 40, 120 and 2,048 bits; random bits as “Chaitin Ω”, “incompressible” | K cannot be computed and the numbers were typed. The random bits are pseudo-random, not Ω. Counting gives at least 99.8% (not 99.90%) incompressible by 10 bits or more | Page, script |
+| E280 | The “π paradox” shows why K is uncomputable; the header runs BB(5) | π only shows that symbol statistics miss short rules. “Run To Halt” now runs the 5-state champion for all 47,176,870 steps | Page, script |
 
 ### Concept pass on labs 1–8
 
