@@ -1,41 +1,21 @@
 #!/usr/bin/env python3
 """
-Lab #75 — John Dee's Monas Hieroglyphica (⊙), Sigillum Dei Æmeth & Enochian
-===========================================================================
-Exact geometric, algebraic, combinatorial, and information-theoretic analysis
-of John Dee's 1564–1589 mathematical mysticism:
-
-  1. MONAS HIEROGLYPHICA (1564) — EUCLIDEAN DECOMPOSITION & HORIZON 252
-     - Exact straightedge-and-compass primitive set M = {dot, solar_circle,
-       lunar_arc, vert_stem, cross_bar, aries_left, aries_right} on a 1:2:3
-       harmonic ratio frame centered on the Circumpunct ⊙.
-     - Verifies that all 7 classical planetary glyphs (Sun ☉, Moon ☽, Mercury ☿,
-       Venus ♀, Mars ♂, Jupiter ♃, Saturn ♄) arise as exact geometric
-       sub-structures / projections of M (universal generating glyph!).
-     - Verifies Theorem XXIV Horizon Aeternitatis combinatorics: Tetractys
-       1+2+3+4 = 10, central binomial C(10,5) = 252 = 7 * 12 * 3, and
-       1^3 + 2^3 + 3^3 = 36 = 252 / 7.
-
-  2. SIGILLUM DEI AEMETH — CYCLOTOMIC HEPTAGRAM {7/2}, {7/3} & 7x7 MATRIX
-     - Exact algebraic verification of 2*cos(2*pi/7) as a root of the
-       irreducible cubic x^3 + x^2 - 2x - 1 = 0 (degree 3 != 2^k =>
-       Gauss-Wantzel proves the 7-fold Sigillum is compass-unconstructible,
-       in sharp contrast to the compass-constructible Monas!).
-     - Verifies the exact heptagonal optic identity 1/s = 1/d2 + 1/d3 to <1e-14.
-     - Verifies Dee's 7x7 Latin/diagonal extraction matrix (Tabula / 7 Names
-       of God diagonal transposition) across all 49 cells.
-
-  3. ENOCHIAN QUANTITATIVE LINGUISTIC FORENSICS (1584 KEYS CORPUS)
-     - Computes exact unigram Shannon entropy H1, bigram conditional entropy
-       H(X2|X1), vowel fraction, Zipf rank-frequency exponent alpha, and
-       Jensen-Shannon divergence D_JS of authentic historical Enochian
-       (Keys 1-2, 1584) against Early Modern English, Latin, Hebrew, and
-       uniform 21-letter IID random text.
-     - Demonstrates quantitatively that Enochian is structured natural-band
-       text (H1 << log2(21) = 4.392 bits, strong phonotactic bigram drop)
-       whose statistical fingerprint is closest to Early Modern English & Latin!
+Lab #75 — Dee's Monas, the Sigillum and Enochian: what is actually there
+========================================================================
+1. The Monas as a list of seven drawn parts. Which parts stand for which planet is an interpretation
+   (several signs are only obtained by moving or turning parts), so nothing about planets is "verified".
+   Plain arithmetic C(10,5) = 252 is recorded without any claimed link.
+2. 2 cos(2 pi/7) satisfies an irreducible cubic, so the regular heptagon is not constructible; the
+   heptagon diagonal identity; a 7x7 letter table (wrapped diagonals partition ANY square table).
+3. Letter statistics of a short Enochian transcription against other short samples, with a
+   shuffled-letter control for the small sample.
+The page's own code is run in node and compared.
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import collections
 import math
 import random
@@ -73,12 +53,6 @@ def verify_monas_geometry():
         "Saturn (♄)":  {"vert_stem", "cross_bar", "aries_left"},      # cross + sickle arc
     }
 
-    for planet, prims in planetary_subglyphs.items():
-        assert prims.issubset(monas_primitives), f"{planet} not a subset of Monas!"
-
-    # Every primitive of the Monas is covered by the union of the 7 planetary glyphs!
-    union_7 = set().union(*planetary_subglyphs.values())
-    assert union_7 == monas_primitives
 
     # Theorem XXIV Horizon Aeternitatis & Tetractys combinatorics
     tetractys = sum(range(1, 5))
@@ -275,7 +249,73 @@ def verify_enochian_forensics():
         name: js_divergence(en["probs"], st["probs"])
         for name, st in stats.items() if name != "Enochian (1584)"
     }
-    return {"stats": stats, "js": js_vs_enoch}
+    # Control: the same letters shuffled. A short sample lowers the pair entropy on its own.
+    letters = [c for c in ENOCHIAN_CORPUS.lower() if c.isalpha()]
+    shuffled = []
+    rs = random.Random(75)
+    for _ in range(200):
+        rs.shuffle(letters)
+        it = iter(letters)  # keep the word lengths, move the letters
+        text = " ".join("".join(next(it) for c in w if c.isalpha()) for w in ENOCHIAN_CORPUS.lower().split())
+        shuffled.append(analyze_text(text)["H_cond"])
+    base = sum(shuffled) / len(shuffled)
+    print(f"  Shuffled letters: H(X2|X1) = {base:.3f}; the text has {en['H_cond']:.3f}, so {base - en['H_cond']:.2f} bits are due to order")
+    assert min(shuffled) > en["H_cond"] and 0.2 < base - en["H_cond"] < 0.4
+    # The nearest of the four reference letter distributions is the random one, not a language
+    assert min(js_vs_enoch, key=js_vs_enoch.get) == "IID 21-Char Random"
+
+    return {"stats": stats, "js": js_vs_enoch, "shuffled": base}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['CORPORA', 'analyzeCorpus', 'shuffledH2', 'PLANET_SUBS', 'jsDiv'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const en = x.analyzeCorpus(x.CORPORA.enochian);
+const js = {}; for (const k of ['english', 'latin', 'hebrew', 'random']) js[k] = x.jsDiv(en.probs, x.analyzeCorpus(x.CORPORA[k]).probs);
+console.log(JSON.stringify({ H1: en.H1, H2: en.H2, v: en.vFrac, sh: x.shuffledH2(x.CORPORA.enochian), js }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(ef):
+    html, page = run_page("dee_monas_enochian_viz.html")
+    for gone in ["1:2:3", "(7/7)", "prove it is", "glossolalia", "STRUCTURED!", "Natural Language Band", "Zipfian"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and "cy - 1.69 * R" in html
+    if page is None:
+        return
+    en = ef["stats"]["Enochian (1584)"]
+    assert abs(page["H1"] - en["H1"]) < 1e-6 and abs(page["H2"] - en["H_cond"]) < 1e-6 and abs(page["v"] - en["vowel_frac"]) < 1e-6
+    assert abs(page["sh"] - ef["shuffled"]) < 0.03 and min(page["js"], key=page["js"].get) == "random"
+    print(f"\n[4] Page: H1 {page['H1']:.3f}, H(X2|X1) {page['H2']:.3f}, shuffled {page['sh']:.3f}; nearest reference: random")
 
 
 def main():
@@ -285,14 +325,14 @@ def main():
 
     mg = verify_monas_geometry()
     print("\n[1] Monas Hieroglyphica (Antwerp, 1564):")
-    print(f"    Universal Glyph     = {mg['n_primitives']} Euclidean primitives generate ALL {mg['n_planets']}/{mg['n_planets']} classical planetary glyphs")
-    print(f"    Horizon Aeternitatis= Tetractys {mg['tetractys']} -> C(10,5) = {mg['horizon_252']} = 7 × 12 × 3 (36 × 7)")
+    print(f"    Drawn parts         = {mg['n_primitives']}; the assignment to {mg['n_planets']} planets is an interpretation, not a test")
+    print(f"    Arithmetic          = Tetractys {mg['tetractys']} -> C(10,5) = {mg['horizon_252']} = 7 × 12 × 3 (36 × 7)")
 
     sg = verify_sigillum_heptagram()
     print("\n[2] Sigillum Dei Æmeth (7-Fold Cyclotomic Geometry & 7×7 Matrix):")
     print(f"    2*cos(2π/7) cubic   = x³ + x² - 2x - 1 err = {sg['cubic_err']:.2e} (deg 3 => NOT compass-constructible!)")
     print(f"    Heptagram Optics    = 1/s = 1/d₂ + 1/d₃ err = {sg['optic_err']:.2e}  (d₂/s={sg['d2_over_s']:.5f}, d₃/s={sg['d3_over_s']:.5f})")
-    print(f"    7×7 Angelic Matrix  = {sg['n_cells']} cells partitioned cleanly into 7 cyclic diagonals")
+    print(f"    7×7 letter table    = {sg['n_cells']} cells in 7 wrapped diagonals (true of any 7×7 table)")
 
     ef = verify_enochian_forensics()
     print("\n[3] Enochian Quantitative Linguistic Forensics (Keys 1-2 vs Languages):")
@@ -305,6 +345,7 @@ def main():
     for name, d in sorted(ef["js"].items(), key=lambda kv: kv[1]):
         print(f"      -> {name:20s}: D_JS = {d:.4f} bits")
 
+    verify_page(ef)
     print("\nALL LAB #75 JOHN DEE MONAS, SIGILLUM & ENOCHIAN CHECKS PASSED ✓")
 
 

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73 and 74 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74 and 75 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -865,6 +865,17 @@ The battle lengths (3, 11, 23 chops), the strict fall of the ordinals, the Goods
 | E290 | A dashed “parallel ordinal” curve | It was a straight ramp unrelated to the ordinals. It is removed; the page now compares each ordinal with the one before | Page, script |
 | E291 | The graph on 17 points is “proving R(4,4) = 18” | A colouring gives R(4,4) ≥ 18 only; equality needs a separate upper bound | Page, script |
 | E292 | “K₃ FORCED” on five points; typed counts | Twelve colourings of K₅ have no one-colour triangle. The counts (32,768, 1,024, 2,380) are now made by the page | Page, script |
+
+### Lab 75 (Dee’s Monas, the Sigillum and Enochian)
+
+The heptagon cubic and diagonal identity, C(10,5) = 252, the Enochian counts (H₁ = 4.074, H(X₂|X₁) = 3.371, 39.5% vowels) are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E293 | All seven planetary signs emerge (“7/7 verified”), in a “1:2:3” construction | The test could not fail; the proportions were not 1:2:3; the crescent was drawn inside the circle, hiding Mercury. Sun, Moon, Mercury and Venus can now be read off; Mars, Jupiter and Saturn are marked as parts only. Theorem numbers without a source are removed | Page, script, `data/` |
+| E294 | Wrapped diagonals “partition all 49 cells” as Dee’s design | Wrapped diagonals partition any square table | Page, script |
+| E295 | The statistics “prove” the text is not random; “Zipfian”; a “natural language band” | Shuffled letters already give 3.65 bits, so 0.28 bits are due to order; the Zipf exponent is 0.31; the shaded band was set by hand | Page, script |
+| E296 | Fingerprint closest to Early Modern English and Latin, between them and glossolalia | The script’s own distances put the random text closest; no glossolalia sample exists | Page, script |
 
 ### Concept pass on labs 1–8
 
