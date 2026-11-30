@@ -13,12 +13,20 @@ Pure exact F_2 simplicial homology & persistence column-reduction engine (no ext
      - Figure-Eight S^1 v S^1: exactly 2 dominant long-lived H1 loops (b1 = 2)!
      - 3-Cluster Cloud: exactly 3 dominant H0 bars, 0 significant H1 loops!
      - Octahedron 2-Sphere S^2: exact F_2 Betti numbers (b0, b1, b2) = (1, 0, 1), chi = 2!
-  4. Bottleneck Stability Theorem (Cohen-Steiner, Edelsbrunner & Harer 2007):
-     - Under Hausdorff perturbations d_H <= delta (0.04, 0.08, 0.14), verifies
-       d_B(Dgm_1(X), Dgm_1(X_delta)) <= 2 * d_H(X, X_delta) strictly while signal/noise > 6x!
+  4. Bottleneck stability for Rips complexes (Chazal et al. 2009, after Cohen-Steiner,
+     Edelsbrunner & Harer 2007), checked on samples:
+     - Under Hausdorff perturbations d_H <= delta (0.04, 0.08, 0.14), checks
+       d_B(Dgm_1(X), Dgm_1(X_delta)) <= 2 * d_H(X, X_delta) 
+  5. The page: its live Betti numbers against this script's ranks on the same clouds, and its
+     d_B against an exact bottleneck distance computed here.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -269,12 +277,129 @@ def test_3_bottleneck_stability(pts_clean: np.ndarray, clean_loop):
         assert d_B <= 2.0 * d_H + 1e-12, f"Bottleneck stability violated: {d_B} > {2*d_H}"
 
 
+def bottleneck(a, b) -> float:
+    """Exact bottleneck distance between two finite diagrams (diagonal matching allowed)."""
+    n, m = len(a), len(b)
+    size = n + m
+
+    def cost(i, j):
+        if i < n and j < m:
+            return max(abs(a[i][0] - b[j][0]), abs(a[i][1] - b[j][1]))
+        if i < n:
+            return 0.5 * (a[i][1] - a[i][0]) if j - m == i else math.inf
+        if j < m:
+            return 0.5 * (b[j][1] - b[j][0]) if i - n == j else math.inf
+        return 0.0
+
+    C = [[cost(i, j) for j in range(size)] for i in range(size)]
+    values = sorted({c for row in C for c in row if c < math.inf})
+
+    def perfect(t):
+        match = [-1] * size
+
+        def augment(i, seen):
+            for j in range(size):
+                if C[i][j] <= t and j not in seen:
+                    seen.add(j)
+                    if match[j] < 0 or augment(match[j], seen):
+                        match[j] = i
+                        return True
+            return False
+
+        return all(augment(i, set()) for i in range(size))
+
+    lo, hi = 0, len(values) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if perfect(values[mid]):
+            hi = mid
+        else:
+            lo = mid + 1
+    return values[lo] if values else 0.0
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', checked: true, width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {} });
+const box = { addEventListener() {}, requestAnimationFrame: () => 0, setInterval: () => 1, clearInterval() {},
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={get pts(){return points},get st(){return stabRes},CLEAN_18};' + src.slice(end), box);
+const x = box.x, out = { clouds: [], stab: [] };
+for (const name of ['circle', 'fig8', 'odot', 'clusters']) {
+  box.loadCloud(name);
+  const rows = [];
+  for (const e of [0.3, 0.6, 0.9, 1.2, 1.6]) { box.onEpsSlider(String(e)); rows.push([e, el('kpiBetti').textContent, el('kpiSimp').textContent]); }
+  box.switchTab(2); const dsq = el('kpiDsq').textContent; box.switchTab(0);
+  out.clouds.push({ name, pts: x.pts, rows, dsq });
+}
+box.switchTab(1);
+for (const d of [0, 0.04, 0.08, 0.18, 0.24]) {
+  for (let k = 0; k < 4; k++) {
+    box.setDeltaPreset(d); box.resampleNoise();
+    out.stab.push({ noisy: x.st.noisy, dB: x.st.dB, dH: x.st.dH, h1: x.st.res.h1, text: el('kpiStabOk').textContent });
+  }
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def test_4_page(clean_loop):
+    print("\n" + "=" * 74)
+    print("4. THE PAGE AGAINST THIS SCRIPT")
+    print("=" * 74)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "persistent_homology_tda_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=600)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    lifetimes = {}
+    for c in p["clouds"]:
+        pts = np.array(c["pts"])
+        simps = build_vr_filtration(pts, max_eps=2.05)
+        for e, betti, simp in c["rows"]:
+            V, E, F, b0, b1, _ = betti_at_eps(simps, e)
+            assert betti == f"β₀={b0}, β₁={b1}" and simp == f"{V}, {E}, {F}", (c["name"], e, betti, simp)
+        _, h1, _ = compute_persistence_f2(simps)
+        lifetimes[c["name"]] = max((d - b for b, d in h1), default=0.0)
+        assert c["dsq"].startswith("0 of "), c["dsq"]
+        print(f"  {c['name']:9s}: page Betti numbers equal this script's at 5 scales; longest loop {lifetimes[c['name']]:.3f}")
+    ring = np.array(next(c for c in p["clouds"] if c["name"] == "odot")["pts"])[:-1]
+    _, h1_ring, _ = compute_persistence_f2(build_vr_filtration(ring, max_eps=2.05))
+    ring_life = max(d - b for b, d in h1_ring)
+    print(f"  circumpunct ring without its centre: longest loop {ring_life:.3f}")
+    assert ring_life > 1.5 * lifetimes["odot"], "the centre point must shorten the loop"
+    assert lifetimes["circle"] > 1.0 and lifetimes["clusters"] < 0.4
+
+    clean = [list(clean_loop)]
+    worst = 0.0
+    for s in p["stab"]:
+        noisy = np.array(s["noisy"])
+        _, h1, _ = compute_persistence_f2(build_vr_filtration(noisy, max_eps=2.05))
+        exact = bottleneck(clean, [list(v) for v in h1])
+        worst = max(worst, abs(exact - s["dB"]))
+        assert exact <= 2 * s["dH"] + 1e-9 and s["text"] == "d_B ≤ 2d_H", (exact, s["dH"], s["text"])
+    print(f"  {len(p['stab'])} page samples: page d_B vs exact bottleneck distance, worst difference {worst:.2e}")
+    assert worst < 1e-9
+
+
 def main():
     pts_clean, clean_loop = test_1_exact_circle_and_euler()
     test_2_canonical_topologies()
     test_3_bottleneck_stability(pts_clean, clean_loop)
+    test_4_page(clean_loop)
     print("\n" + "=" * 74)
-    print("ALL LAB #97 PERSISTENT HOMOLOGY (TDA) PROOFS VERIFIED SUCCESSFULLY!")
+    print("ALL LAB #97 CHECKS PASSED")
     print("=" * 74)
 
 

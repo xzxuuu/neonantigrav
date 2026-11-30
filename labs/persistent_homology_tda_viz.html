@@ -140,15 +140,15 @@
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
         <span class="pill mono" style="color:var(--accent);">∂₁ ∘ ∂₂ ≡ 0 (mod 2) · H_k = ker(∂_k) / im(∂_{k+1})</span>
         <span class="pill mono" style="color:var(--gold);">S¹ Rips: birth 2sin(π/n) → death √3</span>
-        <span class="pill mono" style="color:var(--violet);">Bottleneck Stability: d_B ≤ 2 d_H</span>
+        <span class="pill mono" style="color:var(--violet);">Stability for Rips: d_B ≤ 2 d_H</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        How do you measure the <strong style="color:var(--text);">true shape of noisy data</strong> across every scale at once? Grow balls around each point to build the <strong style="color:var(--accent);">Vietoris–Rips simplicial complex K(ε)</strong>, reduce the exact <strong style="color:var(--emerald);">𝔽₂ boundary matrix ∂</strong> live in-browser, and read off the <strong style="color:var(--gold);">Betti Barcodes (H₀ components &amp; H₁ loops)</strong>. Click anywhere on the point cloud to add new points and watch homology recompute instantaneously!
+        Which holes does a point cloud have, and at what scale? Join points closer than <span class="mono">ε</span>, fill every triangle whose three sides are present (the <strong style="color:var(--accent);">Vietoris–Rips complex</strong>), compute homology over <strong style="color:var(--emerald);">𝔽₂</strong> live, and record when each component and loop appears and disappears: the <strong style="color:var(--gold);">barcode</strong>. Click the cloud to add points. (The complex is not the same as the union of the ε/2 balls: three balls that only meet in pairs still give a filled triangle.)
       </p>
       <div class="flex flex-wrap gap-2 mt-3">
         <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Vietoris–Rips &amp; Betti Barcodes ⊙</button>
         <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Persistence Diagram &amp; Bottleneck Stability</button>
-        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Betti Curves β_k(ε) &amp; ∂² = 0 Proof</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Betti Curves β_k(ε) &amp; ∂² = 0</button>
       </div>
     </div>
 
@@ -166,7 +166,7 @@
         <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--accent);">▬</span> H₀ Connected Components</span>
-          <span><span style="color:var(--gold);">▬</span> H₁ Topological Loops (Signal!)</span>
+          <span><span style="color:var(--gold);">▬</span> H₁ Loops</span>
           <span><span style="color:var(--violet);">▲</span> 2-Simplices (Filled Triangles)</span>
           <span><span style="color:var(--emerald);">┃</span> Active Filtration ε</span>
         </div>
@@ -229,7 +229,7 @@
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Every time a loop closes, an <strong style="color:var(--gold);">H₁ bar</strong> is born; when triangles span across its interior (<span class="mono">ε = √3 ≈ 1.732</span> on unit <span class="mono">S¹</span>), the bar dies! Long bars = true macroscopic topology; short bars = sampling noise!
+            Every time a loop closes, an <strong style="color:var(--gold);">H₁ bar</strong> is born; when triangles span across its interior (<span class="mono">ε = √3 ≈ 1.732</span> on unit <span class="mono">S¹</span>), the bar dies! As a rule of thumb, long bars are read as signal and short ones as noise.
           </div>
         </div>
       </div>
@@ -242,14 +242,14 @@
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
             PERSISTENCE DIAGRAM (BIRTH vs DEATH) &amp; BOTTLENECK STABILITY d_B(Dgm₁) ≤ 2 d_H
           </div>
-          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">BOTTLENECK STABILITY SATISFIED: d_B ≤ 2 d_H ✓</span>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">—</span>
         </div>
         <canvas id="cv1" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--gold);">★</span> Clean 18-gon S¹ Feature (0.347, 1.732)</span>
           <span><span style="color:var(--emerald);">●</span> Perturbed H₁ Loop</span>
           <span><span style="color:var(--accent);">●</span> H₀ Components</span>
-          <span><span style="color:var(--rose);">▢</span> Guaranteed Stability Box ±2 d_H</span>
+          <span><span style="color:var(--rose);">▢</span> Box ±2 d_H around the clean point</span>
         </div>
       </div>
 
@@ -291,12 +291,12 @@
               <div id="kpiBound" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Stability Verdict</div>
-              <div id="kpiStabOk" class="mono text-sm font-bold" style="color:var(--gold);">PROVEN ✓</div>
+              <div class="text-[10px]" style="color:var(--muted);">This sample</div>
+              <div id="kpiStabOk" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            The <strong style="color:var(--text);">Bottleneck Stability Theorem</strong> guarantees that small Hausdorff noise <span class="mono">d_H</span> can NEVER move a persistence point outside the <span class="mono" style="color:var(--rose);">L_∞ box of radius 2 d_H</span> — making topological features provably robust to real-world measurement jitter!
+            The <strong style="color:var(--text);">stability theorem</strong> says the clean and noisy diagrams can be matched so that no point moves more than <span class="mono">2 d_H</span> in either coordinate, where an unmatched short bar goes to the diagonal. For Rips complexes this is due to Chazal, Cohen-Steiner, Guibas, Mémoli and Oudot (2009), building on Cohen-Steiner, Edelsbrunner and Harer (2007). The readout checks it on this sample; the proof is theirs. It bounds how far features move; it does not say a long bar is a true feature of the data’s source.
           </div>
         </div>
       </div>
@@ -309,13 +309,13 @@
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
             EXACT BETTI CURVES β₀(ε), β₁(ε) &amp; SIMPLICIAL CHAIN COMPLEX ∂₁ ∘ ∂₂ ≡ 0 (mod 2)
           </div>
-          <span class="pill mono" style="color:var(--emerald);">d₁ ∘ d₂ = 0 (0 VIOLATIONS) · OCTAHEDRON S² BETTI (1, 0, 1) ✓</span>
+          <span class="pill mono" style="color:var(--emerald);">∂₁ ∘ ∂₂ = 0 · OCTAHEDRON (SCRIPT) BETTI (1, 0, 1)</span>
         </div>
         <canvas id="cv2" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--accent);">━</span> β₀(ε) Connected Components</span>
           <span><span style="color:var(--gold);">━</span> β₁(ε) Independent 1D Loops</span>
-          <span><span style="color:var(--emerald);">■</span> Exact Topological Plateau Window</span>
+          <span>Same cloud as the first tab</span>
         </div>
       </div>
 
@@ -334,24 +334,24 @@
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Verified Python Proof Benchmarks
+            Python script (18-gon, octahedron) and this cloud
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">18-gon Birth Err</div>
-              <div class="mono text-sm font-bold" style="color:var(--emerald);">7.77e−16 ✓</div>
+              <div class="mono text-sm font-bold" style="color:var(--emerald);">7.77e−16</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">18-gon Death √3</div>
-              <div class="mono text-sm font-bold" style="color:var(--gold);">0.00e+00 ✓</div>
+              <div class="mono text-sm font-bold" style="color:var(--gold);">0.00e+00</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">Octahedron S²</div>
               <div class="mono text-sm font-bold" style="color:var(--accent);">(1, 0, 1) χ=2</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Chain Axiom ∂²=0</div>
-              <div class="mono text-sm font-bold" style="color:var(--violet);">0 / 402 Errs ✓</div>
+              <div class="text-[10px]" style="color:var(--muted);">∂∂ ≠ 0, this cloud</div>
+              <div class="mono text-sm font-bold" style="color:var(--violet);" id="kpiDsq">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
@@ -363,7 +363,13 @@
 
   </div>
 
-  <script>
+    <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: a hole is described by the range of scales over which it exists.</strong> Sweep ε on the circle and one loop bar lasts far longer than the rest; load the three clusters and none does. On the circumpunct, the central point lets triangles fill the ring much sooner, so its loop is short-lived compared with the same ring without it.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Theorems:</strong> ∂∂ = 0, the Euler–Poincaré formula, stability of the diagram under small movements of the points. <strong style="color:var(--text)">Computed live:</strong> components and loops over 𝔽₂ (voids, β₂, are not computed here). <strong style="color:var(--text)">Rule of thumb, not a theorem:</strong> long bars are signal and short bars noise.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs.</strong> The first and third show the same cloud: bars and the curves that count them. The second is its own experiment on a regular 18-gon and does not use that cloud.</p>
+  </section>
+
+<script>
   (() => {
     function isLight() {
       return document.documentElement.classList.contains('light') || document.body.classList.contains('light');
@@ -428,6 +434,7 @@
       const idxOf = new Map(simplices.map((s, idx) => [s.key, idx]));
       const m = simplices.length;
       const cols = new Array(m).fill(0n);
+      // (filled below) number of triangles whose boundary has a non-zero boundary
 
       for (let j = 0; j < m; j++) {
         const s = simplices[j];
@@ -441,6 +448,14 @@
         }
       }
 
+      let dsq = 0, triangles = 0;
+      for (let j = 0; j < m; j++) {
+        if (simplices[j].dim !== 2) continue;
+        triangles++;
+        let rest = cols[j], acc = 0n;
+        while (rest !== 0n) { const r = bitLengthBig(rest) - 1; acc ^= cols[r]; rest ^= 1n << BigInt(r); }
+        if (acc !== 0n) dsq++;
+      }
       const pivotCol = new Map();
       const paired = new Set();
       const h0 = [], h1 = [];
@@ -472,7 +487,7 @@
       }
       h0.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
       h1.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
-      return { simplices, h0, h1 };
+      return { dsq, triangles, simplices, h0, h1 };
     }
     window.drawTab0 = function() { drawTab0(); };
 
@@ -953,8 +968,8 @@
       document.getElementById('kpiDB').textContent = stabRes.dB.toFixed(4);
       document.getElementById('kpiBound').textContent = (2 * stabRes.dH).toFixed(4);
       const ok = stabRes.dB <= 2 * stabRes.dH + 1e-9;
-      document.getElementById('kpiStabOk').textContent = ok ? 'd_B ≤ 2d_H ✓' : 'EXCEEDED';
-      document.getElementById('t1StatusPill').textContent = 'BOTTLENECK STABILITY: d_B = ' + stabRes.dB.toFixed(4) + ' ≤ 2·d_H = ' + (2 * stabRes.dH).toFixed(4) + ' ✓';
+      document.getElementById('kpiStabOk').textContent = ok ? 'd_B ≤ 2d_H' : 'EXCEEDED';
+      document.getElementById('t1StatusPill').textContent = 'THIS SAMPLE: d_B = ' + stabRes.dB.toFixed(4) + (ok ? ' ≤ ' : ' > ') + '2·d_H = ' + (2 * stabRes.dH).toFixed(4);
       ctx.textAlign = 'left';
     }
 
@@ -1035,6 +1050,7 @@
       const boxW = 68, boxH = 44, by = 78;
       const xs = [rx0 + 18, rx0 + 114, rx0 + 210, rx0 + 300];
       const names = ['C₂ (Δ)', 'C₁ (—)', 'C₀ (•)', '0'];
+      document.getElementById('kpiDsq').textContent = tdaRes ? tdaRes.dsq + ' of ' + tdaRes.triangles : '—';
       const cols = [P.violet, P.accent, P.gold, P.muted];
       names.forEach((nm, i) => {
         ctx.fillStyle = P.cardFill; ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.6;
@@ -1054,14 +1070,14 @@
       ctx.fillStyle = P.cardFill; ctx.strokeStyle = P.emerald; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.roundRect(rx0, 154, rw, 276, 10); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'left'; ctx.fillStyle = P.emerald; ctx.font = '700 11.5px ui-monospace, monospace';
-      ctx.fillText('EXACT HOMOLOGY & EULER–POINCARÉ LAWS', rx0 + 14, 178);
+      ctx.fillText('HOMOLOGY & EULER–POINCARÉ', rx0 + 14, 178);
       const rows = [
         [P.violet, '• Boundary of Boundary: ∂₁ ∘ ∂₂ ≡ 0 (mod 2)'],
         [P.text,   '• k-th Homology: H_k = ker(∂_k) / im(∂_{k+1})'],
         [P.gold,   '• Euler–Poincaré: χ = V − E + F = β₀ − β₁ + β₂'],
-        [P.accent, '• 18-gon S¹ Exact: birth 0.3473 → death √3=1.7321'],
-        [P.emerald,'• Figure-8 S¹∨S¹: exact 2 long H₁ loops (β₁=2)'],
-        [P.accent, '• Octahedron S²: (V,E,F)=(6,12,8) → (1,0,1), χ=2'],
+        [P.accent, '• 18-gon (script): birth 0.3473, death √3'],
+        [P.emerald,'• Figure-8 sample: two long H₁ bars'],
+        [P.accent, '• Octahedron (script): Betti (1,0,1), χ=2'],
         [P.rose,   '• Stability: d_B(Dgm(X), Dgm(Y)) ≤ 2 d_H(X, Y)'],
         [P.muted,  '• Pure F₂ column-reduction runs live in browser!']
       ];

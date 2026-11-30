@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95 and 96 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96 and 97 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1122,6 +1122,17 @@ Gauge invariance of loops, the exact 2D plaquette and area law, Wegner’s duali
 | E391 | Area law → perimeter law shown by W(2,2) | One loop size cannot separate them; the Creutz ratio χ(2,2) is now computed and plotted | Page, script |
 | E392 | “Explains quark confinement from first principles”; “exact β_c” | Toy theories, no SU(3) and no proof; β_c rests on a numerical Ising value | Page |
 | E393 | “0.03% plaquette error, χ(2,2) 0.0% error” | Each was taken at its better coupling; the other values are 0.52% and 8.9% | `data/` |
+
+### Lab 97 (persistent homology)
+
+The live 𝔽₂ homology, the preset Betti numbers, the 18-gon birth and death, the bottleneck distance and every checked case of d_B ≤ 2d_H are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E394 | “Stability verdict: PROVEN” | The page checks one sample; the proof is the theorem’s | Page |
+| E395 | Stability for Rips diagrams credited to Cohen-Steiner, Edelsbrunner and Harer 2007 | That paper treats functions; the Rips form is due to Chazal et al. 2009. Points may also match to the diagonal | Page, script, `data/` |
+| E396 | “Grow balls around each point to build” the Rips complex; “true shape of noisy data” | The Rips complex fills a triangle when its balls meet in pairs only; long bars being signal is a rule of thumb | Page |
+| E397 | A legend for a shaded “plateau window”; typed “0 / 402” for ∂²=0 | No shading is drawn; ∂²=0 is now counted for the cloud on screen | Page, script |
 
 ### Concept pass on labs 1–8
 
