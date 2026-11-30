@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy only, about a minute
+    python3 -B errata/discovery_checks.py        # NumPy only, about two minutes
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -115,8 +115,89 @@ def d01_moat_cutoff():
     assert all(reach[d] > 1059.9 for d in (16, 18, 20)) and reach[10] < 1030
 
 
+def d02_control_is_monotone_too():
+    """E420-E423: rho = +/-1 also holds without weight decay, so it does not mark grokking."""
+    import grokking_ricci_entropy_discovery as g
+
+    data = json.loads((ROOT / "research/grokking_ricci_entropy_data.json").read_text())
+    p, H = 31, 96
+    runs = ("grok", "grok_strong", "mem")
+
+    # E421: one quantity under two names, and exp() of another (tolerances are the JSON's rounding).
+    gap = max(abs(x["circ_defect"] ** 2 - (1 - x["fourier_diag"])) for r in runs for x in data[r])
+    assert gap < 2e-4 and all(abs(x["d_eff"] - math.exp(x["S_eff"])) < 5e-3 for r in runs for x in data[r])
+
+    # E422, E423: the saved numbers behind "+29.7% pre-onset", the "Perelman W" and the ep 840 label.
+    at = {r: {x["ep"]: x for x in data[r]} for r in runs}
+    s = [at["grok"][e]["S_eff"] for e in (80, 360, 3200)]
+    assert data["ep_grok_start"] == 360 and 0.2 <= at["grok"][360]["te_acc"] < 0.23
+    assert abs((s[1] - s[0]) / (s[2] - s[0]) - 0.297) < 0.002
+    assert data["audit"]["W_rep"]["mono_pct"] < 60 and at["grok"][3200]["W_rep"] < at["grok"][80]["W_rep"]
+    assert abs(at["grok"][840]["circ_defect"] - 0.308) < 0.001
+
+    def setup(seed):  # the script's split and initialisation, with the seed free
+        rng = np.random.default_rng(seed)
+        a, b = (m.ravel() for m in np.meshgrid(np.arange(p), np.arange(p), indexing="ij"))
+        y = (a + b) % p
+        perm, n = rng.permutation(p * p), int(round(0.45 * p * p))
+        splits = [(a[i], b[i], y[i]) for i in (perm[:n], perm[n:])]
+        init = [rng.normal(0.0, 1.4 / math.sqrt(H), size=shape) * 2.3 for shape in [(p, H), (p, H), (H, p)]]
+        return splits + init
+
+    def measure(E):
+        m = g.measure_representation_geometry(E, 0, 1, 1, p)  # the three used here ignore the neuron pair
+        Ec = E - E.mean(axis=0)
+        return m["S_eff"], m["fourier_diag"], float(np.linalg.norm(Ec))
+
+    def rho(rows, key):
+        return g.spearman_corr(np.arange(len(rows)), np.array([r[key] for r in rows]))
+
+    seen = {k: [] for k in ("ctrl_rho", "grok_rho", "strong_rho", "ctrl_te", "ctrl_share", "grok_share",
+                            "pre_S", "pre_norm")}
+    for seed in [137, *range(10)]:
+        args, traj = setup(seed), {}
+        for wd in (1.2, 2.4, 0.0):
+            traj[wd] = []
+            for x in g.train_modular_mlp(p, H, *args, wd, n_epochs=3200, check_every=40):
+                S, F, norm = measure(x["E"])
+                traj[wd].append({"ep": x["ep"], "tr": x["tr_acc"], "te": x["te_acc"], "S": S, "F": F, "norm": norm})
+        a = traj[1.2]
+        mem, onset, done = (next(r["ep"] for r in a if r[k] >= v) for k, v in
+                            [("tr", 0.99), ("te", 0.2), ("te", 0.98)])
+        window = {wd: [r for r in t if mem <= r["ep"] <= done] for wd, t in traj.items()}
+        assert a[-1]["te"] > 0.99 and traj[2.4][-1]["te"] > 0.99 and traj[0.0][-1]["tr"] == 1.0
+        for k in ("S", "F"):
+            seen["ctrl_rho"].append(rho(window[0.0], k))
+            seen["grok_rho"].append(rho(window[1.2], k))
+            seen["strong_rho"].append(rho([r for r in traj[2.4] if r["ep"] >= mem], k))
+        seen["ctrl_te"].append(traj[0.0][-1]["te"])
+        seen["ctrl_share"].append(traj[0.0][-1]["F"])
+        seen["grok_share"].append(a[-1]["F"])
+        by = {r["ep"]: r for r in a}
+        for name, k in [("pre_S", "S"), ("pre_norm", "norm")]:
+            seen[name].append((by[onset][k] - by[mem][k]) / (a[-1][k] - by[mem][k]))
+        if seed == 137:
+            assert [round(r["S"], 4) for r in a] == [r["S_eff"] for r in data["grok"]], "published run"
+            for wd in (1.2, 0.0):  # every epoch, not only every 40th
+                fine = [measure(x["E"])[:2] for x in
+                        g.train_modular_mlp(p, H, *args, wd, n_epochs=840, check_every=1) if x["ep"] >= 80]
+                assert np.all(np.diff(np.array(fine), axis=0) >= 0), "never falls, with or without wd (4-decimal values)"
+                assert np.all(np.array(fine[-1]) > np.array(fine[0]))
+
+    print("\n[E420-E423] #02 on 11 seeds (min .. max):")
+    for k, v in seen.items():
+        print(f"    {k:11s} {min(v):+.3f} .. {max(v):+.3f}")
+    assert min(seen["ctrl_rho"]) >= 0.995, "the control is as monotone as the grokking run"
+    assert min(seen["grok_rho"]) >= 0.97
+    assert min(seen["strong_rho"]) < 0.5 and max(seen["strong_rho"]) < 0.95
+    assert max(seen["ctrl_te"]) < 0.025
+    assert max(seen["ctrl_share"]) < 0.83 < 0.95 < min(seen["grok_share"]), "the size of the change does separate"
+    assert min(seen["pre_S"]) < 0.15 and max(seen["pre_S"]) < 0.35
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
     d01_moat_cutoff()
+    d02_control_is_monotone_too()
     print("\nAll discovery checks hold.")

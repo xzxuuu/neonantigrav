@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeonAntigrav Discovery #02 — Ricci–RG Metric Uniformization &amp; Spectral Entropy of Grokking ⊙</title>
+  <title>NeonAntigrav Discovery #02 — Embedding Geometry During Grokking ⊙</title>
   <script src="../shared/tailwindcss.min.js"></script>
   <style>
     :root {
@@ -63,7 +63,7 @@
             ⊙ NEONANTIGRAV DISCOVERY #02 · MASTER TRINITY #49 × #55 × #98
           </span>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight">
-            Grokking as Metric Uniformization on ℤ<sub>p</sub>: Exact 100% Monotonic Spectral Entropy Laws
+            Embedding Geometry During Grokking on ℤ<sub>31</sub>
           </h1>
         </div>
         <div class="flex gap-2">
@@ -72,13 +72,16 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
-        <span class="pill mono" style="color:var(--emerald);">Gram Spectral Entropy S_eff: ρ = +1.0000 (100% Monotonic ↑ → ln 30!)</span>
-        <span class="pill mono" style="color:var(--gold);">Circulant Metric Defect δ_circ: ρ = −1.0000 (0.461 → 0.185)</span>
-        <span class="pill mono" style="color:var(--accent);">Fourier Metric Purity Π_DFT: ρ = +1.0000 (0.787 → 0.966)</span>
-        <span class="pill mono" style="color:var(--rose);">wd=0 Control: Frozen (Test 0.6%)</span>
+        <span class="pill mono" style="color:var(--emerald);">Gram spectral entropy S_eff: 3.257 → 3.377 (wd=0: 3.265)</span>
+        <span class="pill mono" style="color:var(--gold);">Circulant defect δ_circ: 0.461 → 0.185 (wd=0: 0.448)</span>
+        <span class="pill mono" style="color:var(--accent);">Diagonal Fourier share Π_DFT = 1 − δ_circ²: 0.787 → 0.966</span>
+        <span class="pill mono" style="color:var(--rose);">wd=0 control: test 0.6%, same direction of drift</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        Testing our Ricci–RG Grokking hypothesis on paired MLPs trained on <span class="mono">(a + b) mod 31</span> (<span class="mono">wd=1.2</span> vs <span class="mono">wd=0.0</span> from identical weights) falsified naive rank collapse and revealed a sharper truth mirroring <strong style="color:var(--emerald);">Perelman's Second Law (d𝒲/dt ≥ 0)</strong>: during the hidden pre-grokking plateau (<span class="mono">ep 80 → 360</span>, train <span class="mono">100%</span>, test <span class="mono">&lt;20%</span>), the scale-invariant embedding Gram metric <span class="mono">G<sub>t</sub></span> undergoes <strong style="color:var(--gold);">strict 100% monotonic metric uniformization</strong> — spectral entropy rises strictly toward <span class="mono">ln(p−1) = 3.401</span> (<span class="mono">+29.7%</span> early warning before onset!) while circulant non-uniformity collapses by <span class="mono">60%</span>!
+        Quadratic MLPs learn <span class="mono">(a + b) mod 31</span> from identical initial weights. With <span class="mono">wd=1.2</span> the network memorises by epoch 80 and reaches 100% test accuracy later; with <span class="mono">wd=0</span> it also memorises and stays at 0.6% test for 3200 epochs. The picture is of the centred token embedding's Gram matrix G. With weight decay it becomes <strong style="color:var(--text);">much more circulant</strong> (entries depending mostly on i − j mod 31, so it is nearly diagonal in the Fourier basis) and its spectrum somewhat more even. Without weight decay the same two quantities drift the same way, <strong style="color:var(--text);">just as steadily but far less</strong>. This is measured on one small task; no theorem about grokking follows, and "uniformisation" is a description, not a Ricci flow.
+      </p>
+      <p class="text-xs leading-relaxed mt-2 p-2.5 subcard" style="color:var(--gold);">
+        Correction 2026-11-30 (ERRATA.md E420–E423). Spearman ρ = ±1.0000 was presented as a law of grokking; the wd=0 control has it too, on all 11 seeds tried. The "three functionals" are two, since δ_circ² = 1 − Π_DFT (and d_eff = exp(S_eff)). "+29.7% pre-onset" is the share of the eventual change already made when test accuracy was already 22%, not a warning signal. The wd=2.4 run is not monotone after grokking, no Lyapunov function or Ricci flow was computed, and the ep 840 heatmap was labelled δ = 0.278 instead of 0.308.
       </p>
     </div>
 
@@ -88,17 +91,17 @@
       <div class="panel p-3.5 lg:col-span-7 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
-            HIDDEN PRE-GROKKING PLATEAU AUDIT: GROKKING (wd=1.2 / 2.4) vs CONTROL (wd=0)
+            GROKKING (wd=1.2 / 2.4) vs CONTROL (wd=0)
           </div>
-          <span id="metricBadge" class="pill mono" style="color:var(--emerald);">ρ = +1.0000 · 100.0% MONOTONIC · +29.7% PRE-ONSET</span>
+          <span id="metricBadge" class="pill mono" style="color:var(--emerald);">…</span>
         </div>
         <canvas id="cvTraj" width="760" height="480"></canvas>
         <div class="flex flex-wrap gap-1.5">
-          <button id="mSeff" class="ctrl-btn active" onclick="setMetric('S_eff')">★ Spectral Entropy S_eff (+1.00)</button>
-          <button id="mCirc" class="ctrl-btn" onclick="setMetric('circ_defect')">Circulant Defect δ_circ (−1.00)</button>
-          <button id="mFdiag" class="ctrl-btn" onclick="setMetric('fourier_diag')">Fourier Purity Π_DFT (+1.00)</button>
-          <button id="mDeff" class="ctrl-btn" onclick="setMetric('d_eff')">Effective Rank d_eff (+1.00)</button>
-          <button id="mCurv" class="ctrl-btn" onclick="setMetric('curv_err')">2D Slice Curv (Noisy Ctrl)</button>
+          <button id="mSeff" class="ctrl-btn active" onclick="setMetric('S_eff')">★ Spectral Entropy S_eff</button>
+          <button id="mCirc" class="ctrl-btn" onclick="setMetric('circ_defect')">Circulant Defect δ_circ</button>
+          <button id="mFdiag" class="ctrl-btn" onclick="setMetric('fourier_diag')">Fourier Share Π_DFT</button>
+          <button id="mDeff" class="ctrl-btn" onclick="setMetric('d_eff')">Effective Rank d_eff</button>
+          <button id="mCurv" class="ctrl-btn" onclick="setMetric('curv_err')">2D Slice Curv (noisy)</button>
         </div>
       </div>
 
@@ -108,14 +111,14 @@
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
             31×31 REPRESENTATION GRAM METRIC G<sub>t</sub> = Ê<sub>t</sub> Ê<sub>t</sub>ᵀ
           </div>
-          <span id="gramBadge" class="pill mono" style="color:var(--gold);">UNIFORM CIRCULANT ℤ₃₁ METRIC</span>
+          <span id="gramBadge" class="pill mono" style="color:var(--gold);">FINAL</span>
         </div>
         <canvas id="cvGram" width="520" height="430"></canvas>
         <div class="flex flex-wrap gap-1.5">
           <button id="gMem" class="ctrl-btn gold" onclick="setGram('mem')">ep 80 (Memorized)</button>
           <button id="gOnset" class="ctrl-btn gold" onclick="setGram('onset')">ep 360 (Onset)</button>
           <button id="gDone" class="ctrl-btn gold" onclick="setGram('grok_done')">ep 840 (Grokked)</button>
-          <button id="gFinal" class="ctrl-btn gold active" onclick="setGram('final')">★ ep 3200 (Uniform)</button>
+          <button id="gFinal" class="ctrl-btn gold active" onclick="setGram('final')">★ ep 3200 (Final)</button>
           <button id="gCtrl" class="ctrl-btn gold" onclick="setGram('ctrl')">wd=0 Control</button>
         </div>
       </div>
@@ -125,9 +128,9 @@
     <div class="panel p-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--accent);">
-          HONEST 7-OBSERVABLE LYAPUNOV AUDIT (HIDDEN PLATEAU ep 80 → 840 · 20 CHECKPOINTS · MOD 31)
+          7 OBSERVABLES, ep 80 → 840 (20 CHECKPOINTS): SPEARMAN ρ AGAINST EPOCH, GROKKING vs CONTROL
         </div>
-        <span class="pill mono" style="color:var(--muted);">Intrinsic Group Metric Laws (100% Mono) vs Single-Neuron 2D Slices (Noisy)</span>
+        <span class="pill mono" style="color:var(--muted);">ρ near ±1 in both runs means ρ does not detect grokking</span>
       </div>
       <div id="auditStrip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
     </div>
@@ -140,12 +143,23 @@
     let curGram = 'final';
 
     const META = {
-      S_eff: { title: 'SCALE-INVARIANT GRAM SPECTRAL ENTROPY S_eff(t) → ln(30) = 3.401', ref: Math.log(30), refLbl: 'max ln(30)=3.401', col: '#10b981' },
+      S_eff: { title: 'GRAM SPECTRAL ENTROPY S_eff(t), maximum ln(30) = 3.401', ref: Math.log(30), refLbl: 'max ln(30)=3.401', col: '#10b981' },
       circ_defect: { title: 'CIRCULANT METRIC NON-UNIFORMITY δ_circ(t) = ‖G − P_circ(G)‖ / ‖G‖', ref: 0.0, refLbl: 'exact circulant 0', col: '#f59e0b' },
-      fourier_diag: { title: 'FOURIER METRIC DIAGONAL PURITY Π_DFT(t) → 1.000', ref: 1.0, refLbl: 'exact DFT diag 1.0', col: '#38bdf8' },
-      d_eff: { title: 'EFFECTIVE REPRESENTATION RANK d_eff(t) = exp(S_eff) → 30', ref: 30.0, refLbl: 'max rank p−1=30', col: '#a78bfa' },
-      curv_err: { title: 'SINGLE-NEURON 2D SLICE CURVATURE ERROR (HONEST NOISY NEGATIVE!)', ref: null, refLbl: '', col: '#f43f5e' },
+      fourier_diag: { title: 'DIAGONAL FOURIER SHARE Π_DFT(t), maximum 1', ref: 1.0, refLbl: 'exact DFT diag 1.0', col: '#38bdf8' },
+      d_eff: { title: 'EFFECTIVE RANK d_eff(t) = exp(S_eff), maximum 30', ref: 30.0, refLbl: 'max rank p−1=30', col: '#a78bfa' },
+      curv_err: { title: 'TWO-NEURON SLICE CURVATURE ERROR (no trend)', ref: null, refLbl: '', col: '#f43f5e' },
     };
+
+    const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
+    // Spearman rho against epoch for the wd=0 control, over the same window as the saved audit.
+    function ctrlRho(k) {
+      const v = data.mem.filter(p => p.ep >= data.ep_mem && p.ep <= data.ep_grok_done).map(p => p[k]);
+      const order = v.map((_, i) => i).sort((i, j) => v[i] - v[j] || i - j);
+      const n = v.length;
+      let d2 = 0;
+      order.forEach((i, rank) => { d2 += (rank - i) ** 2; });
+      return 1 - 6 * d2 / (n * (n * n - 1));
+    }
 
     function drawTraj() {
       if (!data) return;
@@ -201,7 +215,7 @@
       ctx.fillStyle = '#38bdf8'; ctx.fillText('·· Test Acc (wd=2.4)', x1 - 6, ay0 + 25);
       ctx.fillStyle = '#f43f5e'; ctx.fillText('-- Test Acc (wd=0 Ctrl)', x1 - 6, ay0 + 37);
       ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'left';
-      ctx.fillText('HIDDEN PLATEAU (ep 80→360)', xMem + 4, ay1 - 8);
+      ctx.fillText('TEST < 20% (ep 80→360)', xMem + 4, ay1 - 8);
 
       // BOTTOM PANE: Selected Geometric Lyapunov Observable
       const my0 = 232, my1 = H - 34;
@@ -276,8 +290,8 @@
       const au = data.audit[curMetric];
       if (au) {
         const bEl = document.getElementById('metricBadge');
-        bEl.textContent = `ρ = ${au.spearman >= 0 ? '+' : ''}${au.spearman.toFixed(4)} · ${au.mono_pct.toFixed(1)}% MONO · PRE-ONSET ${au.pre_onset_pct >= 0 ? '+' : ''}${au.pre_onset_pct.toFixed(1)}%`;
-        bEl.style.color = Math.abs(au.spearman) > 0.99 ? '#10b981' : '#f43f5e';
+        bEl.textContent = `ρ vs epoch, ep ${data.ep_mem}–${data.ep_grok_done}: wd=1.2 ${sgn(au.spearman)} · wd=0 ${sgn(ctrlRho(curMetric))}`;
+        bEl.style.color = '#f59e0b';
       }
     }
 
@@ -297,11 +311,11 @@
       const cell = sz / p;
 
       const titles = {
-        mem: 'ep = 80 (MEMORIZED · δ_circ = 0.461 · SPIN-GLASS NOISE)',
-        onset: 'ep = 360 (PRE-GROK ONSET · δ_circ = 0.403 · STRIPES FORMING)',
-        grok_done: 'ep = 840 (GROKKED 98%+ · δ_circ = 0.278 · CIRCULANT FLOW)',
-        final: 'ep = 3200 (UNIFORM ℤ₃₁ METRIC · δ_circ = 0.185 · Π_DFT = 96.6%)',
-        ctrl: 'wd = 0 CONTROL (ep 3200 · δ_circ = 0.448 · FROZEN NOISE)',
+        mem: 'ep = 80 (train 100% · δ_circ = 0.461)',
+        onset: 'ep = 360 (test 22% · δ_circ = 0.403)',
+        grok_done: 'ep = 840 (test 98% · δ_circ = 0.308)',
+        final: 'ep = 3200 (test 100% · δ_circ = 0.185 · Π_DFT = 0.966)',
+        ctrl: 'wd = 0 control, ep 3200 (test 0.6% · δ_circ = 0.448)',
       };
       ctx.fillStyle = '#e6edf7'; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
       ctx.fillText(titles[curGram] || curGram, W * 0.5, 22);
@@ -329,16 +343,16 @@
       ctx.strokeRect(x0, y0, sz, sz);
 
       ctx.fillStyle = '#93a4be'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('Token index j ∈ ℤ₃₁  (constant diagonals = exact translation invariance!)', W * 0.5, y0 + sz + 18);
+      ctx.fillText('Token index j ∈ ℤ₃₁  (circulant = constant along diagonals)', W * 0.5, y0 + sz + 18);
       ctx.fillStyle = curGram === 'final' || curGram === 'grok_done' ? '#10b981' : (curGram === 'ctrl' ? '#f43f5e' : '#f59e0b');
       ctx.font = '700 10.5px ui-monospace, monospace';
       ctx.fillText(
-        curGram === 'final' ? 'Constant-diagonal circulant metric = exact discrete Ricci uniformization on ℤ₃₁ ✓'
-          : curGram === 'ctrl' ? 'Zero weight decay freezes memorization disorder indefinitely (test acc 0.6%)'
-          : 'Watch noisy off-diagonal correlations melt into clean parallel circulant bands!',
+        curGram === 'final' ? 'Closer to circulant, not exactly: δ_circ = 0.185, not 0'
+          : curGram === 'ctrl' ? 'No weight decay: little change, test 0.6% after 3200 epochs'
+          : 'Cosine similarity of centred token embeddings',
         W * 0.5, y0 + sz + 36
       );
-      document.getElementById('gramBadge').textContent = curGram === 'final' ? 'UNIFORM ℤ₃₁ CIRCULANT ✓' : curGram.toUpperCase();
+      document.getElementById('gramBadge').textContent = curGram.toUpperCase();
     }
 
     window.setMetric = function(m) {
@@ -364,17 +378,17 @@
         const keys = ['S_eff', 'circ_defect', 'fourier_diag', 'd_eff', 'W_rep', 'curv_err', 'h1_max'];
         document.getElementById('auditStrip').innerHTML = keys.map(k => {
           const a = d.audit[k];
-          const exact = Math.abs(a.spearman) > 0.99;
-          return `<div class="subcard p-2.5 space-y-1" style="border-color:${exact ? 'rgba(16,185,129,0.45)' : 'var(--border)'};">
+          const c = ctrlRho(k);
+          return `<div class="subcard p-2.5 space-y-1" >
             <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold" style="color:${exact ? 'var(--emerald)' : 'var(--text)'};">${a.label}</span>
-              <span class="mono text-[10px] font-bold" style="color:${exact ? 'var(--gold)' : 'var(--rose)'};">ρ=${a.spearman >= 0 ? '+' : ''}${a.spearman.toFixed(3)}</span>
+              <span class="text-xs font-bold" >${a.label}</span>
+              
             </div>
             <div class="mono text-[10.5px]" style="color:var(--muted);">
               mem <strong style="color:var(--text);">${a.at_mem}</strong> → final <strong style="color:var(--emerald);">${a.final_grok}</strong> (ctrl ${a.final_mem})
             </div>
-            <div class="mono text-[10px]" style="color:${exact ? 'var(--accent)' : 'var(--muted)'};">
-              ${a.mono_pct.toFixed(1)}% mono · ${exact ? 'EXACT LYAPUNOV ✓' : 'Noisy / Non-Mono'}
+            <div class="mono text-[10px]" style="color:var(--gold);">
+              ρ: wd=1.2 ${sgn(a.spearman)} · wd=0 ${sgn(c)}
             </div>
           </div>`;
         }).join('');

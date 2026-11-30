@@ -1196,6 +1196,21 @@ python3 -B errata/discovery_checks.py
 
 Beyond individual claims, each of these pages now states its one idea, how to see it, and what is theorem, conjecture, construction or illustration, and says whether paired panels are linked. Changes in substance: lab 1 draws the spiral’s image under 1/z and loses a control that meant nothing; lab 2 says the GUE agreement is the Montgomery–Odlyzko conjecture; lab 6 adds a Schnorr proof joining its two panels; lab 8 gives its two unrelated models separate sliders. The links *between* labs (spine tags and the 494 bridges) have not been reviewed.
 
+### Discovery 2 (embedding geometry during grokking on ℤ₃₁)
+
+The saved JSON reproduces exactly from the script. The check reruns it on 11 seeds (137, as published, and 0–9; each sets the split and the initial weights).
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E420 | Weight decay drives monotone laws (Spearman ρ = ±1.0000, 100% monotone) that mark grokking, while wd = 0 is frozen | Over the same epochs 80–840 the wd = 0 control, which never groks, has the same ρ = ±1.000 and 100% monotone steps for all three functionals; checked at every single epoch for seed 137, and ρ ≥ 0.995 on all 11 seeds. What differs is the size: S_eff rises 3.257 → 3.377 against 3.265, and the diagonal Fourier share 0.787 → 0.966 against 0.800. The wd = 2.4 run, which also groks, is not monotone afterwards (ρ 0.27–0.92 from memorisation to the last epoch) | App card, explorer, script header |
+| E421 | Three independent “Lyapunov” functionals | Two. The circulant defect δ and the diagonal Fourier share Π satisfy δ² = 1 − Π, since projecting onto circulant matrices keeps the Fourier diagonal. The effective rank, also listed, is exp(S_eff) | App card, explorer, script header |
+| E422 | The functionals “fire +29.7% pre-onset before test accuracy jumps” | 29.7% is the share of S_eff’s change up to epoch 3200 already made at epoch 360, the first checkpoint with test accuracy ≥ 20% (it was 21.7%). It needs the future value, and no threshold or prediction rule was defined or tested. Across the 11 seeds it is 12–34%; the weight norm gives 36–44% by the same formula | App card, explorer, script header |
+| E423 | A Ricci-like uniformization flow with Lyapunov laws, “mirroring Perelman’s second law”; the ep 840 heatmap has δ = 0.278 | No Ricci flow is computed and no Lyapunov function is proved. The script’s Perelman-style W is not monotone and falls (−1.034 → −1.121). The value at epoch 840 is δ = 0.308 | App card, explorer, script header, ROADMAP label |
+
+**What survives.** All three grokking runs shown reach at least 99% test accuracy; the wd = 0 control ends at 0.6% (0.0–2.1% on the other seeds), within the 3200 epochs run. With wd = 1.2, S_eff and the Fourier share rise almost without exception over the memorise-to-grok window (ρ ≥ 0.97 on all 11 seeds), and the final Gram matrix is far more circulant than the control’s (share 0.960–0.971 against 0.779–0.828). The script had already recorded that its W, curvature and persistence quantities show no clean trend. Scale invariance of these quantities holds by construction.
+
+Not examined: Preprint 1 covers Discoveries 4–7 and does not repeat these numbers, but it reports ρ = ±1.000 for similar trajectories on A₅, and the Discovery 3 text builds on this one; neither was tested here.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.

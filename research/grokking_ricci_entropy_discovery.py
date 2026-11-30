@@ -1,28 +1,27 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #02 — Perelman W-Entropy, Ricci-RG Flow & TDA of Neural Grokking
-=======================================================================================
-Spawned directly from the 100-Lab Observatory's #1 Master Trinity
-(#55 RG Flow <-> #58 Spin Glasses <-> #62 LLM Scaling) fused with #49 Grokking,
-#97 Persistent Homology (TDA), and #98 Ricci Flow & Perelman's W-Entropy!
+NeonAntigrav Discovery #02 — Embedding Geometry During Grokking on Z_31
+=======================================================================
+A quadratic MLP learns (a + b) mod 31 (45% train, 55% test, identical initialisation):
+  wd = 1.2  memorises, then reaches 100% test accuracy;
+  wd = 2.4  a second grokking run;
+  wd = 0.0  memorises and stays at 0.6% test accuracy over 3200 epochs.
+At each checkpoint the script measures the centred token embedding: Gram spectral entropy
+S_eff (and exp(S_eff)), the distance of the Gram matrix from a circulant, its diagonal
+Fourier share, and exploratory graph, curvature and persistence quantities.
 
-Tests four sharply falsifiable geometric hypotheses on a REAL paired training experiment
-on modular addition (a + b) mod 31 (45% train / 55% unseen test, identical initialization):
-  - Run A (Grokking)           : AdamW with weight decay wd = 1.2 (memorizes -> groks 100%!)
-  - Run B (Memorization Control): AdamW with weight decay wd = 0.0 (memorizes, never groks!)
-
-At every checkpoint across training, measures FIVE scale-invariant geometric/topological
-observables on the learned token embedding manifold E_t in R^{p x H}:
-  1. Scale-Invariant Spectral Entropy S_eff(t) = -sum mu_i log mu_i of trace-normalized
-     Gram matrix G_t = E_t E_t^T / Tr(E_t E_t^T) (100% invariant to uniform norm shrinkage!).
-  2. Discrete Turning-Angle Curvature Variance sigma_kappa(t) around the dominant cyclic
-     Fourier orbit (exact 2D Ricci-flow uniformization analog: sigma_kappa -> 0 on round S^1!).
-  3. Discrete Forman-Ricci Curvature & Scale-Invariant Perelman Functional W_rep(t) on the
-     representation 4-NN graph of unit-normalized embeddings.
-  4. Exact F_2 Vietoris-Rips H_1 Persistence (longest H_1 loop lifetime & dominance ratio
-     L_1 / L_2) measuring topological S^1 emergence directly in embedding space!
-  5. Exact Early-Warning Lead Time & Monotonicity Audit during the hidden pre-grokking
-     memorization plateau (train acc = 100%, test acc < 15%).
+What the numbers show (audited 2026-11-30; ERRATA.md E420-E423, errata/discovery_checks.py):
+  - With weight decay the Gram matrix becomes much more circulant (diagonal Fourier share
+    0.787 -> 0.966) and S_eff rises 3.257 -> 3.377; without it, 0.800 and 3.265.
+  - Spearman rho = +/-1 over the memorise-to-grok window does NOT mark grokking: the wd = 0
+    control has it too. The wd = 2.4 run is not monotone after it groks.
+  - The circulant defect and the diagonal Fourier share are one quantity
+    (defect^2 = 1 - share), and the effective rank is exp(S_eff).
+  - "pre_onset_pct" is the share of the change up to the LAST epoch already made at the first
+    checkpoint with test accuracy >= 20%. It uses the future and is not an early-warning test.
+  - No Ricci flow is run and no Lyapunov function is proved. The "Perelman-style" W_rep below
+    is a graph heuristic; it is not monotone and ends lower than it started.
+The JSON keys and the training code are unchanged, so the saved data reproduces.
 """
 
 import json
@@ -332,7 +331,7 @@ def spearman_corr(x, y):
 
 def main():
     print("=" * 80)
-    print("DISCOVERY #02: Perelman W-Entropy, Ricci-RG Flow & TDA of Neural Grokking")
+    print("DISCOVERY #02: Embedding Geometry During Grokking on Z_31")
     print("=" * 80)
     rng = np.random.default_rng(137)
     p = 31
