@@ -24,6 +24,10 @@ Verifies the continuous dynamics, information geometry & spatial chaos of evolut
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -257,6 +261,76 @@ def verify_spatial_pd():
     }
 
 
+# ============================================================================
+# [4] HAWK-DOVE-RETALIATOR AND THE PAGE'S OWN CODE
+# ============================================================================
+HDR = np.array([[-1.0, 2.0, -0.9], [0.0, 1.0, 1.0], [-0.9, 1.0, 1.0]])
+
+
+def verify_hdr():
+    mix = np.array([0.5, 0.5, 0.0])
+    pay = HDR @ mix
+    assert abs(pay[0] - pay[1]) < 1e-12 and pay[2] < pay[0]  # Retaliators cannot invade the mix
+    assert HDR[1, 2] == HDR[2, 2] and HDR[1, 1] == HDR[2, 1]  # D and R tie on their edge
+    return {"retaliator_at_mix": float(pay[2]), "hawk_dove_at_mix": float(pay[0]), "edge_limit": 1.9 / 2.9}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 85;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['sxGame', 'resetOrbits', 'orbits', 'fate', 'fisherGap', 'spB', 'seedSpatial', 'spStep', 'spHistory'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rows = {};
+x.sxGame = 'hdr'; x.resetOrbits();
+rows.ends = x.orbits.map(o => o.end);
+rows.mix = x.fate([0.49, 0.49, 0.02]);
+rows.gapShared = x.fisherGap([[3, 0], [0, 2]], [0.3, 0.7]);
+rows.gapPD = x.fisherGap([[3, 0], [5, 1]], [0.3, 0.7]);
+const run = (b, mode, n) => { x.spB = b; x.seedSpatial(mode); for (let i = 0; i < n; i++) x.spStep(); return x.spHistory[x.spHistory.length - 1]; };
+rows.soup185 = run(1.85, 'random', 150); rows.soup215 = run(2.15, 'random', 150); rows.single215 = run(2.15, 'single', 186);
+console.log(JSON.stringify(rows));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page(hdr):
+    html, page = run_page("replicator_ess_dynamics_viz.html")
+    for gone in ("drives Hawks extinct", "2.30e", "Tragedy", "Takeover"):
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return None
+    assert page["ends"].count("HD") == 2 and page["ends"].count("DR") == 1, page["ends"]
+    assert page["mix"] == "HD"
+    assert page["gapShared"] < 1e-12 and page["gapPD"] > 0.1
+    assert 0.15 < page["soup185"] < 0.5 and page["soup215"] < 0.05 and page["single215"] > 0.6, page
+    return page
+
+
 def main():
     print("=" * 78)
     print("LAB #85 — REPLICATOR DYNAMICS, SIMPLEX FLOWS & EVOLUTIONARY ESS ⊙")
@@ -278,7 +352,15 @@ def main():
     print("\n[3] Nowak–May (1992) 2D Spatial Prisoner's Dilemma (48×48 Torus):")
     print(f"    b=1.85 Coexistence (80 gen)  = f_C = {100*sp['fc_185']:.1f}% Cooperators (vs 0.0% well-mixed!) ✓")
     print(f"    Single-D Fractal Kaleidoscope= D4 exact symmetry={sp['sym_ok']}, f_C={100*sp['fc_kal']:.1f}%")
-    print(f"    b=2.15 Defector Takeover     = f_C collapses to {100*sp['fc_215']:.2f}% ✓")
+    print(f"    b=2.15 (random start)        = f_C collapses to {100*sp['fc_215']:.2f}% ✓")
+
+    hdr = verify_hdr()
+    print("\n[4] Hawk-Dove-Retaliator and page:")
+    print(f"    At the Hawk-Dove 50/50 mix Retaliators earn {hdr['retaliator_at_mix']:.2f} < {hdr['hawk_dove_at_mix']:.2f}: the mix stays stable")
+    page = verify_page(hdr)
+    if page:
+        print(f"    Page orbits end at: {page['ends']}")
+        print(f"    51x51 grid: random start f_C {page['soup185']:.2f} (b=1.85), {page['soup215']:.3f} (b=2.15); single defector at 2.15: {page['single215']:.2f}")
 
     print("\nALL LAB #85 REPLICATOR, ESS, FISHER–PRICE & SPATIAL PD CHECKS PASSED ✓")
 

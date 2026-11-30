@@ -110,7 +110,7 @@
         </div>
       </div>
       <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
-        Evolution is a geometric flow on the probability simplex Δ₂: click anywhere to launch <strong style="color:var(--gold)">Rock–Paper–Scissors replicator orbits</strong> across the exact KL-entropy Hopf bifurcation (ε &lt; 0 ESS spiral, ε = 0 Hamiltonian center, ε &gt; 0 May–Leonard heteroclinic cycle), watch <strong style="color:var(--emerald)">spatial clusters rescue cooperation</strong> in Nowak–May's 2D Prisoner's Dilemma kaleidoscope, and verify <strong style="color:var(--accent)">Fisher's Fundamental Theorem</strong>!
+        Evolution is a geometric flow on the probability simplex Δ₂: click anywhere to launch <strong style="color:var(--gold)">Rock–Paper–Scissors replicator orbits</strong> through the change at ε = 0 (ε &lt; 0 ESS spiral, ε = 0 Hamiltonian center, ε &gt; 0 May–Leonard heteroclinic cycle), watch <strong style="color:var(--emerald)">spatial clusters rescue cooperation</strong> in Nowak–May's 2D Prisoner's Dilemma kaleidoscope, and verify <strong style="color:var(--accent)">Fisher's Fundamental Theorem</strong>!
       </p>
       <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
         <button class="tab-btn active" data-tab="simplex">2-Simplex Flows &amp; RPS ⊙</button>
@@ -142,7 +142,7 @@
             <button class="pill-btn active text-left" data-gm="rps" data-eps="0">Neutral RPS (ε = 0 · Closed Hamiltonian)</button>
             <button class="pill-btn text-left" data-gm="rps" data-eps="-0.35">Attracting RPS (ε = −0.35 · ESS Spiral ⊙)</button>
             <button class="pill-btn text-left" data-gm="rps" data-eps="0.35">Heteroclinic RPS (ε = +0.35 · May–Leonard)</button>
-            <button class="pill-btn text-left" data-gm="sym" data-eps="0">Symmetric Fitness Climb (A = Aᵀ · Fisher!)</button>
+            <button class="pill-btn text-left" data-gm="sym" data-eps="0">Shared Payoffs: Fitness Climbs (A = Aᵀ)</button>
             <button class="pill-btn text-left" data-gm="hdr" data-eps="0">Hawk – Dove – Retaliator (Maynard Smith)</button>
           </div>
 
@@ -249,6 +249,12 @@
     </section>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: strategies that earn more than average spread, and where that leads depends on the payoffs, the starting mix and who meets whom. It need not be good for the group.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Mathematics.</strong> The change in rock–paper–scissors at ε = 0, the stable mixes and the climb of average payoff when payoffs are shared are exact for the replicator equation.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Simulation.</strong> The grid is a different rule (copy the best neighbour, in steps) and its numbers describe these runs only. Both are toy models of evolution.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs</strong> share the games; the grid shows what changes when meetings are only with neighbours.</p>
+  </section>
 <script>
 (() => {
   // =========================================================================
@@ -342,7 +348,7 @@
     const pts = [x0];
     let cur = x0;
     for (let i = 0; i < steps; i++) { cur = rk4Step(cur, A, 0.06); pts.push(cur); }
-    return { pts, color, head: 0 };
+    return { pts, color, head: 0, end: sxGame === 'hdr' ? fate(x0) : null };
   }
   function resetOrbits() {
     orbits = [
@@ -351,6 +357,23 @@
       buildOrbit([0.16, 0.24, 0.60], '#34d399', 500),
     ];
     updateSimplexUI();
+  }
+  // Where an orbit ends up: integrate to t = 600 and name the limit
+  function fate(x0) {
+    let x = x0;
+    for (let i = 0; i < 10000; i++) x = rk4Step(x, currentMatrix(), 0.06);
+    if (x[2] < 0.01 && Math.abs(x[0] - 0.5) < 0.02) return 'HD';
+    return x[0] < 0.01 ? 'DR' : 'other';
+  }
+  // |df̄/dt − 2 Var(f)| at the point x, for any square payoff matrix
+  function fisherGap(A, x) {
+    const f = A.map(r => r.reduce((t, a, j) => t + a * x[j], 0));
+    const fb = x.reduce((t, xi, i) => t + xi * f[i], 0);
+    const dx = x.map((xi, i) => xi * (f[i] - fb));
+    let dfb = 0;
+    for (let i = 0; i < x.length; i++) for (let j = 0; j < x.length; j++) dfb += (A[i][j] + A[j][i]) * x[j] * dx[i];
+    const v = x.reduce((t, xi, i) => t + xi * (f[i] - fb) * (f[i] - fb), 0);
+    return Math.abs(dfb - 2 * v);
   }
   function updateSimplexUI() {
     document.getElementById('lblSxEps').textContent = (sxEps >= 0 ? '+' : '') + sxEps.toFixed(2);
@@ -377,25 +400,25 @@
       document.getElementById('sxExplain').innerHTML =
         `Relative entropy <strong>V(x) = D_KL(x* ‖ x) = −⅓ ln(27 x₁x₂x₃)</strong> satisfies the exact identity <strong>dV/dt = +(ε/2)‖x − x*‖²</strong>! Crossing <strong>ε = 0</strong> triggers a degenerate Hopf bifurcation: closed neutral orbits shatter into either a globally stable ESS spiral (ε &lt; 0) or a May–Leonard heteroclinic boundary cycle (ε &gt; 0).`;
     } else if (sxGame === 'sym') {
-      badge.textContent = 'SYMMETRIC GAME (A = Aᵀ) · EXACT FISHER CLIMB df̄/dt = 2 Var(f) ≥ 0 ✓';
+      badge.textContent = 'SHARED PAYOFFS (A = Aᵀ) · df̄/dt = 2 Var(f) ≥ 0';
       badge.style.color = 'var(--emerald)';
       document.getElementById('sxMetrics').innerHTML =
-        `<div class="subcard p-2"><div style="color:var(--muted)">Fisher Law Err</div><div class="font-bold text-sm" style="color:var(--emerald)">2.30e−15 ✓</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">|df̄/dt − 2 Var|</div><div class="font-bold text-sm" style="color:var(--emerald)">${fisherGap(currentMatrix(), [0.5, 0.3, 0.2]).toExponential(1)}</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Metric Geometry</div><div class="font-bold text-sm" style="color:var(--gold)">Shahshahani</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Rotational Curl</div><div class="font-bold text-sm" style="color:var(--accent)">Zero (Pure Grad)</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Mean Fitness f̄</div><div class="font-bold text-sm" style="color:var(--emerald)">Monotone ↑</div></div>`;
       document.getElementById('sxExplain').innerHTML =
         `Whenever payoff matrix <strong>A = Aᵀ</strong> is symmetric, replicator dynamics becomes pure steepest-ascent gradient flow on the Shahshahani Riemannian manifold — obeying <strong>Fisher's Fundamental Theorem: df̄/dt = 2 Var_x(f) ≥ 0</strong> with zero cyclic orbits!`;
     } else {
-      badge.textContent = 'HAWK–DOVE–RETALIATOR · CONDITIONAL PUNISHERS STABILIZE PEACE';
+      badge.textContent = 'HAWK–DOVE–RETALIATOR · TWO POSSIBLE ENDINGS';
       badge.style.color = 'var(--accent)';
       document.getElementById('sxMetrics').innerHTML =
         `<div class="subcard p-2"><div style="color:var(--muted)">Hawk vs Dove</div><div class="font-bold text-sm" style="color:var(--gold)">p* = V/C = 0.50</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">Retaliator ESS</div><div class="font-bold text-sm" style="color:var(--emerald)">Resists Hawks ✓</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Retaliator an ESS?</div><div class="font-bold text-sm" style="color:var(--emerald)">No: ties with Dove</div></div>` +
         `<div class="subcard p-2"><div style="color:var(--muted)">Dove–Retal Edge</div><div class="font-bold text-sm" style="color:var(--accent)">Neutral Line</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">Orbits Active</div><div class="font-bold text-sm" style="color:var(--orange)">${orbits.length}</div></div>`;
+        `<div class="subcard p-2"><div style="color:var(--muted)">Orbits End: H–D / D–R</div><div class="font-bold text-sm" style="color:var(--orange)">${orbits.filter(o => o.end === 'HD').length} / ${orbits.filter(o => o.end === 'DR').length}</div></div>`;
       document.getElementById('sxExplain').innerHTML =
-        `In Maynard Smith's classic 3-strategy game, pure Doves are invaded by Hawks (settling at 50/50 Hawk–Dove), but adding <strong>Retaliators</strong> (peaceful to Doves, fierce against Hawks) drives Hawks extinct and stabilizes the peaceful Dove–Retaliator boundary!`;
+        `In this version of Maynard Smith’s three-strategy game, where you start decides where you end. The <strong>Hawk–Dove 50/50 mix stays stable</strong>: a few Retaliators earn less there and die out. Other starts end on the <strong>Dove–Retaliator edge</strong>, where the two earn the same, so nothing pushes along the edge; mixes with less than about 66% Doves keep Hawks out. Adding Retaliators does not by itself remove the Hawks.`;
     }
     document.getElementById('sxBottom').innerHTML =
       `<span style="color:var(--gold)">● Click Anywhere in Δ₂ to Spawn a New RK4 Trajectory</span>` +
@@ -698,16 +721,16 @@
     ctx.textAlign = 'right'; ctx.fillStyle = pal.accent; ctx.fillText(`f_C = ${(100 * fcNow).toFixed(1)}%`, rx0 + rw, ry0 + rh + 15 * dpr);
 
     // Update UI
-    const regTxt = spB < 1.8 ? 'Coop Fortress' : (spB <= 2.0 ? 'Chaotic Kaleidoscope!' : 'Defector Takeover');
+    const regTxt = spB < 1.8 ? 'below 1.8' : (spB <= 2.0 ? '1.8 to 2' : 'above 2');
     document.getElementById('lblSpB').textContent = `${spB.toFixed(2)} (${regTxt})`;
     document.getElementById('spBadge').textContent = `b = ${spB.toFixed(2)} · Gen ${spGen} · Cooperators f_C = ${(100 * fcNow).toFixed(1)}%`;
     document.getElementById('spMetrics').innerHTML =
       `<div class="subcard p-2"><div style="color:var(--muted)">Spatial f_C</div><div class="font-bold text-sm" style="color:var(--accent)">${(100 * fcNow).toFixed(1)}%</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Well-Mixed Nash</div><div class="font-bold text-sm" style="color:var(--rose)">0.0% (Extinct!)</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">Well-Mixed (theory)</div><div class="font-bold text-sm" style="color:var(--rose)">tends to 0%</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">C→C / D→C</div><div class="font-bold text-sm" style="color:var(--emerald)">${(100 * cntCC / total).toFixed(0)}% / ${(100 * cntDC / total).toFixed(0)}%</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">D→D / C→D</div><div class="font-bold text-sm" style="color:var(--gold)">${(100 * cntDD / total).toFixed(0)}% / ${(100 * cntCD / total).toFixed(0)}%</div></div>`;
     document.getElementById('spExplain').innerHTML =
-      `In a well-mixed Prisoner's Dilemma, Defectors wipe out Cooperators to <strong>0.0%</strong> for any b &gt; 1. On a 2D torus, Cooperators form <strong>compact mutual-support clusters</strong>: inside <strong>1.8 &lt; b &lt; 2.0</strong>, a single Defector ignites Nowak &amp; May's iconic <strong>D₄ fractal evolutionary kaleidoscope</strong>!`;
+      `In a well-mixed Prisoner’s Dilemma the share of Cooperators tends to 0 for any b &gt; 1. On this 51 × 51 grid each cell copies its best-scoring neighbour, and clusters of Cooperators can survive. For <strong>1.8 &lt; b &lt; 2</strong> a single Defector grows a symmetric, ever-changing pattern (Nowak and May). Above 2 the start matters: from a random mix Cooperators nearly vanish, while a single Defector leaves most of them standing.`;
     document.getElementById('spBottom').innerHTML =
       `<span style="color:#0ea5e9">■ Blue: C→C</span><span style="color:#e11d48">■ Red: D→D</span><span style="color:#10b981">■ Green: D→C (Reclaimed)</span><span style="color:#f59e0b">■ Gold: C→D (Invaded)</span>`;
     ctx.restore();
@@ -844,10 +867,10 @@
     document.getElementById('esMetrics').innerHTML =
       `<div class="subcard p-2"><div style="color:var(--muted)">Payoff [[a,b],[c,d]]</div><div class="font-bold text-sm" style="color:var(--gold)">[${a.toFixed(1)},${b.toFixed(1)} / ${c.toFixed(1)},${d.toFixed(1)}]</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">Interior Fixed Pt</div><div class="font-bold text-sm" style="color:var(--accent)">${pInt > 0 && pInt < 1 ? pInt.toFixed(3) : 'None'}</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Symmetric A=Aᵀ?</div><div class="font-bold text-sm" style="color:${Math.abs(b - c) < 1e-6 ? 'var(--emerald)' : 'var(--rose)'}">${Math.abs(b - c) < 1e-6 ? 'YES (Fisher ↑)' : 'NO (Tragedy!)'}</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Fisher Proof Err</div><div class="font-bold text-sm" style="color:var(--emerald)">2.30e−15 ✓</div></div>`;
+      `<div class="subcard p-2"><div style="color:var(--muted)">Symmetric A=Aᵀ?</div><div class="font-bold text-sm" style="color:${Math.abs(b - c) < 1e-6 ? 'var(--emerald)' : 'var(--rose)'}">${Math.abs(b - c) < 1e-6 ? 'YES (f̄ climbs)' : 'NO'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">|df̄/dt − 2 Var| at p = 0.3</div><div class="font-bold text-sm" style="color:var(--emerald)">${fisherGap(esMatrix(), [0.3, 0.7]).toExponential(1)}</div></div>`;
     document.getElementById('esExplain').innerHTML =
-      `Evolution does <strong>not</strong> always maximize group welfare! In symmetric games (A = Aᵀ), Fisher's Theorem guarantees mean fitness climbs strictly uphill (df̄/dt = 2 Var(f) ≥ 0). In asymmetric dilemmas like Prisoner's Dilemma, individual selection drives the population <strong>downhill</strong> from Mutual Cooperation (f̄ = 3) to Mutual Defection (f̄ = 1)!`;
+      `Selection does <strong>not</strong> always raise the average payoff. When both players of a meeting get the same payoff (A = Aᵀ), the average climbs: df̄/dt = 2 Var(f) ≥ 0. The Prisoner’s Dilemma is a symmetric game but its payoffs are not shared (A ≠ Aᵀ), and there the population goes <strong>downhill</strong> from all-Cooperate (f̄ = 3) to all-Defect (f̄ = 1).`;
     document.getElementById('esBottom').innerHTML =
       `<span style="color:var(--emerald)">● Filled Green: Stable ESS</span>` +
       `<span style="color:var(--rose)">○ Hollow Rose: Unstable Separatrix</span>` +

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83 and 84 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84 and 85 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -975,6 +975,17 @@ The diatomic bands and Bragg gap, −100.7 dB through 12 ideal cells, the wall m
 | E330 | “No domain-wall mode” in the trivial preset; winding and badge chosen by k₁ < k₂ | The same pinned mode is there, at an end. Its place and the winding are now computed | Page, script |
 | E331 | “Passband … 0.0%” above the optical branch; typed “Bloch Proof Err” and “Veselago Aberration” | It is a stop band. The first error is now computed; the second is replaced by the reflection per face | Page |
 | E332 | “Strong negative n ≈ −2.3”; “matched … perfect double focus” | n = −3.38 there. At n = −1 only the index matches (impedance 0.74, about 2% reflected per face), and the picture is ray optics | Page, `data/` |
+
+### Lab 85 (replicator flows and the spatial Prisoner’s Dilemma)
+
+The Lyapunov identity, the Jacobian readouts, the invariant at ε = 0, the shared-payoff climb, the Hawk–Dove, Stag Hunt and Prisoner’s Dilemma results and Nowak–May’s kaleidoscope for 1.8 < b < 2 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E333 | Retaliators drive Hawks extinct; “Retaliator ESS ✓” | The Hawk–Dove 50/50 mix stays stable (two of the three orbits drawn end there). Pure Retaliator ties with Dove and is not an ESS. Where each orbit ends is now computed | Page, script, `data/` |
+| E334 | A typed “Fisher Proof Err 2.30e−15” on games where the law does not apply; the Prisoner’s Dilemma called asymmetric | The gap is computed live and is large when payoffs are not shared. The Dilemma is a symmetric game with A ≠ Aᵀ | Page |
+| E335 | “Defector Takeover” for b > 2; “Chaotic Kaleidoscope” at 2.00 | From a single Defector at 2.15 most Cooperators survive; the labels now give ranges only | Page, script |
+| E336 | “48×48 … 26.0%”, “kaleidoscope 61.5%” | The page grid is 51×51 (about 32% from a random mix at 1.85); 61.5% was one passing generation | `data/` |
 
 ### Concept pass on labs 1–8
 
