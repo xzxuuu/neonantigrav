@@ -6,8 +6,8 @@ LAB #80 — AdS/CFT HOLOGRAPHY, RYU–TAKAYANAGI & HaPPY QUANTUM ERROR CORRECTIO
 Verifies the three pillars of Holographic Quantum Gravity & the Circumpunct ⊙:
 
   [1] Exact Ryu–Takayanagi Geodesics on Poincaré H^2 & Calabrese–Cardy CFT:
-      - 32-pt Gauss–Legendre hyperbolic geodesic arc length vs exact formula
-        L(Δθ, ε) = 2 arccosh(1 + 2 r_max² sin²(Δθ/2)/(1 - r_max²))
+      - 64-pt Gauss–Legendre hyperbolic geodesic arc length vs exact formula
+        S = L/4G = (c/3) ln((2/ε) sin(Δθ/2))
       - Brown–Henneaux c = 3ℓ/(2 G_N): S_RT = L/(4G_N) = (c/3) ln((2/ε) sin(Δθ/2))
       - Two-interval Mutual Information phase transition at 2α = π/2 (η = 1/2)
       - Strong Subadditivity (SSA) & Holographic Monogamy I_3(A:B:C) <= 0
@@ -21,9 +21,14 @@ Verifies the three pillars of Holographic Quantum Gravity & the Circumpunct ⊙:
       - Exact BTZ thermal entropy S_BTZ(Δθ) vs horizon-wrapping saddle S_BH
       - Exact Araki–Lieb transition angle Δθ* where |S(A) - S(A^c)| = S_BH
       - Exact Meissner / Domagala–Lewandowski Barbero–Immirzi equation:
-        Σ_{j=1/2}^∞ (2j+1) exp(-2π γ √(j(j+1))) = 1 -> γ = 0.237532957...
+        Σ_{j=1/2}^∞ 2 exp(-2π γ √(j(j+1))) = 1 -> γ = 0.237532957... (a 3+1-D result, not about BTZ;
+        counting multiplicity 2j+1 instead gives γ = 0.274)
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import itertools
 import math
 import numpy as np
@@ -293,6 +298,11 @@ def verify_happy_perfect_tensor():
     wedge_40 = greedy_wedge(kept_40pct)
     assert 0 not in wedge_40, "Center bulk qubit ⊙ must NOT be recoverable from only 2 of 5 pentagons!"
 
+    # The 55% survival depends on the pattern: two legs off each of three pentagons (30%) already stops the rule
+    small = set(range(20)) - {0, 1, 4, 5, 8, 9}
+    assert 0 not in greedy_wedge(small), "expected this 30% erasure to defeat the greedy rule"
+    print("  A 30% erasure (two legs on each of three pentagons) already stops the greedy reconstruction of the centre")
+
     # Hyperbolic {5, 4} central pentagon exact Poincaré disk vertex radius
     r_vert_hyp = math.acosh(1.0 / math.tan(math.pi / 5.0))
     R_vert_disk = math.tanh(r_vert_hyp / 2.0)
@@ -385,6 +395,63 @@ def verify_btz_and_lqg():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['lqgSpins', 'drawBTZ', 'GAMMA_DLM'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+x.drawBTZ();
+console.log(JSON.stringify({ gamma: x.GAMMA_DLM }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    html, page = run_page("adscft_holography_viz.html")
+    for gone in ["mathematical theorem of the Circumpunct", "Information jumps", "discontinuous holographic", "55% Strategic", "piercing the BTZ"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and "0.274" in html
+    if page is None:
+        return
+
+    def counted(multiplicity):
+        lo, hi = 0.1, 0.6
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            total = sum(multiplicity(k) * math.exp(-2 * math.pi * mid * math.sqrt(k / 2 * (k / 2 + 1))) for k in range(1, 400))
+            lo, hi = (mid, hi) if total > 1 else (lo, mid)
+        return mid
+
+    assert abs(counted(lambda k: 2) - page["gamma"]) < 1e-6 and abs(counted(lambda k: k + 1) - 0.274) < 5e-4
+    print(f"\n[page] gamma = {page['gamma']:.6f} (multiplicity 2); multiplicity 2j+1 gives {counted(lambda k: k + 1):.4f}")
+
+
 def main():
     print("=" * 78)
     print("LAB #80 — AdS/CFT HOLOGRAPHY, RYU–TAKAYANAGI & HaPPY QEC ⊙")
@@ -411,6 +478,7 @@ def main():
     print(f"    LQG Barbero–Immirzi γ     = DLM {btz['gamma_dlm']:.9f} | SU(2) {btz['gamma_su2']:.9f} (res {btz['lqg_res']:.2e})")
     print(f"    Quantum Area Gap (j=1/2)  = ΔA_min = 4√3 π γ ℓ_P² = {btz['area_gap']:.4f} ℓ_P² ✓")
 
+    verify_page()
     print("\nALL LAB #80 AdS/CFT, RYU–TAKAYANAGI, HaPPY QEC & LQG CHECKS PASSED ✓")
 
 

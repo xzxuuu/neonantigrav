@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78 and 79 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79 and 80 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -920,6 +920,17 @@ The 12 × 21 = 252 result, the carry-free rule, the 1089 and 9801 identities, th
 | E310 | “Six-way” convergence on 252; τ(2) as the 4D kissing number | Five rows are listed and they are coincidences, as is the 24 | Page, `data/` |
 | E311 | 196 “(LYCHREL!)”, “Diverges”; 89 as the record | Whether 196 reaches a palindrome is open; 24 steps is the most below 1,000 | Page, `data/` |
 | E312 | The script “verifies the 4-step template” of the base-2 orbit | It did not. The pattern 10 1ⁿ⁺¹ 01 0ⁿ⁺¹ is now checked for n up to 40; “360 cases” was 450 | Script |
+
+### Lab 80 (holography: Ryu–Takayanagi, a toy code and BTZ)
+
+The geodesic lengths against the boundary formula (7.79e−12), the two-interval transition at 90°, the five-qubit tensor’s 20 cuts and 10 recoveries, Δθ* = 307.7°, and the 3+1-D loop-gravity value γ = 0.237533 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E313 | Mutual information “jumps”; a “discontinuous” transition | It is continuous. What switches is the minimal surface, and with it the slope | Page, script |
+| E314 | Loop-gravity spin punctures on the BTZ horizon with its area | BTZ is 2+1-dimensional; that area spectrum is 3+1-dimensional. The spins are moved to a separate panel; the other state counting (γ = 0.274) is mentioned | Page, script, `data/` |
+| E315 | The centre survives 55% erasure | One chosen pattern does; a 30% pattern already stops the reconstruction rule. Six tensors, not the infinite code | Page, script, `data/` |
+| E316 | A “mathematical theorem” that bulk points emerge; script formulae with multiplicity 2j+1 and 32 points | AdS/CFT is a conjecture; the code uses multiplicity 2 and 64 points. The black-hole picture is marked schematic | Page, script |
 
 ### Concept pass on labs 1–8
 
