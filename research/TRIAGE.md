@@ -43,7 +43,7 @@ Caveat for items 2 and 4: the refitted baseline is told the noise level, while t
 | 02 | Grokking is metric uniformisation; ρ = ±1.0000, signal fires early | NumPy MLP on ℤ₃₁; monotonicity over the memorise-to-grok window of one primary run | 4/4 | CPU | R | E420–E423 (audited and corrected 2026-11-30) | **B** | The wd=0 control has the same ρ. What holds: with weight decay the Gram matrix ends far more circulant (11 seeds). Fourier structure in grokking is known |
 | 03 | Same on S₄, D₁₆ with Peter–Weyl equipartition | Paired quadratic MLPs, representation energies | 3/3 | CPU | R | E424–E428 (audited and corrected 2026-11-30) | **B** | Equipartition holds for random embeddings and the wd=0 control has the same ρ. What holds: with weight decay the Gram matrix ends far closer to bi-invariant (11 seeds). Representation-theoretic grokking is published |
 | 04 | Adding the embedding spectral-entropy gradient changes grokking time | Eight-arm intervention matrix, 4+3 seeds | 4/4 | CPU | R | E429–E435 (audited and corrected 2026-11-30) | **B** | Identity is textbook. Necessity claim false. What holds: on pinned-norm ℤ₃₁ the term speeds grokking (about 1.4×, 20 seeds), less than doubling lr; weak on S₄. Novelty not searched |
-| 05 | Moufang loop groks; octonion/sedenion cohomological barrier | 7 order-32 tables, small MLPs | 6/6 | CPU | S | E4 (cause open; card noted) | **W/C** | Stall is real in these runs; possibly new observation |
+| 05 | Moufang loop groks; octonion/sedenion cohomological barrier | 7 order-32 tables, small MLPs | 6/6 | CPU | R | E4, E436–E442 (audited and corrected 2026-11-30) | **B** | “Barrier” and anatomy claims withdrawn. What holds: M₃₂ groks earliest of the order-32 tables (20 seeds); O₃₂/S₃₂ learn quotient not sign at 55% data, and O₃₂ groks at 80%. Cause open; novelty not searched |
 | 06 | Depth-2 readout shifts Schatten bias and "shatters" the octonion wall | Factored bilinear readout sweep | 7/7 | CPU | S | E4 indirectly; no card note | **B** | Schatten bias of factorisation is known. "Wall" framing contradicts E4 |
 | 07 | Ricci–Schatten duality; A₅ groks; transformer confirms wall | Combines #04 and #06; adds A₅, Transformer | 7/7 | CPU | S | E4 indirectly; no card note | **B** | "Duality/unification" is a label for two regularisers |
 | 08 | LLL as curvature flow; Cartan energy 100% monotone; Kyber "security cliff" | Instrumented LLL on dim ≤ 24 lattices | 6/7 | CPU | S | none | **C** | Monotonicity under a Lovász swap follows from majorisation (essentially textbook LLL potential). Toy dimensions say nothing about Kyber security |
@@ -90,7 +90,7 @@ Caveat for items 2 and 4: the refitted baseline is told the noise level, while t
 | 49 | Ising detector beats (|m|,E) by 44.9 points; criticality tour | Synthetic corrupted 16×16 lattices; textbook simulations | 9/12 | math / CPU | R | E8 only | **A** (classifier) / D | Finding 2. Rest textbook |
 | 50 | Why 1.58 bits; ternary error-correction paradox | See `ERRATA.md` | 5/7 | `errata/checks.py` | S | E1–E3, E8, E14, E15; card noted | **W** | Card *description* still states the withdrawn "ONLY finite integer radix" claim under the note |
 
-Counts: **A** 13 (01, 09, 21, 22, 26, 34, 40, 43, 45, 46, 47, 48, 49) · **B** 15 · **C** 15 · **D** 2 · **W** 5 (05 counted here). Letters combined with "/" count once, under the first.
+Counts: **A** 13 (01, 09, 21, 22, 26, 34, 40, 43, 45, 46, 47, 48, 49) · **B** 16 · **C** 15 · **D** 2 · **W** 4. Letters combined with "/" count once, under the first.
 
 ## Across many entries
 

@@ -435,6 +435,96 @@ def d04_entropy_force():
         assert len(free) == 20 and all(r["t_95"] is None and r["best_te"] < 0.35 for r in free)
 
 
+def d05_run(job):
+    """One training run of Discovery #05 (module level so that a spawned process can find it)."""
+    import beyond_groups_grokking_discovery as g
+
+    table, tag, kw = job
+    mul = {"Z32": lambda: g.build_Z(32), "D16": lambda: g.build_D(16),
+           "Q32": lambda: g.direct_prod(g.build_cd_loop(4), g.build_Z(4)), "M32": g.build_chein_M32,
+           "O32": lambda: g.direct_prod(g.build_cd_loop(8), g.build_Z(2))}[table]()
+    quot = {"Q32": lambda y: ((y // 4) % 4) * 4 + (y % 4), "O32": lambda y: ((y // 2) % 8) * 2 + (y % 2)}.get(table)
+    r = g.train_algebra(mul, quot_fn=quot, **kw)
+    return (table, tag, kw["seed"]), r
+
+
+def d05_moufang_and_octonion():
+    """E436-E442: what the order-32 ladder supports."""
+    import beyond_groups_grokking_discovery as g
+
+    saved = json.loads((ROOT / "research/beyond_groups_grokking_data.json").read_text())
+
+    # E442: degrees, coboundaries, associators and the Moufang identity, computed here.
+    rows = g.audit_cayley_dickson_cohomology()
+    assert [r["f2_degree"] for r in rows] == [2, 2, 3, 4]
+    assert [r["cocycle_3_nz"] for r in rows] == [0, 0, 168, 1848]
+    M = g.build_chein_M32()
+    O = g.direct_prod(g.build_cd_loop(8), g.build_Z(2))
+    x, y, z = np.meshgrid(*[np.arange(32)] * 3, indexing="ij")
+    for table, assoc in [(M, 16128), (O, 10752)]:
+        assert int((table[table[x, y], z] != table[x, table[y, z]]).sum()) == assoc
+        assert np.array_equal(table[z, table[x, table[z, y]]], table[table[table[z, x], z], y]), "Moufang"
+    # E441: Q8 x Z4 has a non-cyclic centre (order 8), so no faithful irrep.
+    Q = g.direct_prod(g.build_cd_loop(4), g.build_Z(4))
+    centre = [a for a in range(32) if np.array_equal(Q[a], Q[:, a])]
+    assert len(centre) == 8 and all(Q[Q[a, a], Q[a, a]] == 0 for a in centre)
+
+    # E438: untrained embeddings, and the written Pi_PW.
+    rng = np.random.default_rng(0)
+    obs = [g.loop_metric_observables(rng.normal(0, 200 ** -0.5, (32, 200)), M, is_M32=True)[0] for _ in range(200)]
+    pur, two = [np.array([o[k] for o in obs]) for k in ("d8_coset_pw_purity", "d8_coset_nonab_frac")]
+    print(f"\n[E438] #05 untrained: block purity {pur.mean():.4f}, 2-D share {two.mean():.4f}")
+    assert 0.975 < pur.mean() < 0.981 and 0.79 < two.mean() < 0.81
+    assert np.allclose(g.P1_D8 + g.P2_D8, np.eye(16)), "summed over all irreps the energy fraction is 1"
+
+    seeds = range(4)
+    traj = dict(record_traj=True, is_M32=True)
+    jobs = [(t, "base", dict(seed=s)) for t in ("Z32", "D16", "Q32", "M32") for s in seeds]
+    jobs += [(t, "lr2", dict(seed=s, lr=1.1e-2)) for t in ("D16", "M32") for s in seeds]
+    jobs += [("O32", tag, dict(seed=s, **kw)) for s in seeds[:3]
+             for tag, kw in [("base", {}), ("wd.3", dict(wd=0.3)), ("wd2.4", dict(wd=2.4)), ("f.8", dict(train_frac=0.8))]]
+    jobs += [("Q32", "f.4", dict(seed=s, train_frac=0.4)) for s in seeds[:3]]
+    jobs += [("M32", tag, dict(seed=s, wd=wd, **traj)) for s in (42, 0) for tag, wd in [("grok", 1.2), ("ctrl", 0.0)]]
+
+    os.environ.update(OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        out = dict(pool.map(d05_run, jobs, chunksize=1))
+
+    def col(table, tag, key, n=4):
+        return [out[table, tag, s][key] for s in range(n)]
+
+    # E436: at equal settings M32 is earlier on every seed; a doubled step on D16 overtakes it.
+    for table in ("Z32", "D16", "Q32"):
+        assert all(m < o for m, o in zip(col("M32", "base", "t_95"), col(table, "base", "t_95"))), table
+    assert all(m <= o for m, o in zip(col("M32", "lr2", "t_95"), col("D16", "lr2", "t_95")))
+    assert np.median(col("D16", "lr2", "t_95")) < np.median(col("M32", "base", "t_95"))
+
+    # E439, E440: the stall level moves; more data removes it; Q8xZ4 shows the same shape.
+    low, base, high = [np.mean(col("O32", t, "te_final", 3)) for t in ("wd.3", "base", "wd2.4")]
+    print(f"[E439] #05 O32 test accuracy at wd 0.3 / 1.2 / 2.4: {low:.3f} / {base:.3f} / {high:.3f}")
+    assert low < 0.3 < base < 0.55 < high < 0.75
+    assert all(t is None for t in col("O32", "base", "t_95", 3))
+    assert min(col("O32", "base", "best_quot", 3)) > 0.99
+    assert all(t is not None for t in col("O32", "f.8", "t_95", 3))
+    assert all(t is None for t in col("Q32", "f.4", "t_95", 3))
+    assert np.mean(col("Q32", "f.4", "best_quot", 3)) > 0.95 > 0.9 > np.mean(col("Q32", "f.4", "te_final", 3))
+
+    # E437, E438: the weight-decay-0 control.
+    for seed in (42, 0):
+        end = {}
+        for tag in ("grok", "ctrl"):
+            run = out["M32", tag, seed]["traj"]
+            post = [p for p in run if p["ep"] >= 80]
+            rho = {k: g.spearman_rho([p["ep"] for p in post], [p[k] for p in post]) for k in ("S_eff", "delta_bi")}
+            if tag == "ctrl":
+                assert rho["S_eff"] > 0.998 and rho["delta_bi"] < -0.999, "the control is monotone too"
+            end[tag] = run[-1]
+        assert end["ctrl"]["delta_bi"] > 0.25 > 0.13 > end["grok"]["delta_bi"]
+        assert pur.max() < end["ctrl"]["d8_coset_pw_purity"] < end["grok"]["d8_coset_pw_purity"]
+    assert out["M32", "grok", 42]["traj"] == saved["ladder"]["M32"]["rep_traj"], "published run"
+    print("[E436-E442] #05 assertions hold")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -442,4 +532,5 @@ if __name__ == "__main__":
     d02_control_is_monotone_too()
     d03_random_embeddings_and_control()
     d04_entropy_force()
+    d05_moufang_and_octonion()
     print("\nAll discovery checks hold.")

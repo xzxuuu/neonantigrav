@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """
 NeonAntigrav Discovery #05 — Grokking Beyond Groups:
-Non-Associative Moufang Loops, Quotient-Cocycle Splitting & the F_2 Cohomological Barrier
+Moufang Loops and Octonion Tables
 =========================================================================================
+Corrections 2026-11-29 / 2026-11-30 (ERRATA.md E4, E436-E442): the stall on O32/S32 is not a
+capacity limit or a fixed "50% barrier" (it moves with training fraction and weight decay; O32
+groks at 80% train), the F_2 degree is not shown to cause it, rho = +/-1 also occurs with wd = 0,
+and untrained embeddings already score about 97.8% on the D_8 block purity computed below.
 All 7 algebraic tables share the EXACT SAME ORDER N = 32 (1,024 pairs each!):
   1. Z_32          : Abelian Group (associative, commutative, 1D Fourier irreps)
   2. D_16          : Non-Abelian Group (associative, 1D+2D Peter-Weyl irreps)
   3. Q_8 x Z_4     : Quaternion Group extension (associative, F_2 sign degree = 2, 0 3-cocycles)
-  4. M_32=M(D_8,2) : Chein Non-Associative Moufang Loop (16,128 assoc violations! Bilinear over D_8)
+  4. M_32=M(D_8,2) : Chein Non-Associative Moufang Loop (16,128 assoc violations)
   5. O_16 x Z_2    : Octonion Moufang Loop (10,752 assoc violations; Albuquerque-Majid F_2 degree = 3!)
   6. S_32          : Sedenion Non-Alternative Loop (14,784 assoc violations; F_2 degree = 4!)
   7. L_32          : Random Quasigroup / Latin Square (31,768 assoc violations; zero algebraic structure)
@@ -16,11 +20,11 @@ Modules:
   1. Exact F_2 Algebraic Normal Form (Mobius Transform) of Cayley-Dickson sign cocycles (C, H, O, S)
      proving exact Boolean degree progression 2 -> 2 -> 3 -> 4 & 3-cocycle coboundary counts.
   2. Multi-seed (3 seeds) 7-Rung Order-32 Algebraic Ladder at 55% train / 45% unseen test.
-  3. Data-Fraction Phase Sweep (35% -> 90% train) exposing the sharp Quotient-vs-Cocycle phase split.
-  4. Mechanistic Anatomy of Non-Associative Moufang Grokking (M_32): D_8 coset Peter-Weyl purity,
+  3. Data-Fraction Phase Sweep (35% -> 90% train) (one seed).
+  4. Mechanistic Anatomy of Non-Associative Moufang Grokking (M_32): D_8 coset block purity,
      loop-translation metric invariance, Spearman monotonicity, & 32x32 Gram heatmaps.
 
-Exports verified telemetry to research/beyond_groups_grokking_data.json.
+Exports telemetry to research/beyond_groups_grokking_data.json.
 """
 
 import json
@@ -537,7 +541,7 @@ def main():
     # Module 3: Data-Fraction Phase Sweep (Quotient vs Cocycle Barrier!)
     fracs = [0.35, 0.50, 0.65, 0.80, 0.90]
     sweep_ids = ["Q32", "M32", "O32", "S32"]
-    print(f"\n[MODULE 3] Data-Fraction Phase Sweep {fracs} (Quotient vs Sign-Cocycle Barrier):")
+    print(f"\n[MODULE 3] Data-Fraction Phase Sweep {fracs} (quotient vs full accuracy, one seed):")
     sweep_out = {aid: [] for aid in sweep_ids}
     alg_map = {a["id"]: a for a in algebras}
     for aid in sweep_ids:
@@ -581,7 +585,7 @@ def main():
     }
     print(f"\n[MODULE 4] Non-Associative Moufang M_32 Mechanistic Anatomy:")
     print(f"  Associativity Violations   : {m32_anatomy['assoc_violations']}/32768 ({m32_anatomy['assoc_violation_pct']}%)")
-    print(f"  D_8 Coset Peter-Weyl Purity: {m32_anatomy['ep0_d8_pw_purity']:.4f} -> {m32_anatomy['final_d8_pw_purity']:.4f} (Spearman rho={m32_anatomy['spearman_d8_pw']:+.4f})")
+    print(f"  D_8 Coset Block Purity      : {m32_anatomy['ep0_d8_pw_purity']:.4f} -> {m32_anatomy['final_d8_pw_purity']:.4f} (Spearman rho={m32_anatomy['spearman_d8_pw']:+.4f})")
     print(f"  Loop Bi-Invariant Defect   : {m32_anatomy['ep0_delta_bi']:.4f} -> {m32_anatomy['final_delta_bi']:.4f} (Spearman rho={m32_anatomy['spearman_delta_bi']:+.4f})")
     print(f"  Scale-Invariant S_eff      : rho={m32_anatomy['spearman_S_eff']:+.4f}, final D_8 2D non-abelian power={m32_anatomy['final_d8_nonab_frac']*100:.1f}%")
 
@@ -599,6 +603,8 @@ def main():
     }
     with open(OUT_JSON, "w") as f:
         json.dump(out, f, indent=2)
+    print("  Read with care (ERRATA.md E436-E442): untrained embeddings give purity ~0.978 and 2D power ~0.80;")
+    print("  a wd=0 control has the same rho; the O32/S32 stall depends on training fraction and weight decay.")
     print(f"\nEXPORTED -> {OUT_JSON} ({time.time() - t0:.1f}s)")
 
 
