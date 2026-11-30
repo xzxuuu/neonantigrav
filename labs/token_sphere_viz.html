@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Tokens on the Sphere · Transformer Particle Dynamics</title>
+<title>Tokens on the Sphere · A Toy Model of Attention</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -25,11 +25,11 @@
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
       <div class="min-w-0">
         <div class="text-sm font-bold tracking-tight flex items-center gap-2">
-          <span>⊙ Tokens on the Sphere S² · Transformer Particle Dynamics</span>
+          <span>⊙ Tokens on the Sphere S² · A Toy Model of Attention</span>
           <span class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">dxᵢ/dt = P_{xᵢ⊥}(∑ Aᵢⱼ V xⱼ)</span>
         </div>
         <div id="regimeDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          High-β Self-Attention creates long-lived metastable concept clusters before punctuated collapse. Drag sphere to rotate.
+          Attention read as motion on a sphere. Drag the sphere to rotate.
         </div>
       </div>
 
@@ -48,10 +48,10 @@
         <canvas id="sphereCanvas" class="w-full h-[380px] cursor-grab active:cursor-grabbing"></canvas>
         <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
           <span id="overlayLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-            N = 48 tokens on S² · LayerNorm = P_{x⊥}
+            N = 48 tokens, kept on S²
           </span>
           <span id="overlayRight" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-            Drag to orbit · Trails on
+            Drag to orbit
           </span>
         </div>
         <div id="platonicBar" class="hidden absolute bottom-2 left-2.5 flex items-center gap-1">
@@ -86,11 +86,12 @@
         <!-- LIVE STAIRCASE / RANK CHART -->
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Metastable Staircase &amp; Effective Rank</span>
+            <span>Last 40 units of depth</span>
             <span class="flex items-center gap-2">
-              <span style="color:#fbbf24">━ Clusters K</span>
+              <span style="color:#fbbf24">━ Clusters K (log)</span>
               <span style="color:#38bdf8">━ Eff Rank</span>
               <span style="color:#34d399">━ Energy</span>
+              <span id="legendSoft" class="hidden" style="color:#38bdf8">┅ Softmax rank</span>
             </span>
           </div>
           <canvas id="chartCanvas" class="w-full h-[126px] rounded"></canvas>
@@ -99,7 +100,7 @@
         <!-- SLIDERS & ACTIONS -->
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <label for="betaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Inverse Temp β (1/√d_k)</label>
+            <label for="betaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Attention sharpness β (inverse temperature)</label>
             <span id="betaVal" class="font-mono font-semibold text-[11px]">8.0</span>
           </div>
           <input id="betaSlider" type="range" min="0.5" max="14.0" step="0.5" value="8.0" class="w-full cursor-pointer" />
@@ -123,29 +124,38 @@
     </div>
   </div>
 
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: if each attention layer is read as one small step of motion, tokens behave like particles on a sphere acting on one another.</strong> What they do depends on what each token takes from the others (the matrix V).</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Attractive.</strong> Tokens pull together. With a large β they gather into a few clumps that last a long time: the default start is still at 3 clumps at depth 600, far longer than you will watch (a longer run had merged to 2 by depth 10,000). The energy has never been seen to fall; the counter on the sphere would show it.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Platonic.</strong> Tokens push apart. At β = 3, 4, 6 and 12 tokens settle as a tetrahedron, octahedron and icosahedron (20 random starts each). Give it time: from the first start the icosahedron needs a depth of about 140. This depends on β: at β = 8 the first two do not form. The readout is the distance from the ideal solid.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Sinkhorn.</strong> The attention table is rescaled until every row and column adds to 1. A copy of the same start runs alongside with ordinary softmax. Sinkhorn often keeps a higher rank early on, but not reliably later: compare the two numbers and press New Seed.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Rotational.</strong> Turning what is taken from the others by an angle α keeps the tokens moving. They still clump (except near 90°), and the clumps circle.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> A toy model, not a trained transformer: 3 dimensions, one head, no learned queries or keys, no feed-forward layers, the same rule at every depth. Everything here is numerical observation of this rule. Proofs that the three solids minimise a related repulsion energy do not cover it, because softmax divides each row by its own sum.</p>
+</section>
+
 <script>
 (() => {
   const MODE_INFO = {
     attractive: {
-      desc: 'Attractive Self-Attention (V = I): high β produces a metastable concept staircase before final rank-1 collapse. Zero free-energy violations.',
+      desc: 'Attractive (V = I): tokens pull together. With large β the cluster count falls in steps and then stays put for a long time.',
       metric4: 'Free Energy E_β',
       defaultBeta: 8.0,
       defaultN: 48,
     },
     repulsive: {
-      desc: 'Repulsive Attention (V = −I): tokens repel on S² and spontaneously crystallize into exact Platonic polyhedra (Tetrahedron, Octahedron, Icosahedron).',
-      metric4: 'Min Dot ⟨xᵢ,xⱼ⟩',
+      desc: 'Repulsive (V = −I): tokens push apart. At β = 3 they settle into a Platonic solid for N = 4, 6 or 12; try β = 8.',
+      metric4: 'Off the ideal solid',
       defaultBeta: 3.0,
       defaultN: 12,
     },
     sinkhorn: {
-      desc: 'Sinkhorn Doubly-Stochastic OT Attention: balances rows & columns to exact 1.000, resisting attention-sink domination and rank collapse.',
-      metric4: 'Max Col Mass',
+      desc: 'Sinkhorn attention: every row and column of the attention table adds to 1. A softmax copy of the same start runs alongside for comparison.',
+      metric4: 'Rank with softmax',
       defaultBeta: 6.5,
       defaultN: 48,
     },
     rotational: {
-      desc: 'Rotational Value V = cos(α)I + sin(α)Ω: breaks gradient-flow heat death and locks tokens into immortal swirling orbits on S².',
+      desc: 'Rotational V = cos(α)I + sin(α)Ω: for α above 0 the tokens keep moving instead of coming to rest.',
       metric4: 'Mean |dx/dt|',
       defaultBeta: 5.5,
       defaultN: 44,
@@ -165,6 +175,8 @@
   let history = []; // [{t, K, rank, E}]
   let lastA = null;
   let lastSpeed = 0;
+  let softTokens = [];   // in Sinkhorn mode: the same start under ordinary softmax
+  let energyDrops = 0, lastE = null;
 
   // 3D camera spherical angles
   let camYaw = 0.55;
@@ -198,6 +210,8 @@
   const btnReset = document.getElementById('btnReset');
   const btnInject = document.getElementById('btnInject');
   const btnSpin = document.getElementById('btnSpin');
+  const overlayRight = document.getElementById('overlayRight');
+  const legendSoft = document.getElementById('legendSoft');
   const valDepth = document.getElementById('valDepth');
   const valClusters = document.getElementById('valClusters');
   const valRank = document.getElementById('valRank');
@@ -244,46 +258,45 @@
         tokens.push(makeToken(randNormal(rng), randNormal(rng), randNormal(rng)));
       }
     }
+    softTokens = mode === 'sinkhorn' ? tokens.map(t => makeToken(t.x, t.y, t.z)) : [];
     simTime = 0;
     history = [];
     lastA = null;
+    resetEnergyCount();
     recordTelemetry();
-    overlayLeft.textContent = `N = ${tokens.length} tokens on S² · ${mode === 'sinkhorn' ? 'Doubly-Stochastic OT' : 'LayerNorm = P_{x⊥}'}`;
+    overlayLeft.textContent = `N = ${tokens.length} tokens, kept on S²`;
   }
 
-  function computeAttention(pts) {
+  // The energy is only comparable between steps while β and the set of tokens are unchanged
+  function resetEnergyCount() {
+    energyDrops = 0;
+    lastE = mode === 'attractive' && tokens.length ? freeEnergy() : null;
+  }
+
+  function computeAttention(pts, balanced = mode === 'sinkhorn') {
     const N = pts.length;
     const A = Array.from({ length: N }, () => new Float64Array(N));
-    if (mode === 'sinkhorn') {
+    if (balanced) {
       const K = Array.from({ length: N }, () => new Float64Array(N));
       for (let i = 0; i < N; i++) {
-        let maxS = -1e9;
         for (let j = 0; j < N; j++) {
-          const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
-          if (s > maxS) maxS = s;
-        }
-        for (let j = 0; j < N; j++) {
-          const s = beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z);
-          K[i][j] = Math.exp(s - maxS) + 1e-12;
+          // symmetric kernel exp(β(⟨xᵢ,xⱼ⟩ − 1)), so one scaling u serves rows and columns
+          K[i][j] = Math.exp(beta * (pts[i].x * pts[j].x + pts[i].y * pts[j].y + pts[i].z * pts[j].z - 1)) + 1e-12;
         }
       }
-      const u = new Float64Array(N).fill(1);
-      const v = new Float64Array(N).fill(1);
-      for (let it = 0; it < 10; it++) {
+      let u = new Float64Array(N).fill(1);
+      for (let it = 0; it < 20; it++) {
+        const next = new Float64Array(N);
         for (let i = 0; i < N; i++) {
           let sum = 0;
-          for (let j = 0; j < N; j++) sum += K[i][j] * v[j];
-          u[i] = 1.0 / (sum + 1e-15);
+          for (let j = 0; j < N; j++) sum += K[i][j] * u[j];
+          next[i] = Math.sqrt(u[i] / sum);
         }
-        for (let j = 0; j < N; j++) {
-          let sum = 0;
-          for (let i = 0; i < N; i++) sum += K[i][j] * u[i];
-          v[j] = 1.0 / (sum + 1e-15);
-        }
+        u = next;
       }
       for (let i = 0; i < N; i++) {
         for (let j = 0; j < N; j++) {
-          A[i][j] = u[i] * K[i][j] * v[j];
+          A[i][j] = u[i] * K[i][j] * u[j];
         }
       }
       return A;
@@ -322,10 +335,9 @@
     return [vx, vy, vz];
   }
 
-  function stepODE(dt) {
-    const N = tokens.length;
-    const A = computeAttention(tokens);
-    lastA = A;
+  // one Euler step of a set of tokens under attention table A; returns the mean speed
+  function advance(pts, A, dt) {
+    const N = pts.length;
     let speedSum = 0;
     const next = new Array(N);
     for (let i = 0; i < N; i++) {
@@ -333,12 +345,12 @@
       const row = A[i];
       for (let j = 0; j < N; j++) {
         const w = row[j];
-        mx += w * tokens[j].x;
-        my += w * tokens[j].y;
-        mz += w * tokens[j].z;
+        mx += w * pts[j].x;
+        my += w * pts[j].y;
+        mz += w * pts[j].z;
       }
       const [vx, vy, vz] = applyV(mx, my, mz);
-      const t = tokens[i];
+      const t = pts[i];
       const dot = t.x * vx + t.y * vy + t.z * vz;
       const tx = vx - dot * t.x;
       const ty = vy - dot * t.y;
@@ -351,27 +363,38 @@
       const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
       next[i] = [nx * inv, ny * inv, nz * inv];
     }
-    lastSpeed = speedSum / N;
     for (let i = 0; i < N; i++) {
-      tokens[i].x = next[i][0];
-      tokens[i].y = next[i][1];
-      tokens[i].z = next[i][2];
-      const tr = tokens[i].trail;
+      pts[i].x = next[i][0];
+      pts[i].y = next[i][1];
+      pts[i].z = next[i][2];
+      const tr = pts[i].trail;
       const prev = tr[tr.length - 1];
       if (!prev || Math.hypot(prev[0] - next[i][0], prev[1] - next[i][1], prev[2] - next[i][2]) > 0.025) {
         tr.push(next[i]);
         if (tr.length > 26) tr.shift();
       }
     }
+    return speedSum / N;
+  }
+
+  function stepODE(dt) {
+    lastA = computeAttention(tokens);
+    lastSpeed = advance(tokens, lastA, dt);
+    if (mode === 'sinkhorn') advance(softTokens, computeAttention(softTokens, false), dt);
+    if (mode === 'attractive') {
+      const E = freeEnergy();
+      if (lastE !== null && E < lastE - 1e-10) energyDrops++;
+      lastE = E;
+    }
     simTime += dt;
   }
 
   // Exact 3x3 symmetric eigenvalues for Effective Rank of token covariance
-  function effectiveRank() {
-    const N = tokens.length;
+  function effectiveRank(pts = tokens) {
+    const N = pts.length;
     let c00 = 0, c01 = 0, c02 = 0, c11 = 0, c12 = 0, c22 = 0;
     for (let i = 0; i < N; i++) {
-      const { x, y, z } = tokens[i];
+      const { x, y, z } = pts[i];
       c00 += x * x; c01 += x * y; c02 += x * z;
       c11 += y * y; c12 += y * z; c22 += z * z;
     }
@@ -445,11 +468,44 @@
     return total / N;
   }
 
+  // Pairwise dot products of the three solids this mode can form, sorted
+  function idealDots(N) {
+    const r = 1 / Math.sqrt(5);
+    const list = { 4: [[-1 / 3, 6]], 6: [[-1, 3], [0, 12]], 12: [[-1, 6], [-r, 30], [r, 30]] }[N];
+    return list && list.flatMap(([v, n]) => Array(n).fill(v)).sort((a, b) => a - b);
+  }
+
+  // Largest difference between the sorted dot products and those of the ideal solid
+  function solidError() {
+    const ideal = idealDots(tokens.length);
+    if (!ideal) return null;
+    const d = [];
+    for (let i = 0; i < tokens.length; i++) {
+      for (let j = i + 1; j < tokens.length; j++) {
+        d.push(tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z);
+      }
+    }
+    d.sort((a, b) => a - b);
+    return Math.max(...d.map((v, k) => Math.abs(v - ideal[k])));
+  }
+
+  // Largest |row sum − 1| of an attention table (the Sinkhorn table is symmetric)
+  function rowError(A) {
+    let worst = 0;
+    for (const row of A) {
+      let s = 0;
+      for (const v of row) s += v;
+      worst = Math.max(worst, Math.abs(s - 1));
+    }
+    return worst;
+  }
+
   function recordTelemetry() {
     const K = countClusters();
     const rank = effectiveRank();
     const E = freeEnergy();
-    history.push({ t: simTime, K, rank, E });
+    const soft = mode === 'sinkhorn' ? effectiveRank(softTokens) : null;
+    history.push({ t: simTime, K, rank, E, soft });
     if (history.length > 240) history.shift();
 
     valDepth.textContent = simTime.toFixed(2);
@@ -459,28 +515,17 @@
 
     if (mode === 'attractive') {
       valMetric4.textContent = E.toFixed(4);
+      overlayRight.textContent = `Energy falls counted: ${energyDrops}`;
     } else if (mode === 'repulsive') {
-      let minDot = 1;
-      for (let i = 0; i < tokens.length; i++) {
-        for (let j = i + 1; j < tokens.length; j++) {
-          const d = tokens[i].x * tokens[j].x + tokens[i].y * tokens[j].y + tokens[i].z * tokens[j].z;
-          if (d < minDot) minDot = d;
-        }
-      }
-      valMetric4.textContent = minDot.toFixed(4);
+      const err = solidError();
+      valMetric4.textContent = err === null ? 'no solid' : err < 0.001 ? err.toExponential(1) : err.toFixed(3);
+      overlayRight.textContent = err === null ? `No Platonic target for N = ${tokens.length}` : err < 0.01 ? 'On the solid' : 'Not on the solid';
     } else if (mode === 'sinkhorn') {
-      let maxCol = 1.0;
-      if (lastA) {
-        maxCol = 0;
-        for (let j = 0; j < tokens.length; j++) {
-          let s = 0;
-          for (let i = 0; i < tokens.length; i++) s += lastA[i][j];
-          if (s > maxCol) maxCol = s;
-        }
-      }
-      valMetric4.textContent = maxCol.toFixed(3);
+      valMetric4.textContent = soft.toFixed(3);
+      overlayRight.textContent = lastA ? `Rows and columns off 1 by ≤ ${rowError(lastA).toExponential(1)}` : 'Drag to orbit';
     } else {
       valMetric4.textContent = lastSpeed.toFixed(3);
+      overlayRight.textContent = 'Drag to orbit';
     }
   }
 
@@ -702,6 +747,11 @@
     plotLine('#34d399', pt => pt.E / 0.55);
     // Effective Rank (1..3)
     plotLine('#38bdf8', pt => (pt.rank - 1) / 2);
+    if (mode === 'sinkhorn') {
+      cCtx.setLineDash([4 * dpr, 3 * dpr]);
+      plotLine('#38bdf8', pt => (pt.soft - 1) / 2);
+      cCtx.setLineDash([]);
+    }
     // Cluster Count K staircase (log scale so 48 -> 5 -> 3 -> 2 -> 1 pops cleanly!)
     plotLine('#fbbf24', pt => Math.log(pt.K) / Math.log(maxK));
 
@@ -725,6 +775,7 @@
     platBtns.forEach(b => styleBtn(b, Number(b.dataset.n) === platonicN));
     platonicBar.classList.toggle('hidden', mode !== 'repulsive');
     alphaWrap.classList.toggle('hidden', mode !== 'rotational');
+    legendSoft.classList.toggle('hidden', mode !== 'sinkhorn');
     regimeDesc.textContent = MODE_INFO[mode].desc;
     betaSlider.value = String(beta);
     betaVal.textContent = beta.toFixed(1);
@@ -741,8 +792,8 @@
       mode = btn.dataset.mode;
       beta = MODE_INFO[mode].defaultBeta;
       running = true;
-      updateUI();
       initTokens();
+      updateUI();
     });
   });
 
@@ -757,6 +808,7 @@
   betaSlider.addEventListener('input', () => {
     beta = Number(betaSlider.value);
     betaVal.textContent = beta.toFixed(1);
+    resetEnergyCount();
   });
 
   alphaSlider.addEventListener('input', () => {
@@ -772,7 +824,10 @@
     const z = Math.random() * 2 - 1;
     const r = Math.sqrt(Math.max(0, 1 - z * z));
     tokens.push(makeToken(r * Math.cos(a), z, r * Math.sin(a)));
-    overlayLeft.textContent = `N = ${tokens.length} tokens on S² · Token injected`;
+    if (mode === 'sinkhorn') softTokens.push(makeToken(r * Math.cos(a), z, r * Math.sin(a)));
+    lastA = null;
+    resetEnergyCount();
+    overlayLeft.textContent = `N = ${tokens.length} tokens, one just added`;
     recordTelemetry();
   });
 

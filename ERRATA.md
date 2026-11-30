@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49 and 50 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50 and 51 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -603,6 +603,17 @@ The self-organising hexagonal pattern (from most starts) and the true position b
 | E196 | “3 Moser scales kill all 35 false ghosts”; “36 ambiguous clones!” | Typed. With one grid there are about 40 equal false spots; with three, about 17 remain, the strongest 32% of the true one. Both are now counted | Page, `data/` |
 | E197 | “Place-Cell Decoder” | Nothing is decoded: all three grids are given a peak at the true position | Page |
 | E198 | Script: gridness +0.600; “unique” place cell | The rotation was about a point half a pixel off centre (corrected, +0.76), and its threshold removed the ghosts that the page shows | Script, `data/` |
+
+### Lab 51 (tokens on the sphere)
+
+The clumping into a few long-lived groups, the energy never being seen to fall, and the tetrahedron, octahedron and icosahedron at the default β are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E199 | Sinkhorn balances “rows & columns to exact 1.000”; “Max Col Mass” 1.000 | Rows were off by up to 0.027 (0.05 at β = 14); the column figure was 1 because column scaling came last. Now a symmetric scaling, with the largest error shown | Page, script |
+| E200 | “Sinkhorn OT +25% rank” | One start at one time. From 30 starts the median gain is +9% at depth 2 and +4% at depth 40, where softmax is higher in 12. A softmax copy now runs alongside | Page, script, `data/` |
+| E201 | “before final rank-1 collapse”; “Zero free-energy violations”; Platonic solids “spontaneously” | The default run stays at 3 clumps to depth 600 (2 by depth 10,000). The energy sentence was fixed text; falls are now counted, and monotonicity is not proved for this rule. The tetrahedron and octahedron do not form at β = 8 | Page, `data/` |
+| E202 | β is “1/√d_k”; “LayerNorm = P_{x⊥}”; “immortal swirling orbits” | β runs to 14, so it is not 1/√d_k; P_{x⊥} is the tangent projection, not the normalisation; the rotating tokens move but still clump, and at α = 0 they stop | Page |
 
 ### Concept pass on labs 1–8
 

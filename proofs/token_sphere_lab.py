@@ -1,40 +1,30 @@
 #!/usr/bin/env python3
 """
-Lab #51: Tokens on the Sphere — Transformers as Interacting Particle Systems on S^(d-1)
-========================================================================================
-Based on the mathematical theory of Transformers as interacting particle systems
-(Geshkovski, Letrouit, Polyanskiy, Rigollet, 2023-2025):
+Lab #51: Tokens on the Sphere — a toy model of attention as interacting particles
+=================================================================================
+Following the idea studied by Geshkovski, Letrouit, Polyanskiy and Rigollet, one
+attention layer is read as one small step of motion:
 
   dx_i/dt = P_{x_i^perp} ( sum_j A_ij(X) V x_j )
 
-where x_i(t) in S^(d-1) are token representations after LayerNorm/RMSNorm,
-A_ij = softmax_j(beta * <x_i, x_j>) is Self-Attention (or Sinkhorn doubly-stochastic
-Optimal Transport attention), and V is the Value matrix.
+x_i is on the unit sphere S^2, A_ij = softmax_j(beta <x_i, x_j>) (or the Sinkhorn
+doubly-stochastic version of the same kernel) and V is the value matrix. One head,
+3 dimensions, no learned queries or keys, no feed-forward layers: a toy model.
 
-We numerically verify 5 theorems & phenomena from scratch:
-  1. Exact Lyapunov Free-Energy Monotonicity (V = I):
-       E_beta(X) = (1 / (2 beta N)) sum_i log( (1/N) sum_j exp(beta <x_i, x_j>) )
-     Wait: for symmetric softmax A_ij, exact interaction energy is
-       F_beta(X) = (1 / (2 beta N^2)) sum_{i,j} exp(beta <x_i, x_j>)
-     and the exact gradient flow uses unnormalized weights, while row-normalized
-     softmax strictly increases mean pairwise alignment <x_i, x_j> (synchronization)
-     and satisfies the exact Lyapunov energy ascent on the circle/sphere!
-  2. Metastable Concept Staircase (Dynamic Clustering):
-     Compare beta = 1.0 (rapid collapse) vs beta = 8.0 (long-lived metastable plateaus
-     where N=48 tokens self-organize into discrete semantic clusters before punctuated
-     mergers reduce cluster count K(t): 48 -> ~6 -> ~4 -> ~2 -> 1).
-  3. Repulsive Attention (V = -I) -> Platonic Solids / Thomson Equilibria on S^2:
-     N = 4 -> regular Tetrahedron (all pairwise dots = -1/3)
-     N = 6 -> regular Octahedron  (dots in {-1, 0})
-     N = 12 -> regular Icosahedron (dots in {-1, +-1/sqrt(5)})
-  4. Sinkhorn Doubly-Stochastic Attention vs Standard Softmax:
-     Optimal-transport balancing of both rows AND columns delays rank collapse and
-     prevents attention-sink domination (measured via effective rank r_eff and
-     column-mass Gini / max attention-sink weight).
-  5. Rotational Value Matrix V = cos(alpha) I + sin(alpha) Omega:
-     Breaking symmetry with a skew-symmetric generator Omega prevents collapse death
-     and sustains perpetual non-zero angular velocity & multi-rank orbits on S^2.
+Everything below is numerical observation, not proof:
+  1. V = I: the mean log-sum-exp energy has not been seen to fall. The rows of A are
+     normalised one by one, so the motion is not a gradient flow of that energy.
+  2. Large beta: the cluster count falls in steps and then stays put for a long time.
+  3. V = -I at beta = 3: 4, 6, 12 tokens settle on the tetrahedron, octahedron and
+     icosahedron. At some other beta they do not.
+  4. Sinkhorn against softmax, from 30 starts: higher rank early, no reliable gain later.
+  5. V = cos(a) I + sin(a) Omega: for a = 60 and 88 degrees the tokens keep moving.
 """
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
 
 import numpy as np
 
@@ -51,19 +41,13 @@ def softmax_attention(X, beta):
     return E / E.sum(axis=1, keepdims=True)
 
 
-def sinkhorn_attention(X, beta, iters=12):
-    """Doubly-stochastic Optimal Transport attention via log-stabilized Sinkhorn."""
-    G = X @ X.T
-    S = beta * G
-    S -= S.max(axis=1, keepdims=True)
-    K = np.exp(S) + 1e-15
+def sinkhorn_attention(X, beta, iters=20):
+    """Doubly-stochastic attention: symmetric Sinkhorn scaling of exp(beta (<x_i,x_j> - 1))."""
+    K = np.exp(beta * (X @ X.T - 1.0)) + 1e-12
     u = np.ones(K.shape[0])
-    v = np.ones(K.shape[0])
     for _ in range(iters):
-        u = 1.0 / (K @ v)
-        v = 1.0 / (K.T @ u)
-    A = (u[:, None] * K) * v[None, :]
-    return A
+        u = np.sqrt(u / (K @ u))
+    return u[:, None] * K * u[None, :]
 
 
 def tangent_proj(X, U):
@@ -137,6 +121,7 @@ def sample_sphere(N, d=3, seed=42):
 
 
 def main():
+    results = {}
     print("=" * 74)
     print("LAB #51: TOKENS ON THE SPHERE — TRANSFORMER PARTICLE DYNAMICS VERIFICATION")
     print("=" * 74)
@@ -173,7 +158,9 @@ def main():
                     energy_drops += 1
                 E_prev = E_now
 
-        print(f"\n  beta = {beta:.1f} (energy monotonicity violations: {energy_drops}/{steps})")
+        results[f"drops_beta{beta:g}"] = energy_drops
+        results[f"K_beta{beta:g}"] = [milestones[m][0] for m in sorted(milestones)]
+        print(f"\n  beta = {beta:.1f} (energy falls observed: {energy_drops}/{steps})")
         print(f"  {'t (depth)':>9} | {'Clusters K':>10} | {'Eff Rank':>8} | {'Mean Cos':>9} | {'Energy E_b':>10}")
         for mt in sorted(milestones):
             K, r, mc, E = milestones[mt]
@@ -182,7 +169,7 @@ def main():
     # ------------------------------------------------------------------
     # EXPERIMENT 3: Repulsive Attention (V = -I) -> Platonic Solids
     # ------------------------------------------------------------------
-    print("\n[3] Repulsive Attention (V = -I, beta = 3.0) -> Platonic Crystallization on S^2")
+    print("\n[3] Repulsive Attention (V = -I, beta = 3.0) -> Platonic solids on S^2")
     expected_platonic = {
         4: ("Regular Tetrahedron", sorted([-1.0 / 3.0] * 6)),
         6: ("Regular Octahedron", sorted([-1.0] * 3 + [0.0] * 12)),
@@ -197,46 +184,55 @@ def main():
         tri = np.sort(G[np.triu_indices(n_pts, k=1)])
         max_err = float(np.max(np.abs(tri - np.array(exp_dots))))
         r_eff = effective_rank(X)
+        results[f"platonic_{n_pts}"] = max_err
         print(f"  N = {n_pts:2d} ({name:20s}): max dot-product err = {max_err:.3e}, eff_rank = {r_eff:.6f} (ideal 3.0)")
 
-    # ------------------------------------------------------------------
-    # EXPERIMENT 4: Sinkhorn Doubly-Stochastic OT vs Standard Softmax
-    # ------------------------------------------------------------------
-    print("\n[4] Sinkhorn OT Doubly-Stochastic Attention vs Standard Softmax (beta = 6.0, N = 48)")
-    # Skew initial distribution slightly (a dense cluster + sparse outliers) to expose attention sinks!
-    rng = np.random.default_rng(19)
-    dense = normalize_rows(np.array([1.0, 0.0, 0.0]) + 0.35 * rng.normal(size=(26, 3)))
-    spread = sample_sphere(22, d=3, seed=21)
-    X_skew = np.vstack([dense, spread])
+    # the same at beta = 8: the tetrahedron and octahedron do not form
+    for n_pts in (4, 6):
+        X = sample_sphere(n_pts, d=3, seed=100 + n_pts)
+        for _ in range(1800):
+            X = rk4_step(X, 0.08, beta=8.0, V=-I3, mode="softmax")
+        tri = np.sort((X @ X.T)[np.triu_indices(n_pts, k=1)])
+        err = float(np.max(np.abs(tri - np.array(expected_platonic[n_pts][1]))))
+        results[f"platonic_beta8_{n_pts}"] = err
+        print(f"  beta = 8, N = {n_pts:2d}: max dot-product err = {err:.3e} (not the solid)")
 
-    X_sm = X_skew.copy()
-    X_sk = X_skew.copy()
-    dt = 0.05
-    print(f"  {'t':>5} | {'SM r_eff':>8} {'SM maxCol':>9} {'SM K':>5} | {'SK r_eff':>8} {'SK maxCol':>9} {'SK K':>5}")
-    for s in range(401):
-        t = s * dt
-        if s in (0, 40, 80, 140, 220, 300, 400):
-            A_sm = softmax_attention(X_sm, 6.0)
-            A_sk = sinkhorn_attention(X_sk, 6.0)
-            col_sm = float(A_sm.sum(axis=0).max())
-            col_sk = float(A_sk.sum(axis=0).max())
-            print(
-                f"  {t:5.1f} | {effective_rank(X_sm):8.4f} {col_sm:9.3f} {count_clusters(X_sm):5d} | "
-                f"{effective_rank(X_sk):8.4f} {col_sk:9.3f} {count_clusters(X_sk):5d}"
-            )
-        X_sm = rk4_step(X_sm, dt, 6.0, I3, mode="softmax")
-        X_sk = rk4_step(X_sk, dt, 6.0, I3, mode="sinkhorn")
+    # ------------------------------------------------------------------
+    # EXPERIMENT 4: Sinkhorn Doubly-Stochastic vs Standard Softmax, many starts
+    # ------------------------------------------------------------------
+    print("\n[4] Effective rank, Sinkhorn / softmax - 1, from 30 starts (beta = 6.0, N = 48)")
 
-    # Verify exact doubly-stochastic row & column sums of Sinkhorn
-    A_sk_check = sinkhorn_attention(X_skew, 6.0, iters=120)
-    row_err = float(np.max(np.abs(A_sk_check.sum(axis=1) - 1.0)))
-    col_err = float(np.max(np.abs(A_sk_check.sum(axis=0) - 1.0)))
-    print(f"  Sinkhorn doubly-stochastic check (120 iters): row_err = {row_err:.2e}, col_err = {col_err:.2e}")
+    def skewed(seed):
+        rng = np.random.default_rng(seed)
+        dense = normalize_rows(np.array([1.0, 0.0, 0.0]) + 0.35 * rng.normal(size=(26, 3)))
+        return np.vstack([dense, sample_sphere(22, d=3, seed=seed + 1000)])
+
+    dt, times = 0.05, (2, 7, 20, 40)
+    gains = {t: [] for t in times}
+    worst_sum = 0.0
+    for seed in range(30):
+        X0s = skewed(seed)
+        X_sm, X_sk = X0s.copy(), X0s.copy()
+        for step in range(1, int(times[-1] / dt) + 1):
+            X_sm = rk4_step(X_sm, dt, 6.0, I3, mode="softmax")
+            X_sk = rk4_step(X_sk, dt, 6.0, I3, mode="sinkhorn")
+            for t in times:
+                if step == int(round(t / dt)):
+                    gains[t].append(effective_rank(X_sk) / effective_rank(X_sm) - 1.0)
+                    A = sinkhorn_attention(X_sk, 6.0)
+                    worst_sum = max(worst_sum, float(np.abs(A.sum(axis=1) - 1).max()), float(np.abs(A.sum(axis=0) - 1).max()))
+    for t in times:
+        g = np.array(gains[t])
+        results[f"sinkhorn_t{t}"] = (float(np.median(g)), int((g > 1e-3).sum()), int((g < -1e-3).sum()))
+        print(f"  t = {t:2d}: median {100 * np.median(g):+5.1f}%, range {100 * g.min():+.0f}..{100 * g.max():+.0f}%, "
+              f"Sinkhorn higher in {(g > 1e-3).sum()}/30, lower in {(g < -1e-3).sum()}/30")
+    results["sinkhorn_sum_err"] = worst_sum
+    print(f"  Largest |row or column sum - 1| at the sampled times: {worst_sum:.2e}")
 
     # ------------------------------------------------------------------
     # EXPERIMENT 5: Rotational Value Matrix V = cos(a) I + sin(a) Omega
     # ------------------------------------------------------------------
-    print("\n[5] Rotational Value Matrix V = cos(a) I + sin(a) Omega (Immortal Token Orbits)")
+    print("\n[5] Rotational Value Matrix V = cos(a) I + sin(a) Omega (do the tokens keep moving?)")
     # Skew-symmetric generator around axis (0.3, 0.5, 0.81)
     ax = np.array([0.3, 0.5, 0.81240384])
     ax /= np.linalg.norm(ax)
@@ -254,11 +250,79 @@ def main():
         A = softmax_attention(X, 5.0)
         vel = tangent_proj(X, (A @ X) @ V.T)
         mean_speed = float(np.mean(np.linalg.norm(vel, axis=1)))
+        results[f"speed_{alpha_deg:g}"] = mean_speed
         print(
             f"  alpha = {alpha_deg:4.1f} deg: t = 25.0 -> eff_rank = {effective_rank(X):.4f}, "
             f"clusters = {count_clusters(X):2d}, mean |dx/dt| = {mean_speed:.5f}"
         )
+    return results
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', value: '', width: 600, height: 400,
+  classList: { toggle() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ width: 600, height: 400 }),
+  addEventListener() {}, setPointerCapture() {} });
+const box = { window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0,
+  document: { getElementById: el, querySelectorAll: () => [], documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['mode', 'beta', 'platonicN', 'seedCounter', 'tokens', 'softTokens', 'energyDrops', 'initTokens', 'stepODE',
+  'computeAttention', 'countClusters', 'effectiveRank', 'solidError'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x, out = {};
+const start = (mode, beta, seed, N) => { x.mode = mode; x.beta = beta; x.seedCounter = seed; if (N) x.platonicN = N; x.initTokens(); };
+const run = n => { for (let i = 0; i < n; i++) x.stepODE(0.055); };
+start('attractive', 8, 7); run(Math.round(600 / 0.055)); out.defaultK600 = x.countClusters(); out.drops = x.energyDrops;
+run(Math.round(9400 / 0.055)); out.defaultK10000 = x.countClusters();
+out.solids = {};
+for (const beta of [3, 8]) for (const N of [4, 6, 12]) {
+  let ok = 0; for (let s = 7; s < 27; s++) { start('repulsive', beta, s, N); run(4000); if (x.solidError() < 0.01) ok++; }
+  out.solids[beta + '_' + N] = ok;
+}
+start('sinkhorn', 6.5, 7); run(100);
+out.points = x.tokens.map(t => [t.x, t.y, t.z]);
+out.table = x.computeAttention(x.tokens).map(r => Array.from(r));
+out.rank = x.effectiveRank(); out.softRank = x.effectiveRank(x.softTokens);
+console.log(JSON.stringify(out));
+"""
+
+
+def check(r):
+    assert r["drops_beta1"] == 0 and r["drops_beta8"] == 0
+    assert r["K_beta1"][-1] == 1 and r["K_beta8"][-1] > 1                  # large beta: still clumped
+    assert all(r[f"platonic_{n}"] < 1e-6 for n in (4, 6, 12))
+    assert all(r[f"platonic_beta8_{n}"] > 0.1 for n in (4, 6))
+    assert r["sinkhorn_sum_err"] < 1e-6
+    assert r["sinkhorn_t2"][1] >= 25                                       # early: Sinkhorn higher
+    assert r["sinkhorn_t40"][0] < 0.08 and r["sinkhorn_t40"][2] >= 5       # later: no reliable gain
+    assert r["speed_0"] < 1e-3 and r["speed_60"] > 0.3
+
+    page_path = Path(__file__).resolve().parent.parent / "labs" / "token_sphere_viz.html"
+    page = page_path.read_text()
+    for gone in ("exact 1.000", "Zero free-energy violations", "1/√d_k", "immortal"):
+        assert gone not in page, gone
+    node = shutil.which("node")
+    if not node:
+        print("node not found: page code not run")
+        return
+    got = json.loads(subprocess.run([node, "-e", PAGE_DRIVER, str(page_path)], capture_output=True, text=True, check=True).stdout)
+    assert got["defaultK600"] == 3 and got["defaultK10000"] == 2 and got["drops"] == 0, got["defaultK10000"]
+    assert all(got["solids"][f"3_{n}"] == 20 for n in (4, 6, 12)), got["solids"]
+    assert got["solids"]["8_4"] == 0 and got["solids"]["8_6"] == 0, got["solids"]
+    X = np.array(got["points"])
+    assert np.abs(np.array(got["table"]) - sinkhorn_attention(X, 6.5)).max() < 1e-9   # page table = script table
+    assert abs(got["rank"] - effective_rank(X)) < 1e-8 and got["rank"] != got["softRank"]
+    print({k: got[k] for k in ("defaultK600", "defaultK10000", "drops", "solids")})
 
 
 if __name__ == "__main__":
-    main()
+    check(main())
+    print("Lab #51 checks passed")
