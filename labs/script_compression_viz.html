@@ -119,13 +119,13 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Compression of Scripts: Egyptian → Aleph (א), Vowels, Spaces &amp; BPE</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Trace 5,000 years of Shannon compression: from Egyptian multimodal signs &amp; acrophonic Aleph (א) to why Semitic abjads omit vowels, how spaces &amp; capitalization slash parsing entropy, and how LLM BPE walks the same curve.
+          What can writing leave out and still be read? Tab 1 deletes vowels and tab 2 deletes word spaces, then each counts the readings that remain. Tab 3, byte-pair encoding, is a different operation: it deletes nothing.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
         <button class="tab-btn active" data-tab="aleph">Egyptian → Aleph (א) &amp; Abjads</button>
-        <button class="tab-btn" data-tab="spaces">Scriptio Continua &amp; Case</button>
-        <button class="tab-btn" data-tab="bpe">Live BPE Rate-Distortion</button>
+        <button class="tab-btn" data-tab="spaces">Writing Without Spaces</button>
+        <button class="tab-btn" data-tab="bpe">Byte-Pair Encoding</button>
       </div>
     </div>
 
@@ -136,14 +136,15 @@
       <!-- Left: Morphing Aleph Canvas + Abjad Entropy Chart -->
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">The 5,000-Year Lineage of Aleph (א) · Acrophony &amp; Geometric Rotation</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">The family of Aleph (א) and A · a drawing aid</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="alephStageBadge" style="background: rgba(251,191,36,0.15); color: var(--gold);">Stage 3 / 5 · Hebrew א</span>
         </div>
         <canvas id="alephMorphCanvas" style="height: 210px;"></canvas>
+        <p class="text-[11px] leading-snug" style="color: var(--muted);">Not a single chain: Greek Α comes from the Phoenician letter directly, and the square Hebrew א is a separate branch, through Aramaic. The shapes in between are drawn for the animation, not found forms. The last step is not a letter at all.</p>
 
         <div class="subcard p-2.5 space-y-2">
           <div class="flex justify-between text-xs">
-            <span style="color: var(--muted);">Historical Compression Continuum (3200 BCE → 2026 CE)</span>
+            <span style="color: var(--muted);">Stages (3200 BCE to today)</span>
             <span class="mono font-bold" id="lblMorphEra" style="color: var(--accent);">Hebrew Abjad · א (Glottal ⊙)</span>
           </div>
           <input type="range" id="slAlephMorph" min="0" max="4" step="0.02" value="2.0" />
@@ -157,8 +158,9 @@
         </div>
 
         <div>
-          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">Exact Conditional Entropy H(Word | Consonants) — Why Semitic Abjads Work &amp; Greek Needed Vowels</div>
-          <canvas id="abjadChartCanvas" style="height: 145px;"></canvas>
+          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">Share of word identity left after deleting vowels, in five word lists (each word counted once)</div>
+          <canvas id="abjadChartCanvas" style="height: 170px;"></canvas>
+          <p class="text-[11px] leading-snug px-1" style="color: var(--muted);">The score belongs to the list, not to the language: compare the two English bars. These lists cannot rank Hebrew, Greek, Latin and English.</p>
         </div>
       </div>
 
@@ -166,27 +168,28 @@
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Lexical Info Retained</div>
-            <div class="mono text-lg font-bold" id="valAbjadRet" style="color: var(--emerald);">90.4%</div>
-            <div class="mono text-[10px]" id="valAbjadComp" style="color: var(--muted);">40.2% shorter script</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Identity Retained</div>
+            <div class="mono text-lg font-bold" id="valAbjadRet" style="color: var(--emerald);">…</div>
+            <div class="mono text-[10px]" id="valAbjadComp" style="color: var(--muted);">…</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Residual Ambiguity H(W|C)</div>
-            <div class="mono text-lg font-bold" id="valAbjadH" style="color: var(--gold);">0.661 bits</div>
-            <div class="mono text-[10px]" id="valAbjadSkel" style="color: var(--muted);">85 / 121 unique skeletons</div>
+            <div class="mono text-lg font-bold" id="valAbjadH" style="color: var(--gold);">…</div>
+            <div class="mono text-[10px]" id="valAbjadSkel" style="color: var(--muted);">…</div>
           </div>
         </div>
 
         <div class="subcard p-2.5 space-y-2">
           <div class="flex items-center justify-between flex-wrap gap-1.5">
-            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Inspect Language Channel</span>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Choose a word list</span>
             <button class="pill-btn primary" id="btnToggleVowels">Strip Vowels: ON (Abjad)</button>
           </div>
           <div class="flex flex-wrap gap-1.5" id="abjadLangBtns">
-            <button class="pill-btn active" data-lang="hebrew">Hebrew (Abjad)</button>
-            <button class="pill-btn" data-lang="greek">Ancient Greek</button>
-            <button class="pill-btn" data-lang="latin">Classical Latin</button>
-            <button class="pill-btn" data-lang="english">English</button>
+            <button class="pill-btn active" data-lang="hebrew">Hebrew roots</button>
+            <button class="pill-btn" data-lang="greek">Greek contrasts</button>
+            <button class="pill-btn" data-lang="latin">Latin contrasts</button>
+            <button class="pill-btn" data-lang="english">English contrasts</button>
+          <button class="pill-btn" data-lang="common">Common English</button>
           </div>
         </div>
 
@@ -194,7 +197,6 @@
           <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);" id="abjadDemoTitle">Hebrew Tri-Consonantal Roots (Context-Recoverable Compression)</div>
           <div id="abjadSamples" class="space-y-1.5 text-xs"></div>
           <p class="text-[11px] mt-auto pt-2 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);" id="abjadExplain">
-            In Hebrew, 3 consonants carry ~90% of lexical mutual information; vowels encode grammatical templates (binyanim) easily predicted from syntax. In English, stripping vowels collapses 11 unrelated words onto <span class="mono">bt</span>!
           </p>
         </div>
       </div>
@@ -206,8 +208,8 @@
     <div id="tab-spaces" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact DP Segmentation Lattice · Scriptio Continua vs Word Spaces</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="segWaysBadge" style="background: rgba(251,113,133,0.16); color: var(--rose);">29,286 Valid Parses (14.84 bits)</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Count every way of dividing the letters into list words</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="segWaysBadge" style="background: rgba(251,113,133,0.16); color: var(--rose);">…</span>
         </div>
 
         <div class="subcard p-3">
@@ -218,7 +220,7 @@
         </div>
 
         <div class="flex-1 flex flex-col">
-          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">Cumulative Segmentation Entropy log₂(# Valid Parses) Across Character Index i</div>
+          <div class="text-[10px] uppercase tracking-wider mb-1 px-1" style="color: var(--muted);">log₂(number of divisions) of the first i letters</div>
           <canvas id="segLatticeCanvas" style="height: 225px;"></canvas>
         </div>
       </div>
@@ -226,35 +228,36 @@
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Valid Dictionary Parses</div>
-            <div class="mono text-lg font-bold" id="valSegWays" style="color: var(--rose);">29,286</div>
-            <div class="mono text-[10px]" id="valSegBits" style="color: var(--muted);">14.84 bits ambiguity</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Divisions With This List</div>
+            <div class="mono text-lg font-bold" id="valSegWays" style="color: var(--rose);">…</div>
+            <div class="mono text-[10px]" id="valSegBits" style="color: var(--muted);">…</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Case Homograph Entropy</div>
-            <div class="mono text-lg font-bold" id="valCaseBits" style="color: var(--gold);">1.00 bit</div>
-            <div class="mono text-[10px]" id="valCaseNote" style="color: var(--muted);">Monocameral (All-Caps)</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Other Setting</div>
+            <div class="mono text-lg font-bold" id="valSegOther" style="color: var(--gold);">…</div>
+            <div class="mono text-[10px]" id="valSegOtherNote" style="color: var(--muted);">…</div>
           </div>
         </div>
 
         <div class="subcard p-2.5 space-y-2">
-          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Toggle Medieval Parsing Innovations</div>
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">What the page supplies the reader</div>
           <div class="flex flex-wrap gap-1.5">
-            <button class="pill-btn" id="btnToggleSpaces">Word Spaces (7th c.): OFF</button>
-            <button class="pill-btn" id="btnToggleCase">Carolingian Case (800 CE): OFF</button>
+            <button class="pill-btn" id="btnToggleSpaces">Word spaces: OFF</button>
+            <button class="pill-btn" id="btnToggleCase">Capitals: OFF</button>
+          <button class="pill-btn" id="btnToggleFragments">Fragments count as words: OFF</button>
           </div>
           <div class="text-[10px] uppercase tracking-wider pt-1" style="color: var(--muted);">Manuscript Passage</div>
           <div class="flex flex-wrap gap-1.5" id="segPresetBtns">
             <button class="pill-btn active" data-seg="hamlet">Hamlet (Shakespeare)</button>
             <button class="pill-btn" data-seg="sonnet">Sonnet 18 (May / may)</button>
-            <button class="pill-btn" data-seg="latin">Classical Latin (SPQR)</button>
+            <button class="pill-btn" data-seg="latin">Latin (SPQR, Aeneid)</button>
           </div>
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs">
-          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--emerald);">Viterbi MAP Optimal Decode</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--emerald);">Most probable division (weights typed by hand)</div>
           <div id="viterbiDecode" class="mono text-xs p-2 rounded-md" style="background: var(--bg); color: var(--emerald);"></div>
-          <div class="font-bold uppercase text-[10px] tracking-wider pt-1" style="color: var(--rose);">Competing Ambiguous Parses &amp; 1-Bit Case Traps</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider pt-1" style="color: var(--rose);">Next most probable</div>
           <div id="falseParses" class="space-y-1 mono text-[11px]" style="color: var(--muted);"></div>
         </div>
       </div>
@@ -266,13 +269,13 @@
     <div id="tab-bpe" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Real BPE Rate–Distortion Curve · Alphabet → Morphemes → Logograms</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="bpeRegimeBadge" style="background: rgba(56,189,248,0.16); color: var(--accent);">Morpheme / Syllabary Regime</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Byte-pair encoding on one short text · length and bits per character</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="bpeRegimeBadge" style="background: rgba(56,189,248,0.16); color: var(--accent);">…</span>
         </div>
         <canvas id="bpeCurveCanvas" style="height: 240px;"></canvas>
         <div class="subcard p-2.5">
           <div class="flex justify-between items-center mb-1.5">
-            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live Color-Coded BPE Token Stream (First 45 Tokens)</span>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Token stream (first 48 tokens)</span>
             <span class="mono text-[10px]" id="lblLastMerge" style="color: var(--gold);">Latest merge: —</span>
           </div>
           <div id="bpeTokenRibbon" class="mono leading-relaxed min-h-[78px] max-h-[115px] overflow-y-auto p-1.5 rounded-md" style="background: var(--bg);"></div>
@@ -297,7 +300,7 @@
             <div class="mono text-[10px]" style="color: var(--muted);">Bits per symbol</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Net Rate (Bits / Char)</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Bits / Char, Tokens Only</div>
             <div class="mono text-lg font-bold" id="valBpeBpc" style="color: var(--emerald);">3.30 bpc</div>
             <div class="mono text-[10px]" id="valBpeDrop" style="color: var(--muted);">−16.8% entropy rate</div>
           </div>
@@ -306,17 +309,17 @@
         <div class="subcard p-2.5 space-y-2.5">
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span style="color: var(--muted);">BPE Merges (m = 0 Alphabet → 150 Logograms)</span>
+              <span style="color: var(--muted);">BPE merges (m), until no pair repeats</span>
               <span class="mono font-bold" id="lblBpeM" style="color: var(--gold);">m = 45</span>
             </div>
             <input type="range" id="slBpeM" min="0" max="150" step="1" value="45" />
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button class="pill-btn" data-bm="0">Alphabet (m=0)</button>
-            <button class="pill-btn active" data-bm="45">Morphemes (m=45)</button>
-            <button class="pill-btn" data-bm="150">Logograms (m=150)</button>
+            <button class="pill-btn" data-bm="0">Characters (m=0)</button>
+            <button class="pill-btn active" data-bm="45">m = 45</button>
+            <button class="pill-btn" data-bm="150">All repeats merged</button>
           </div>
-          <div class="text-[10px] uppercase tracking-wider pt-1" style="color: var(--muted);">Corpus Script (Cross-Lingual Fertility Test)</div>
+          <div class="text-[10px] uppercase tracking-wider pt-1" style="color: var(--muted);">Text (different texts, not translations)</div>
           <div class="flex flex-wrap gap-1.5" id="bpeScriptBtns">
             <button class="pill-btn active" data-script="shakespeare">Shakespeare (EN)</button>
             <button class="pill-btn" data-script="hebrew">Hebrew Abjad (עב)</button>
@@ -326,12 +329,17 @@
         </div>
 
         <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
-          <strong>Universal Writing Continuum:</strong> Notice how unvoweled <strong>Hebrew</strong> starts with lower character-per-word fertility than English or Latin — and as BPE merges rise, every script moves along the same Shannon trade-off from small-alphabet sequences toward Egyptian-style whole-word logograms!
-        </div>
+          <strong>Nothing is lost:</strong> every merge can be undone, so the text is always fully recoverable. “Bits / char” is the entropy of the token counts of this one text. It leaves out the list of merges, which a reader needs too: <span id="bpeWithList">…</span> The four texts differ in content and length, so their figures do not compare the languages.
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: writing can leave something out when the reader can put it back, and how much that costs can be counted once you say which words are possible.</strong> Every count here depends on a list or a text chosen for this page.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Vowels.</strong> Exact counting on five small word lists, each word once and without context. Four lists were picked by hand; the fifth shows how much the choice matters. This does not measure languages and does not show why Greek writing took up vowel letters.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Word spaces.</strong> Exact counting of divisions for one sentence and one small hand-made list. The history is not tested here. In outline: Roman inscriptions often separated words with points, undivided running text was usual in later manuscripts, and word spacing spread from Irish and English scribes from about the 7th century.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Byte-pair encoding.</strong> A real, lossless algorithm run in your browser on short texts. It is not part of the same experiment as tabs 1 and 2, and its likeness to word signs in old scripts is an analogy.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -395,9 +403,9 @@
   // Stage 4: Latin A -> Embedded Vector Coordinates on S^(d-1)
   const ALEPH_STAGES = [
     {
-      name: 'Egyptian Hieroglyph · 𓃾 (Ox / ʾalp)',
-      badge: 'Stage 1 / 5 · |V| ≈ 800 signs',
-      desc: 'Logogram + Phonogram + Determinative (~9.6 bits/sign)',
+      name: 'Egyptian-style ox head · 𓃾',
+      badge: 'Stage 1 / 5 · several hundred signs',
+      desc: 'Model for the sign early Semitic writers read as ʾalp, “ox”',
       strokes: [
         [[-0.70, -0.78], [-0.52, -0.25], [-0.28, 0.28], [-0.08, 0.72], [0.00, 0.78]],
         [[0.70, -0.78], [0.52, -0.25], [0.28, 0.28], [0.08, 0.72], [0.00, 0.78]],
@@ -406,8 +414,8 @@
     },
     {
       name: 'Phoenician Abjad · 𐤀 (Acrophonic ʾ)',
-      badge: 'Stage 2 / 5 · |V| = 22 consonants',
-      desc: 'Rotated 90°! Keeps ONLY initial glottal consonant (~4.1 bits/char)',
+      badge: 'Stage 2 / 5 · 22 consonants',
+      desc: 'The sign keeps only the first sound of its name (acrophony)',
       strokes: [
         [[0.62, -0.68], [0.26, -0.45], [-0.10, -0.22], [-0.46, 0.00], [-0.72, 0.16]],
         [[0.62, 0.68], [0.26, 0.45], [-0.10, 0.22], [-0.46, 0.00], [-0.72, -0.16]],
@@ -415,9 +423,9 @@
       ],
     },
     {
-      name: 'Hebrew Abjad · א (Aleph · ⊙ Glottal Aperture)',
-      badge: 'Stage 3 / 5 · |V| = 22 + 3-root code',
-      desc: 'Diagonal Vav (ו=6) linking two mirrored Yods (י=10, י=10 → 26)',
+      name: 'Hebrew square script · א (Aleph)',
+      badge: 'Stage 3 / 5 · side branch, 22 letters',
+      desc: 'Square script, via Aramaic. A traditional reading: two yods and a vav',
       strokes: [
         [[-0.58, -0.68], [-0.29, -0.34], [0.00, 0.00], [0.29, 0.34], [0.58, 0.68]],
         [[0.54, -0.68], [0.52, -0.45], [0.44, -0.22], [0.30, -0.06], [0.14, 0.06]],
@@ -425,9 +433,9 @@
       ],
     },
     {
-      name: 'Greek Alphabet · Α (First Dedicated Vowel!)',
-      badge: 'Stage 4 / 5 · |V| = 24 (Cons + Vowels)',
-      desc: 'Repurposed unused Semitic guttural א into open vowel /a/!',
+      name: 'Greek alphabet · Α (a vowel letter)',
+      badge: 'Stage 4 / 5 · consonants and vowels',
+      desc: 'Phoenician glottal-stop letter, reused for the vowel /a/',
       strokes: [
         [[0.00, -0.75], [-0.16, -0.38], [-0.32, 0.00], [-0.48, 0.38], [-0.64, 0.75]],
         [[0.00, -0.75], [0.16, -0.38], [0.32, 0.00], [0.48, 0.38], [0.64, 0.75]],
@@ -435,9 +443,9 @@
       ],
     },
     {
-      name: 'Latin A → LLM Embedding Vector on S^(d−1)',
-      badge: 'Stage 5 / 5 · |V| = 128k BPE tokens',
-      desc: 'Bicameral A/a → subword token ID → dense point on unit hypersphere ⊙',
+      name: 'Latin A → a model\'s token',
+      badge: 'Stage 5 / 5 · not a letter shape',
+      desc: 'A language model stores it as an ID and a learned vector',
       strokes: [
         [[0.00, -0.75], [-0.15, -0.38], [-0.30, 0.00], [-0.45, 0.38], [-0.60, 0.75]],
         [[0.00, -0.75], [0.15, -0.38], [0.30, 0.00], [0.45, 0.38], [0.60, 0.75]],
@@ -446,69 +454,82 @@
     },
   ];
 
-  // Exact verified stats from proofs/script_compression_lab.py
-  const ABJAD_DATA = {
-    hebrew: {
-      label: 'Hebrew (Abjad)',
-      retained: 90.44,
-      comp: 40.2,
-      hWC: 0.661,
-      skels: '85 / 121 unique skeletons',
-      title: 'Hebrew Tri-Consonantal Roots (Context-Recoverable Abjad)',
-      explain: 'Hebrew roots pack ~90.4% of lexical identity into 3 consonants while cutting length 40.2%. Even classic collisions like ספר (sefer/sofer/safar) are grammatical template variants resolved cleanly by syntax.',
-      samples: [
-        { full: 'shalom · shalem · hishlim · mushlam', skel: 'shlm · hshlm · mshlm', heb: 'שָׁלוֹם / מֻשְׁלָם → שלם', tag: 'Root ש-ל-ם (Peace/Whole)' },
-        { full: 'katav · mikhtav · ktovet · hikhtiv', skel: 'ktv · mkhtv · ktvt · hkhtv', heb: 'כָּתַב / מִכְתָּב → כתב', tag: 'Root כ-ת-ב (Write)' },
-        { full: 'sefer · safar · sofer · mispar', skel: 'sfr · mspr', heb: 'סֵפֶר / סוֹפֵר / מִסְפָּר → ספר', tag: 'Context resolves 4 forms' },
-        { full: 'zakhar · zikaron · mazkir · tizkoret', skel: 'zkhr · zkrn · mzkr · tzkrt', heb: 'זָכַר / זִכָּרוֹן → זכר', tag: 'Root ז-כ-ר (Memory)' },
-      ],
-    },
-    greek: {
-      label: 'Ancient Greek',
-      retained: 78.82,
-      comp: 45.0,
-      hWC: 1.424,
-      skels: '49 / 106 unique skeletons',
-      title: 'Ancient Greek Ablaut & Inflection (Forced the Invention of Vowels!)',
-      explain: 'Greek encodes tense, case, and core lexical roots in vowels (λέγω vs λόγος, ἔρως vs ἔρις). Stripping vowels raises ambiguity 2.15× over Hebrew — forcing Greeks (~800 BCE) to turn א ה ח י ע into Α Ε Η Ι Ο!',
-      samples: [
-        { full: 'eros (love) · eris (strife) · oros (mountain) · ora (hour)', skel: 'rs · r', heb: 'ἔρως / ἔρις / ὄρος → ρς', tag: '6 words collapse!' },
-        { full: 'lego (speak) · logos (word) · logou · logoi', skel: 'lg · lgs', heb: 'λέγω / λόγος → λγ', tag: 'Ablaut erased' },
-        { full: 'pater (father) · petra (rock) · patri · petros', skel: 'ptr · ptrs', heb: 'πατήρ / πέτρα → πτρ', tag: 'Father = Rock!' },
-        { full: 'theos (god) · thea (goddess) · theoi · theia', skel: 'ths · th', heb: 'θεός / θεά → θ', tag: 'Gender/case lost' },
-      ],
-    },
-    latin: {
-      label: 'Classical Latin',
-      retained: 58.35,
-      comp: 46.8,
-      hWC: 2.857,
-      skels: '18 / 116 unique skeletons',
-      title: 'Classical Latin Case Endings (4.3× Higher Ambiguity Without Vowels)',
-      explain: 'Latin relies heavily on vowel-bearing inflections and short roots. Dropping vowels collapses 11 distinct words (sea, delay, wall, die, admire) onto a single 2-letter skeleton mr!',
-      samples: [
-        { full: 'mare · mari · mora · mori · mura · muri · mera · miro', skel: 'mr', heb: 'sea / delay / die / wall → mr', tag: '11 words → mr!' },
-        { full: 'malus · mali · malo · mola · mula · milo', skel: 'ml · mls', heb: 'evil / mill / mule → ml', tag: '10 words collapse!' },
-        { full: 'fero · fera · foro · furo · faro', skel: 'fr', heb: 'carry / beast / forum / rage → fr', tag: '10 words → fr!' },
-        { full: 'vita · vota · veto · viti · voto', skel: 'vt', heb: 'life / vows / forbid → vt', tag: '10 words → vt!' },
-      ],
-    },
-    english: {
-      label: 'English',
-      retained: 55.41,
-      comp: 43.3,
-      hWC: 3.136,
-      skels: '16 / 131 unique skeletons',
-      title: 'English Monosyllabic Vowels (4.7× Higher Ambiguity — Abjad Failure!)',
-      explain: 'English packs massive lexical contrast into vowel quality (14+ vowel phonemes!). Dropping vowels destroys 44.6% of lexical information (3.136 bits/word lost), smashing 11 everyday words onto bt.',
-      samples: [
-        { full: 'bat · bet · bit · bot · but · beat · bite · boat · boot · bait', skel: 'bt', heb: '11 distinct words → bt', tag: '3.46 bits lost!' },
-        { full: 'read · red · rid · rod · rude · raid · ride · road · reed', skel: 'rd', heb: '11 distinct words → rd', tag: 'Massive collision' },
-        { full: 'far · fir · for · fur · fair · fear · fire · four · fare', skel: 'fr', heb: '11 distinct words → fr', tag: 'Unreadable abjad' },
-        { full: 'man · men · mean · mine · moan · moon · main · mane', skel: 'mn', heb: '9 distinct words → mn', tag: 'Vowel-critical' },
-      ],
-    },
+  // The five word lists. Each word is counted once; every number on this tab is computed from them.
+  const WORD_LISTS = {
+    hebrew: 'shalom shalem hishlim mushlam shlemut katav kotev mikhtav ktovet hikhtiv katuv zakhar zikaron mazkir hizkir tizkoret sefer safar sipor mispar sifriya sofer davar dever diber midbar medaber dibor melekh malakh malkhut mamlakha hamlakha lamad talmid limed melamed tilmid limud amar omer maamar imra neemar barakh brakha mevorakh birkon kadosh kodesh kidush mikdash hitkadesh patakh petakh mafteakh ptikha niftakh yada daat mada yedia hoda meyuda khakham khokhma hakhama mitkhakem ahav ahava ohav neehav hitahav raah mareh reiyah herah nirah shama shema shmuah nishma mashma halakh halakha mahalakh tahlikh yashav yeshiva moshav toshav hoshiv asah maaseh taasiya naasah natan matana netina nitan ruakh nefesh neshama lev or khoshekh mayim eretz shamayim adam ish isha ben bat av em bayit ir derekh emet tzedek',
+    greek: 'lego lege legi logos logoi logou logon phero phere phoros phora phori phoron pater patra patri patros petra petros meter metra metri metron metros polis poleis polos poloi polon palaia palai kalos kale kalon kaloi kalis kilo kelo theos thea theoi theon theou theia thoa nomos nomoi nomon neme nema nome noma bios bia bion bioi biou boe boa eros eris oros oris ora aros aris sophos sophe sophia sophon saphos saphe chronos chronoi chronon chroa chros chroi psyche psychai psycho psycha taxis toxon tekos tokos tikto taktos genos gone gonia gona gune genna doxa dexia dike dokeo doka deko phos phais phaos phye phyo phya',
+    latin: 'rosa rose rosi riso rusa raso amo ama ame ami imo ima emo emi dominus domini domino domina domine damna damno mare mari mora mori moro mura muri muro mera meri miro malus mali malo mala male mola mole mula muli milo fero fera fere feri foro fora fore furo furi faro pater patre patri petra petre petri putre putri vita vite viti vito vota vote voti voto veto veta regis reges rogas rogis rigas riges ragus manus manis manos minas minis minus monas munus munis locus loci loco loca lucis luces lacus laci laco sonus soni sono sanus sani sano sana sinus sini senis senes verus veri vero vera virus viri viro varus vari varo',
+    english: 'bat bet bit bot but beat bite boat boot bait bout pat pet pit pot put peat pout poet pate hat hit hot hut heat hate hoot height bad bed bid bud bead bide bode baud abide abode man men mean mine moan moon main mane mien pan pen pin pun pain pine pane peon open upon sat set sit sot seat site suit soot sate oust cat cot cut coat cute cite coot acute far fir for fur fair fear fire four fare fore afar last lest list lost lust least pack peck pick pock puck peak poke pike puke read red rid rod rude raid ride road reed rood arid ran run rain rein ruin roan earn iron urn mad mid mud made maid mead mode mood amid',
+    common: 'a about after again against all also always am an and another any are as at away back be because been before being between both but by called came can come could day days de def did do done down each even ever every eyes face far few find first for found from get give go god good got great had hand has have he head heard heart her here him himself his house how if in into is it its just king know lady last left let life like little long look looked love made make man many may me men might mind more most mr mrs much must my name never new night no not nothing now of off old on once one only or other our out over own part people place put question right said same saw say see seemed set shall she should so some still such take tell than that the their them then there these they thing things think this those though thought three through time to told too took two under up upon us very was way we well went were what when where which while who whole whom will with without work world would years yet you young your',
   };
+  const ABJAD_DATA = {
+    hebrew: { label: 'Hebrew: root families', vowels: 'aeiou',
+      title: 'Hand-picked Hebrew root families',
+      explain: 'A list built from root families. The members of a family differ in their consonants and affixes more than in their vowels, so most skeletons stay distinct. Here y is the consonant yod and is kept.',
+      samples: [
+        { full: 'shalom · shalem · hishlim · mushlam', key: 'shlm', heb: 'שָׁלוֹם / מֻשְׁלָם → שלם', skel: 'shlm · hshlm · mshlm' },
+        { full: 'katav · mikhtav · ktovet · hikhtiv', key: 'ktv', heb: 'כָּתַב / מִכְתָּב → כתב', skel: 'ktv · mkhtv · ktvt · hkhtv' },
+        { full: 'sefer · safar · sofer · mispar', key: 'sfr', heb: 'סֵפֶר / סוֹפֵר / מִסְפָּר → ספר', skel: 'sfr · mspr' },
+        { full: 'zakhar · zikaron · mazkir · tizkoret', key: 'zkhr', heb: 'זָכַר / זִכָּרוֹן → זכר', skel: 'zkhr · zkrn · mzkr · tzkrt' },
+      ] },
+    greek: { label: 'Greek: vowel contrasts', vowels: 'aeiouy',
+      title: 'Hand-picked Greek words that differ by vowels',
+      explain: 'A list in which many words differ only in their vowels (λέγω, λόγος), so more of them merge.',
+      samples: [
+        { full: 'eros (love) · eris (strife) · oros (mountain) · ora (hour)', key: 'rs', heb: 'ἔρως / ἔρις / ὄρος → ρς', skel: 'rs · r' },
+        { full: 'lego (speak) · logos (word) · logou · logoi', key: 'lg', heb: 'λέγω / λόγος → λγ', skel: 'lg · lgs' },
+        { full: 'pater (father) · petra (rock) · patri · petros', key: 'ptr', heb: 'πατήρ / πέτρα → πτρ', skel: 'ptr · ptrs' },
+        { full: 'theos (god) · thea (goddess) · theoi · theia', key: 'th', heb: 'θεός / θεά → θ', skel: 'ths · th' },
+      ] },
+    latin: { label: 'Latin: vowel contrasts', vowels: 'aeiouy',
+      title: 'Hand-picked Latin vowel contrasts and endings',
+      explain: 'A list of vowel contrasts and case endings (mare, mari, mora). Not every form was checked against a dictionary. Its low score comes from how it was built.',
+      samples: [
+        { full: 'mare · mari · mora · mori · mura · muri · mera · miro', key: 'mr', heb: 'sea / delay / die / wall → mr', skel: 'mr' },
+        { full: 'malus · mali · malo · mola · mula · milo', key: 'ml', heb: 'evil / mill / mule → ml', skel: 'ml · mls' },
+        { full: 'fero · fera · foro · furo · faro', key: 'fr', heb: 'carry / beast / forum / rage → fr', skel: 'fr' },
+        { full: 'vita · vota · veto · viti · voto', key: 'vt', heb: 'life / vows / forbid → vt', skel: 'vt' },
+      ] },
+    english: { label: 'English: vowel contrasts', vowels: 'aeiouy',
+      title: 'Hand-picked English vowel contrasts',
+      explain: 'A list of vowel contrasts (bat, bet, bit, boat). It was built to collide.',
+      samples: [
+        { full: 'bat · bet · bit · bot · but · beat · bite · boat · boot · bait', key: 'bt', heb: 'all reduce to bt', skel: 'bt' },
+        { full: 'read · red · rid · rod · rude · raid · ride · road · reed', key: 'rd', heb: 'all reduce to rd', skel: 'rd' },
+        { full: 'far · fir · for · fur · fair · fear · fire · four · fare', key: 'fr', heb: 'all reduce to fr', skel: 'fr' },
+        { full: 'man · men · mean · mine · moan · moon · main · mane', key: 'mn', heb: 'all reduce to mn', skel: 'mn' },
+      ] },
+    common: { label: 'English: common words', vowels: 'aeiouy',
+      title: 'Ordinary English words, not chosen for contrasts',
+      explain: 'Everyday words, not picked for vowel contrasts. The same language and the same rule as the bar above now keep about as much as the Hebrew list does.',
+      samples: [
+        { full: 'as · is · so · us · see · say · eyes', key: 's', heb: 'short words collapse first', skel: 's' },
+        { full: 'an · in · no · on · one · any', key: 'n', heb: 'the same for n', skel: 'n' },
+        { full: 'over · ever · very · every', key: 'vr', heb: 'longer words merge less often', skel: 'vr' },
+        { full: 'there · their · three · other', key: 'thr', heb: 'context would have to separate these', skel: 'thr' },
+      ] },
+  };
+  function abjadStats(key) {
+    const words = WORD_LISTS[key].split(' ');
+    const strip = new RegExp('[' + ABJAD_DATA[key].vowels + ']', 'g');
+    const entropy = list => {
+      const counts = new Map();
+      list.forEach(w => counts.set(w, (counts.get(w) || 0) + 1));
+      let H = 0;
+      for (const c of counts.values()) H -= (c / list.length) * Math.log2(c / list.length);
+      return H;
+    };
+    const sks = words.map(w => w.replace(strip, '') || '_');
+    const bucket = new Map();
+    sks.forEach((k, i) => { if (!bucket.has(k)) bucket.set(k, new Set()); bucket.get(k).add(words[i]); });
+    const HW = entropy(words), HC = entropy(sks);
+    return {
+      n: words.length, skeletons: bucket.size, hWC: HW - HC, retained: 100 * HC / HW,
+      comp: 100 * (1 - sks.join('').length / words.join('').length),
+      share: k => (bucket.get(k) || new Set()).size,
+    };
+  }
+  const ABJAD_STATS = Object.fromEntries(Object.keys(WORD_LISTS).map(k => [k, abjadStats(k)]));
 
   let abjadLang = 'hebrew';
   let stripVowelsOn = true;
@@ -521,7 +542,8 @@
     const v = parseFloat(slAlephMorph.value);
     const idx = Math.min(3, Math.floor(v));
     const frac = v - idx;
-    const s0 = ALEPH_STAGES[idx];
+    // Greek comes from Phoenician (stage 1), not from the square Hebrew letter (stage 2)
+    const s0 = ALEPH_STAGES[idx === 2 && frac > 0 ? 1 : idx];
     const s1 = ALEPH_STAGES[idx + 1];
     const nearest = ALEPH_STAGES[Math.round(v)];
 
@@ -627,12 +649,13 @@
   function drawAbjadChart() {
     const pal = themePalette();
     const d = ABJAD_DATA[abjadLang];
-    document.getElementById('valAbjadRet').textContent = `${d.retained.toFixed(1)}%`;
-    document.getElementById('valAbjadRet').style.color = d.retained > 85 ? pal.emerald : d.retained > 70 ? pal.gold : pal.rose;
-    document.getElementById('valAbjadComp').textContent = `${d.comp.toFixed(1)}% shorter without vowels`;
-    document.getElementById('valAbjadH').textContent = `${d.hWC.toFixed(3)} bits`;
-    document.getElementById('valAbjadH').style.color = d.hWC < 1.0 ? pal.emerald : d.hWC < 2.0 ? pal.gold : pal.rose;
-    document.getElementById('valAbjadSkel').textContent = d.skels;
+    const st = ABJAD_STATS[abjadLang];
+    document.getElementById('valAbjadRet').textContent = `${st.retained.toFixed(1)}%`;
+    document.getElementById('valAbjadRet').style.color = st.retained > 85 ? pal.emerald : st.retained > 70 ? pal.gold : pal.rose;
+    document.getElementById('valAbjadComp').textContent = `${st.comp.toFixed(1)}% shorter without vowels`;
+    document.getElementById('valAbjadH').textContent = `${st.hWC.toFixed(3)} bits`;
+    document.getElementById('valAbjadH').style.color = st.hWC < 1.0 ? pal.emerald : st.hWC < 2.0 ? pal.gold : pal.rose;
+    document.getElementById('valAbjadSkel').textContent = `${st.skeletons} skeletons for ${st.n} words`;
     document.getElementById('abjadDemoTitle').textContent = d.title;
     document.getElementById('abjadExplain').textContent = d.explain;
 
@@ -651,9 +674,9 @@
       mainTxt.textContent = stripVowelsOn ? `Skeleton: ${s.skel}` : s.full;
       const badge = document.createElement('span');
       badge.className = 'mono text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap';
-      badge.style.background = abjadLang === 'hebrew' ? 'rgba(52,211,153,0.14)' : 'rgba(251,113,133,0.14)';
-      badge.style.color = abjadLang === 'hebrew' ? pal.emerald : pal.rose;
-      badge.textContent = s.tag;
+      badge.style.background = 'rgba(251,191,36,0.14)';
+      badge.style.color = pal.gold;
+      badge.textContent = `${st.share(s.key)} in list → ${s.key}`;
       top.appendChild(mainTxt);
       top.appendChild(badge);
       const sub = document.createElement('div');
@@ -672,8 +695,8 @@
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
 
-    const keys = ['hebrew', 'greek', 'latin', 'english'];
-    const padL = 96 * dpr, padR = 54 * dpr, padT = 14 * dpr, padB = 14 * dpr;
+    const keys = ['hebrew', 'greek', 'latin', 'english', 'common'];
+    const padL = 140 * dpr, padR = 54 * dpr, padT = 10 * dpr, padB = 10 * dpr;
     const pw = w - padL - padR, ph = h - padT - padB;
     const rowH = ph / keys.length;
 
@@ -681,8 +704,8 @@
       const item = ABJAD_DATA[k];
       const y = padT + i * rowH;
       const isSel = k === abjadLang;
-      const barW = (item.retained / 100) * pw;
-      const col = k === 'hebrew' ? pal.emerald : k === 'greek' ? pal.gold : pal.rose;
+      const barW = (ABJAD_STATS[k].retained / 100) * pw;
+      const col = k === 'hebrew' ? pal.emerald : k === 'common' ? pal.accent : k === 'greek' ? pal.gold : pal.rose;
 
       if (isSel) {
         ctx.fillStyle = pal.light ? 'rgba(2,132,199,0.08)' : 'rgba(56,189,248,0.09)';
@@ -703,7 +726,7 @@
       ctx.fillStyle = col;
       ctx.textAlign = 'left';
       ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
-      ctx.fillText(`${item.retained.toFixed(1)}%`, padL + barW + 6 * dpr, y + rowH * 0.62);
+      ctx.fillText(`${ABJAD_STATS[k].retained.toFixed(1)}%`, padL + barW + 6 * dpr, y + rowH * 0.62);
     });
     ctx.restore();
   }
@@ -731,130 +754,97 @@
   // =========================================================================
   // TAB 2: SCRIPTIO CONTINUA, WORD SPACES & CAROLINGIAN CAPITALIZATION
   // =========================================================================
+  // Two lists: strings that are words, and strings that are not (or are only letters).
+  // The weights are typed by hand; they are not measured frequencies.
   const SEG_LEX = {
-    to: 0.09, be: 0.06, or: 0.05, not: 0.05, that: 0.05, is: 0.07, the: 0.11,
-    question: 0.02, at: 0.04, hat: 0.01, he: 0.05, no: 0.03, on: 0.04, quest: 0.012,
-    ion: 0.008, born: 0.015, otto: 0.005, bet: 0.012, orb: 0.008, t: 0.002, o: 0.004,
-    n: 0.001, s: 0.002, h: 0.001, e: 0.002, est: 0.005, st: 0.002, it: 0.05, this: 0.04,
-    shall: 0.03, i: 0.06, compare: 0.02, thee: 0.025, a: 0.07, summers: 0.015, day: 0.04,
-    may: 0.03, rough: 0.015, winds: 0.015, shake: 0.015, buds: 0.01, of: 0.08,
-    sh: 0.002, all: 0.04, com: 0.008, pare: 0.008, are: 0.05, sum: 0.015, mer: 0.005,
-    da: 0.004, y: 0.002, wind: 0.02, in: 0.07, ha: 0.006, ke: 0.003, bud: 0.01, ma: 0.005, ay: 0.005,
-    senatus: 0.04, populus: 0.04, que: 0.05, romanus: 0.04, arma: 0.03, virum: 0.03, cano: 0.03,
-    se: 0.03, natus: 0.02, po: 0.005, pulus: 0.01, us: 0.015, roma: 0.03, manus: 0.02,
-    nu: 0.004, ar: 0.005, ma: 0.005, vir: 0.03, um: 0.008, can: 0.015, no: 0.02,
-    en: 0.008, at: 0.03, a: 0.05, r: 0.002, o: 0.004, s: 0.003, u: 0.003,
+    en: {
+      words: { to: 0.09, be: 0.06, or: 0.05, not: 0.05, that: 0.05, is: 0.07, the: 0.11, question: 0.02, at: 0.04, hat: 0.01, he: 0.05, no: 0.03, on: 0.04, quest: 0.012, ion: 0.008, born: 0.015, bet: 0.012, orb: 0.008, it: 0.05, this: 0.04, i: 0.06, a: 0.07, rough: 0.015, winds: 0.015, wind: 0.02, do: 0.03, shake: 0.015, hake: 0.002, darling: 0.01, in: 0.07, buds: 0.01, bud: 0.01, of: 0.08, so: 0.04, may: 0.03, ma: 0.005, ay: 0.005, ha: 0.006 },
+      fragments: { t: 0.002, o: 0.004, n: 0.001, s: 0.002, h: 0.001, e: 0.002, est: 0.005, st: 0.002, otto: 0.005, sh: 0.002, ke: 0.003, ake: 0.002, dar: 0.002, ling: 0.004, y: 0.002, d: 0.001 },
+    },
+    la: {
+      words: { senatus: 0.04, se: 0.03, natus: 0.02, populus: 0.04, que: 0.05, romanus: 0.04, roma: 0.03, manus: 0.02, arma: 0.03, virum: 0.03, vir: 0.03, cano: 0.03, no: 0.02, a: 0.05 },
+      fragments: { po: 0.005, pulus: 0.01, ro: 0.004, ma: 0.005, nu: 0.004, us: 0.015, ar: 0.005, um: 0.008, can: 0.015, s: 0.003, r: 0.002, o: 0.004, u: 0.003 },
+    },
   };
 
   const SEG_PRESETS = {
-    hamlet: {
-      cased: 'To be, or not to be, that is the question',
-      plain: 'to be or not to be that is the question',
-      traps: [
-        'to born otto bet hat is the quest ion',
-        'to be orb not to bet hat is the quest ion',
-        'Case trap: Will / will (proper noun vs auxiliary verb = 1.00 bit)',
-      ],
-    },
-    sonnet: {
-      cased: 'Rough winds do shake the darling buds of May',
-      plain: 'rough winds shake the buds of may',
-      traps: [
-        'rough wind s ha ke the bud s of ma y',
-        'Case trap: May (month) vs may (modal verb) = 1.00 bit resolved by M!',
-        'Case trap: Polish (nationality) vs polish (verb) = 1.00 bit!',
-      ],
-    },
-    latin: {
-      cased: 'Senatus Populusque Romanus · Arma virumque cano',
-      plain: 'senatus populus que romanus arma virum que cano',
-      traps: [
-        'se natus populus que roma nu s ar ma vir um que can o',
-        'Classical Roman inscriptions had NO spaces & NO lowercase!',
-        'Insular monks (7th c.) + Alcuin (800 CE) enabled silent reading.',
-      ],
-    },
+    hamlet: { lang: 'en', cased: 'To be, or not to be, that is the question' },
+    sonnet: { lang: 'en', cased: 'Rough winds do shake the darling buds of May' },
+    latin: { lang: 'la', cased: 'Senatus Populus que Romanus · Arma virum que cano' },
   };
 
   let segPresetKey = 'hamlet';
   let spacesOn = false;
   let caseOn = false;
+  let fragmentsOn = false;
   const segLatticeCanvas = document.getElementById('segLatticeCanvas');
 
-  function runExactSegDP(spaceless) {
+  // Counts every way of cutting the string into list entries, and keeps the three most probable.
+  function runExactSegDP(spaceless, lex) {
     const n = spaceless.length;
     const ways = new Array(n + 1).fill(0);
     ways[0] = 1;
-    const best = new Array(n + 1).fill(-1e18);
-    best[0] = 0;
-    const back = new Array(n + 1).fill(-1);
+    const best = Array.from({ length: n + 1 }, () => []);
+    best[0] = [{ logp: 0, toks: [] }];
     for (let i = 1; i <= n; i++) {
+      const cands = [];
       for (let L = 1; L <= Math.min(i, 10); L++) {
         const sub = spaceless.slice(i - L, i);
-        if (SEG_LEX[sub] !== undefined) {
-          ways[i] += ways[i - L];
-          const cand = best[i - L] + Math.log(SEG_LEX[sub]);
-          if (cand > best[i]) { best[i] = cand; back[i] = i - L; }
-        }
+        if (!Object.prototype.hasOwnProperty.call(lex, sub)) continue;
+        ways[i] += ways[i - L];
+        best[i - L].forEach(b => cands.push({ logp: b.logp + Math.log(lex[sub]), toks: [...b.toks, sub] }));
       }
-      if (ways[i] === 0 && i > 0) {
-        // Fallback single-char transition so DP never stalls
-        ways[i] = ways[i - 1];
-        best[i] = best[i - 1] - 10;
-        back[i] = i - 1;
-      }
+      best[i] = cands.sort((p, q) => q.logp - p.logp).slice(0, 3);
     }
-    const toks = [];
-    let cur = n;
-    while (cur > 0 && back[cur] >= 0) {
-      toks.push(spaceless.slice(back[cur], cur));
-      cur = back[cur];
-    }
-    toks.reverse();
-    return { ways, total: ways[n], vit: toks.join(' ') };
+    return { ways, total: ways[n], top: best[n].map(b => b.toks.join(' ')) };
   }
 
+  let segOut = {};
   function drawSpacesTab() {
     const pal = themePalette();
     const p = SEG_PRESETS[segPresetKey];
-    const spaceless = p.plain.replace(/\s+/g, '');
-    const dp = runExactSegDP(spaceless);
+    const lists = SEG_LEX[p.lang];
+    const words = p.cased.replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/);
+    const spaceless = words.join('').toLowerCase();
+    const full = { ...lists.words, ...lists.fragments };
+    const dpWords = runExactSegDP(spaceless, lists.words);
+    const dpAll = runExactSegDP(spaceless, full);
+    const dp = fragmentsOn ? dpAll : dpWords;
+    segOut = { spaceless, words: dpWords.total, all: dpAll.total, top: dp.top };
 
     // Update buttons
     const btnSp = document.getElementById('btnToggleSpaces');
     const btnCs = document.getElementById('btnToggleCase');
-    btnSp.textContent = spacesOn ? 'Word Spaces (7th c.): ON ✓' : 'Word Spaces (7th c.): OFF';
+    const btnFr = document.getElementById('btnToggleFragments');
+    btnSp.textContent = spacesOn ? 'Word spaces: ON ✓' : 'Word spaces: OFF';
     btnSp.classList.toggle('active', spacesOn);
-    btnCs.textContent = caseOn ? 'Carolingian Case (800 CE): ON ✓' : 'Carolingian Case (800 CE): OFF';
+    btnCs.textContent = caseOn ? 'Capitals: ON ✓' : 'Capitals: OFF';
     btnCs.classList.toggle('active', caseOn);
+    btnFr.textContent = fragmentsOn ? 'Fragments count as words: ON ✓' : 'Fragments count as words: OFF';
+    btnFr.classList.toggle('active', fragmentsOn);
 
-    // Render manuscript display
-    let disp;
-    if (!spacesOn && !caseOn) disp = spaceless.toUpperCase();
-    else if (spacesOn && !caseOn) disp = p.plain.toUpperCase();
-    else if (!spacesOn && caseOn) disp = p.cased.replace(/[^A-Za-z]/g, '');
-    else disp = p.cased;
-    document.getElementById('manuscriptDisplay').textContent = disp;
+    // Render manuscript display: the same letters in every setting
+    const shown = caseOn ? words : words.map(w => w.toUpperCase());
+    document.getElementById('manuscriptDisplay').textContent = shown.join(spacesOn ? ' ' : '');
 
     const effWays = spacesOn ? 1 : dp.total;
     const effBits = spacesOn ? 0.0 : Math.log2(Math.max(1, dp.total));
     document.getElementById('valSegWays').textContent = effWays.toLocaleString();
     document.getElementById('valSegWays').style.color = spacesOn ? pal.emerald : pal.rose;
-    document.getElementById('valSegBits').textContent = `${effBits.toFixed(2)} bits ambiguity`;
+    document.getElementById('valSegBits').textContent = `${effBits.toFixed(2)} bits if all equally likely`;
     document.getElementById('segWaysBadge').textContent = spacesOn
-      ? '1 Unique Parse (0.00 bits!)'
-      : `${dp.total.toLocaleString()} Valid Parses (${effBits.toFixed(2)} bits)`;
+      ? 'Spaces given: 1 division'
+      : `${dp.total.toLocaleString()} divisions with this list`;
     document.getElementById('segWaysBadge').style.color = spacesOn ? pal.emerald : pal.rose;
     document.getElementById('segWaysBadge').style.background = spacesOn ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
 
-    document.getElementById('valCaseBits').textContent = caseOn ? '0.00 bits' : '1.00 bit';
-    document.getElementById('valCaseBits').style.color = caseOn ? pal.emerald : pal.gold;
-    document.getElementById('valCaseNote').textContent = caseOn ? 'Bicameral 1-Bit NER Gate ✓' : 'Monocameral (All-Caps)';
+    document.getElementById('valSegOther').textContent = (fragmentsOn ? dpWords.total : dpAll.total).toLocaleString();
+    document.getElementById('valSegOtherNote').textContent = fragmentsOn ? 'words only' : 'if fragments count too';
 
-    document.getElementById('viterbiDecode').textContent = dp.vit;
+    document.getElementById('viterbiDecode').textContent = dp.top[0] || 'no division';
     const fp = document.getElementById('falseParses');
     fp.innerHTML = '';
-    p.traps.forEach(tr => {
+    (dp.top.length > 1 ? dp.top.slice(1) : ['none: this list allows only one division']).forEach(tr => {
       const div = document.createElement('div');
       div.textContent = '• ' + tr;
       fp.appendChild(div);
@@ -911,14 +901,15 @@
 
     ctx.textAlign = 'left';
     ctx.fillStyle = pal.rose;
-    ctx.fillText(`Spaceless: ${logW[n].toFixed(1)} bits`, padL + 8 * dpr, padT + 12 * dpr);
+    ctx.fillText(`Without spaces: ${logW[n].toFixed(1)} bits`, padL + 8 * dpr, padT + 12 * dpr);
     ctx.fillStyle = pal.emerald;
-    ctx.fillText('With Word Spaces: 0.0 bits', padL + 8 * dpr, padT + 26 * dpr);
+    ctx.fillText('With word spaces: 0 bits', padL + 8 * dpr, padT + 26 * dpr);
     ctx.restore();
   }
 
   document.getElementById('btnToggleSpaces').addEventListener('click', () => { spacesOn = !spacesOn; drawSpacesTab(); });
   document.getElementById('btnToggleCase').addEventListener('click', () => { caseOn = !caseOn; drawSpacesTab(); });
+  document.getElementById('btnToggleFragments').addEventListener('click', () => { fragmentsOn = !fragmentsOn; drawSpacesTab(); });
   document.querySelectorAll('#segPresetBtns [data-seg]').forEach(btn => {
     btn.addEventListener('click', () => {
       segPresetKey = btn.dataset.seg;
@@ -1009,11 +1000,7 @@
           bestC = c; bestKey = k; bestA = seq[i]; bestB = seq[i + 1];
         }
       }
-      if (!bestKey) {
-        const last = hist[hist.length - 1];
-        hist.push({ ...last, m });
-        continue;
-      }
+      if (!bestKey) break; // no pair occurs twice: nothing left to merge
       const merged = bestA + bestB;
       vocab.add(merged);
       const next = [];
@@ -1039,11 +1026,13 @@
   function drawBPETab() {
     const pal = themePalette();
     const m = parseInt(slBpeM.value, 10);
-    const { hist } = getBPETrajectory(bpeScript);
+    const { hist, nChars } = getBPETrajectory(bpeScript);
     const cur = hist[Math.min(m, hist.length - 1)];
     const base = hist[0];
 
-    document.getElementById('lblBpeM').textContent = `m = ${m}`;
+    slBpeM.max = hist.length - 1;
+    slBpeM.value = cur.m;
+    document.getElementById('lblBpeM').textContent = `m = ${cur.m} of ${hist.length - 1}`;
     document.getElementById('valBpeLen').textContent = cur.len;
     document.getElementById('valBpeComp').textContent = `${(base.len / cur.len).toFixed(2)}× shorter vs chars`;
     document.getElementById('valBpeFert').textContent = cur.fert.toFixed(2);
@@ -1051,13 +1040,15 @@
     document.getElementById('valBpeHtok').textContent = `${cur.H.toFixed(2)} bits`;
     document.getElementById('valBpeBpc').textContent = `${cur.bpc.toFixed(2)} bpc`;
     const dropPct = 100 * (1 - cur.bpc / base.bpc);
-    document.getElementById('valBpeDrop').textContent = `−${dropPct.toFixed(1)}% entropy rate`;
+    document.getElementById('valBpeDrop').textContent = `−${dropPct.toFixed(1)}% from characters`;
     document.getElementById('lblLastMerge').textContent = cur.mergeLabel;
 
-    const regime = m < 15 ? 'Pure Alphabet Regime' : m < 85 ? 'Morpheme / Syllabary Regime' : 'Egyptian-Style Logogram Regime';
+    const regime = cur.vocab === base.vocab ? 'Single characters' : `${cur.vocab - base.vocab} merged pieces in the vocabulary`;
+    const withList = pt => pt.bpc + pt.m * 2 * Math.log2(pt.vocab) / nChars;
+    document.getElementById('bpeWithList').textContent = `counting it at about 2·log₂|V| bits per rule, the figure here is ${withList(cur).toFixed(2)} bits per character, against ${base.bpc.toFixed(2)} for plain characters.`;
     document.getElementById('bpeRegimeBadge').textContent = regime;
     document.querySelectorAll('#tab-bpe [data-bm]').forEach(b => {
-      b.classList.toggle('active', parseInt(b.dataset.bm, 10) === m);
+      b.classList.toggle('active', Math.min(parseInt(b.dataset.bm, 10), hist.length - 1) === cur.m);
     });
 
     // Token Ribbon
@@ -1116,6 +1107,14 @@
     hist.forEach((pt, i) => i === 0 ? ctx.moveTo(sx(i), syB(pt.bpc)) : ctx.lineTo(sx(i), syB(pt.bpc)));
     ctx.stroke();
 
+    // Bits/char once the merge list is counted
+    ctx.strokeStyle = pal.rose;
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.beginPath();
+    hist.forEach((pt, i) => i === 0 ? ctx.moveTo(sx(i), syB(withList(pt))) : ctx.lineTo(sx(i), syB(withList(pt))));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     // Active cursor
     ctx.strokeStyle = pal.gold;
     ctx.setLineDash([4 * dpr, 3 * dpr]);
@@ -1141,9 +1140,9 @@
 
     ctx.fillStyle = pal.axis;
     ctx.textAlign = 'center';
-    ctx.fillText('m=0 (Alphabet)', padL + 42 * dpr, h - 7 * dpr);
-    ctx.fillText('m=75 (Morphemes)', padL + pw / 2, h - 7 * dpr);
-    ctx.fillText('m=150 (Logograms)', padL + pw - 48 * dpr, h - 7 * dpr);
+    ctx.fillText('m=0', padL + 12 * dpr, h - 7 * dpr);
+    ctx.fillText('— length   — bits/char   ┄ with merge list', padL + pw / 2, h - 7 * dpr);
+    ctx.fillText(`m=${maxM}`, padL + pw - 14 * dpr, h - 7 * dpr);
     ctx.restore();
   }
 

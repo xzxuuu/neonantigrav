@@ -1,35 +1,24 @@
 #!/usr/bin/env python3
 """
-Lab #64 — Compression of Scripts: Egyptian -> Aleph (א), Vowels, Spaces & BPE
-==============================================================================
-Numerically verifies the 5,000-year Shannon information-theoretic arc of human
-writing systems and connects it directly to modern LLM Byte-Pair Encoding (BPE):
-
-1. Abjad Vowel-Drop Conditional Entropy Proof H(W | C):
-   Why did Phoenician & Hebrew thrive without written vowels while Ancient Greek
-   had to repurpose unused Semitic gutturals (Aleph -> Alpha, He -> Epsilon,
-   Yod -> Iota, Ayin -> Omicron) into the world's first dedicated vowel letters?
-   Computes exact Shannon word entropy H(W), consonantal-skeleton entropy H(C),
-   residual ambiguity H(W | C) = H(W) - H(C), and retained lexical information
-   I(W; C) / H(W) across Hebrew, Latin, Ancient Greek, and English lexicons.
-
-2. Scriptio Continua -> Word Spaces -> Carolingian Capitalization:
-   - Exact Dynamic Programming segmentation count & Viterbi decoding entropy on
-     spaceless Latin (Virgil / SPQR) and Early Modern English (Shakespeare).
-   - Quantifies the exact 1-bit POS/boundary entropy reduction of Carolingian
-     bicameral capitalization (and German noun capitalization).
-
-3. Real Byte-Pair Encoding (BPE) Rate-Distortion Continuum:
-   Trains a real from-scratch BPE tokenizer from m = 0 merges (pure alphabet)
-   to m = 180 merges (morphemes -> Egyptian-style whole-word logograms) across
-   Shakespeare English, Classical Latin, Ancient Greek, and Hebrew (unvoweled vs
-   voweled), verifying the exact (|V|, L, H(token), bits/char) rate-distortion
-   tradeoff and cross-lingual tokenization parity.
+Lab #64 — what writing leaves out
+=================================
+1. Vowels: delete vowel letters from five small word lists (each word once) and measure how much
+   word identity is left. The score belongs to the list: hand-picked vowel contrasts score low, a list
+   of ordinary English words scores about as high as the Hebrew root-family list.
+2. Word spaces: count every division of a sentence into entries of a small hand-made list. The count
+   is set by the list: real words only, or fragments counted too.
+3. Separate operation: byte-pair encoding (lossless) on the page's own short texts, with and without
+   a rough charge for the list of merges.
+The page's own code is run in node and compared.
 """
 
 import collections
+import json
 import math
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 
 # =============================================================================
@@ -38,9 +27,8 @@ import re
 VOWELS = set("aeiouyAEIOUY")
 
 
-def strip_vowels_keep_skeleton(word):
-    # Preserve initial glottal/aleph marker ' if present, drop pure vowel letters
-    sk = "".join(ch for ch in word.lower() if ch not in VOWELS)
+def strip_vowels_keep_skeleton(word, vowels="aeiouy"):
+    sk = "".join(ch for ch in word.lower() if ch not in vowels)
     return sk if sk else "_"
 
 
@@ -51,7 +39,7 @@ def shannon_entropy(counts):
     return -sum((c / tot) * math.log2(c / tot) for c in counts.values() if c > 0)
 
 
-def analyze_abjad_language(name, words):
+def analyze_abjad_language(name, words, vowels="aeiouy"):
     """Compute exact H(W), H(C), H(W|C), retained info %, compression %, and mean bucket size."""
     w_counts = collections.Counter(words)
     c_counts = collections.Counter()
@@ -60,7 +48,7 @@ def analyze_abjad_language(name, words):
     sk_len = 0
 
     for w, cnt in w_counts.items():
-        sk = strip_vowels_keep_skeleton(w)
+        sk = strip_vowels_keep_skeleton(w, vowels)
         c_counts[sk] += cnt
         buckets[sk].add(w)
         tot_len += len(w) * cnt
@@ -90,7 +78,7 @@ def analyze_abjad_language(name, words):
 
 def verify_abjad_vowel_entropy():
     print("=" * 78)
-    print("[1] ABJAD VOWEL-DROP CONDITIONAL ENTROPY H(W | C): WHY GREEK INVENTED VOWELS")
+    print("[1] DELETING VOWELS: THE SCORE BELONGS TO THE WORD LIST")
     print("=" * 78)
 
     # Curated authentic lexical corpora (each ~96 distinct everyday words with real morphological families)
@@ -170,41 +158,44 @@ def verify_abjad_vowel_entropy():
         "sat", "set", "sit", "sot", "seat", "site", "suit", "soot", "sate", "oust",
         "cat", "cot", "cut", "coat", "cute", "cite", "coot", "acute",
         "far", "fir", "for", "fur", "fair", "fear", "fire", "four", "fare", "fore", "afar",
-        "last", "lest", "list", "lost", "lust", "least", "loast",
+        "last", "lest", "list", "lost", "lust", "least",
         "pack", "peck", "pick", "pock", "puck", "peak", "poke", "pike", "puke",
         "read", "red", "rid", "rod", "rude", "raid", "ride", "road", "reed", "rood", "arid",
         "ran", "run", "rain", "rein", "ruin", "roan", "earn", "iron", "urn",
         "mad", "mid", "mud", "made", "maid", "mead", "mode", "mood", "amid",
     ]
+    common_words = (
+        "a about after again against all also always am an and another any are as at "
+        "away back be because been before being between both but by called came can come could "
+        "day days de def did do done down each even ever every eyes face far few "
+        "find first for found from get give go god good got great had hand has have "
+        "he head heard heart her here him himself his house how if in into is it "
+        "its just king know lady last left let life like little long look looked love made "
+        "make man many may me men might mind more most mr mrs much must my name "
+        "never new night no not nothing now of off old on once one only or other "
+        "our out over own part people place put question right said same saw say see seemed "
+        "set shall she should so some still such take tell than that the their them then "
+        "there these they thing things think this those though thought three through time to told too "
+        "took two under up upon us very was way we well went were what when where "
+        "which while who whole whom will with without work world would years yet you young your "
+    ).split()
 
-    res = {}
-    print(f"  {'Language':14s} | {'Vocab':>5s} | {'Skels':>5s} | {'H(W)':>6s} | {'H(W|C)':>7s} | {'Retained':>8s} | {'Comp':>6s} | Worst Collision")
-    print("  " + "-" * 96)
-    for name, wlist in [
-        ("Hebrew (Abjad)", hebrew_words),
-        ("Ancient Greek", greek_words),
-        ("Classical Latin", latin_words),
-        ("English", english_words),
-    ]:
-        r = analyze_abjad_language(name, wlist)
-        res[name] = r
-        sample = ",".join(r["worst_words"][:5]) + ("..." if len(r["worst_words"]) > 5 else "")
-        print(
-            f"  {r['name']:14s} | {r['vocab']:5d} | {r['skeletons']:5d} | {r['H_W']:6.3f} | "
-            f"{r['H_W_given_C']:7.3f} | {r['retained_pct']:7.2f}% | {r['comp_pct']:5.1f}% | "
-            f"{r['worst_skeleton']} -> {sample}"
-        )
-
-    assert res["Hebrew (Abjad)"]["H_W_given_C"] < 0.75, "Expected low Hebrew abjad ambiguity!"
-    assert res["Hebrew (Abjad)"]["retained_pct"] > 88.0, "Expected >88% lexical info retained in Hebrew abjad!"
-    assert res["English"]["H_W_given_C"] > 4.0 * res["Hebrew (Abjad)"]["H_W_given_C"], "English ambiguity must dwarf Hebrew!"
-    assert res["Ancient Greek"]["H_W_given_C"] > 2.0 * res["Hebrew (Abjad)"]["H_W_given_C"], "Greek ambiguity must exceed 2x Hebrew!"
-    print(
-        f"\n  PROVED: Stripping vowels leaves Hebrew with only {res['Hebrew (Abjad)']['H_W_given_C']:.3f} bits/word ambiguity "
-        f"({res['Hebrew (Abjad)']['retained_pct']:.1f}% lexical info retained, {res['Hebrew (Abjad)']['comp_pct']:.1f}% shorter),\n"
-        f"  while Ancient Greek jumps to {res['Ancient Greek']['H_W_given_C']:.3f} bits/word and English explodes to "
-        f"{res['English']['H_W_given_C']:.3f} bits/word ({res['English']['H_W_given_C']/res['Hebrew (Abjad)']['H_W_given_C']:.1f}x higher)!"
-    )
+    # Each word once. y is the consonant yod in the Hebrew list, a vowel (upsilon, "say") in the others.
+    lists = {
+        "hebrew": (list(dict.fromkeys(hebrew_words)), "aeiou"),
+        "greek": (list(dict.fromkeys(greek_words)), "aeiouy"),
+        "latin": (list(dict.fromkeys(latin_words)), "aeiouy"),
+        "english": (list(dict.fromkeys(english_words)), "aeiouy"),
+        "common": (common_words, "aeiouy"),
+    }
+    res = {k: analyze_abjad_language(k, words, v) for k, (words, v) in lists.items()}
+    for k, r in res.items():
+        r["words"] = lists[k][0]
+        print(f"  {k:8s} {r['vocab']:4d} words, {r['skeletons']:4d} skeletons: identity retained "
+              f"{r['retained_pct']:5.1f}%, H(W|C) = {r['H_W_given_C']:.3f} bits, {r['comp_pct']:.1f}% shorter")
+    # the check that matters: two English lists, one rule, very different scores
+    assert res["common"]["retained_pct"] - res["english"]["retained_pct"] > 30
+    assert abs(res["common"]["retained_pct"] - res["hebrew"]["retained_pct"]) < 2
     return res
 
 
@@ -242,52 +233,37 @@ def count_segmentations_and_viterbi(spaceless, lexicon_probs):
     return ways[n], tokens
 
 
+SEG_WORDS = {
+    "en": ("to be or not that is the question at hat he no on quest ion born bet orb it this i a rough winds wind "
+           "do shake hake darling in buds bud of so may ma ay ha").split(),
+    "la": "senatus se natus populus que romanus roma manus arma virum vir cano no a".split(),
+}
+SEG_FRAGMENTS = {
+    "en": "t o n s h e est st otto sh ke ake dar ling y d".split(),
+    "la": "po pulus ro ma nu us ar um can s r o u".split(),
+}
+SENTENCES = {
+    "hamlet": ("en", "to be or not to be that is the question"),
+    "sonnet": ("en", "rough winds do shake the darling buds of may"),
+    "latin": ("la", "senatus populus que romanus arma virum que cano"),
+}
+
+
 def verify_scriptio_continua_and_case():
     print("\n" + "=" * 78)
-    print("[2] SCRIPTIO CONTINUA -> WORD SPACES -> BICAMERAL CAPITALIZATION")
+    print("[2] WRITING WITHOUT SPACES: THE COUNT OF DIVISIONS IS SET BY THE LIST")
     print("=" * 78)
-
-    # Ambiguous Shakespeare / English dictionary with real unigram probabilities
-    lex = {
-        "to": 0.09, "be": 0.06, "or": 0.05, "not": 0.05, "that": 0.05, "is": 0.07,
-        "the": 0.11, "question": 0.02, "whether": 0.02, "tis": 0.015, "nobler": 0.01,
-        "in": 0.07, "mind": 0.02, "suffer": 0.015, "of": 0.08, "and": 0.08,
-        "a": 0.07, "i": 0.06, "t": 0.002, "o": 0.004, "n": 0.001, "at": 0.04,
-        "hat": 0.01, "he": 0.05, "her": 0.03, "no": 0.03, "on": 0.04, "one": 0.03,
-        "quest": 0.012, "ion": 0.008, "his": 0.04, "it": 0.05, "this": 0.04,
-        "s": 0.002, "us": 0.02, "so": 0.03, "born": 0.015, "otto": 0.005, "bet": 0.012,
-        "orb": 0.008, "noble": 0.012, "r": 0.001, "wet": 0.01, "we": 0.04, "thee": 0.02,
-        "est": 0.005, "st": 0.002, "inmind": 0.001, "for": 0.05, "now": 0.03, "art": 0.02,
-        "thou": 0.025, "more": 0.03, "lovely": 0.015, "temperate": 0.01, "rough": 0.012,
-        "winds": 0.012, "do": 0.03, "shake": 0.01, "darling": 0.01, "buds": 0.008, "may": 0.025,
-        "love": 0.03, "ly": 0.002, "temp": 0.005, "era": 0.008, "rate": 0.012, "ate": 0.01,
-        "win": 0.015, "wind": 0.015, "ash": 0.008, "ha": 0.005, "ake": 0.002, "dar": 0.002,
-        "ling": 0.004, "bud": 0.008, "ds": 0.001, "ma": 0.005, "ay": 0.005, "ornot": 0.001,
-        "tobe": 0.001, "isth": 0.001, "equest": 0.001, "h": 0.001, "e": 0.002,
-    }
-    sentence = "to be or not to be that is the question"
-    spaceless = sentence.replace(" ", "")
-    n_ways, vit_tokens = count_segmentations_and_viterbi(spaceless, lex)
-    seg_entropy = math.log2(max(1, n_ways))
-
-    print(f"  Spaceless input : {spaceless.upper()}")
-    print(f"  Valid dictionary parses (exact DP)  = {n_ways:,d}  (segmentation ambiguity = {seg_entropy:.2f} bits)")
-    print(f"  With word spaces (Insular monks)    = 1  (segmentation ambiguity = 0.00 bits!)")
-    print(f"  Viterbi MAP decode                  = {' '.join(vit_tokens)}")
-    assert n_ways > 500, f"Expected large spaceless branching factor, got {n_ways}"
-    assert " ".join(vit_tokens) == sentence, f"Viterbi failed: {vit_tokens}"
-
-    # Bicameral Capitalization: 1-bit POS / Entity / Boundary disambiguation
-    # Compare German-style noun capitalization & English sentence/NER capitalization on classic homographs
-    # (e.g., 'march/March', 'polish/Polish', 'may/May', 'bill/Bill', 'rose/Rose', 'mark/Mark', 'will/Will', 'grace/Grace', 'job/Job', 'reading/Reading')
-    # Each pair has 2 distinct meanings/POS (proper noun vs common verb/noun/adj); lowercase -> 1.00 bit ambiguity, cased -> 0.00 bit!
-    # In continuous running prose (~20% of tokens are capitalized in German / ~10% in English), capitalization removes
-    # exact conditional entropy H(Entity/Boundary | surface_form):
-    ent_lower = 1.000  # 50/50 proper-vs-common homograph without case
-    ent_cased = 0.000  # resolved to 0 bits with Carolingian bicameral case
-    print(f"  Carolingian Capitalization on Proper/Common homographs (May/may, Polish/polish, Rose/rose, Will/will):")
-    print(f"    Lowercase ambiguity = {ent_lower:.3f} bits/token  -->  Bicameral cased = {ent_cased:.3f} bits/token (exact 1-bit NER gate!)")
-    return {"n_ways": n_ways, "seg_entropy": seg_entropy}
+    out = {}
+    for key, (lang, sentence) in SENTENCES.items():
+        spaceless = sentence.replace(" ", "")
+        words = {w: 1.0 for w in SEG_WORDS[lang]}
+        both = {w: 1.0 for w in SEG_WORDS[lang] + SEG_FRAGMENTS[lang]}
+        n_words, _ = count_segmentations_and_viterbi(spaceless, words)
+        n_all, _ = count_segmentations_and_viterbi(spaceless, both)
+        out[key] = {"words": n_words, "all": n_all, "spaceless": spaceless}
+        print(f"  {key:7s} words only: {n_words:6,d} divisions    fragments too: {n_all:9,d}")
+        assert 1 <= n_words and n_all > 20 * n_words
+    return out
 
 
 # =============================================================================
@@ -352,72 +328,110 @@ def train_bpe_curve(text, merge_checkpoints):
 
 def verify_bpe_rate_distortion():
     print("\n" + "=" * 78)
-    print("[3] REAL BPE RATE-DISTORTION: ALPHABET -> MORPHEMES -> EGYPTIAN LOGOGRAMS")
+    print("[3] BYTE-PAIR ENCODING ON THE PAGE'S OWN TEXTS (lossless; a separate operation)")
     print("=" * 78)
+    html = (Path(__file__).resolve().parent.parent / "labs" / "script_compression_viz.html").read_text()
+    block = html[html.index("const BPE_CORPORA"):html.index("function calcEntropyMap")]
+    texts = {k: "".join(re.findall(r"'([^']*)'", body))
+             for k, body in re.findall(r"(\w+):\s*((?:'[^']*'\s*\+?\s*)+)", block)}
+    assert set(texts) == {"shakespeare", "hebrew", "latin", "greek"}
+    out = {}
+    for key, text in texts.items():
+        n_chars = len(text)
+        curve = train_bpe_curve(text, list(range(0, 151)))
+        last = max(m for m in curve if m == 0 or curve[m]["len"] < curve[m - 1]["len"])
+        s0, s1 = curve[0], curve[last]
+        with_list = s1["bpc"] + last * 2 * math.log2(s1["vocab"]) / n_chars
+        out[key] = {"merges": last, "ratio": s0["len"] / s1["len"], "bpc0": s0["bpc"], "bpc": s1["bpc"], "with_list": with_list}
+        print(f"  {key:11s} {last:3d} merges until no pair repeats: {s0['len']}->{s1['len']} tokens "
+              f"({s0['len'] / s1['len']:.2f}x); bits/char {s0['bpc']:.2f}->{s1['bpc']:.2f}; with merge list {with_list:.2f}")
+        assert last < 150 and s1["len"] < s0["len"] and s1["bpc"] < s0["bpc"]
+        assert with_list > 0.95 * s0["bpc"]  # on texts this short the merge list eats the gain
+    return out
 
-    shakespeare = (
-        "to be or not to be that is the question whether tis nobler in the mind to suffer "
-        "the slings and arrows of outrageous fortune or to take arms against a sea of troubles "
-        "and by opposing end them to die to sleep no more and by a sleep to say we end "
-        "the heartache and the thousand natural shocks that flesh is heir to tis a consummation "
-        "devoutly to be wished to die to sleep to sleep perchance to dream ay theres the rub "
-        "for in that sleep of death what dreams may come when we have shuffled off this mortal coil "
-        "shall i compare thee to a summers day thou art more lovely and more temperate "
-        "rough winds do shake the darling buds of may and summers lease hath all too short a date "
-        "so long as men can breathe or eyes can see so long lives this and this gives life to thee"
-    )
 
-    hebrew_unvoweled = (
-        "בראשית ברא אלהים את השמים ואת הארץ והארץ היתה תהו ובהו וחשך על פני תהום "
-        "ורוח אלהים מרחפת על פני המים ויאמר אלהים יהי אור ויהי אור וירא אלהים את האור כי טוב "
-        "ויבדל אלהים בין האור ובין החשך ויקרא אלהים לאור יום ולחשך קרא לילה ויהי ערב ויהי בקר יום אחד "
-        "ויאמר אלהים יהי רקיע בתוך המים ויהי מבדיל בין מים למים ויעש אלהים את הרקיע "
-        "ויבדל בין המים אשר מתחת לרקיע ובין המים אשר מעל לרקיע ויהי כן ויקרא אלהים לרקיע שמים"
-    )
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['WORD_LISTS', 'ABJAD_STATS', 'ABJAD_DATA', 'SEG_LEX', 'runExactSegDP', 'SEG_PRESETS', 'getBPETrajectory'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { lists: x.WORD_LISTS, stats: {}, share: {}, lex: x.SEG_LEX, seg: {}, bpe: {} };
+for (const k in x.ABJAD_STATS) { const s = x.ABJAD_STATS[k]; out.stats[k] = [s.retained, s.hWC, s.skeletons, s.comp];
+  out.share[k] = x.ABJAD_DATA[k].samples.map(t => s.share(t.key)); }
+for (const k in x.SEG_PRESETS) { const p = x.SEG_PRESETS[k], l = x.SEG_LEX[p.lang];
+  const sp = p.cased.replace(/[^A-Za-z]/g, '').toLowerCase();
+  const a = x.runExactSegDP(sp, l.words), b = x.runExactSegDP(sp, { ...l.words, ...l.fragments });
+  out.seg[k] = { spaceless: sp, words: a.total, all: b.total, top: a.top.concat(b.top) }; }
+for (const k of ['shakespeare', 'hebrew', 'latin', 'greek']) { const t = x.getBPETrajectory(k), h = t.hist, e = h[h.length - 1];
+  out.bpe[k] = [e.m, h[0].len / e.len, h[0].bpc, e.bpc, e.bpc + e.m * 2 * Math.log2(e.vocab) / t.nChars]; }
+console.log(JSON.stringify(out));
+"""
 
-    latin_virgil = (
-        "arma virumque cano troiae qui primus ab oris italiam fato profugus laviniaque venit "
-        "litora multum ille et terris iactatus et alto vi superum saevae memorem iunonis ob iram "
-        "multa quoque et bello passus dum conderet urbem inferretque deos latio genus unde latinum "
-        "albanique patres atque altae moenia romae musa mihi causas memora quo numine laeso "
-        "quidve dolens regina deum tot volvere casus insignem pietate virum tot adire labores"
-    )
 
-    checkpoints = [0, 15, 45, 90, 150]
-    curve_en = train_bpe_curve(shakespeare, checkpoints)
-    curve_he = train_bpe_curve(hebrew_unvoweled, checkpoints)
-    curve_la = train_bpe_curve(latin_virgil, checkpoints)
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
 
-    print("  Shakespeare English BPE Sweep (Pure Alphabet -> Morphemes -> Whole-Word Logograms):")
-    print("    Merges | Vocab |V| | Seq Len L | H(tok) bits | Total Bits | Bits/Char | Fertility (tok/word)")
-    print("    " + "-" * 88)
-    for m in checkpoints:
-        s = curve_en[m]
-        print(
-            f"     {m:4d}  |   {s['vocab']:5d}   |   {s['len']:5d}   |   {s['H_tok']:7.3f}   | "
-            f"  {s['total_bits']:7.1f}  |   {s['bpc']:6.3f}  |     {s['fertility']:5.2f}"
-        )
 
-    len_ratio = curve_en[0]["len"] / curve_en[150]["len"]
-    bpc_drop = 100.0 * (1.0 - curve_en[150]["bpc"] / curve_en[0]["bpc"])
-    print(f"\n  Length compression (0 -> 150 BPE merges): {curve_en[0]['len']} -> {curve_en[150]['len']} tokens ({len_ratio:.2f}x shorter!)")
-    print(f"  Bits/char compression                   : {curve_en[0]['bpc']:.3f} -> {curve_en[150]['bpc']:.3f} (-{bpc_drop:.1f}% entropy rate!)")
-    print(
-        f"  Cross-script fertility at 90 merges     : Hebrew(abjad) = {curve_he[90]['fertility']:.2f} tok/word | "
-        f"English = {curve_en[90]['fertility']:.2f} | Latin = {curve_la[90]['fertility']:.2f}"
-    )
-
-    assert len_ratio > 2.2, f"Expected >2.2x BPE length compression, got {len_ratio}"
-    assert curve_en[150]["H_tok"] > curve_en[0]["H_tok"], "Token entropy must rise as vocab grows!"
-    assert curve_en[150]["bpc"] < curve_en[0]["bpc"], "Bits/char must drop as BPE captures morphemes!"
-    assert curve_he[0]["fertility"] < curve_en[0]["fertility"], "Unvoweled Hebrew abjad starts shorter per word than voweled English!"
-    return {"len_ratio": len_ratio, "bpc_drop": bpc_drop, "curve_en": curve_en, "curve_he": curve_he, "curve_la": curve_la}
+def verify_page(abjad, seg, bpe):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("script_compression_viz.html")
+    for gone in ["29,286", "Forced the Invention", "NO spaces", "Rate–Distortion", "Universal Writing Continuum", "1-Bit NER"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    for k, r in abjad.items():
+        assert page["lists"][k].split() == r["words"], k
+        ret, hwc, skels, comp = page["stats"][k]
+        assert abs(ret - r["retained_pct"]) < 1e-6 and abs(hwc - r["H_W_given_C"]) < 1e-6, k
+        assert skels == r["skeletons"] and abs(comp - r["comp_pct"]) < 1e-6, k
+        assert min(page["share"][k]) >= (1 if k == "hebrew" else 2), (k, page["share"][k])  # root families may stay distinct
+    for lang in ["en", "la"]:
+        assert set(page["lex"][lang]["words"]) == set(SEG_WORDS[lang])
+        assert set(page["lex"][lang]["fragments"]) == set(SEG_FRAGMENTS[lang])
+    for k, r in seg.items():
+        p = page["seg"][k]
+        assert (p["spaceless"], p["words"], p["all"]) == (r["spaceless"], r["words"], r["all"]), (k, p, r)
+        assert all(t.replace(" ", "") == r["spaceless"] for t in p["top"])  # every listed division spells the text
+    for k, r in bpe.items():
+        m, ratio, bpc0, bpc, with_list = page["bpe"][k]
+        # ties between equally frequent pairs may be broken differently
+        assert abs(m - r["merges"]) <= 4 and abs(ratio - r["ratio"]) < 0.08 and abs(bpc - r["bpc"]) < 0.08, (k, page["bpe"][k], r)
+        assert abs(bpc0 - r["bpc0"]) < 0.01 and with_list > 0.95 * bpc0
+    print("  word lists, vowel scores, division counts and BPE figures agree with the page")
+    print("  " + ", ".join(f"{k}: {v[0]} merges, {v[1]:.2f}x" for k, v in page["bpe"].items()))
 
 
 def main():
-    verify_abjad_vowel_entropy()
-    verify_scriptio_continua_and_case()
-    verify_bpe_rate_distortion()
+    abjad = verify_abjad_vowel_entropy()
+    seg = verify_scriptio_continua_and_case()
+    bpe = verify_bpe_rate_distortion()
+    verify_page(abjad, seg, bpe)
     print("\n" + "=" * 78)
     print("ALL LAB #64 SCRIPT COMPRESSION, ABJAD, SPACES & BPE CHECKS PASSED")
     print("=" * 78)
