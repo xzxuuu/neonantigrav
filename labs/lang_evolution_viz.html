@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Evolutionary Divergence: PIE, Latin → Romance, Germanic &amp; Shakespeare ⊙</title>
+  <title>Indo-European Word Forms, the Great Vowel Shift &amp; Shakespeare Word Counts ⊙</title>
   <script src="../shared/tailwindcss.min.js"></script>
   <script src="../shared/lab-bridge.js"></script>
   <style>
@@ -107,16 +107,16 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(52,211,153,0.16); color: #34d399;">⊙ Lab #66 · Evolutionary Linguistics</span>
-          <h1 class="text-base md:text-lg font-bold tracking-tight">PIE Phylogeny, Latin → Romance, Great Vowel Shift &amp; Shakespeare</h1>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Indo-European Word Forms, Great Vowel Shift &amp; Shakespeare</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Reconstruct Indo-European clades directly via Neighbor-Joining on Swadesh edit distances, animate the 300-year Great Vowel Shift in (F1, F2) formant space, and measure Shakespeare's Zipf, Heaps' Law &amp; Germanic/Latinate strata.
+          Three separate looks at language: which languages spell 20 basic words alike, how English long vowels are thought to have moved, and word counts on a few Shakespeare passages.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
-        <button class="tab-btn active" data-tab="tree">PIE &amp; Latin→Romance Tree</button>
+        <button class="tab-btn active" data-tab="tree">Word-Form Tree</button>
         <button class="tab-btn" data-tab="gvs">Great Vowel Shift (1400→1700)</button>
-        <button class="tab-btn" data-tab="shakespeare">Shakespeare Zipf &amp; Strata</button>
+        <button class="tab-btn" data-tab="shakespeare">Shakespeare Word Counts</button>
       </div>
     </div>
 
@@ -126,25 +126,26 @@
     <div id="tab-tree" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);" id="treeCanvasTitle">Exact Saitou–Nei Neighbor-Joining Tree (20 Swadesh Cognates)</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);" id="treeCanvasTitle">Neighbor-joining tree from spellings of 20 basic words</div>
           <div class="flex gap-1.5">
             <button class="pill-btn active" id="btnViewClado">Cladogram Tree</button>
             <button class="pill-btn" id="btnViewMatrix">9×9 Distance Matrix</button>
           </div>
         </div>
         <canvas id="treeCanvas" style="height: 365px;"></canvas>
+        <p class="text-[11px] leading-snug px-1" style="color: var(--muted);">Distance is the share of letters that must change, averaged over the words. Not all the words are related to each other (hermano and frater, rodilla and genu), and spelling is not sound. The method gives a tree without a root; the root drawn on the left is only a drawing choice. <span id="treeSupport">Resampling the 20 words 500 times, German and English stay together every time; the four modern Romance languages stay together only about three times in five.</span></p>
         <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
           <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#34d399;"></span>Romance (ES/PT/IT/FR)</span>
-          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fbbf24;"></span>Classical Latin Ancestor</span>
-          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic (Grimm-Shifted EN/DE)</span>
-          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#a78bfa;"></span>Ancient PIE (Greek / Sanskrit)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fbbf24;"></span>Latin (a leaf, not drawn as ancestor)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic (EN/DE)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#a78bfa;"></span>Greek / Sanskrit</span>
         </div>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wide" style="color: var(--gold);">Grimm's Law &amp; Romance Compression</span>
-          <span class="mono text-[10px] px-2 py-0.5 rounded" style="background: rgba(56,189,248,0.14); color: var(--accent);">d(ES,PT)=0.305 · d(DE,EN)=0.410</span>
+          <span class="text-xs font-bold uppercase tracking-wide" style="color: var(--gold);">Sound Correspondences, Word by Word</span>
+          <span class="mono text-[10px] px-2 py-0.5 rounded" style="background: rgba(56,189,248,0.14); color: var(--accent);"id="treeDistBadge">…</span>
         </div>
 
         <div class="flex flex-wrap gap-1" id="cognateBtns"></div>
@@ -166,13 +167,13 @@
     <div id="tab-gvs" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Acoustic (F1, F2) Formant Space · Cyclic Push/Pull Vowel Chain</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Vowel chart (F1, F2) · illustrative positions of seven long vowels</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="gvsYearBadge" style="background: rgba(251,191,36,0.16); color: var(--gold);">Year 1600 · Shakespeare (OP)</span>
         </div>
         <canvas id="gvsCanvas" style="height: 325px;"></canvas>
         <div class="subcard p-2.5 space-y-2">
           <div class="flex justify-between items-center text-xs">
-            <span style="color: var(--muted);">Timeline: Chaucer (1400) → Shakespeare OP (1600) → Modern (1700+)</span>
+            <span style="color: var(--muted);">1400 → 1600 → 1700, straight lines between three typed points</span>
             <span class="mono font-bold" id="lblGvsYear" style="color: var(--gold);">1600 CE</span>
           </div>
           <input type="range" id="slGvsYear" min="1400" max="1700" step="2" value="1600" />
@@ -188,9 +189,9 @@
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Mean Formant Drift</div>
-            <div class="mono text-lg font-bold" style="color: var(--accent);">460.0 Hz</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">Across 7 ME long vowels</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Mean Path Of The Points</div>
+            <div class="mono text-lg font-bold" id="valGvsDrift" style="color: var(--accent);">…</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">7 vowels, typed values</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">meat vs meet Gap</div>
@@ -200,10 +201,10 @@
         </div>
 
         <div class="subcard p-3 flex-1 flex flex-col gap-2">
-          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Shakespeare Rhymes &amp; Puns Unlocked by 1600 OP</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--gold);">Rhymes under reconstructed pronunciation</div>
           <div id="rhymeList" class="space-y-1.5 text-xs flex-1"></div>
           <p class="text-[11px] pt-2 leading-snug" style="color: var(--muted); border-top: 1px solid var(--border);">
-            <strong>Why English Spelling Looks Crazy:</strong> Printing presses (Caxton, 1476) froze English spelling mid-shift! The vowels kept rotating around the (F1, F2) triangle for 200 more years while the letters stayed locked in 15th-century positions.
+            <strong>One reason spelling and sound differ:</strong> spelling began to settle around the time printing arrived (Caxton, 1476), while the vowels were still moving. No recordings exist: the sounds are reconstructions, and the Hz values only place them on the chart.
           </p>
         </div>
       </div>
@@ -215,25 +216,26 @@
     <div id="tab-shakespeare" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">Shakespeare Corpus Physics · Zipf's Law &amp; Heaps' Vocabulary Growth</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">Word counts on selected Shakespeare passages · rank and vocabulary growth</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(167,139,250,0.16); color: var(--violet);">N = 572 words · V = 306 types</span>
         </div>
         <canvas id="zipfCanvas" style="height: 185px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Heaps' Law V(N) = K N^β (Sublinear Lexical Expansion · R² = 0.9975)</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Heaps' law fit V(N) = K N^β</div>
         <canvas id="heapsCanvas" style="height: 150px;"></canvas>
+        <p class="text-[11px] leading-snug px-1" style="color: var(--muted);">A control: <span id="shuffleNote">…</span></p>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Germanic vs Latinate</div>
-            <div class="mono text-lg font-bold" style="color: var(--gold);">1.85×</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">4.33 vs 8.00 chars/word</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Length Ratio, Chosen Pairs</div>
+            <div class="mono text-lg font-bold" id="valDoubletRatio" style="color: var(--gold);">…</div>
+            <div class="mono text-[10px]" style="color: var(--muted);"id="valDoubletLens">…</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Heaps' Law Fit</div>
             <div class="mono text-lg font-bold" id="valHeapsBeta" style="color: var(--emerald);">β = 0.905</div>
-            <div class="mono text-[10px]" id="valHeapsR2" style="color: var(--muted);">R² = 0.9975 · Zipf R² = 0.95</div>
+            <div class="mono text-[10px]" id="valHeapsR2" style="color: var(--muted);">…</div>
           </div>
         </div>
 
@@ -249,19 +251,25 @@
           </div>
           <div id="strataText" class="p-2.5 rounded-lg text-xs leading-relaxed" style="background: var(--bg); border: 1px solid var(--border);"></div>
           <div class="flex gap-3 text-[10px] mono" style="color: var(--muted);">
-            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic Substrate (short, visceral)</span>
-            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>Latin / French / Greek Superstrate</span>
+            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#38bdf8;"></span>Germanic (inherited)</span>
+            <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>From Latin, French or Greek</span>
           </div>
         </div>
 
         <div class="subcard p-2.5 flex-1 flex flex-col">
-          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Classic English Dual-Register Doublets (Menzerath–Altmann Split)</div>
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Eight chosen pairs: a Germanic word and a borrowed near-synonym</div>
           <div id="doubletGrid" class="grid grid-cols-2 gap-1 text-[11px] mono"></div>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: language history leaves patterns that can be read from words, but each method sees only what it is given.</strong> The three tabs are separate and are not computed from one another.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Tree.</strong> A real algorithm (neighbor joining) on a crude input: spellings of 20 words typed in transliteration. It groups languages that spell alike; it is not a reconstruction of Proto-Indo-European. The sound correspondences beside it (such as Latin p, English f) are established comparative linguistics, stated here, not derived by the tree.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Vowels.</strong> A picture of a reconstructed sound change. The positions and dates are typed, so the distances follow from them.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Counts.</strong> Real counts on a few hundred words of chosen passages. Rank and vocabulary curves of this shape occur in most texts, shuffled ones included. The word pairs were picked by hand. The linguistic statements are from general knowledge and not checked against sources here.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -326,12 +334,12 @@
 
   const SWADESH = {
     father:  { pie: '*pH₂tḗr', law: "Grimm's Law: *p → f", note: 'PIE *p stays p in Sanskrit/Greek/Latin/Romance (pater/padre/père) but shifts cleanly to f in Germanic (vater/father)!', w: ['pitar','pater','pater','padre','padre','pai','père','Vater','father'] },
-    water:   { pie: '*akʷā / *wódr̥', law: 'French 75% compression: aqua → /o/', note: 'Latin aqua (4 phonemes) → Italian acqua → Spanish agua → French eau (/o/, ONE single vowel phoneme while fossilizing 3 historical letters!).', w: ['ap','hydor','aqua','acqua','agua','água','eau','Wasser','water'] },
+    water:   { pie: '*h₂ekʷeh₂ / *wódr̥', law: 'Latin aqua → French eau /o/', note: 'Latin aqua → Italian acqua, Spanish agua, French eau, said as the single vowel /o/. English water and German Wasser come from a different ancestral word.', w: ['ap','hydor','aqua','acqua','agua','água','eau','Wasser','water'] },
     night:   { pie: '*nókʷts', law: 'Latin noctem → nuit / night', note: 'Latin noctem (6 phonemes) compresses to notte (IT), noche (ES), nuit (FR, /nɥi/) while Germanic preserves -ht (Nacht / night)!', w: ['nakt','nykt','noctem','notte','noche','noite','nuit','Nacht','night'] },
     hundred: { pie: '*ḱm̥tóm', law: "Grimm *k → h + Centum/Satem", note: 'Shows BOTH the Centum/Satem split (Sanskrit śatam vs Latin centum) AND Grimm\'s Law (*k → h in German hundert / English hundred)!', w: ['satam','hekaton','centum','cento','ciento','cento','cent','hundert','hundred'] },
     three:   { pie: '*tréyes', law: "Grimm's Law: *t → θ (th)", note: 'PIE *t stays t across Sanskrit/Greek/Latin/Romance (tres/tre/trois), shifts to th in English (three), and High German shifts again to d (drei)!', w: ['tri','treis','tres','tre','tres','três','trois','drei','three'] },
     heart:   { pie: '*ḱḗr', law: "Grimm's Law: *k → h", note: 'Greek kardia & Latin cordis give English borrowed cardiac/cordial, while native Germanic Grimm-shifted *k → h into heart / Herz!', w: ['hrd','kardia','cordis','cuore','corazón','coração','cœur','Herz','heart'] },
-    foot:    { pie: '*pṓds', law: "Grimm's Law: *p → f, *d → t", note: 'DOUBLE Grimm shift! Latin pedis (borrowed into pedal/pedestrian) undergoes *p→f and *d→t to produce native English foot / German Fuß!', w: ['pad','podos','pedis','piede','pie','pé','pied','Fuß','foot'] },
+    foot:    { pie: '*pṓds', law: "Grimm's Law: *p → f, *d → t", note: 'English foot does not come from Latin. Latin pes, pedis and English foot both descend from an older *pṓds: Latin keeps p and d where English has f and t. English borrowed pedal and pedestrian from Latin later.', w: ['pad','podos','pedis','piede','pie','pé','pied','Fuß','foot'] },
     two:     { pie: '*dwóh₁', law: "Grimm's Law: *d → t", note: 'PIE *d stays d in Sanskrit/Greek/Latin/Romance (duo/dos/deux), shifts to t in English (two), and undergoes 2nd Germanic shift to z in German (zwei)!', w: ['dva','duo','duo','due','dos','dois','deux','zwei','two'] },
     know:    { pie: '*ǵneh₃-', law: "Grimm's Law: *g → k", note: 'PIE *g stays g/c in Greek gignōskō & Latin gnōscere (conoscere/conocer), and shifts cleanly to k in English know (silent k!) & German kennen!', w: ['jna','gignosko','gnoscere','conoscere','conocer','conhecer','connaître','kennen','know'] },
     star:    { pie: '*h₂stḗr', law: 'French s-loss → étoile', note: 'Latin stella adds prothetic e- in Spanish estrella, then French drops s → étoile (marked by acute é!), while Greek astēr gives astronomy!', w: ['tar','aster','stella','stella','estrella','estrela','étoile','Stern','star'] },
@@ -425,6 +433,7 @@
   }
 
   const NJ_ROOT = runNJ();
+  document.getElementById('treeDistBadge').textContent = `d(ES,PT)=${DIST_MAT[4][5].toFixed(3)} · d(DE,EN)=${DIST_MAT[7][8].toFixed(3)}`;
   let treeViewMode = 'clado'; // 'clado' | 'matrix'
   let activeCognate = 'father';
   const treeCanvas = document.getElementById('treeCanvas');
@@ -446,7 +455,7 @@
     ctx.fillRect(0, 0, w, h);
 
     if (treeViewMode === 'clado') {
-      document.getElementById('treeCanvasTitle').textContent = 'Exact Saitou–Nei Neighbor-Joining Tree (20 Swadesh Cognates)';
+      document.getElementById('treeCanvasTitle').textContent = 'Neighbor-joining tree from spellings of 20 basic words';
       // Assign y to leaves cleanly in tree traversal order, x by cumulative branch length
       const leaves = [];
       function collectLeaves(nd) {
@@ -506,7 +515,7 @@
       ctx.beginPath(); ctx.arc(mx(0), NJ_ROOT.y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
       ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
       ctx.textAlign = 'right';
-      ctx.fillText('PIE ⊙', mx(0) - 8 * dpr, NJ_ROOT.y + 3 * dpr);
+      ctx.fillText('root?', mx(0) - 8 * dpr, NJ_ROOT.y + 3 * dpr);
 
       // Leaf nodes & labels
       leaves.forEach(lf => {
@@ -519,7 +528,7 @@
         ctx.fillText(lf.name, x + 9 * dpr, lf.y + 3.5 * dpr);
       });
     } else {
-      document.getElementById('treeCanvasTitle').textContent = '9×9 Normalized Swadesh Edit-Distance Matrix (Darker = Closer)';
+      document.getElementById('treeCanvasTitle').textContent = '9×9 normalised spelling distances';
       const padL = 74 * dpr, padT = 36 * dpr, padR = 16 * dpr, padB = 14 * dpr;
       const size = Math.min(w - padL - padR, h - padT - padB);
       const x0 = padL + ((w - padL - padR) - size) / 2;
@@ -606,13 +615,14 @@
   ];
 
   const SHAK_RHYMES = [
-    { pair: 'prove / love', play: 'Sonnet 116', op: '/pruːv / lʊv/ (exact!)', mod: '/pruːv / lʌv/ (split)' },
+    { pair: 'prove / love', play: 'Sonnet 116', op: '/pruːv, lʊv/ (closer, not identical)', mod: '/pruːv / lʌv/ (split)' },
     { pair: 'reason / raisin', play: 'Henry IV Pt.1 pun', op: 'both /reːzən/ (identical!)', mod: '/riːzən/ vs /reɪzən/' },
     { pair: 'tea / obey', play: 'Early Modern rhyme', op: 'both /eː/ (exact!)', mod: '/tiː/ vs /əʊbeɪ/' },
     { pair: 'wind / find', play: 'As You Like It', op: 'both /əɪ/ (exact!)', mod: '/wɪnd/ vs /faɪnd/' },
     { pair: 'great / state', play: 'Sonnets', op: 'both /eː/ (survived!)', mod: 'escaped meat→iː merger!' },
   ];
 
+  const GVS_DRIFT = GVS_VOWELS.reduce((s, v) => s + Math.hypot(v.p2[0] - v.p1[0], v.p2[1] - v.p1[1]) + Math.hypot(v.p3[0] - v.p2[0], v.p3[1] - v.p2[1]), 0) / GVS_VOWELS.length;
   const slGvsYear = document.getElementById('slGvsYear');
   const gvsCanvas = document.getElementById('gvsCanvas');
   let gvsAnim = false;
@@ -642,13 +652,15 @@
     const gap = Math.hypot(pMeat[0] - pMeet[0], pMeat[1] - pMeet[1]);
     document.getElementById('valMeatGap').textContent = `${gap.toFixed(0)} Hz`;
     document.getElementById('valMeatGap').style.color = gap > 30 ? pal.emerald : pal.rose;
-    document.getElementById('valMeatStatus').textContent = gap > 30 ? 'DISTINCT (reason = raisin!)' : 'MERGED into /iː/!';
+    document.getElementById('valMeatStatus').textContent = gap > 30 ? 'still distinct' : 'merged';
+    document.getElementById('valGvsDrift').textContent = `${GVS_DRIFT.toFixed(1)} Hz`;
     document.getElementById('valMeatStatus').style.color = gap > 30 ? pal.emerald : pal.rose;
 
     // Render rhyme cards
     const rEl = document.getElementById('rhymeList');
     rEl.innerHTML = '';
     const isOP = yr <= 1635;
+    const tooEarly = yr < 1500;
     SHAK_RHYMES.forEach(r => {
       const div = document.createElement('div');
       div.className = 'p-2 rounded-lg flex justify-between items-center gap-2';
@@ -659,7 +671,7 @@
           <span class="font-bold" style="color:var(--gold)">${r.pair}</span>
           <span class="ml-1 text-[10px]" style="color:var(--muted)">(${r.play})</span>
         </div>
-        <span class="mono text-[10.5px] font-bold" style="color:${isOP ? pal.emerald : pal.rose}">${isOP ? r.op : r.mod}</span>
+        <span class="mono text-[10.5px] font-bold" style="color:${tooEarly ? pal.axis : isOP ? pal.emerald : pal.rose}">${tooEarly ? 'around 1600 only' : isOP ? r.op : r.mod}</span>
       `;
       rEl.appendChild(div);
     });
@@ -815,6 +827,17 @@
   const nonHapax = zipfFreqs.map((f, i) => [i + 1, f]).filter(p => p[1] >= 2);
   const zipfFit = olsFit(nonHapax.map(p => Math.log(p[0])), nonHapax.map(p => Math.log(p[1])));
   const heapsFit = olsFit(heapsPts.map(p => Math.log(p[0])), heapsPts.map(p => Math.log(p[1])));
+  const zipfAll = olsFit(zipfFreqs.map((f, i) => Math.log(i + 1)), zipfFreqs.map(f => Math.log(f)));
+  const zipfTop = [...countsMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+  // Control: the same words in a random order (fixed seed)
+  const shuffleFit = (() => {
+    const w = SHAK_TEXT.slice();
+    let seed = 66;
+    for (let i = w.length - 1; i > 0; i--) { seed = (seed * 48271) % 2147483647; const j = seed % (i + 1); [w[i], w[j]] = [w[j], w[i]]; }
+    const seen = new Set(), pts = [];
+    w.forEach((x, i) => { seen.add(x); if (i + 1 >= 15 && (i + 1) % 6 === 0) pts.push([i + 1, seen.size]); });
+    return olsFit(pts.map(p => Math.log(p[0])), pts.map(p => Math.log(p[1])));
+  })();
 
   const zipfCanvas = document.getElementById('zipfCanvas');
   const heapsCanvas = document.getElementById('heapsCanvas');
@@ -822,7 +845,8 @@
   function drawShakespeareCharts() {
     const pal = themePalette();
     document.getElementById('valHeapsBeta').textContent = `β = ${heapsFit.slope.toFixed(3)}`;
-    document.getElementById('valHeapsR2').textContent = `R² = ${heapsFit.r2.toFixed(4)} · Zipf R² = ${zipfFit.r2.toFixed(3)}`;
+    document.getElementById('valHeapsR2').textContent = `Heaps R² = ${heapsFit.r2.toFixed(4)}`;
+    document.getElementById('shuffleNote').textContent = `with the same words in random order the fit is R² = ${shuffleFit.r2.toFixed(4)}, so a good fit here says little about Shakespeare. The rank plot fits R² = ${zipfFit.r2.toFixed(3)} for words seen at least twice and ${zipfAll.r2.toFixed(3)} with all words.`;
 
     // --- Zipf Log-Log Canvas ---
     const zCtx = zipfCanvas.getContext('2d');
@@ -867,10 +891,10 @@
     zCtx.fillStyle = pal.gold;
     zCtx.font = `700 ${9 * zm.dpr}px ui-monospace, monospace`;
     zCtx.textAlign = 'right';
-    zCtx.fillText(`Zipf α = ${(-zipfFit.slope).toFixed(2)} (R² = ${zipfFit.r2.toFixed(3)})`, zL + zw - 4 * zm.dpr, zT + 11 * zm.dpr);
+    zCtx.fillText(`α = ${(-zipfFit.slope).toFixed(2)} (words seen ≥ 2, R² = ${zipfFit.r2.toFixed(3)})`, zL + zw - 4 * zm.dpr, zT + 11 * zm.dpr);
     zCtx.fillStyle = pal.axis;
     zCtx.textAlign = 'center';
-    zCtx.fillText('Rank r (log scale) · "the" (r=1, f=35) → hapax legomena', zL + zw / 2, zm.h - 5 * zm.dpr);
+    zCtx.fillText(`Rank (log scale) · top words: “${zipfTop[0][0]}” ${zipfTop[0][1]}, “${zipfTop[1][0]}” ${zipfTop[1][1]}`, zL + zw / 2, zm.h - 5 * zm.dpr);
     zCtx.restore();
 
     // --- Heaps' Law Canvas ---
@@ -957,6 +981,9 @@
     ['cow', 'beef'], ['house', 'mansion'], ['deep', 'profound'], ['red', 'incarnadine'],
   ];
   function renderDoublets() {
+    const mean = k => DOUBLETS.reduce((s, d) => s + d[k].length, 0) / DOUBLETS.length;
+    document.getElementById('valDoubletRatio').textContent = `${(mean(1) / mean(0)).toFixed(2)}×`;
+    document.getElementById('valDoubletLens').textContent = `${mean(0).toFixed(2)} vs ${mean(1).toFixed(2)} letters`;
     const el = document.getElementById('doubletGrid');
     el.innerHTML = '';
     DOUBLETS.forEach(([g, l]) => {

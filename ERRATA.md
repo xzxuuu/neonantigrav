@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64 and 65 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65 and 66 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -766,6 +766,17 @@ The letter values and classical equalities, Archimedes’ 10⁶³, N_eff = 417.6
 | E254 | Greek “Digital Root” of ΑΛΗΘΕΙΑ shown as 28; Atbash “f(f(w)) ≡ w exact” | The digital root of 64 is 1; 28 is the sum of the reduced letters, now labelled so. Atbash is exact only on the 22 base letters | Page, script, `data/` |
 | E255 | Hitpa’el of ז-כ-ר shown as התזכר; 67,914 root × pattern slots | The standard form moves the ת and turns it into ד (הזדכר, from general knowledge). The old count also forbade a repeated last pair, which Hebrew allows: 71,148 | Page, script, `data/` |
 | E256 | Diophantus “turned final sigma into the first algebraic unknown”; ℵ₀ links the letter to set theory; Aleph “structurally” splits into 26 | The origin of the sign is debated; ℵ₀ is a choice of symbol; the split is a traditional reading | Page |
+
+### Lab 66 (word-form tree, Great Vowel Shift, Shakespeare word counts)
+
+Neighbor joining on the spelling distances (German with English, the Romance languages together), the vowel distances that follow from the typed positions (460 Hz mean, meat/meet 175 → 0 Hz) and the Heaps fit are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E257 | A PIE-rooted phylogeny of “20 Swadesh cognates”, Latin as ancestor | Several rows are not cognates; spelling is compared, not sound; the tree is unrooted and Latin is a leaf. German+English survives all 500 resamples of the words, the four modern Romance languages about 3 in 5 | Page, script, `data/` |
+| E258 | “Latin pedis … undergoes *p→f and *d→t to produce native English foot”; “61.9% French compression” | English foot does not come from Latin; both come from an older form (from general knowledge). The percentage used wrong sound counts (43% with corrected ones, on four chosen words) and is dropped from the app | Page, script, `data/` |
+| E259 | At 1400 the rhyme cards showed 1600 sounds and “reason = raisin!”; prove/love “exact”; the drift was typed | The cards now apply only around 1600; the mean is computed from the typed points | Page |
+| E260 | Zipf chart names “the” (35) as the top word; R² = 0.9975 as a finding; 1.85×; “Menzerath–Altmann split” | The top word is “and” (27). Shuffled words fit as well. The eight pairs shown give 1.69×. That law concerns something else | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

@@ -1,32 +1,25 @@
 #!/usr/bin/env python3
 """
-Lab #66 — Evolutionary Divergence: PIE, Latin -> Romance, Germanic & Shakespeare
-=================================================================================
-Numerically verifies three quantitative laws of language evolution:
-
-1. PIE Consonant Shifts (Grimm's Law) & Exact Neighbor-Joining Phylogeny:
-   Computes exact normalized Levenshtein distances across 20 core Swadesh cognates
-   in 9 Indo-European languages (Sanskrit, Ancient Greek, Classical Latin, Italian,
-   Spanish, Portuguese, French, German, English) and runs Saitou-Nei Neighbor-Joining
-   to reconstruct the exact Romance (ES/PT/IT/FR <- LA) and Germanic (EN/DE) clades!
-   Also verifies Latin -> Romance phonological compression (e.g. aqua -> eau /o/).
-
-2. The Great Vowel Shift (1400 -> 1700) in Acoustic (F1, F2) Formant Space:
-   Tracks all 7 Middle English long vowels through Chaucer (1400) -> Shakespeare
-   Original Pronunciation (1600) -> Modern English (1700+), verifying the cyclic
-   push/pull chain displacement in (F1, F2) Hz space and Shakespeare's OP rhymes.
-
-3. Shakespeare Corpus Physics (Zipf, Heaps' Law & Germanic/Latinate Strata):
-   Fits exact log-log OLS Zipf's Law f(r) ~ r^(-alpha) and Heaps' Vocabulary Growth
-   V(N) = K N^beta (R^2 > 0.99) on classic Shakespeare passages, plus quantifies the
-   ~2x morphological length gap between English's Germanic substrate and Latinate
-   superstrate doublets (kingly/royal, freedom/liberty, ask/interrogate).
+Lab #66 — Indo-European word forms, the Great Vowel Shift, and Shakespeare word counts
+======================================================================================
+Three separate things:
+1. Neighbor joining on normalised spelling distances of 20 basic words (not all cognate) in nine
+   languages. The tree is unrooted. Bootstrap over the words says how stable the groups are.
+2. Typed (F1, F2) positions for seven long vowels: the distances follow from the typed values.
+3. Word counts on chosen passages: Zipf and Heaps fits, with a shuffled-order control.
+The page's own data and code are run in node and compared.
 """
 
 import collections
+import json
 import math
 import re
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
+
+PAGE = Path(__file__).resolve().parent.parent / "labs" / "lang_evolution_viz.html"
 
 
 # =============================================================================
@@ -120,7 +113,7 @@ def neighbor_joining(dist_mat, names):
 
 def verify_phylogeny_and_grimm():
     print("=" * 78)
-    print("[1] PIE GRIMM'S LAW & EXACT NEIGHBOR-JOINING PHYLOGENY (20 SWADESH COGNATES)")
+    print("[1] NEIGHBOR JOINING ON THE SPELLINGS OF 20 BASIC WORDS")
     print("=" * 78)
     n = len(LANGS)
     D = np.zeros((n, n), dtype=float)
@@ -130,7 +123,7 @@ def verify_phylogeny_and_grimm():
             D[i, j] = D[j, i] = float(np.mean(dists))
 
     merges, newick = neighbor_joining(D, LANGS)
-    print("  Mean Swadesh Normalized Edit Distances (Selected Pairs):")
+    print("  Mean normalised edit distances (selected pairs):")
     idx = {l: i for i, l in enumerate(LANGS)}
     pairs_show = [
         ("Spanish", "Portuguese"), ("Italian", "Spanish"), ("Latin", "Italian"),
@@ -139,7 +132,7 @@ def verify_phylogeny_and_grimm():
     for a, b in pairs_show:
         print(f"    d({a:10s}, {b:10s}) = {D[idx[a], idx[b]]:.3f}")
 
-    print("\n  Exact Neighbor-Joining Clade Reconstruction Order:")
+    print("\n  Neighbor-joining merge order (unrooted tree):")
     for step, (a, b, la, lb) in enumerate(merges, 1):
         print(f"    Step {step}: {a}  <--({la:.3f}, {lb:.3f})-->  {b}")
 
@@ -151,11 +144,11 @@ def verify_phylogeny_and_grimm():
     assert frozenset(["German", "English"]) in sister_sets, f"Expected (German, English) sister clade, got {sister_sets}"
     assert frozenset(["Spanish", "Portuguese"]) in sister_sets, f"Expected (Spanish, Portuguese) sister clade, got {sister_sets}"
 
-    # Verify Latin -> French phonological compression (phoneme counts)
-    # aqua (4) -> eau /o/ (1) = 75% compression; noctem (6) -> nuit /nɥi/ (3) = 50% compression
-    lat_fr_comp = 100.0 * (1.0 - (1 + 3 + 2 + 2) / (4 + 6 + 5 + 6))  # aqua/noctem/pedis/piscis -> /o, nɥi, pje, pwasɔ̃/
-    print(f"\n  Verified Clades: Germanic (German + English) & Ibero-Romance (Spanish + Portuguese) recovered directly from edit distances!")
-    print(f"  Latin -> French Phonological Compression (aqua->eau /o/, noctem->nuit): {lat_fr_comp:.1f}% phoneme reduction!")
+    # Latin -> French in four chosen words, sounds counted by hand:
+    # aqua/akwa/ (a, kw, a, with kw as two = 4) -> o (1); noctem (6) -> nɥi (3); pedis (5) -> pje (3); piscis (6) -> pwasɔ̃ (5)
+    lat_fr_comp = 100.0 * (1.0 - (1 + 3 + 3 + 5) / (4 + 6 + 5 + 6))
+    print(f"\n  Groups found from spelling alone: German + English, Spanish + Portuguese")
+    print(f"  Four chosen words, Latin -> French, hand sound counts: {lat_fr_comp:.1f}% fewer sounds")
     return {"D": D, "newick": newick}
 
 
@@ -164,7 +157,7 @@ def verify_phylogeny_and_grimm():
 # =============================================================================
 def verify_great_vowel_shift():
     print("\n" + "=" * 78)
-    print("[2] GREAT VOWEL SHIFT (1400 -> 1700): TOPOLOGICAL PUSH/PULL CHAIN IN (F1, F2)")
+    print("[2] GREAT VOWEL SHIFT: DISTANCES BETWEEN TYPED (F1, F2) POSITIONS")
     print("=" * 78)
     # Standard acoustic formant coordinates (F1 Hz, F2 Hz) for the 7 ME long vowels
     # Tuple: (word, ME_1400_ipa, (F1_1400, F2_1400), OP_1600_ipa, (F1_1600, F2_1600), ModE_1700_ipa, (F1_1700, F2_1700))
@@ -200,7 +193,7 @@ def verify_great_vowel_shift():
     dist_1600 = math.hypot(meat_1600[0] - meet_1600[0], meat_1600[1] - meet_1600[1])
     dist_1700 = math.hypot(meat_1700[0] - meet_1700[0], meat_1700[1] - meet_1700[1])
     print(f"\n  Mean cumulative (F1, F2) acoustic displacement across 7 long vowels = {mean_shift:.1f} Hz")
-    print(f"  Meat/Meet distance: 1600 Shakespeare OP = {dist_1600:.1f} Hz (DISTINCT -> 'tea/obey', 'reason/raisin'!) -> Modern = {dist_1700:.1f} Hz (MERGED!)")
+    print(f"  Meat/Meet distance: 1600 Shakespeare OP = {dist_1600:.1f} Hz (distinct) -> Modern = {dist_1700:.1f} Hz (merged; follows from the typed values)")
     assert mean_shift > 300.0 and dist_1600 > 150.0 and dist_1700 == 0.0
     return {"mean_shift": mean_shift, "dist_1600": dist_1600}
 
@@ -210,48 +203,12 @@ def verify_great_vowel_shift():
 # =============================================================================
 def verify_shakespeare_corpus():
     print("\n" + "=" * 78)
-    print("[3] SHAKESPEARE CORPUS PHYSICS: ZIPF, HEAPS' LAW & GERMANIC/LATINATE STRATA")
+    print("[3] WORD COUNTS ON CHOSEN SHAKESPEARE PASSAGES")
     print("=" * 78)
 
-    corpus = """
-    To be or not to be that is the question whether tis nobler in the mind to suffer
-    the slings and arrows of outrageous fortune or to take arms against a sea of troubles
-    and by opposing end them to die to sleep no more and by a sleep to say we end
-    the heartache and the thousand natural shocks that flesh is heir to tis a consummation
-    devoutly to be wished to die to sleep to sleep perchance to dream ay theres the rub
-    for in that sleep of death what dreams may come when we have shuffled off this mortal coil
-    must give us pause theres the respect that makes calamity of so long life
-    Shall I compare thee to a summers day thou art more lovely and more temperate
-    rough winds do shake the darling buds of may and summers lease hath all too short a date
-    sometime too hot the eye of heaven shines and often is his gold complexion dimmed
-    and every fair from fair sometime declines by chance or natures changing course untrimmed
-    but thy eternal summer shall not fade nor lose possession of that fair thou owest
-    nor shall death brag thou wanderst in his shade when in eternal lines to time thou growest
-    so long as men can breathe or eyes can see so long lives this and this gives life to thee
-    Tomorrow and tomorrow and tomorrow creeps in this petty pace from day to day
-    to the last syllable of recorded time and all our yesterdays have lighted fools
-    the way to dusty death out out brief candle lifes but a walking shadow a poor player
-    that struts and frets his hour upon the stage and then is heard no more it is a tale
-    told by an idiot full of sound and fury signifying nothing
-    Our revels now are ended these our actors as I foretold you were all spirits and
-    are melted into air into thin air and like the baseless fabric of this vision
-    the cloud capped towers the gorgeous palaces the solemn temples the great globe itself
-    yea all which it inherit shall dissolve and like this insubstantial pageant faded
-    leave not a rack behind we are such stuff as dreams are made on and our little life
-    is rounded with a sleep
-    Let me not to the marriage of true minds admit impediments love is not love
-    which alters when it alteration finds or bends with the remover to remove
-    o no it is an ever fixed mark that looks on tempests and is never shaken
-    it is the star to every wandering bark whose worths unknown although his height be taken
-    loves not times fool though rosy lips and cheeks within his bending sickles compass come
-    love alters not with his brief hours and weeks but bears it out even to the edge of doom
-    Friends romans countrymen lend me your ears I come to bury caesar not to praise him
-    the evil that men do lives after them the good is oft interred with their bones
-    so let it be with caesar the noble brutus hath told you caesar was ambitious
-    if it were so it was a grievous fault and grievously hath caesar answered it
-    All the worlds a stage and all the men and women merely players
-    they have their exits and their entrances and one man in his time plays many parts
-    """.lower()
+    html = PAGE.read_text()
+    block = html[html.index("const SHAK_TEXT = ("):html.index(").split(/\\s+/);")]
+    corpus = "".join(re.findall(r'"([^"]*)"', block))
 
     words = re.findall(r"[a-z]+", corpus)
     N = len(words)
@@ -281,30 +238,133 @@ def verify_shakespeare_corpus():
     heaps_r2 = 1.0 - float(np.sum((hv - pred_hv) ** 2) / np.sum((hv - np.mean(hv)) ** 2))
 
     # English Dual-Strata Analysis: Authentic Germanic vs Latinate/French Doublets
-    doublets = [
-        ("kingly", "royal"), ("ask", "interrogate"), ("begin", "commence"), ("freedom", "liberty"),
-        ("cow", "beef"), ("house", "mansion"), ("hearty", "cordial"), ("deep", "profound"),
-        ("speak", "converse"), ("end", "terminate"), ("help", "assist"), ("buy", "purchase"),
-        ("hide", "conceal"), ("find", "discover"), ("tell", "inform"), ("think", "contemplate"),
-        ("red", "incarnadine"), ("many", "multitudinous"),
-    ]
+    dblock = html[html.index("const DOUBLETS = ["):html.index("function renderDoublets")]
+    doublets = re.findall(r"\['(\w+)', '(\w+)'\]", dblock)
+    assert len(doublets) == 8
     g_lens = [len(g) for g, _ in doublets]
     l_lens = [len(l) for _, l in doublets]
     ratio_len = float(np.mean(l_lens) / np.mean(g_lens))
 
-    print(f"  Shakespeare Multi-Passage Corpus: N = {N} running words, V = {len(counts)} unique types")
-    print(f"  Zipf's Law  f(r) ~ r^(-{zipf_alpha:.3f})        |  R^2 = {zipf_r2:.4f}")
-    print(f"  Heaps' Law  V(N) = {math.exp(heaps_logK):.2f} * N^{heaps_beta:.3f}  |  R^2 = {heaps_r2:.5f}")
-    print(f"  Dual Etymological Strata ({len(doublets)} Germanic vs Latinate doublets):")
-    print(f"    Mean Germanic length = {np.mean(g_lens):.2f} chars  vs  Latinate = {np.mean(l_lens):.2f} chars ({ratio_len:.2f}x longer!)")
-    assert zipf_r2 > 0.90 and heaps_r2 > 0.99 and ratio_len > 1.7
-    return {"N": N, "V": len(counts), "zipf_alpha": zipf_alpha, "zipf_r2": zipf_r2, "heaps_beta": heaps_beta, "heaps_r2": heaps_r2, "ratio_len": ratio_len}
+    # Control: the same words in random order
+    shuffled = list(words)
+    np.random.default_rng(66).shuffle(shuffled)
+    seen, sv = set(), []
+    for i, w in enumerate(shuffled, 1):
+        seen.add(w)
+        if i >= 20 and i % 5 == 0:
+            sv.append(len(seen))
+    lv = np.log(np.array(sv, dtype=float))
+    fit = np.polyval(np.polyfit(ht, lv, 1), ht)
+    shuffle_r2 = 1.0 - float(np.sum((lv - fit) ** 2) / np.sum((lv - np.mean(lv)) ** 2))
+    la_x, la_y = np.log(ranks), np.log(freqs)
+    all_fit = np.polyval(np.polyfit(la_x, la_y, 1), la_x)
+    zipf_all_r2 = 1.0 - float(np.sum((la_y - all_fit) ** 2) / np.sum((la_y - la_y.mean()) ** 2))
+    top = counts.most_common(2)
+
+    print(f"  Chosen passages: N = {N} running words, V = {len(counts)} different words; most frequent {top}")
+    print(f"  Zipf f(r) ~ r^(-{zipf_alpha:.3f}), R^2 = {zipf_r2:.4f} (words seen >= 2); R^2 = {zipf_all_r2:.3f} with all words")
+    print(f"  Heaps V(N) = {math.exp(heaps_logK):.2f} N^{heaps_beta:.3f}, R^2 = {heaps_r2:.5f}; shuffled words R^2 = {shuffle_r2:.5f}")
+    print(f"  {len(doublets)} chosen pairs: {np.mean(g_lens):.2f} vs {np.mean(l_lens):.2f} letters ({ratio_len:.2f}x)")
+    assert zipf_r2 > 0.90 and zipf_all_r2 < zipf_r2 and heaps_r2 > 0.99 and shuffle_r2 > 0.99
+    assert top[0][0] == "and"
+    return {"N": N, "V": len(counts), "zipf_r2": zipf_r2, "zipf_all_r2": zipf_all_r2, "heaps_beta": heaps_beta,
+            "heaps_r2": heaps_r2, "shuffle_r2": shuffle_r2, "ratio_len": ratio_len, "top": top}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['LANGS', 'DIST_MAT', 'ALL_ROWS', 'GVS_DRIFT', 'heapsFit', 'zipfFit', 'zipfAll', 'shuffleFit', 'zipfTop', 'SHAK_TEXT', 'seenSet', 'drawGVS', 'renderDoublets'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+el('slGvsYear').value = '1400'; x.drawGVS();
+const out = { rows: x.ALL_ROWS, dist: x.DIST_MAT.map(r => Array.from(r)), drift: x.GVS_DRIFT,
+  beta: x.heapsFit.slope, r2: x.heapsFit.r2, zipf: x.zipfFit.r2, zipfAll: x.zipfAll.r2, shuffle: x.shuffleFit.r2,
+  top: x.zipfTop, N: x.SHAK_TEXT.length, V: x.seenSet.size, at1400: el('valMeatStatus').textContent };
+x.renderDoublets(); out.ratio = el('valDoubletRatio').textContent;
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def splits(rows):
+    """Groups (and their complements) made by neighbor joining on these rows."""
+    n = len(LANGS)
+    D = np.zeros((n, n))
+    for i in range(n):
+        for j in range(i + 1, n):
+            D[i, j] = D[j, i] = float(np.mean([norm_edit_dist(r[i], r[j]) for r in rows]))
+    merges, _ = neighbor_joining(D, LANGS)
+    found = set()
+    for a, b, _, _ in merges:
+        group = frozenset(re.findall(r"[A-Z][a-z]+", a + b))
+        found.add(group)
+        found.add(frozenset(LANGS) - group)
+    return D, found
+
+
+def verify_page(tree, vowels, text):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN DATA AND CODE")
+    print("=" * 78)
+    html, page = run_page("lang_evolution_viz.html")
+    for gone in ["to produce native English foot", "Menzerath", "460.0 Hz", "R² = 0.9975", "PIE ⊙", "f=35"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    D, found = splits(page["rows"])
+    assert np.max(np.abs(D - np.array(page["dist"]))) < 1e-9
+    pair, romance = frozenset(["German", "English"]), frozenset(["Italian", "Spanish", "Portuguese", "French"])
+    assert pair in found and splits(list(SWADESH.values()))[1] >= {pair}
+    rng = np.random.default_rng(1)
+    n_pair = n_rom = 0
+    for _ in range(500):
+        sample = [page["rows"][i] for i in rng.integers(0, 20, 20)]
+        f = splits(sample)[1]
+        n_pair += pair in f
+        n_rom += romance in f
+    print(f"  Bootstrap over the page's 20 words: German+English {n_pair}/500, four modern Romance {n_rom}/500")
+    assert n_pair >= 495 and 270 < n_rom < 400
+    assert abs(page["drift"] - vowels["mean_shift"]) < 1e-9 and page["at1400"] == "still distinct"
+    assert page["N"] == text["N"] and page["V"] == text["V"] and page["top"][0] == list(text["top"][0])
+    assert abs(page["zipf"] - text["zipf_r2"]) < 0.01 and abs(page["zipfAll"] - text["zipf_all_r2"]) < 0.01
+    assert abs(page["r2"] - text["heaps_r2"]) < 0.002 and page["shuffle"] > 0.99
+    assert page["ratio"] == f"{text['ratio_len']:.2f}×"
+    print(f"  page agrees: drift {page['drift']:.1f} Hz, Heaps R^2 {page['r2']:.4f} (shuffled {page['shuffle']:.4f}), "
+          f"pair ratio {page['ratio']}")
 
 
 def main():
-    verify_phylogeny_and_grimm()
-    verify_great_vowel_shift()
-    verify_shakespeare_corpus()
+    tree = verify_phylogeny_and_grimm()
+    vowels = verify_great_vowel_shift()
+    text = verify_shakespeare_corpus()
+    verify_page(tree, vowels, text)
     print("\n" + "=" * 78)
     print("ALL LAB #66 PIE PHYLOGENY, GREAT VOWEL SHIFT & SHAKESPEARE CHECKS PASSED")
     print("=" * 78)
