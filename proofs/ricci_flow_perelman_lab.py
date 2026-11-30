@@ -2,19 +2,21 @@
 """
 Lab #98 — Ricci Flow, Perelman's Entropy & Surface Uniformization (Topology)
 ============================================================================
-Rigorous numerical & analytical verification of 4 pillars of Ricci Flow:
+Numerical examples of four ideas of Ricci flow (no theorem is proved here):
   1. 2D Normalized Ricci Flow on Bumpy S^2 (Hamilton-Chow Uniformization):
      Exact spectral Legendre-Gauss-Lobatto PDE solver for conformal metric
      g(t) = e^{2u(x,t)} g_{S^2} with K = e^{-2u}(1 - Delta_{S^2} u) and
      du/dt = K_bar - K. Verifies exact Gauss-Bonnet integral (1/4pi) int K dA = 1
      to machine precision (~1e-15), exact area conservation, and exponential
-     uniformization of a negative-waist peanut sphere to K = 1.000000.
+     rounding of a negative-waist peanut sphere toward K = 1 (Gauss-Bonnet holds by
+     construction in this scheme, so it is not a test of the flow).
   2. 3D Axisymmetric S^3 Ricci Flow, Neckpinch Singularity & Perelman Surgery:
      Exact warped-product PDE g = ds^2 + psi(s,t)^2 g_{S^2} (Angenent-Knopf):
      d_t phi = 2 (psi_ss / psi) phi,  d_t psi = psi_ss - (1 - psi_s^2) / psi.
      Verifies exact shrinking round S^3 law R(t) = sqrt(R_0^2 - 4t), shrinking
-     cylinder neckpinch R_max ~ 1/(T_s - t) on a thin dumbbell, and Perelman
-     neck excision + standard-cap surgery producing two smooth round spheres.
+     cylinder neckpinch R_max ~ 1/(T_s - t) on a thin dumbbell, then a CRUDE cut-and-cap
+     of one lobe. It is not Perelman surgery: the glued profile is not smooth and the
+     peak curvature goes up at the cut. The lobe's middle is smoother 0.06 later.
   3. Perelman's Monotonic F-Functional & Scale-Invariant W-Entropy:
      Coupled forward 2D Ricci flow + backward conjugate heat equation
      d_t f = -Delta f + |grad f|^2 - R (conserving int e^{-f} dA = 1) verifying
@@ -27,7 +29,12 @@ Rigorous numerical & analytical verification of 4 pillars of Ricci Flow:
      sum(K_i) = 2*pi*chi and uniform convergence across all 3 geometries.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -215,7 +222,7 @@ def step_3d_warped_ricci(a, L, dt, ops):
 
 def run_module2_3d_neckpinch_surgery():
     print("=" * 76)
-    print("MODULE 2: 3D S^3 Neckpinch Singularity & Perelman Surgery")
+    print("MODULE 2: 3D S^3 neckpinch and a crude cut-and-cap")
     print("=" * 76)
 
     ops = build_sine_operators(M=96, K_max=20)
@@ -272,7 +279,15 @@ def run_module2_3d_neckpinch_surgery():
     assert psi_lobe_f > 0.55, f"Lobes collapsed before neckpinch: {psi_lobe_f}"
     assert R_neck_f > 150.0, f"Scalar curvature failed to blow up at neck: {R_neck_f}"
 
-    # 2C. Perelman Surgery: Excise neck around u=0.5, glue smooth standard round cap onto left lobe!
+    # 2C. Crude cut-and-cap: cut near u = 0.5 and glue a round cap onto the left lobe
+    def scalar_curvature(a_, L_, ops_):
+        _, _, ks_, kpi_, S_, C_, _ = ops_
+        psi_ = a_ @ S_
+        ps_ = (a_ * kpi_) @ C_ / L_
+        pss_ = -(a_ * kpi_ ** 2) @ S_ / L_ ** 2
+        return 2.0 * (1.0 - ps_ ** 2) / psi_ ** 2 - 4.0 * pss_ / psi_
+
+    peak_before = float(np.max(scalar_curvature(a_db, L_db, ops)))
     cut = mid - 5
     s_lobe = np.concatenate(([0.0], u[:cut + 1] * L_db))
     psi_lobe_arr = np.concatenate(([0.0], psi_db[:cut + 1]))
@@ -294,6 +309,9 @@ def run_module2_3d_neckpinch_surgery():
     L_post = float(np.sum(a_post[0::2] * kpi_p[0::2]))
     a_post = project_smooth_poles(a_post, L_post, ks_p, kpi_p)
 
+    peak_after = float(np.max(scalar_curvature(a_post, L_post, ops_p)))
+    print(f"  [2C] Peak scalar curvature just before the cut {peak_before:.1f}, just after {peak_after:.1f} (it goes UP)")
+    assert peak_after > 1.5 * peak_before, "documented defect of the crude cut: it raises the peak curvature"
     t_post = 0.0
     while t_post < 0.06 and L_post > 0.4:
         dt_p = min(0.08 * (L_post / kpi_p[-1]) ** 2, 2e-4)
@@ -302,9 +320,9 @@ def run_module2_3d_neckpinch_surgery():
     psi_post = a_post @ S_p
     roundness_ratio = float(psi_post.max()) / (L_post / math.pi)
     R_post_mid = float(2.0 * (1.0 - ps_s[mid] ** 2) / (psi_post[mid] ** 2) - 4.0 * ps_ss[mid] / psi_post[mid])
-    print(f"  [2C] Post-Surgery Lobe (dt={t_post:.3f}): R_mid dropped {R_neck_f:.1f} -> {R_post_mid:.2f}, roundness psi_max/(L/pi) = {roundness_ratio:.4f} (1.0 = round S^3)")
+    print(f"  [2C] Cut lobe, later (dt={t_post:.3f}): R at its middle = {R_post_mid:.2f} (a different domain from the old neck), roundness psi_max/(L/pi) = {roundness_ratio:.4f} (1.0 = round S^3)")
     assert R_post_mid < 40.0 and 0.88 < roundness_ratio < 1.12, f"Post-surgery rounding failed: {R_post_mid}, {roundness_ratio}"
-    print("  [PASS] Module 2: Round S^3 Exact Law, Neckpinch Blowup & Perelman Surgery Verified!\n")
+    print("  [PASS] Module 2: Round S^3 Exact Law, neckpinch blow-up; crude cut recorded\n")
 
 
 # =============================================================================
@@ -568,13 +586,62 @@ def run_module4_discrete_uniformization():
     print("  [PASS] Module 4: Exact 3-Geometry Discrete Uniformization (Spherical / Flat / Hyperbolic)!\n")
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const grad = { addColorStop() {} };
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => grad, set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', checked: true, width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {}, getAttribute: () => null });
+const box = { addEventListener() {}, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={perelmanData,advance3DFrame,get s(){return didSurgery},get r(){return [rBeforeCut,rAfterCut]},set play(v){play1=v}};' + src.slice(end), box);
+const x = box.x, out = {};
+out.F = x.perelmanData.Fs; out.W = x.perelmanData.Ws;
+box.loadShape('peanut'); for (let i = 0; i < 50; i++) box.stepOnce0();
+out.sigma = el('kpiSigK').textContent; out.factor = el('p0Factor').textContent;
+box.load3D('fat'); box.triggerSurgeryNow(); out.fat = [x.s, el('t1StatusPill').textContent];
+box.load3D('thin'); x.play = true; for (let i = 0; i < 4000 && !x.s; i++) x.advance3DFrame();
+out.thin = [x.s, ...x.r];
+console.log(JSON.stringify(out));
+"""
+
+
+def test_page():
+    print("=" * 76)
+    print("THE PAGE")
+    print("=" * 76)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "ricci_flow_perelman_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=600)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    assert all(np.diff(p["F"]) > 0) and all(np.diff(p["W"]) > 0)
+    print(f"  entropy curves rise at every plotted step: F {p['F'][0]:.2f} -> {p['F'][-1]:.2f}, W {p['W'][0]:.3f} -> {p['W'][-1]:.3f}")
+    print(f"  peanut at t = 3: sigma_K = {p['sigma']}, shrunk by {p['factor']}")
+    assert float(p["factor"]) > 1e4
+    assert p["fat"][0] is False and "NOTHING TO CUT" in p["fat"][1], p["fat"]
+    done, before, after = p["thin"]
+    print(f"  fat peanut: cut refused; thin dumbbell: peak R {before:.1f} -> {after:.1f} at the cut")
+    assert done and after > 1.5 * before
+
+
 def main():
     x, w, P, fwd, eigs, dP, u_init = run_module1_2d_uniformization()
     run_module2_3d_neckpinch_surgery()
     run_module3_perelman_entropy(x, w, P, fwd, eigs, dP, u_init)
     run_module4_discrete_uniformization()
+    test_page()
     print("=" * 76)
-    print("ALL 4 LAB #98 RICCI FLOW & PERELMAN ENTROPY PROOFS VERIFIED!")
+    print("ALL LAB #98 CHECKS PASSED (numerical examples, not proofs)")
     print("=" * 76)
 
 
