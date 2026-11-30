@@ -1,34 +1,21 @@
 #!/usr/bin/env python3
 """
-Lab #65 — Gematria, Greek Isopsephy & Mathematics Encoded in Letters
-=====================================================================
-Numerically verifies the algebraic, combinatorial, and statistical-physics
-structures embedded inside the Hebrew and Ancient Greek alphabets:
-
-1. Exact 27-Symbol Decimal-Decade Homomorphism (Hebrew Gematria & Milesian Greek):
-   - Units (1..9), Tens (10..90), Hundreds (100..900) via Hebrew 5 final sofit
-     letters (Gadol) and Greek archaic stigma/koppa/sampi (ϛ, ϟ, ϡ).
-   - Verifies exact additive monoid homomorphism g(w1 + w2) = g(w1) + g(w2),
-     exact Atbash reflection involution Atbash(Atbash(w)) = w, classical Hebrew
-     & Greek identities (אהבה = אחד = 13, יהוה = י+ו+י = 26, אלהים = הטבע = 86,
-     ΑΛΗΘΕΙΑ = 64, ΛΟΓΟΣ = 373, ΙΗΣΟΥΣ = 888), and Archimedes' Sand Reckoner
-     myriad-base extension (10^8)^7 * 10^7 = 10^63 grains in the cosmos.
-
-2. Statistical Physics of Gematria Collisions (Renyi-2 & Birthday Paradox):
-   - Computes exact distribution of additive Hebrew word hashes under empirical
-     Hebrew letter frequencies (L = 4-letter words), exact Renyi-2 collision
-     entropy H_2 and effective hash-space size N_eff = 2^(H_2), and verifies
-     exact Monte Carlo Birthday-Paradox collision threshold M_50% (~22-28 words!).
-
-3. Sefer Yetzirah 231 Gates (K_22 Complete Graph) & 3-Root x 7-Binyan Tensor:
-   - Verifies C(22, 2) = 231 gates, exact 3 Mothers + 7 Doubles + 12 Elementals
-     partition (3 + 21 + 66 intra-class + 141 cross-class = 231), exact normalized
-     Laplacian spectrum of K_22 (lambda_1 = 0, lambda_{2..22} = 22/21 to <1e-14),
-     and multiplicative productivity of the Semitic Root x Binyan tensor code.
+Lab #65 — Gematria, Greek isopsephy, and how often sums coincide
+================================================================
+1. Letter-value sums for Hebrew and Greek, classical equalities, Atbash (exact on the 22 base letters;
+   final forms do not come back), Archimedes' 10^63.
+2. Random L-letter strings with typed letter frequencies (not real words): exact distribution of the
+   sum, exact chance that M strings contain two with the same sum, checked by Monte Carlo.
+3. Separate: 231 letter pairs (K_22), the Sefer Yetzirah grouping, and a count of root x pattern slots.
+The page's own code is run in node and compared.
 """
 
 import collections
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -105,7 +92,7 @@ def verify_gematria_and_greek_math():
         assert atbash(atbash(w_base)) == w_base, f"Atbash involution failed for {w}"
     # Classic biblical Atbash cipher: בבל (Babel) <-> ששך (Sheshakh, Jeremiah 25:26)!
     assert atbash("בבל") == "ששכ" and atbash("ששך") == "בבל"
-    print("  Exact Atbash involution verified: f(f(w)) == w (and בבל <-> ששך!)")
+    print("  Atbash applied twice returns the word on the 22 base letters (final forms come back as ordinary ones)")
 
     # Verify Greek Milesian Isopsephy identities
     checks_grk = [
@@ -137,7 +124,7 @@ def verify_gematria_and_greek_math():
 # =============================================================================
 def verify_gematria_collision_physics():
     print("\n" + "=" * 78)
-    print("[2] STATISTICAL PHYSICS OF GEMATRIA COLLISIONS (RENYI-2 & BIRTHDAY PARADOX)")
+    print("[2] HOW OFTEN RANDOM LETTER STRINGS SHARE A SUM (a model, not real words)")
     print("=" * 78)
 
     # Approximate empirical letter frequencies in Biblical/Modern Hebrew prose (sum = 1.0)
@@ -169,29 +156,34 @@ def verify_gematria_collision_physics():
     p_coll_pair = float(np.sum(p4 ** 2))
     H2 = -math.log2(p_coll_pair)
     N_eff = 1.0 / p_coll_pair  # Effective uniform bin count!
-    # Birthday Paradox 50% threshold: M_50 ~ sqrt(2 * N_eff * ln 2)
-    M_50_theory = math.sqrt(2.0 * N_eff * math.log(2.0))
+    # Exact birthday chances for unequal probabilities: distinct[k] = P(k draws all different)
+    distinct = np.zeros(81)
+    distinct[0] = 1.0
+    reachable = 0
+    for p in p4:
+        if p == 0.0:
+            continue
+        reachable += 1
+        for k in range(min(80, reachable), 0, -1):
+            distinct[k] += k * p * distinct[k - 1]
+    collide = 1.0 - distinct
+    M50 = int(np.argmax(collide >= 0.5))
 
-    # Empirical Monte Carlo check across 2000 trials at M = round(M_50_theory)
     rng = np.random.default_rng(65)
-    M_test = int(round(M_50_theory))
-    trials = 2500
-    hits = 0
-    for _ in range(trials):
-        draws = rng.choice(vals, size=(M_test, 4), p=probs)
-        sums = draws.sum(axis=1)
-        if len(set(sums.tolist())) < M_test:
-            hits += 1
-    emp_prob = hits / trials
+    trials = 20000
+    draws = rng.choice(vals, size=(trials, M50, 4), p=probs).sum(axis=2)
+    draws.sort(axis=1)
+    emp_prob = float(np.mean(np.any(np.diff(draws, axis=1) == 0, axis=1)))
 
-    print(f"  4-letter Hebrew word Gematria distribution (exact 4-fold convolution):")
-    print(f"    Mean sum mu = {mean_s:.1f}, Std sigma = {std_s:.1f}  (range 4..1600)")
-    print(f"    Pairwise collision prob sum(p^2) = {p_coll_pair:.6f}  |  Renyi-2 H_2 = {H2:.3f} bits")
-    print(f"    Effective bin space N_eff = 2^H_2 = {N_eff:.1f}  (vs 1597 nominal range -> {1597/N_eff:.2f}x tighter!)")
-    print(f"    Birthday Paradox 50% threshold M_50 = {M_50_theory:.1f} words  (MC empirical at M={M_test}: {100*emp_prob:.1f}%)")
-    assert 0.44 <= emp_prob <= 0.56, f"Birthday MC mismatch: {emp_prob}"
-    assert N_eff < 650.0, f"Expected heavy non-uniform concentration N_eff < 650, got {N_eff}"
-    return {"mean": mean_s, "std": std_s, "N_eff": N_eff, "M_50": M_50_theory, "emp_prob": emp_prob}
+    print(f"  Random 4-letter strings with typed letter frequencies (exact 4-fold convolution):")
+    print(f"    Mean sum = {mean_s:.1f}, sd = {std_s:.1f}; {reachable} sums can occur (between 4 and 1600)")
+    print(f"    P(two strings share a sum) = {p_coll_pair:.6f}  ->  N_eff = {N_eff:.1f}, H_2 = {H2:.3f} bits")
+    print(f"    Exact P(some pair shares a sum): M={M50 - 1}: {100 * collide[M50 - 1]:.1f}%, M={M50}: {100 * collide[M50]:.1f}%"
+          f"  (Monte Carlo at M={M50}: {100 * emp_prob:.1f}%)")
+    assert collide[24] < 0.5 <= collide[25] and M50 == 25
+    assert abs(emp_prob - collide[M50]) < 0.012
+    assert reachable < 1000 and N_eff < 0.5 * reachable
+    return {"N_eff": N_eff, "M50": M50, "collide24": float(collide[24]), "reachable": reachable, "H2": H2}
 
 
 # =============================================================================
@@ -221,22 +213,86 @@ def verify_231_gates_and_binyan():
     assert abs(evals[0]) < 1e-14 and spec_err < 1e-14
 
     # Factorized Semitic Root x Binyan tensor capacity
-    # Distinct 3-consonant roots without adjacent identicals (OCP constraint in Semitic phonology): 22 * 21 * 21
-    ocp_roots = 22 * 21 * 21
+    # Triples whose first two letters differ; a repeated last pair is allowed. A count, not a list of roots.
+    ocp_roots = 22 * 21 * 22
     binyanim = 7
     tensor_forms = ocp_roots * binyanim
 
     print(f"  Complete graph K_22 ('231 Gates'): C(22, 2) = {gates} edges")
     print(f"  Tripartite partition (3 Mothers + 7 Doubles + 12 Elementals): {intra} intra-class + {inter} cross-class = {gates}")
     print(f"  Normalized Laplacian spectrum: lambda_1 = {evals[0]:.2e}, lambda_{{2..22}} = {expected_nonzero:.6f} (max err = {spec_err:.2e})")
-    print(f"  Semitic Tensor Code: {ocp_roots:,d} OCP 3-roots x {binyanim} binyanim = {tensor_forms:,d} structured verb slots from 22 letters!")
+    print(f"  Root x pattern slots: {ocp_roots:,d} letter triples x {binyanim} patterns = {tensor_forms:,d} (most are not words)")
     return {"gates": gates, "spec_err": spec_err, "tensor_forms": tensor_forms}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['getExactConv', 'atbashStr', 'BINYAN_DATA', 'updateEncoder', 'encMode', 'GRK_ISO', 'HEB_STD', 'drawCollisionTab', 'collOut'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const c = x.getExactConv(4);
+const out = { M50: c.M50, collide24: c.collide[24], N: c.Neff, reach: c.reachable, binyan: x.BINYAN_DATA };
+out.atbash = [x.atbashStr(x.atbashStr('בבל')), x.atbashStr(x.atbashStr('שלום'))];
+x.encMode = 'greek'; el('inpWord').value = 'ΑΛΗΘΕΙΑ'; x.updateEncoder();
+out.greek = [el('valEncStd').textContent, el('valEncGadol').textContent, el('valEncKatan').textContent];
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(coll, gates):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("gematria_greek_viz.html")
+    for gone in ["24 random words", "67,914", "התזכר", "first algebraic unknown", "417.6"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and f"{gates['tensor_forms']:,d}" in html
+    if page is None:
+        return
+    assert page["M50"] == coll["M50"] and page["reach"] == coll["reachable"]
+    assert abs(page["collide24"] - coll["collide24"]) < 1e-9 and abs(page["N"] - coll["N_eff"]) < 1e-6
+    count = 0
+    for root, rows in page["binyan"].items():
+        for row in rows:
+            assert gematria(row["heb"]) == row["g"], (root, row["heb"], row["g"], gematria(row["heb"]))
+            count += 1
+    assert page["atbash"][0] == "בבל" and page["atbash"][1] != "שלום"
+    assert [str(v) for v in page["greek"][:2]] == ["64", "1"] and page["greek"][2].endswith(": 28")
+    print(f"  collision figures agree; {count} verb-form values recomputed; digital root of 64 is shown as 1")
 
 
 def main():
     verify_gematria_and_greek_math()
-    verify_gematria_collision_physics()
-    verify_231_gates_and_binyan()
+    coll = verify_gematria_collision_physics()
+    gates = verify_231_gates_and_binyan()
+    verify_page(coll, gates)
     print("\n" + "=" * 78)
     print("ALL LAB #65 GEMATRIA, GREEK ISOPSEPHY & 231 GATES VERIFICATION CHECKS PASSED")
     print("=" * 78)

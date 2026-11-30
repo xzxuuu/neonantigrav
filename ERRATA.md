@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63 and 64 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64 and 65 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -755,6 +755,17 @@ The vowel-deletion arithmetic on the word lists, the exact counting of divisions
 | E250 | “Exact” case entropy 1.00 → 0.00 bit; the case toggle shows the same manuscript | Typed, not computed, and removed. The Sonnet preset changed its words with the toggle | Page, script |
 | E251 | A lineage Phoenician → Hebrew square → Greek Α; Roman inscriptions had “NO spaces” | Greek comes from Phoenician directly; the square script is a separate branch. Roman inscriptions often separated words with points (stated from general knowledge, not checked against a source) | Page |
 | E252 | BPE 2.45× and −32.3%, “rate–distortion”, Hebrew lower fertility | The page’s text gives 2.30×; the coding is lossless; counting the merge list leaves no net gain; the texts differ, so languages are not compared. The slider now stops when no pair repeats | Page, script, `data/` |
+
+### Lab 65 (gematria, equal sums, letter pairs and verb patterns)
+
+The letter values and classical equalities, Archimedes’ 10⁶³, N_eff = 417.6 for the letter model, and the 231 pairs with their grouping and spectrum are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E253 | “Just 24 random words already exceed a 50% chance” of a shared sum, in 1,597 bins | At 24 the exact chance is 48.6%; 25 are needed. Only 976 sums can occur. The “words” are random letter strings with typed frequencies. The page now computes the chance exactly instead of by an approximation | Page, script, `data/` |
+| E254 | Greek “Digital Root” of ΑΛΗΘΕΙΑ shown as 28; Atbash “f(f(w)) ≡ w exact” | The digital root of 64 is 1; 28 is the sum of the reduced letters, now labelled so. Atbash is exact only on the 22 base letters | Page, script, `data/` |
+| E255 | Hitpa’el of ז-כ-ר shown as התזכר; 67,914 root × pattern slots | The standard form moves the ת and turns it into ד (הזדכר, from general knowledge). The old count also forbade a repeated last pair, which Hebrew allows: 71,148 | Page, script, `data/` |
+| E256 | Diophantus “turned final sigma into the first algebraic unknown”; ℵ₀ links the letter to set theory; Aleph “structurally” splits into 26 | The origin of the sign is debated; ℵ₀ is a choice of symbol; the split is a traditional reading | Page |
 
 ### Concept pass on labs 1–8
 
