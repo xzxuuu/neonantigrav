@@ -8,7 +8,7 @@ bridges between mysticism and modern mathematics:
   1. RAMON LLULL'S ARS MAGNA (1305) — COMBINATORIAL COMPUTATION WHEELS
      - Figura A (K9 complete graph of 9 Dignities B..K): C(9,2) = 36 pairs, 72 directed pairs.
      - Quarta Figura (3 concentric rotating 9-letter disks): C(9,3) = 84 unordered triples,
-       3 * C(9,3) = 252 cyclic conceptual combinations (identical to John Dee's Horizon
+       3 * C(9,3) = 252 (arithmetic only; no source or meaning claimed;
        C(10,5) = 252 in Lab #75!), and 9^3 = 729 ordered triples with repetition.
 
   2. ISLAMIC GIRIH QUASICRYSTALS (TOPKAPI SCROLL / DARB-I IMAM, 1453 CE)
@@ -29,6 +29,10 @@ bridges between mysticism and modern mathematics:
        Earth = 1.0691 vs 16:15 semitone (0.23%!), Saturn = 1.2533 vs 5:4 major third (0.26%!).
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import itertools
 import math
 import numpy as np
@@ -48,13 +52,14 @@ def verify_llull_ars_magna():
     pairs_unord = list(itertools.combinations(dignities, 2))
     pairs_dir = list(itertools.permutations(dignities, 2))
     triples_unord = list(itertools.combinations(dignities, 3))
-    triples_cyclic_252 = 3 * len(triples_unord)
+    triples_cyclic_252 = 3 * len(triples_unord)  # arithmetic only; no source for this count is claimed
     triples_ordered_rep = list(itertools.product(dignities, repeat=3))
 
     assert len(pairs_unord) == 36
     assert len(pairs_dir) == 72
     assert len(triples_unord) == 84
-    assert triples_cyclic_252 == 252 == math.comb(10, 5)  # Exact bridge to John Dee's Horizon 252!
+    assert triples_cyclic_252 == 252
+    assert 2 * len(triples_unord) == 168  # the number of cyclic orders of 3 letters from 9 is 168, not 252
     assert len(triples_ordered_rep) == 729
 
     # Verify exact Z9 x Z9 x Z9 rotational orbit equivalence on the 3 brass wheels
@@ -219,6 +224,70 @@ def verify_kepler_harmonies():
     return {"nesting": nesting_out, "harmonies": harmonies}
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['decagonRing', 'keplerRatios', 'PLANETS', 'KEPLER_SOLIDS'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+console.log(JSON.stringify({ ring: x.decagonRing(1), kep: x.keplerRatios(), planets: x.PLANETS.map(p => [p.name, p.a, p.e]) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    html, page = run_page("llull_girih_kepler_viz.html")
+    for gone in ["= Dee!", "Turing machines", "Robinson Golden", "Darb-i Imam Rosette", "came within 5.5", "proved that 15th"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    dec = np.array(page["ring"]["decPts"])
+    pents = [np.array(p) for p in page["ring"]["pents"]]
+    for k, p in enumerate(pents):
+        assert np.allclose([np.linalg.norm(p[i] - p[(i + 1) % 5]) for i in range(5)], 1.0)
+        for end in (dec[k], dec[(k + 1) % 10]):  # shares the decagon's edge
+            assert np.min(np.linalg.norm(p - end, axis=1)) < 1e-9
+        assert np.min(np.linalg.norm(p.mean(0) - dec, axis=1)) > 0 and np.linalg.norm(p.mean(0)) > np.linalg.norm(dec[k])
+        q = pents[(k + 1) % 10]  # neighbouring pentagons share an edge
+        assert sum(np.min(np.linalg.norm(q - v, axis=1)) < 1e-9 for v in p) == 2, k
+    mean = [r["meanErr"] for r in page["kep"]]
+    shell = [r["shellErr"] for r in page["kep"]]
+    ae = {n: (a, e) for n, a, e in page["planets"]}
+    pairs = [("Saturn", "Jupiter", 3 ** 0.5), ("Jupiter", "Mars", 3.0), ("Mars", "Earth", (15 - 6 * 5 ** 0.5) ** 0.5),
+             ("Earth", "Venus", (15 - 6 * 5 ** 0.5) ** 0.5), ("Venus", "Mercury", 3 ** 0.5)]
+    for (o, i, rr), m, sh in zip(pairs, mean, shell):
+        assert abs(100 * abs(rr / (ae[o][0] / ae[i][0]) - 1) - m) < 1e-9
+        assert abs(100 * abs(rr / (ae[o][0] * (1 - ae[o][1]) / (ae[i][0] * (1 + ae[i][1]))) - 1) - sh) < 1e-9
+    print(f"\n[4] Page: decagon + 10 pentagons share every edge. Kepler errors, solid by solid, against mean distances "
+          f"{[round(v, 1) for v in mean]} and against orbit-thick shells {[round(v, 1) for v in shell]}")
+
+
 def main():
     print("=" * 78)
     print("LAB #78 — RAMON LLULL (1305), ISLAMIC GIRIH QUASICRYSTALS & KEPLER'S HARMONIES")
@@ -227,7 +296,7 @@ def main():
     ll = verify_llull_ars_magna()
     print("\n[1] Ramon Llull's Ars Magna (1305) Combinatorial Disks:")
     print(f"    Figura A (K9)       = {ll['k9_edges']} unordered pairs (72 directed)")
-    print(f"    Quarta Figura (3w)  = {ll['triples_84']} subsets -> 3×84 = {ll['cyclic_252']} (= Dee C(10,5)!) | {ll['ordered_729']} with rep")
+    print(f"    Quarta Figura (3w)  = {ll['triples_84']} subsets -> 3×84 = {ll['cyclic_252']} (arithmetic only; C(10,5)!) | {ll['ordered_729']} with rep")
 
     gr = verify_girih_quasicrystals()
     print("\n[2] Islamic Girih Quasicrystals (Topkapı Scroll / Darb-i Imam, 1453 CE):")
@@ -245,6 +314,7 @@ def main():
     for nm, e, wr, iname, jr, pe, ce in kp["harmonies"]:
         print(f"      • {nm:8s} (e={e:.4f}): ω_p/ω_a={wr:.4f} vs {iname:18s} ({jr:.4f}) | err={pe:4.2f}% ({ce:4.1f} cents)")
 
+    verify_page()
     print("\nALL LAB #78 LLULL, GIRIH QUASICRYSTAL & KEPLER HARMONY CHECKS PASSED ✓")
 
 

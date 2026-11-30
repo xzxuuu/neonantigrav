@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76 and 77 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77 and 78 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -898,6 +898,17 @@ The 13 circles and 78 lines, the cube, octahedron and star-tetrahedron fits, the
 | E302 | Metatron’s cube as the D₄/F₄ 24-cell; vesica triangles “of height √3” | The 24-cell’s 13-point shadow has ratio √3 with a twist, a different figure; each triangle has height (√3/2)R | Page |
 | E303 | “Bindu centred”; “V−E+F = 2” and typed “<10⁻¹⁴” as checks | The point is inside the small triangle, off its centre; Euler’s formula does not test the junctions; the integral error is now computed | Page, script, `data/` |
 | E304 | The junctions “famously hard”, solved to 5.55e-17 | Each junction is defined as an intersection, so zero error is automatic | Page, `data/` |
+
+### Lab 78 (Kepler, girih shapes and Llull’s wheels)
+
+The speed ratios and intervals (Earth 16:15 to 0.23%, Saturn 5:4 to 0.31%), the solids’ sphere ratios, the five girih areas and Llull’s 36 pairs and 84 triples are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E305 | A “Darb-i Imam rosette” with an “exact edge-to-edge fit” | All ten surrounding tiles were turned 18°, too small and overlapping. It is now a decagon ringed by ten pentagons, which fit exactly, and is not called a copy of any building | Page, script |
+| E306 | “Golden strapwork”, “Robinson triangulation”, φ² as the girih inflation; “proved” aperiodic | The lines are decoration and spokes; no girih substitution is computed; a finite patch cannot prove a pattern never repeats | Page, script, `data/` |
+| E307 | Kepler’s model within 5.5–17.4%; every interval matched “within” | Those compare mean distances; Kepler’s shells had thickness (tetrahedron 1.0%, octahedron 12.5%). Mercury and Mars miss their intervals by 71 and 53 cents | Page, script, `data/` |
+| E308 | 3×C(9,3) = 252 “cyclic triads” (= Dee); wheels “directly inspiring” Turing machines and token synthesis | Nine letters give 168 cyclic triples and 729 wheel settings; Leibniz studied Llull, the later links are not supported | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 
