@@ -102,7 +102,7 @@
   <section id="tab-q6" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
     <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">PETRIE PROJECTION OF 6-CUBE Q₆ (64 HEXAGRAMS · 192 EDGES) · CLICK VERTEX!</span>
+        <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">A PROJECTION OF THE 6-CUBE Q₆ (64 HEXAGRAMS · 192 EDGES) · CLICK VERTEX!</span>
         <span id="q6Badge" class="badge mono" style="background:rgba(52,211,153,0.16); color:var(--emerald); border:1px solid rgba(52,211,153,0.36);">32/32 KING WEN PAIRS (p = 8.9×10⁻⁴⁵)</span>
       </div>
       <canvas id="q6Canvas" style="height:370px; cursor:pointer;"></canvas>
@@ -155,7 +155,7 @@
           <button class="pill-btn" data-tv="Double">7 Double (Vert)</button>
           <button class="pill-btn" data-tv="Simple">12 Simple (Diag)</button>
           <button class="pill-btn" data-tv="fiedler">Fiedler Mode ψ₂ (λ₂=1.28)</button>
-          <button class="pill-btn" data-tv="anti">Pillar Antisym Mode (±)</button>
+          <button class="pill-btn" data-tv="anti">Antisymmetric Mode (±)</button>
         </div>
       </div>
 
@@ -210,6 +210,12 @@
 
 </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: old diagrams can be studied as exact mathematical objects, and what that finds is a property of the diagram, not of the world.</strong> The tabs are separate.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Hexagrams.</strong> Six yes–no lines give the corners of a six-dimensional cube; its spectrum is standard mathematics. The pairing in the King Wen order is a real regularity. The tiny probability quoted is the chance under a random order of a rule chosen after seeing it.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Tree.</strong> Exact graph computations for one drawing of the Tree of Life. Other traditions join the points and assign the letters differently, and the rankings would change with them.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Casting odds.</strong> Exact for an idealised model of the yarrow-stalk and three-coin methods.</p>
+  </section>
 <script>
 (() => {
   function themePalette() {
@@ -282,10 +288,10 @@
   let activeBits = '111111'; // #1 Qian
   let q6Hits = [];
 
-  // Smooth Petrie/Coxeter 2D basis for Q6: 6 unit vectors spaced at 30 deg (0..150 deg)
-  const Q6_BASIS = Array.from({ length: 6 }, (_, k) => {
+  // A 2D projection of Q6: six directions 30° apart, with unequal lengths chosen so that all 64 corners stay apart
+  const Q6_LENGTHS = [0.87, 0.78, 0.85, 1.06, 0.65, 0.90];
+  const Q6_BASIS = Q6_LENGTHS.map((len, k) => {
     const a = (k * Math.PI) / 6 + 0.14;
-    const len = 1.0 - 0.08 * (k % 2);
     return [len * Math.cos(a), len * Math.sin(a)];
   });
 
@@ -458,16 +464,16 @@
   // TAB 2: KABBALISTIC TREE OF LIFE (10 SEPHIROTH, 22 HEBREW PATHS)
   // =========================================================================
   const SEPH = [
-    { id: 1, name: 'Keter',          x: 0.50, y: 0.08, deg: 3, betw: 0.0000, close: 0.5625, eig: 0.2039, fied:  0.52, anti:  0.00 },
-    { id: 2, name: 'Chokhmah',       x: 0.78, y: 0.22, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2856, fied:  0.34, anti:  0.41 },
-    { id: 3, name: 'Binah',          x: 0.22, y: 0.22, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2856, fied:  0.34, anti: -0.41 },
-    { id: 4, name: 'Chesed',         x: 0.78, y: 0.41, deg: 4, betw: 0.0231, close: 0.6429, eig: 0.3095, fied:  0.08, anti:  0.46 },
-    { id: 5, name: 'Gevurah',        x: 0.22, y: 0.41, deg: 4, betw: 0.0231, close: 0.6429, eig: 0.3095, fied:  0.08, anti: -0.46 },
-    { id: 6, name: 'Tiphareth (⊙)',  x: 0.50, y: 0.52, deg: 8, betw: 0.3843, close: 0.9000, eig: 0.4979, fied:  0.01, anti:  0.00 },
-    { id: 7, name: 'Netzach',        x: 0.78, y: 0.66, deg: 5, betw: 0.0972, close: 0.6923, eig: 0.3510, fied: -0.20, anti:  0.34 },
-    { id: 8, name: 'Hod',            x: 0.22, y: 0.66, deg: 5, betw: 0.0972, close: 0.6923, eig: 0.3510, fied: -0.20, anti: -0.34 },
-    { id: 9, name: 'Yesod',          x: 0.50, y: 0.78, deg: 4, betw: 0.0417, close: 0.6429, eig: 0.2809, fied: -0.37, anti:  0.00 },
-    { id:10, name: 'Malkuth',        x: 0.50, y: 0.92, deg: 3, betw: 0.0000, close: 0.5000, eig: 0.1948, fied: -0.52, anti:  0.00 },
+    { id: 1, name: 'Keter',          x: 0.50, y: 0.08 },
+    { id: 2, name: 'Chokhmah',       x: 0.78, y: 0.22 },
+    { id: 3, name: 'Binah',          x: 0.22, y: 0.22 },
+    { id: 4, name: 'Chesed',         x: 0.78, y: 0.41 },
+    { id: 5, name: 'Gevurah',        x: 0.22, y: 0.41 },
+    { id: 6, name: 'Tiphareth (⊙)',  x: 0.50, y: 0.52 },
+    { id: 7, name: 'Netzach',        x: 0.78, y: 0.66 },
+    { id: 8, name: 'Hod',            x: 0.22, y: 0.66 },
+    { id: 9, name: 'Yesod',          x: 0.50, y: 0.78 },
+    { id:10, name: 'Malkuth',        x: 0.50, y: 0.92 },
   ];
   const PATHS22 = [
     [2,3,'Mother','א'],[4,5,'Mother','מ'],[7,8,'Mother','ש'],
@@ -475,6 +481,74 @@
     [1,2,'Simple','ה'],[1,3,'Simple','ו'],[2,6,'Simple','ז'],[3,6,'Simple','ח'],[4,6,'Simple','ט'],[5,6,'Simple','י'],
     [6,7,'Simple','ל'],[6,8,'Simple','נ'],[7,9,'Simple','ס'],[8,9,'Simple','ע'],[7,10,'Simple','צ'],[8,10,'Simple','ק'],
   ];
+  // All the node figures are computed from the 22 paths
+  const TREE_DATA = computeTree();
+  SEPH.forEach((s, i) => Object.assign(s, { deg: TREE_DATA.deg[i], betw: TREE_DATA.betw[i], close: TREE_DATA.close[i], eig: TREE_DATA.eig[i], fied: TREE_DATA.fied[i], anti: TREE_DATA.anti[i] }));
+
+  function jacobiEigen(M) {
+    const n = M.length, A = M.map(r => r.slice());
+    const V = M.map((_, i) => M.map((__, j) => (i === j ? 1 : 0)));
+    for (let sweep = 0; sweep < 60; sweep++) {
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        if (Math.abs(A[p][q]) < 1e-13) continue;
+        const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]);
+        const c = Math.cos(th), s = Math.sin(th);
+        for (let k = 0; k < n; k++) {
+          const akp = A[k][p], akq = A[k][q];
+          A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < n; k++) {
+          const apk = A[p][k], aqk = A[q][k];
+          A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk;
+          const vkp = V[k][p], vkq = V[k][q];
+          V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq;
+        }
+      }
+    }
+    return M.map((_, i) => ({ val: A[i][i], vec: V.map(r => r[i]) })).sort((a, b) => a.val - b.val);
+  }
+
+  function computeTree() {
+    const n = 10;
+    const adj = Array.from({ length: n }, () => []);
+    PATHS22.forEach(([u, v]) => { adj[u - 1].push(v - 1); adj[v - 1].push(u - 1); });
+    const deg = adj.map(a => a.length);
+    const betw = new Array(n).fill(0), close = new Array(n).fill(0);
+    for (let s = 0; s < n; s++) {
+      const dist = new Array(n).fill(-1), sigma = new Array(n).fill(0), pred = adj.map(() => []), order = [s];
+      dist[s] = 0; sigma[s] = 1;
+      for (let h = 0; h < order.length; h++) {
+        const v = order[h];
+        for (const w of adj[v]) {
+          if (dist[w] < 0) { dist[w] = dist[v] + 1; order.push(w); }
+          if (dist[w] === dist[v] + 1) { sigma[w] += sigma[v]; pred[w].push(v); }
+        }
+      }
+      close[s] = (n - 1) / dist.reduce((a, b) => a + b, 0);
+      const delta = new Array(n).fill(0);
+      for (let h = order.length - 1; h > 0; h--) {
+        const w = order[h];
+        for (const v of pred[w]) delta[v] += (sigma[v] / sigma[w]) * (1 + delta[w]);
+        betw[w] += delta[w];
+      }
+    }
+    for (let i = 0; i < n; i++) betw[i] /= (n - 1) * (n - 2); // each unordered pair was counted twice
+    let eig = new Array(n).fill(1);
+    for (let it = 0; it < 500; it++) {
+      const next = adj.map((nb, i) => nb.reduce((a, j) => a + eig[j], eig[i]));
+      const norm = Math.hypot(...next);
+      eig = next.map(x => x / norm);
+    }
+    const lap = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (__, j) => (i === j ? deg[i] : adj[i].includes(j) ? -1 : 0)));
+    const modes = jacobiEigen(lap);
+    const mirror = [0, 2, 1, 4, 3, 5, 7, 6, 8, 9];
+    const isAnti = v => v.every((x, i) => Math.abs(x + v[mirror[i]]) < 1e-6);
+    const antiMode = modes.find(m => isAnti(m.vec));
+    const signed = (v, at) => (v[at] < 0 ? v.map(x => -x) : v.slice());
+    return { deg, betw, close, eig, lambda2: modes[1].val, fied: signed(modes[1].vec, 0), anti: signed(antiMode.vec, 1),
+      lambdaAnti: antiMode.val, nAnti: modes.filter(m => isAnti(m.vec)).length };
+  }
+
   let treeView = 'all';
   let selSeph = 6; // Tiphareth ⊙
   let treeHits = [];
@@ -568,7 +642,7 @@
     document.getElementById('treeBottom').innerHTML = isSpecMode
       ? (treeView === 'fiedler'
         ? `<span style="color:var(--gold)">Fiedler Eigenmode ψ₂ (λ₂ = 1.2805): Crown (+) → Kingdom (−)</span><span style="color:var(--emerald)">Symmetric under Pillar Reflection ✓</span>`
-        : `<span style="color:var(--gold)">Antisymmetric Mode: Mercy (+) vs Severity (−)</span><span style="color:var(--emerald)">Zero Node Line Along Middle Pillar ⊙ ✓</span>`)
+        : `<span style="color:var(--gold)">Lowest left–right antisymmetric mode (λ = ${TREE_DATA.lambdaAnti.toFixed(3)})</span><span style="color:var(--emerald)">Zero on the middle pillar</span>`)
       : `<span style="color:var(--gold)">■ 3 Mother (Horiz)</span><span style="color:var(--accent)">■ 7 Double (Vert)</span><span style="color:var(--violet)">■ 12 Simple (Diag) = 22 Paths</span>`;
     ctx.restore();
   }

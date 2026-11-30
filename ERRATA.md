@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74 and 75 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75 and 76 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -876,6 +876,17 @@ The heptagon cubic and diagonal identity, C(10,5) = 252, the Enochian counts (H�
 | E294 | Wrapped diagonals “partition all 49 cells” as Dee’s design | Wrapped diagonals partition any square table | Page, script |
 | E295 | The statistics “prove” the text is not random; “Zipfian”; a “natural language band” | Shuffled letters already give 3.65 bits, so 0.28 bits are due to order; the Zipf exponent is 0.31; the shaded band was set by hand | Page, script |
 | E296 | Fingerprint closest to Early Modern English and Latin, between them and glossolalia | The script’s own distances put the random text closest; no glossolalia sample exists | Page, script |
+
+### Lab 76 (I Ching hypercube and the Tree of Life)
+
+The Q₆ spectrum, the King Wen pairing (28 reversals, 4 complements), the Gray-code and binary-order distances, λ₂ = 1.2805, Tiphareth first on all four centralities and the casting odds are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E297 | A “Petrie projection” showing 64 hexagrams to click | It put them on 49 points, hiding 15. A different projection now keeps all 64 apart | Page, script |
+| E298 | Node “spectral telemetry” and Fiedler colouring | Typed, and wrong for 9 of 10 nodes. All are now computed from the 22 paths | Page, script |
+| E299 | A “pillar antisymmetric mode” among the standing waves | The typed vector was not an eigenvector. The lowest antisymmetric eigenvector (λ = 3.753) is shown | Page, script |
+| E300 | p = 8.9×10⁻⁴⁵ without qualification | It is the chance under a random order of a rule chosen after seeing it | Page, `data/` |
 
 ### Concept pass on labs 1–8
 

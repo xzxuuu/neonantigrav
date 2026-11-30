@@ -33,6 +33,10 @@ Exact algebraic, spectral, combinatorial, and information-theoretic proofs:
        eigenvector centrality!
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import collections
 import math
 import numpy as np
@@ -260,6 +264,90 @@ def verify_tree_of_life():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['projectQ6', 'TREE_DATA', 'SEPH', 'PATHS22'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const pts = [];
+for (let v = 0; v < 64; v++) pts.push(x.projectQ6(v.toString(2).padStart(6, '0'), 0, 0, 100));
+let min = Infinity;
+for (let i = 0; i < 64; i++) for (let j = i + 1; j < 64; j++) min = Math.min(min, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]));
+const d = x.TREE_DATA;
+console.log(JSON.stringify({ min, deg: d.deg, betw: d.betw, close: d.close, eig: d.eig, fied: d.fied, anti: d.anti, l2: d.lambda2, la: d.lambdaAnti, nAnti: d.nAnti,
+  paths: x.PATHS22.map(p => [p[0], p[1]]) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    html, page = run_page("iching_tree_viz.html")
+    for gone in ["PETRIE", "betw: 0.", "fied:  0.", "Pillar Antisym"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    assert sorted(map(sorted, page["paths"])) == sorted(sorted(p[:2]) for p in TREE_PATHS)
+    A = np.zeros((10, 10))
+    for u, v, _, _ in TREE_PATHS:
+        A[u - 1, v - 1] = A[v - 1, u - 1] = 1.0
+    deg = A.sum(1)
+    # shortest paths by repeated adjacency products
+    dist = np.full((10, 10), np.inf)
+    np.fill_diagonal(dist, 0)
+    count = np.eye(10)
+    for step in range(1, 10):
+        reach = np.linalg.matrix_power(A, step)
+        new = (reach > 0) & np.isinf(dist)
+        dist[new] = step
+    sig = np.array([[np.linalg.matrix_power(A, int(dist[i, j]))[i, j] if i != j else 1 for j in range(10)] for i in range(10)])
+    betw = np.zeros(10)
+    for s_ in range(10):
+        for t in range(s_ + 1, 10):
+            for v in range(10):
+                if v not in (s_, t) and dist[s_, v] + dist[v, t] == dist[s_, t]:
+                    betw[v] += sig[s_, v] * sig[v, t] / sig[s_, t]
+    betw /= 9 * 8 / 2
+    close = 9 / dist.sum(1)
+    w, V = np.linalg.eigh(A)
+    eig = np.abs(V[:, -1])
+    lw, lV = np.linalg.eigh(np.diag(deg) - A)
+    fied = lV[:, 1] * np.sign(lV[0, 1])
+    assert np.allclose(page["deg"], deg) and np.allclose(page["betw"], betw) and np.allclose(page["close"], close)
+    assert np.allclose(page["eig"], eig, atol=1e-6) and np.allclose(page["fied"], fied, atol=1e-6) and abs(page["l2"] - lw[1]) < 1e-9
+    anti = np.array(page["anti"])
+    assert np.linalg.norm((np.diag(deg) - A) @ anti - page["la"] * anti) < 1e-8 and page["nAnti"] == 3
+    assert page["min"] > 10  # 64 distinct points (units of the projection scale 100)
+    print(f"\n[4] Page: all node figures computed and equal; antisymmetric mode lambda = {page['la']:.4f}; "
+          f"closest pair of hexagram points {page['min']:.1f} apart")
+
+
 def main():
     print("=" * 76)
     print("LAB #76 — THE I CHING Q6 HYPERCUBE & KABBALISTIC TREE OF LIFE SPECTRAL GRAPH")
@@ -278,6 +366,7 @@ def main():
     print(f"    Spectral Topology   = Fiedler λ₂={tr['fiedler']:.4f}, Diameter={tr['diameter']}, Z2 Automorphism ({tr['n_sym']} sym / {tr['n_anti']} anti modes)")
     print(f"    Tiphareth (#6 ⊙)    = #1 on ALL 4 metrics: deg={tr['tiphareth_deg']}/9, betw={tr['tiphareth_betw']:.4f}, close={tr['tiphareth_close']:.4f}, eig={tr['tiphareth_eig']:.4f}")
 
+    verify_page()
     print("\nALL LAB #76 I CHING Q6 & TREE OF LIFE CHECKS PASSED ✓")
 
 
