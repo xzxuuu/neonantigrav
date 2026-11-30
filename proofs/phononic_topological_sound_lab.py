@@ -26,6 +26,10 @@ Verifies the exact condensed-matter & topological wave physics of sound:
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -260,7 +264,7 @@ def verify_topological_sound():
         H_dis = build_domain_wall_chain(N, k_weak, k_strong, disorder=0.15, rng=rng)
         ev_d, vec_d = np.linalg.eigh(H_dis)
         max_dis_drift = max(max_dis_drift, abs(float(ev_d[center]) - (k_weak + k_strong)))
-        min_dis_loc = min(min_dis_loc, float(np.sum(np.abs(vec_d[center - 4 : center + 5, center]) ** 2)))
+        min_dis_loc = min(min_dis_loc, float(np.sum(np.abs(vec_d[center - 3 : center + 4, center]) ** 2)))
 
     assert max_dis_drift < 1e-6, f"Chiral symmetry failed to pin edge mode under ±15% disorder: {max_dis_drift}"
     assert min_dis_loc > 0.90
@@ -275,6 +279,100 @@ def verify_topological_sound():
         "max_dis_drift": max_dis_drift,
         "min_dis_loc": min_dis_loc,
     }
+
+
+# ============================================================================
+# [4] WHAT THE PINNING RESTS ON, AND THE PAGE'S OWN CODE
+# ============================================================================
+def verify_pinning_limits(k1: float = 0.55, k2: float = 1.65, trials: int = 50):
+    rng = np.random.default_rng(84)
+    # Equal on-site values and odd length: ANY couplings give an exact mode there
+    worst = 0.0
+    for _ in range(trials):
+        b = rng.uniform(0.1, 3.0, 40)
+        h = np.diag(np.full(41, 2.2)) - np.diag(b, 1) - np.diag(b, -1)
+        worst = max(worst, float(np.min(np.abs(np.linalg.eigvalsh(h) - 2.2))))
+    # Spring-mass chain: each on-site value is the sum of the adjacent springs
+    bonds = np.array([(k1 if (19 - i) % 2 == 0 else k2) if i < 20 else (k1 if (i - 20) % 2 == 0 else k2)
+                      for i in range(40)])
+
+    def spectrum(b):
+        diag = np.zeros(41)
+        diag[:-1] += b
+        diag[1:] += b
+        return np.linalg.eigh(np.diag(diag) - np.diag(b, 1) - np.diag(b, -1))
+
+    val, vec = spectrum(bonds)
+    n0 = int(np.argmax(np.sum(vec[17:24, :] ** 2, axis=0)))
+    clean, v0 = float(val[n0]), vec[:, n0]
+    moved = 0.0
+    for _ in range(trials):
+        val, vec = spectrum(bonds * (1 + 0.15 * rng.uniform(-1, 1, 40)))
+        moved = max(moved, abs(float(val[int(np.argmax(np.abs(v0 @ vec)))]) - clean))
+    assert worst < 1e-10 and abs(clean - (k1 + k2)) > 0.5 and moved > 0.05
+    return {"random_pin": worst, "spring_clean": clean, "spring_moved": moved}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 84;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['tpK1', 'tpK2', 'tpDisPct', 'tpSprings', 'tpCache', 'solveTopoChain', 'braggTransmission', 'metaParams', 'faceReflection'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rows = {};
+const take = () => ({ ev: x.tpCache.edgeVal, w0: x.tpCache.w0Sq, wall: x.tpCache.loc, end: x.tpCache.endLoc, W: x.tpCache.winding });
+const set = (k1, k2, d, sp) => { x.tpK1 = k1; x.tpK2 = k2; x.tpDisPct = d; x.tpSprings = sp; x.solveTopoChain(); return take(); };
+rows.wall = set(0.55, 1.65, 15, false); rows.plain = set(1.65, 0.55, 0, false); rows.clean = set(0.55, 1.65, 0, false);
+rows.springs = set(0.55, 1.65, 0, true); rows.springsDis = set(0.55, 1.65, 15, true);
+rows.above = x.braggTransmission(1.58, 4.5, 12);
+rows.meta = {};
+for (const w of [1.12, 1.22]) { const p = x.metaParams(w); rows.meta[w] = { n: p.nR, refl: x.faceReflection(p) }; }
+console.log(JSON.stringify(rows));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page(tp, lim):
+    html, page = run_page("phononic_topological_sound_viz.html")
+    for gone in ("8.88e", "4.44e", "disorder-immune", "n \u2248 \u22122.3", "PERFECT DOUBLE FOCUS"):
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return None
+    for key in ("wall", "plain", "clean"):
+        assert abs(page[key]["ev"] - page[key]["w0"]) < 1e-9, key
+    assert page["wall"]["W"] == 1 and page["plain"]["W"] == 0
+    assert abs(page["clean"]["wall"] - tp["loc_frac"]) < 1e-6
+    assert page["plain"]["end"] > 0.8 and page["plain"]["wall"] < 0.1
+    assert abs(page["springs"]["ev"] - lim["spring_clean"]) < 1e-8
+    assert abs(page["springsDis"]["ev"] - page["springs"]["ev"]) > 0.01
+    assert page["above"]["evan"] and page["above"]["T"] < 0.01
+    assert abs(page["meta"]["1.12"]["n"] + 3.38) < 0.01
+    assert abs(page["meta"]["1.22"]["n"] + 1) < 0.01 and 0.01 < page["meta"]["1.22"]["refl"] < 0.04
+    return page
 
 
 def main():
@@ -295,10 +393,19 @@ def main():
     print(f"    Veselago Flat Lens (25 rays)= double-focus aberration err = {mm['veselago_err']:.2e} ✓")
 
     tp = verify_topological_sound()
-    print("\n[3] Topological Acoustics (SSH Chain, Zak Phase & Chiral Disorder Immunity):")
+    print("\n[3] SSH chain of equal resonators (idealised tight-binding model):")
     print(f"    Quantized Zak Phase γ_Zak  = Trivial {tp['zak_triv']:.2e} vs Topological {tp['zak_topo']:.6f} (π!) ✓")
     print(f"    41-Resonator Domain Wall ⊙ = ω_edge² = {tp['w2_edge']:.6f} (err {tp['pin_err']:.2e}, {100*tp['loc_frac']:.1f}% localized!)")
     print(f"    ±15% Bond Disorder (25×)   = max freq drift {tp['max_dis_drift']:.2e}, min loc {100*tp['min_dis_loc']:.1f}% ✓")
+
+    lim = verify_pinning_limits()
+    print("\n[4] What the pinning rests on:")
+    print(f"    Random couplings, equal on-site values: a mode within {lim['random_pin']:.1e} of 2.2 every time")
+    print(f"    Spring-mass chain: wall mode at {lim['spring_clean']:.3f}; 15% disorder moves it by up to {lim['spring_moved']:.3f}")
+    page = verify_page(tp, lim)
+    if page:
+        print(f"    Page: plain chain keeps the mode at an end ({100*page['plain']['end']:.0f}%); n(1.12) = {page['meta']['1.12']['n']:.2f}; "
+              f"reflection per face at 1.22 = {100*page['meta']['1.22']['refl']:.1f}%")
 
     print("\nALL LAB #84 PHONONIC, METAMATERIAL & TOPOLOGICAL SOUND CHECKS PASSED ✓")
 

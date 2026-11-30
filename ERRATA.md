@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82 and 83 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83 and 84 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -964,6 +964,17 @@ The uncertainty bound with Gaussian equality, Hann 0.5131, Laplace 0.7071, the D
 | E326 | Boxcar product 8.876; Laplace 0.7083 | The boxcar product diverges (the number was the grid); Laplace is 1/√2 = 0.7071 | Page, script, `data/` |
 | E327 | “D4 beats FFT” (also shown when it lost) | True for the burst signal at most budgets; at K = 31 Fourier is better on two of the other signals. The badge now says which wins | Page, `data/` |
 | E328 | “58.6% → 3.9%, 15×”, “> 55% error”, “why deep CNNs outperform raw FFT” | The page’s signal gives 34.8% and 3.7%, and |FFT| summed in the same bands gives 3.6%. The control is now shown; the claim about networks is removed. The 58.6% came from a different signal in the script | Page, script, `data/` |
+
+### Lab 84 (phononic crystals, a negative-index model and an SSH chain)
+
+The diatomic bands and Bragg gap, −100.7 dB through 12 ideal cells, the wall mode with 97.8% within ±3 sites, the double-negative window and n = −1 at ω = 1.2195 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E329 | A “disorder-immune topological acoustic mode” | The pitch is fixed because all 41 resonators are given the same pitch and the length is odd; this holds for any couplings, with or without a wall. With on-site values set by the springs the wall mode sits at ω² = 1.39 and moves under disorder. A button now shows it | Page, script, `data/` |
+| E330 | “No domain-wall mode” in the trivial preset; winding and badge chosen by k₁ < k₂ | The same pinned mode is there, at an end. Its place and the winding are now computed | Page, script |
+| E331 | “Passband … 0.0%” above the optical branch; typed “Bloch Proof Err” and “Veselago Aberration” | It is a stop band. The first error is now computed; the second is replaced by the reflection per face | Page |
+| E332 | “Strong negative n ≈ −2.3”; “matched … perfect double focus” | n = −3.38 there. At n = −1 only the index matches (impedance 0.74, about 2% reflected per face), and the picture is ray optics | Page, `data/` |
 
 ### Concept pass on labs 1–8
 
