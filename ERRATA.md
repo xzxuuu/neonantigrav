@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79 and 80 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80 and 81 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -931,6 +931,17 @@ The geodesic lengths against the boundary formula (7.79e−12), the two-interval
 | E314 | Loop-gravity spin punctures on the BTZ horizon with its area | BTZ is 2+1-dimensional; that area spectrum is 3+1-dimensional. The spins are moved to a separate panel; the other state counting (γ = 0.274) is mentioned | Page, script, `data/` |
 | E315 | The centre survives 55% erasure | One chosen pattern does; a 30% pattern already stops the reconstruction rule. Six tensors, not the infinite code | Page, script, `data/` |
 | E316 | A “mathematical theorem” that bulk points emerge; script formulae with multiplicity 2j+1 and 32 points | AdS/CFT is a conjecture; the code uses multiplicity 2 and 64 points. The black-hole picture is marked schematic | Page, script |
+
+### Lab 81 (Chladni figures, drum modes and sums of waves)
+
+The degenerate mixing at fixed frequency, u+ ⊥ u−, the Bessel zeros and overtone ratios, and the Weyl count 55 against 56.17 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E317 | A live “Nodal Domains” count and “2× / unique” degeneracy | The 60×60 count was low for (2,5)−, (4,7)+, (1,4)+ and (3,8)−; degeneracy was typed from m = n, though (5,5) shares its frequency with (1,7), (7,1). m = n at α = −45° is u ≡ 0. All are now computed; counts that differ between two grids are shown as a range | Page, script |
+| E318 | A “Chladni plate” with grains on “exact Helmholtz nodal lines” | These are membrane modes with free edges; a stiff plate obeys a fourth-order equation. The sand rule builds the collection in. The central bolt drawing, which had no counterpart in the model, is removed | Page, script, `data/` |
+| E319 | “Faraday” quasicrystals “mathematically identical” to Penrose and girih diffraction | N cosines have only N or 2N Fourier spots and no water dynamics. N = 5, 7, 8, 12 are quasiperiodic. For even N the phase slider only rescales the picture (blank at 90°) | Page, script, `data/` |
+| E320 | Typed residuals (3.64e−16, 3.87e−16, 1.37e−14) as verification; “gold” drum curves as exact nodal lines | Both Laplacians were written as −k² times the same terms, so the test could not fail; it is now a finite-difference test. The gold marked small values (a solid disc for (5,2)); exact circles and diameters are now drawn | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

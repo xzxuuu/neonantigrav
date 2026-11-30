@@ -3,25 +3,23 @@
 ============================================================================
 LAB #81 — CHLADNI PLATES, DRUM EIGENMODES & ACOUSTIC CYMATICS ⊙
 ============================================================================
-Verifies the exact wave-equation & spectral geometry of acoustic cymatics:
+Checks the standing-wave claims of the page.
 
-  [1] Square Chladni Plate (Neumann Helmholtz ∇²u + k²u = 0):
-      - Exact analytical PDE residual ||∇²u + k²u|| / (k²||u||) < 1e-14
-      - Exact L2 orthogonality of degenerate symmetric/antisymmetric modes u+ ⊥ u-
-      - Courant Nodal Domain Theorem: N_domains(u_k) <= k across first 25 modes
-      - Stochastic Chladni sand-grain accumulation (>90% drop in mean |u(x)|!)
-  [2] Circular Drum (Dirichlet Bessel Eigenmodes J_m(j_{m,k} r) cos(mθ)):
-      - Pure-Python Newton-Raphson Bessel zeros j_{m,k} to < 1e-13
-      - Exact inharmonic overtone spectrum: 1.000, 1.5933, 2.1355, 2.2954 (⊙!)
-      - 64-pt Gauss-Legendre orthogonality ∫ r J_m(j_{m,k} r) J_m(j_{m,l} r) dr
-      - Weyl's Law ("Hearing the Area & Perimeter of a Drum") N(k) ≈ (A/4π)k² - (P/4π)k
-  [3] N-Fold Faraday / Quasicrystal Standing-Wave Cymatics:
-      - Exact Helmholtz verification of u_N(x,y) = Σ cos(k(x cos φ_j + y sin φ_j))
-        for N = 3, 4, 5 (Penrose!), 6 (Honeycomb), 7 (Heptagon), 8, 12 (err < 1e-14)
+  [1] Square membrane with free edges, modes cos(mπx)cos(nπy) mixed with their swap.
+      Not the stiff free plate that Chladni used. Finite-difference Helmholtz test,
+      orthogonality of u+ and u-, nodal-region counts of the presets, eigenspace sizes.
+      Courant's theorem (a theorem, checked on 25 product modes only).
+  [2] Circular drum: Bessel zeros, overtone ratios, orthogonality, Weyl count.
+  [3] Sums of N cosines: Fourier spots, rotation order, the effect of a common phase.
+  [4] Runs the page's own code and compares it with the above.
 """
 
 import collections
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -57,6 +55,28 @@ def count_nodal_domains(field: np.ndarray) -> int:
     return domains
 
 
+def count_nodal_domains_signed(field: np.ndarray) -> int:
+    """Sign components, leaving out points where the field vanishes to rounding."""
+    n = field.shape[0]
+    sign = np.where(field > 1e-9, 1, np.where(field < -1e-9, -1, 0)).ravel().tolist()
+    seen = bytearray(n * n)
+    domains = 0
+    for p in range(n * n):
+        if seen[p] or not sign[p]:
+            continue
+        domains += 1
+        seen[p] = 1
+        stack = [p]
+        while stack:
+            c = stack.pop()
+            x = c % n
+            for q in (c - 1 if x else -1, c + 1 if x < n - 1 else -1, c - n, c + n):
+                if 0 <= q < n * n and not seen[q] and sign[q] == sign[p]:
+                    seen[q] = 1
+                    stack.append(q)
+    return domains
+
+
 def verify_square_chladni():
     # [1a] Exact Helmholtz residual & degenerate orthogonality on fine spectral grid
     xs = np.linspace(0.0, 1.0, 200)
@@ -64,14 +84,13 @@ def verify_square_chladni():
     m, n = 3, 5
     alpha = 0.63
     u = chladni_field(X, Y, m, n, alpha)
-    # Exact analytical Laplacian of u_{m,n}
+    # Five-point finite-difference Laplacian of the field itself, against -k^2 u
     k2 = (math.pi ** 2) * (m * m + n * n)
-    lap_u = (
-        -math.cos(alpha) * ((m * math.pi) ** 2 + (n * math.pi) ** 2) * np.cos(m * math.pi * X) * np.cos(n * math.pi * Y)
-        - math.sin(alpha) * ((n * math.pi) ** 2 + (m * math.pi) ** 2) * np.cos(n * math.pi * X) * np.cos(m * math.pi * Y)
-    )
+    h = 1e-4
+    lap_u = (chladni_field(X + h, Y, m, n, alpha) + chladni_field(X - h, Y, m, n, alpha)
+             + chladni_field(X, Y + h, m, n, alpha) + chladni_field(X, Y - h, m, n, alpha) - 4 * u) / h ** 2
     pde_res = float(np.max(np.abs(lap_u + k2 * u)) / (k2 * np.max(np.abs(u))))
-    assert pde_res < 1e-14, f"Helmholtz PDE residual too large: {pde_res}"
+    assert pde_res < 1e-5, f"Helmholtz residual too large: {pde_res}"
 
     # 32-pt Gauss-Legendre L2 inner product <u+, u-> == 0 for m != n
     nodes, weights = np.polynomial.legendre.leggauss(32)
@@ -102,29 +121,27 @@ def verify_square_chladni():
         courant_ok += 1
         max_ratio = max(max_ratio, nd / idx)
 
-    # [1c] Stochastic Chladni Sand Accumulation Simulation (1,200 grains on (3, 5)+ mode)
-    rng = np.random.default_rng(81)
-    N_grains = 1200
-    px = rng.uniform(0.02, 0.98, size=N_grains)
-    py = rng.uniform(0.02, 0.98, size=N_grains)
-    init_amp = float(np.mean(np.abs(chladni_field(px, py, 3, 5, math.pi / 4.0))))
-    for step in range(260):
-        amp = np.abs(chladni_field(px, py, 3, 5, math.pi / 4.0))
-        kick = 0.045 * amp
-        px = np.clip(px + rng.normal(0.0, 1.0, size=N_grains) * kick, 0.01, 0.99)
-        py = np.clip(py + rng.normal(0.0, 1.0, size=N_grains) * kick, 0.01, 0.99)
-    final_amp = float(np.mean(np.abs(chladni_field(px, py, 3, 5, math.pi / 4.0))))
-    drop_pct = 100.0 * (1.0 - final_amp / init_amp)
-    assert drop_pct > 90.0, f"Sand did not lock onto nodal lines: drop={drop_pct:.1f}%"
+    # [1c] Preset region counts on a fine grid, and a case where the two terms cancel
+    presets = {}
+    fine = (np.arange(900) + 0.5) / 900
+    FX, FY = np.meshgrid(fine, fine)
+    for (pm, pn, deg) in ((3, 5, 45), (2, 5, -45), (4, 7, 45), (1, 4, 45), (3, 8, -45)):
+        field = chladni_field(FX, FY, pm, pn, math.radians(deg))
+        presets[(pm, pn, deg)] = count_nodal_domains_signed(field)
+    assert float(np.max(np.abs(chladni_field(FX, FY, 3, 3, math.radians(-45))))) < 1e-12
+
+    # [1d] Eigenspace sizes: all (a, b), a, b >= 0, with a^2 + b^2 = m^2 + n^2
+    spaces = {k2: sum(1 for a in range(13) for b in range(13) if a * a + b * b == k2)
+              for k2 in sorted({a * a + b * b for a in range(1, 10) for b in range(1, 10)})}
+    assert spaces[50] == 3 and spaces[65] == 4 and spaces[34] == 2
 
     return {
         "pde_res": pde_res,
         "ortho_err": ortho_err,
         "courant_ok": courant_ok,
         "max_courant_ratio": max_ratio,
-        "init_amp": init_amp,
-        "final_amp": final_amp,
-        "sand_drop_pct": drop_pct,
+        "presets": presets,
+        "spaces": spaces,
     }
 
 
@@ -244,43 +261,111 @@ def verify_circular_drum():
 
 
 # ============================================================================
-# [3] N-FOLD FARADAY / QUASICRYSTAL CYMATICS STANDING WAVES
+# [3] SUMS OF N COSINE WAVES
 # ============================================================================
-def verify_faraday_cymatics():
-    # u_N(x,y) = Σ_{j=0}^{N-1} cos(k (x cos φ_j + y sin φ_j) + phase)
-    # Exact Helmholtz eigenfunction: ∇² u_N + k² u_N = 0 for ANY N!
-    xs = np.linspace(-1.0, 1.0, 120)
-    X, Y = np.meshgrid(xs, xs)
-    k = 14.0
-    max_res = 0.0
-    rot_sym_err = 0.0
+def wave_sum(N, x, y, k=14.0, phase=0.0):
+    return sum(np.cos(k * (x * math.cos(2 * math.pi * j / N) + y * math.sin(2 * math.pi * j / N)) + phase)
+               for j in range(N)) / N
+
+
+def verify_wave_sums():
+    rng = np.random.default_rng(81)
+    x, y = rng.uniform(-1, 1, 400), rng.uniform(-1, 1, 400)
+    out = {}
     for N in (3, 4, 5, 6, 7, 8, 12):
-        u = np.zeros_like(X)
-        lap = np.zeros_like(X)
-        for j in range(N):
-            phi = 2.0 * math.pi * j / N
-            kx, ky = k * math.cos(phi), k * math.sin(phi)
-            arg = kx * X + ky * Y
-            c = np.cos(arg)
-            u += c
-            lap += -(kx * kx + ky * ky) * c
-        res = float(np.max(np.abs(lap + (k * k) * u)) / (k * k * N))
-        max_res = max(max_res, res)
+        # distinct points among +-k_j
+        spots = {(round(s * math.cos(2 * math.pi * j / N), 9) + 0.0, round(s * math.sin(2 * math.pi * j / N), 9) + 0.0)
+                 for j in range(N) for s in (1, -1)}
+        orders = {}
+        for deg in (0, 90):
+            ph = math.radians(deg)
+            u = wave_sum(N, x, y, phase=ph)
+            if np.max(np.abs(u)) < 1e-9:
+                orders[deg] = None
+                continue
+            orders[deg] = max(q for q in range(1, 25) if np.max(np.abs(
+                wave_sum(N, x * math.cos(2 * math.pi / q) - y * math.sin(2 * math.pi / q),
+                         x * math.sin(2 * math.pi / q) + y * math.cos(2 * math.pi / q), phase=ph) - u)) < 1e-9)
+        out[N] = {"spots": len(spots), "orders": orders}
+        assert len(spots) == (2 * N if N % 2 else N)
+        if N % 2 == 0:
+            assert np.max(np.abs(wave_sum(N, x, y, phase=0.7) - math.cos(0.7) * wave_sum(N, x, y))) < 1e-12
+    assert np.max(np.abs(wave_sum(3, x, y) - wave_sum(6, x, y))) < 1e-12
+    return out
 
-        # Verify exact N-fold rotational invariance at random radius r=0.63
-        theta0 = 0.41
-        r0 = 0.63
-        vals = []
-        for s in range(N):
-            th = theta0 + 2.0 * math.pi * s / N
-            xx, yy = r0 * math.cos(th), r0 * math.sin(th)
-            v = sum(math.cos(k * (xx * math.cos(2 * math.pi * j / N) + yy * math.sin(2 * math.pi * j / N))) for j in range(N))
-            vals.append(v)
-        rot_sym_err = max(rot_sym_err, max(vals) - min(vals))
 
-    assert max_res < 1e-14
-    assert rot_sym_err < 1e-12
-    return {"max_res": max_res, "rot_sym_err": rot_sym_err}
+# ============================================================================
+# [4] THE PAGE'S OWN CODE
+# ============================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 81;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['domainText', 'countDomains', 'eigenPairs', 'weylCount', 'shakeSand', 'settleSandFast', 'sandX', 'sandY', 'plateU', 'faradayInfo'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rows = {};
+rows.presets = [[3,5,45],[2,5,-45],[4,7,45],[1,4,45],[3,8,-45]].map(p => x.domainText(...p));
+rows.pure = [];
+for (let m = 1; m <= 9; m++) for (let n = 1; n <= 9; n++)
+  if (m !== n && x.countDomains(m, n, 0, 480) !== (m + 1) * (n + 1)) rows.pure.push([m, n]);
+rows.cancel = x.domainText(3, 3, -45);
+rows.equal = x.domainText(3, 3, 45);
+rows.spaces = {};
+for (let m = 1; m <= 9; m++) for (let n = 1; n <= 9; n++) rows.spaces[m*m+n*n] = x.eigenPairs(m*m+n*n).length;
+rows.weyl = x.weylCount(16);
+const mean = () => { let t = 0; for (let i = 0; i < x.sandX.length; i++) t += Math.abs(x.plateU(x.sandX[i], x.sandY[i])); return t / x.sandX.length; };
+x.shakeSand(); rows.before = mean(); x.settleSandFast(400); rows.after = mean(); rows.grains = x.sandX.length;
+rows.waves = {};
+for (const N of [3,4,5,6,7,8,12]) rows.waves[N] = [x.faradayInfo(N, 0), x.faradayInfo(N, 90)];
+console.log(JSON.stringify(rows));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page(sq, dr, waves):
+    html, page = run_page("chladni_cymatics_viz.html")
+    for gone in ("3.64e", "3.87e", "1.37e", "mathematically identical", "Exact Helmholtz nodal"):
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return None
+    assert page["presets"] == [f"{v} regions" for v in sq["presets"].values()], page["presets"]
+    assert page["pure"] == [], page["pure"]
+    assert page["cancel"].startswith("none") and page["equal"] == "16 regions"
+    assert {int(k): v for k, v in page["spaces"].items()} == sq["spaces"]
+    assert page["weyl"] == dr["n_actual"]
+    assert page["grains"] == 2400 and page["after"] < 0.15 * page["before"]
+    for N, w in waves.items():
+        at0, at90 = page["waves"][str(N)]
+        assert at0["spots"] == w["spots"] and at0["rotation"] == w["orders"][0], (N, at0, w)
+        assert at0["periodic"] == (N in (3, 4, 6))
+        assert at90["zero"] == (w["orders"][90] is None)
+        if not at90["zero"]:
+            assert at90["rotation"] == w["orders"][90], (N, at90, w)
+    return page
 
 
 def main():
@@ -289,11 +374,12 @@ def main():
     print("=" * 78)
 
     sq = verify_square_chladni()
-    print("\n[1] Square Chladni Plate (Neumann Helmholtz) & Stochastic Sand:")
-    print(f"    Helmholtz PDE Residual    = {sq['pde_res']:.2e} (exact!)")
-    print(f"    Degenerate Orthogonality  = |<u+, u->| = {sq['ortho_err']:.2e}")
-    print(f"    Courant Nodal Domains     = {sq['courant_ok']}/25 modes obey N(u_k) <= k (max ratio {sq['max_courant_ratio']:.2f}) ✓")
-    print(f"    1,200-Grain Sand Lock-In  = mean |u| drops {sq['init_amp']:.3f} -> {sq['final_amp']:.4f} (-{sq['sand_drop_pct']:.1f}%) ✓")
+    print("\n[1] Square membrane with free edges (not a stiff plate):")
+    print(f"    Finite-difference residual = {sq['pde_res']:.2e}")
+    print(f"    Orthogonality |<u+, u->|   = {sq['ortho_err']:.2e}")
+    print(f"    Courant (25 product modes) = {sq['courant_ok']}/25 obey regions <= index")
+    print("    Preset region counts       = " + ", ".join(f"({m},{n},{a:+d}) {v}" for (m, n, a), v in sq["presets"].items()))
+    print(f"    Eigenspace sizes           = k2=34: {sq['spaces'][34]}, k2=50: {sq['spaces'][50]}, k2=65: {sq['spaces'][65]}")
 
     dr = verify_circular_drum()
     print("\n[2] Circular Drum (Dirichlet Bessel J_m) & Weyl's Law:")
@@ -302,10 +388,16 @@ def main():
     print(f"    64-pt Bessel Orthogonality= off-diag {dr['max_ortho_err']:.2e}, norm {dr['max_norm_err']:.2e} ✓")
     print(f"    Weyl's Drum Law (k<=16)   = Exact N(k) = {dr['n_actual']} vs Weyl {dr['n_weyl']:.2f} ✓")
 
-    fc = verify_faraday_cymatics()
-    print("\n[3] N-Fold Faraday / Quasicrystal Standing-Wave Cymatics (N=3..12):")
-    print(f"    Exact Helmholtz Residual  = {fc['max_res']:.2e} (N=5 Penrose, N=6 Honeycomb, N=7 Dee, N=12!)")
-    print(f"    N-Fold Rotational Symm.   = max drift {fc['rot_sym_err']:.2e} ✓")
+    waves = verify_wave_sums()
+    print("\n[3] Sums of N cosines:")
+    for N, w in waves.items():
+        print(f"    N={N:2d}: {w['spots']:2d} Fourier spots, rotation order {w['orders'][0]} (phase 0), {w['orders'][90]} (phase 90 deg)")
+
+    page = verify_page(sq, dr, waves)
+    if page:
+        print("\n[4] Page code:")
+        print(f"    Sand, {page['grains']} grains: mean |u| {page['before']:.3f} -> {page['after']:.4f} (rule of the simulation)")
+        print(f"    Presets {page['presets']}, Weyl count {page['weyl']}")
 
     print("\nALL LAB #81 CHLADNI, BESSEL DRUM & CYMATICS CHECKS PASSED ✓")
 
