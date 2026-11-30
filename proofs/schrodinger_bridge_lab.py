@@ -3,15 +3,16 @@
 Lab #57: Schrödinger Bridges, Cole-Hopf HJB Control, & Entropic Optimal Transport
 ==================================================================================
 Unifying Stochastic Optimal Control (HJB), Imaginary-Time Quantum Mechanics,
-Optimal Transport (Benamou-Brenier W_2), and Score-Based Diffusion Models!
+Optimal Transport (Benamou-Brenier W_2). Diffusion generative models are related to these
+bridges but are not the same thing, and are not tested here.
 
-We numerically verify 4 exact theorems from scratch:
+Numerical checks of standard results (finite grids and time steps; part 4 is a simulation):
   1. Exact Cole-Hopf Linearization of the Nonlinear Hamilton-Jacobi-Bellman (HJB) PDE:
        Nonlinear HJB:  dV/dt + (eps/2) Delta V - (1/2) |grad V|^2 = 0
        Under V(x, t) = -eps * log(phi(x, t)):
        Linear Backward Heat / Imaginary-Time Schrodinger Eq:
                        d(phi)/dt + (eps/2) Delta phi = 0
-     Verified pointwise across space & time to ~1e-15!
+     Checked pointwise on an analytic solution (an identity, so it holds to rounding).
   2. Exact Closed-Form 1D Gaussian-to-Gaussian Schrodinger Bridge vs Discrete
      Sinkhorn-Fortet Iteration:
        Source N(m0, s0^2) -> Target N(m1, s1^2) with Brownian diffusivity eps:
@@ -29,10 +30,15 @@ We numerically verify 4 exact theorems from scratch:
        Solve exact 2D backward heat equation d(phi)/dt + (eps/2) Delta phi = 0
        with absorbing Dirichlet wall (phi = 0 on barrier) & Gaussian target at right;
        simulate 1,000 controlled SDE trajectories dX_t = eps grad log(phi) dt + sqrt(eps) dW_t:
-       Compare target hit rate & obstacle survival against uncontrolled Brownian motion!
+       Compare target hit rate & obstacle survival against uncontrolled Brownian motion.
+       The target is a soft Gaussian reward, and the pull towards it weakens as eps shrinks.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -80,9 +86,11 @@ def verify_cole_hopf_hjb():
             max_heat_res = max(max_heat_res, heat_res)
             max_hjb_res = max(max_hjb_res, hjb_res)
 
+    results = {"hjb": max_hjb_res}
     print("[1] Exact Cole-Hopf Linearization (Nonlinear HJB <-> Backward Heat / Imag-Time Schrodinger):")
     print(f"  Max linear heat residual |phi_t + (eps/2) phi_xx|             = {max_heat_res:.2e}")
     print(f"  Max nonlinear HJB residual |V_t + (eps/2) V_xx - (1/2)|Vx|^2| = {max_hjb_res:.2e}")
+    return results
 
 
 def sinkhorn_1d_bridge(x, p0, p1, eps, iters=300):
@@ -124,6 +132,7 @@ def verify_gaussian_and_bimodal_bridges():
     p1 /= p1.sum()
     w2_sq_exact = (m1 - m0) ** 2 + (s1 - s0) ** 2
 
+    results = {"cov_err": [], "bimodal": []}
     print("\n[2] Exact Gaussian Schrodinger Bridge vs Closed-Form Coupling & W_2^2 Limit:")
     print(f"  Exact Benamou-Brenier W_2^2 = (m1-m0)^2 + (s1-s0)^2 = {w2_sq_exact:.6f}")
     print(f"  {'eps':>6} | {'Sinkhorn Cov':>13} {'Analytic Cov':>13} {'Cov Err':>9} | {'E[|X1-X0|^2]':>13} {'Marg Err':>9}")
@@ -132,6 +141,7 @@ def verify_gaussian_and_bimodal_bridges():
         emp_cov = float(np.sum(pi * ((x[:, None] - m0) * (x[None, :] - m1))))
         # Exact closed-form Gaussian Schrodinger Bridge covariance (Chen-Georgiou-Pavon 2016):
         th_cov = 0.5 * (math.sqrt(4.0 * (s0 ** 2) * (s1 ** 2) + eps * eps) - eps)
+        results["cov_err"].append(abs(emp_cov - th_cov))
         print(
             f"  {eps:6.3f} | {emp_cov:13.6f} {th_cov:13.6f} {abs(emp_cov - th_cov):9.2e} | "
             f"{exp_sq:13.6f} {max(r_err, c_err):9.2e}"
@@ -155,10 +165,15 @@ def verify_gaussian_and_bimodal_bridges():
         pi, exp_sq, r_err, c_err = sinkhorn_1d_bridge(x, q0, q1, eps, iters=500)
         # Check exact 50/50 split probability to right target (x_1 > 0)
         p_right = float(pi[:, x > 0].sum())
+        results["bimodal"].append((eps, exp_sq, max(r_err, c_err)))
         print(
             f"  eps = {eps:5.3f}: E[|X1-X0|^2] = {exp_sq:.5f} (vs W_2^2 {w2_bimodal:.5f}), "
             f"P(right) = {p_right:.6f}, marg_err = {max(r_err, c_err):.2e}"
         )
+
+
+    results["w2_bimodal"] = w2_bimodal
+    return results
 
 
 def verify_2d_obstacle_cole_hopf():
@@ -241,13 +256,98 @@ def verify_2d_obstacle_cole_hopf():
     surv_ctl, hit_ctl = run_agents(True)
     print("\n[4] 2D Double-Slit Cole-Hopf HJB Optimal Control (800 SDE trajectories, eps = 0.08):")
     print(f"  Uncontrolled Brownian motion: wall-safe = {100*surv_unc:5.1f}%, target hit = {100*hit_unc:5.2f}%")
-    print(f"  Cole-Hopf HJB steered agents: wall-safe = {100*surv_ctl:5.1f}%, target hit = {100*hit_ctl:5.2f}%!")
+    print(f"  Cole-Hopf HJB steered agents: wall-safe = {100*surv_ctl:5.1f}%, target hit = {100*hit_ctl:5.2f}%")
+    return {"hit_ctl": hit_ctl, "hit_unc": hit_unc}
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['getMarginals', 'solveSinkhorn1D', 'exact1DW2', 'orderReversed', 'solveColeHopf2D', 'resetAgents', 'stepAgents', 'agents', 'simStep', 'reference', 'isHit'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { bridges: {}, arena: {} };
+for (const sc of ['bimodal', 'shift', 'swap']) {
+  const { p0, p1 } = x.getMarginals(sc);
+  const rows = [0.02, 0.18, 1].map(e => { const r = x.solveSinkhorn1D(p0, p1, e); return { eps: e, cost: r.cost, err: r.rowErr, disorder: x.orderReversed(r.pi), pi: e === 0.18 ? r.pi.map(v => Array.from(v)) : null }; });
+  out.bridges[sc] = { p0: Array.from(p0), p1: Array.from(p1), w2: x.exact1DW2(p0, p1), rows };
+}
+x.solveColeHopf2D();
+let hit = 0, clear = 0;
+for (let r = 0; r < 20; r++) {
+  x.resetAgents();
+  while (x.simStep < 150) x.stepAgents();
+  hit += x.agents.filter(x.isHit).length / 2000;
+  clear += x.agents.filter(a => a.alive).length / 2000;
+}
+out.arena = { hit, clear, reference: x.reference };
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def check(hjb, bridges, arena):
+    assert hjb["hjb"] < 1e-12
+    assert max(bridges["cov_err"]) < 5e-7, bridges["cov_err"]
+    assert all(err < 1e-8 and cost > bridges["w2_bimodal"] - 1e-3 for _, cost, err in bridges["bimodal"])
+    costs = [c for _, c, _ in bridges["bimodal"]]
+    assert costs == sorted(costs, reverse=True)                   # falls towards W2^2 as eps shrinks
+    assert arena["hit_ctl"] > 0.5 and arena["hit_unc"] < 0.02
+
+    page, got = run_page("schrodinger_bridge_viz.html")
+    for gone in ("non-crossing", "~0% uncontrolled", "zero excess entropy", "Diffusion Models = "):
+        assert gone not in page, gone
+    if got is None:
+        return
+    x = np.linspace(-3.0, 3.0, 81)
+    for name, br in got["bridges"].items():
+        p0, p1 = np.array(br["p0"]), np.array(br["p1"])
+        for row in br["rows"]:
+            assert row["err"] < 1e-6 and row["cost"] >= br["w2"] - 1e-6, (name, row["eps"], row["cost"], br["w2"])
+        assert br["rows"][0]["cost"] < br["rows"][1]["cost"] < br["rows"][2]["cost"]
+        assert br["rows"][0]["disorder"] > 0.02                   # still out of order at eps = 0.02
+        mid = br["rows"][1]
+        pi, cost, _, _ = sinkhorn_1d_bridge(x, p0, p1, 0.18, iters=800)
+        assert abs(cost - mid["cost"]) < 1e-4, (name, cost, mid["cost"])
+        P = np.array(mid["pi"])
+        brute = 2 * sum(np.tril(np.outer(P[i], P[k]), -1).sum() for i in range(81) for k in range(i + 1, 81))
+        assert abs(brute - mid["disorder"]) < 1e-9, (name, brute, mid["disorder"])
+    a = got["arena"]
+    assert a["hit"] > 0.5 and a["clear"] > 0.95 and a["reference"]["hit"] < 0.02, a
+    print({"page_cost_eps_0.02": {n: (round(b["rows"][0]["cost"], 3), round(b["w2"], 3)) for n, b in got["bridges"].items()},
+           "page_arena_steered": (round(a["hit"], 3), round(a["clear"], 3))})
 
 
 if __name__ == "__main__":
     print("=" * 78)
     print("LAB #57: SCHRODINGER BRIDGES, COLE-HOPF HJB CONTROL & OPTIMAL TRANSPORT")
     print("=" * 78)
-    verify_cole_hopf_hjb()
-    verify_gaussian_and_bimodal_bridges()
-    verify_2d_obstacle_cole_hopf()
+    check(verify_cole_hopf_hjb(), verify_gaussian_and_bimodal_bridges(), verify_2d_obstacle_cole_hopf())
+    print("Lab #57 checks passed")

@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55 and 56 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 and 57 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -666,6 +666,17 @@ The local energy split with E_B < 0, the gain (√(2/r₀) − 1)/2, the area in
 | E217 | A gain at any r₀ inside the ergosphere | The orbits often do not exist: below the marginally bound radius the particle cannot arrive, and further in photon A falls in. This construction needs a > 0.828. The page now says which case each setting is | Page, script |
 | E218 | “+18.4% gain” at a = 0.998, r₀ = 1.07 | No such orbits (r_mb = 1.09). The largest at that spin is 17.7%; the quoted error 8.9e−16 belonged to another row | Page, script, `data/` |
 | E219 | Drawn trajectories; “Doppler Boosted”; “frame-dragging exceeds c” | The paths were hand-drawn curves (now computed geodesics); no emission or Doppler shift was computed; the accurate statement is that nothing there can stand still | Page |
+
+### Lab 57 (Schrödinger bridge)
+
+The Cole–Hopf linearisation, the Gaussian bridge formula, the W₂² limit and the steered walkers finding both slits are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E220 | Bridge cost against the “exact W₂² floor” | For Asymmetric Merge the solver had not converged and showed costs below the floor (1.74, and 1.58 in the chart, against 1.81). It now runs until the marginals match; the floor is the exact optimal cost on the grid | Page, script |
+| E221 | ε = 0.02 gives “exact non-crossing” transport lines with “zero excess entropy”; “Diffusion Models = Schrödinger Bridges” | About 5% of path pairs are still out of order (now shown) and the cost is still above W₂². The models are related, not equal | Page |
+| E222 | “vs ~0% uncontrolled” | Fixed text: with the target moved near the start, unsteered walkers do arrive. Both rates are now computed for the arena in view | Page |
+| E223 | Steered walkers threading “smoothly”; “to 1.4e-7” | Some were lost to coarse time steps (now smaller), and at low noise the pull is weak. 1.4e-7 was the best row of rows up to 3.8e-7 | Page, `data/` |
 
 ### Concept pass on labs 1–8
 

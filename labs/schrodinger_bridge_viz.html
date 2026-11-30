@@ -25,11 +25,11 @@
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
       <div class="min-w-0">
         <div class="text-sm font-bold tracking-tight flex items-center gap-2 flex-wrap">
-          <span>⊙ Schrödinger Bridges &amp; Cole–Hopf HJB Optimal Control</span>
+          <span>⊙ Schrödinger Bridges &amp; Cole–Hopf Control</span>
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">V = −ε log φ · u* = ε ∇ log φ · ε→0 ⇒ W₂ OT</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Exact Cole–Hopf linearization turns nonlinear HJB control into an imaginary-time Schrödinger equation — steering Brownian particles smoothly around a Double-Slit barrier!
+          A change of variable turns a nonlinear control problem into a linear heat equation, whose solution steers random walkers to a target.
         </div>
       </div>
 
@@ -45,7 +45,7 @@
         <canvas id="arenaCanvas" class="w-full h-[375px] cursor-crosshair"></canvas>
         <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
           <span id="arenaTopLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-            Heatmap: −V(x,y) = ε log φ(x,y,t) · Click arena to move target ⊙
+            Shading: ε log φ(x,y,t) · click to move target ⊙
           </span>
           <span id="arenaPhase" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style="color:#34d399;border-color:rgba(52,211,153,0.65)">
             HJB STEERED · u* = ε ∇ log φ
@@ -58,10 +58,10 @@
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Target Hit Rate</div>
             <div id="valHitRate" class="text-base font-mono font-bold" style="color:#34d399">98%</div>
-            <div id="valHitSub" class="text-[10px] font-mono text-[var(--muted-foreground)]">vs ~0% uncontrolled</div>
+            <div id="valHitSub" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
-            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Obstacle Survival</div>
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Never hit the wall</div>
             <div id="valSafeRate" class="text-base font-mono font-bold" style="color:#38bdf8">100%</div>
             <div id="valTime" class="text-[10px] font-mono text-[var(--muted-foreground)]">t = 0.00 / 1.00</div>
           </div>
@@ -90,7 +90,7 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Imaginary-Time Quantum Control:</strong> Because φ solves the linear backward heat equation ∂_t φ + (ε/2)Δφ = 0 with φ = 0 on walls, the optimal control law u* = ε ∇ log φ automatically "smells" both slits and threads stochastic particles smoothly to the target ⊙!
+          <strong class="text-[var(--foreground)]">Why it is linear:</strong> φ solves the backward heat equation ∂_t φ + (ε/2)Δφ = 0 with φ = 0 on walls, and the steering is u = ε ∇ log φ. It accounts for both slits at once. In the continuum a steered walker never touches a wall; the few losses here come from finite time steps.
         </div>
       </div>
     </div>
@@ -102,10 +102,10 @@
           <canvas id="bridgeCanvas" class="w-full h-[270px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span id="bridgeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              Exact Sinkhorn–Fortet Schrödinger Bridge (t = 0 → t = 1)
+              Schrödinger bridge on a grid (t = 0 → t = 1)
             </span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
-              ε → 0 recovers straight W₂ geodesics
+              ε → 0 approaches optimal transport
             </span>
           </div>
         </div>
@@ -131,27 +131,35 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Bridge Cost E[|X₁−X₀|²]</div>
-            <div id="valCost" class="text-base font-mono font-bold" style="color:#fbbf24">1.584</div>
+            <div id="valCost" class="text-base font-mono font-bold" style="color:#fbbf24">…</div>
+            <div id="valCross" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
-            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Exact W₂² Floor (ε→0)</div>
-            <div id="valW2" class="text-base font-mono font-bold" style="color:#34d399">1.496</div>
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Optimal transport cost W₂²</div>
+            <div id="valW2" class="text-base font-mono font-bold" style="color:#34d399">…</div>
           </div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Entropic Bridge Cost E[|X₁−X₀|²] vs ε (→ Exact W₂²)</span>
+            <span>Bridge cost against ε, with the W₂² floor</span>
           </div>
           <canvas id="costCanvas" class="w-full h-[210px] rounded"></canvas>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Diffusion Models = Schrödinger Bridges:</strong> Drag ε down to 0.02 to watch curved stochastic Brownian bridges straighten into exact non-crossing Monge–Brenier Optimal Transport lines (zero excess entropy!).
+          <strong class="text-[var(--foreground)]">As ε shrinks:</strong> endpoints become nearly matched in order and the cost falls towards W₂². At ε = 0.02 paths still wiggle and some endpoint pairs are still out of order. Diffusion generative models are related to these bridges, but are not the same thing.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: the cheapest way to push random motion towards a goal can be found by solving a linear equation.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Arena.</strong> Walkers start on the left and should end near the target. Switch the control off to compare: the readouts give the share that arrive, and the share that never hit the wall, with and without steering. Many unsteered walkers “survive” only because they never reach the wall. The target is a soft reward whose pull weakens with the noise ε, so at low noise many steered walkers stop short.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Bridge.</strong> The one-dimensional version with both ends fixed: among random motions that start spread as μ₀ and must end spread as μ₁, the one closest to pure noise. It uses the same linear-equation idea but is a separate calculation, not the arena seen from the side.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> The change of variable and the limit to optimal transport are established mathematics. The pictures are numerical: a finite grid, finite time steps and a handful of walkers. The likeness to quantum mechanics in imaginary time is a formal analogy, not quantum physics.</p>
+</section>
 
 <script>
 (() => {
@@ -168,7 +176,7 @@
   let targetX = 1.28, targetY = 0.50;
 
   let wall = new Uint8Array(NX * NY);
-  let phiHist = []; // array of Float32Array(NX*NY) for k=0..N_STEPS
+  let phiHist = []; // array of Float64Array(NX*NY) for k=0..N_STEPS
   let agents = [];
   let simStep = 0;
 
@@ -181,6 +189,7 @@
   const arenaEpsVal = document.getElementById('arenaEpsVal');
   const btnToggleCtrl = document.getElementById('btnToggleCtrl');
   const btnReplayArena = document.getElementById('btnReplayArena');
+  const valHitSub = document.getElementById('valHitSub');
   const obsBtns = [...document.querySelectorAll('.obs-btn')];
 
   function buildWall() {
@@ -207,6 +216,7 @@
 
   function solveColeHopf2D() {
     buildWall();
+    reference = uncontrolledRates();
     // Substep if needed for guaranteed FTCS stability
     const maxRate = 0.5 * arenaEps * DT * (1 / (DX * DX) + 1 / (DY * DY));
     const sub = Math.max(1, Math.ceil(maxRate / 0.38));
@@ -215,7 +225,7 @@
     const invDx2 = 1 / (DX * DX), invDy2 = 1 / (DY * DY);
 
     phiHist = new Array(N_STEPS + 1);
-    let cur = new Float32Array(NX * NY);
+    let cur = new Float64Array(NX * NY);
     for (let i = 0; i < NX; i++) {
       const x = i * DX;
       for (let j = 0; j < NY; j++) {
@@ -229,7 +239,7 @@
     for (let k = N_STEPS - 1; k >= 0; k--) {
       let prev = cur;
       for (let s = 0; s < sub; s++) {
-        const nxt = new Float32Array(NX * NY);
+        const nxt = new Float64Array(NX * NY);
         for (let i = 1; i < NX - 1; i++) {
           const row = i * NY;
           for (let j = 1; j < NY - 1; j++) {
@@ -237,7 +247,7 @@
             if (wall[idx]) { nxt[idx] = 0; continue; }
             const lap = (prev[idx + NY] - 2 * prev[idx] + prev[idx - NY]) * invDx2 +
                         (prev[idx + 1] - 2 * prev[idx] + prev[idx - 1]) * invDy2;
-            nxt[idx] = Math.max(1e-35, prev[idx] + coef * lap);
+            nxt[idx] = Math.max(1e-300, prev[idx] + coef * lap);
           }
         }
         // Neumann borders
@@ -272,30 +282,55 @@
     return Math.sqrt(-2 * Math.log(Math.max(1e-12, Math.random()))) * Math.cos(2 * Math.PI * Math.random());
   }
 
-  function stepAgents() {
-    if (simStep >= N_STEPS) return;
-    const phi = phiHist[simStep];
-    const sqDt = Math.sqrt(arenaEps * DT);
-    for (const ag of agents) {
-      if (!ag.alive) continue;
+  const SUB = 5;  // walker substeps per field step, so that fewer jump into a wall by discretisation alone
+
+  // one walker over one field step; returns whether it is still clear of the wall
+  function moveAgent(ag, phi, steer) {
+    const dt = DT / SUB, sqDt = Math.sqrt(arenaEps * dt);
+    for (let s = 0; s < SUB && ag.alive; s++) {
       let ux = 0, uy = 0;
-      if (ctrlOn) {
+      if (steer) {
         const ix = Math.max(1, Math.min(NX - 2, Math.round(ag.x / DX)));
         const iy = Math.max(1, Math.min(NY - 2, Math.round(ag.y / DY)));
-        const lpR = Math.log(Math.max(1e-35, phi[(ix + 1) * NY + iy]));
-        const lpL = Math.log(Math.max(1e-35, phi[(ix - 1) * NY + iy]));
-        const lpU = Math.log(Math.max(1e-35, phi[ix * NY + (iy + 1)]));
-        const lpD = Math.log(Math.max(1e-35, phi[ix * NY + (iy - 1)]));
+        const lpR = Math.log(Math.max(1e-300, phi[(ix + 1) * NY + iy]));
+        const lpL = Math.log(Math.max(1e-300, phi[(ix - 1) * NY + iy]));
+        const lpU = Math.log(Math.max(1e-300, phi[ix * NY + (iy + 1)]));
+        const lpD = Math.log(Math.max(1e-300, phi[ix * NY + (iy - 1)]));
         ux = arenaEps * (lpR - lpL) / (2 * DX);
         uy = arenaEps * (lpU - lpD) / (2 * DY);
         const mag = Math.hypot(ux, uy);
         if (mag > 12) { ux *= 12 / mag; uy *= 12 / mag; }
       }
-      ag.x = Math.max(0.02, Math.min(LX - 0.02, ag.x + ux * DT + sqDt * randN()));
-      ag.y = Math.max(0.02, Math.min(LY - 0.02, ag.y + uy * DT + sqDt * randN()));
+      ag.x = Math.max(0.02, Math.min(LX - 0.02, ag.x + ux * dt + sqDt * randN()));
+      ag.y = Math.max(0.02, Math.min(LY - 0.02, ag.y + uy * dt + sqDt * randN()));
       const ix = Math.max(0, Math.min(NX - 1, Math.round(ag.x / DX)));
       const iy = Math.max(0, Math.min(NY - 1, Math.round(ag.y / DY)));
       if (wall[ix * NY + iy]) ag.alive = false;
+    }
+    return ag.alive;
+  }
+
+  const isHit = ag => ag.alive && Math.hypot(ag.x - targetX, ag.y - targetY) < 0.20;
+
+  // What walkers with no steering do in this same arena
+  function uncontrolledRates(n = 400) {
+    let alive = 0, hit = 0;
+    for (let k = 0; k < n; k++) {
+      const ag = { x: 0.18, y: 0.50, alive: true };
+      for (let t = 0; t < N_STEPS && ag.alive; t++) moveAgent(ag, null, false);
+      if (ag.alive) alive++;
+      if (isHit(ag)) hit++;
+    }
+    return { alive: alive / n, hit: hit / n };
+  }
+  let reference = { alive: 0, hit: 0 };
+
+  function stepAgents() {
+    if (simStep >= N_STEPS) return;
+    const phi = phiHist[simStep];
+    for (const ag of agents) {
+      if (!ag.alive) continue;
+      moveAgent(ag, phi, ctrlOn);
       if (simStep % 3 === 0) {
         ag.trail.push([ag.x, ag.y]);
         if (ag.trail.length > 28) ag.trail.shift();
@@ -328,7 +363,7 @@
     // Render Cole-Hopf value-function heatmap (-V = eps * log(phi)) + obstacle wall
     let maxL = -1e9;
     for (let p = 0; p < NX * NY; p++) {
-      if (!wall[p] && phi[p] > 1e-34) {
+      if (!wall[p] && phi[p] > 1e-290) {
         const v = Math.log(phi[p]);
         if (v > maxL) maxL = v;
       }
@@ -343,7 +378,7 @@
           ctx.fillRect(px, py, cw + 0.8, ch + 0.8);
           continue;
         }
-        const lv = Math.log(Math.max(1e-30, phi[idx]));
+        const lv = Math.log(Math.max(1e-300, phi[idx]));
         const norm = Math.max(0, Math.min(1, 1 + (lv - maxL) / 14));
         if (isLight) {
           ctx.fillStyle = `rgba(2, 132, 199, ${0.05 + norm * 0.36})`;
@@ -397,6 +432,7 @@
     }
 
     valSafeRate.textContent = `${aliveCount}%`;
+    valHitSub.textContent = `unsteered: ${(100 * reference.hit).toFixed(0)}% arrive, ${(100 * reference.alive).toFixed(0)}% clear`;
     valHitRate.textContent = `${hitCount}%`;
     valTime.textContent = `t = ${(simStep / N_STEPS).toFixed(2)} / 1.00`;
     ctx.restore();
@@ -409,9 +445,11 @@
   let bridgeSc = 'bimodal';
   let bridgeEps = 0.18;
   let bridgePaths = [];
-  let bridgeCost = 1.58;
-  let exactW2 = 1.496;
+  let bridgeCost = 0;
+  let exactW2 = 0;
+  let disorder = 0;
   let costCurve = [];
+  const curveCache = {};
 
   const bridgeCanvas = document.getElementById('bridgeCanvas');
   const costCanvas = document.getElementById('costCanvas');
@@ -419,6 +457,8 @@
   const bridgeEpsVal = document.getElementById('bridgeEpsVal');
   const valCost = document.getElementById('valCost');
   const valW2 = document.getElementById('valW2');
+  const valCross = document.getElementById('valCross');
+  const btnResampleBridge = document.getElementById('btnResampleBridge');
   const scBtns = [...document.querySelectorAll('.sc-btn')];
 
   function getMarginals(sc) {
@@ -443,69 +483,83 @@
     return { p0, p1 };
   }
 
+  // Optimal transport cost between the two grid distributions: in 1D, match them in order
   function exact1DW2(p0, p1) {
-    const cdf0 = new Float64Array(M_GRID), cdf1 = new Float64Array(M_GRID);
-    let s0 = 0, s1 = 0;
-    for (let i = 0; i < M_GRID; i++) { s0 += p0[i]; s1 += p1[i]; cdf0[i] = s0; cdf1[i] = s1; }
-    const inv = (cdf, u) => {
-      let lo = 0, hi = M_GRID - 1;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (cdf[m] < u) lo = m + 1; else hi = m; }
-      return xGrid[lo];
-    };
-    let sum = 0;
-    const Q = 400;
-    for (let k = 0; k < Q; k++) {
-      const u = (k + 0.5) / Q;
-      const d = inv(cdf1, u) - inv(cdf0, u);
-      sum += d * d;
+    let i = 0, j = 0, a = p0[0], b = p1[0], sum = 0;
+    while (i < M_GRID && j < M_GRID) {
+      const m = Math.min(a, b);
+      sum += m * (xGrid[i] - xGrid[j]) ** 2;
+      a -= m; b -= m;
+      if (a <= b) { i++; a = i < M_GRID ? p0[i] : 0; } else { j++; b = j < M_GRID ? p1[j] : 0; }
     }
-    return sum / Q;
+    return sum;
   }
 
-  function solveSinkhorn1D(p0, p1, eps, iters = 80) {
-    const logK = Array.from({ length: M_GRID }, (_, i) =>
-      Float64Array.from(xGrid, xj => -((xGrid[i] - xj) ** 2) / (2 * eps))
-    );
+  // Sinkhorn-Fortet scaling, run until the marginals match. ε is lowered in stages, each starting from
+  // the last, which converges in far fewer sweeps than starting cold at small ε.
+  function solveSinkhorn1D(p0, p1, eps) {
     const logP0 = Float64Array.from(p0, v => Math.log(Math.max(1e-300, v)));
     const logP1 = Float64Array.from(p1, v => Math.log(Math.max(1e-300, v)));
-    const f = new Float64Array(M_GRID);
-    const g = new Float64Array(M_GRID);
-
-    for (let it = 0; it < iters; it++) {
-      for (let i = 0; i < M_GRID; i++) {
-        let m = -1e30;
-        for (let j = 0; j < M_GRID; j++) { const v = logK[i][j] + g[j]; if (v > m) m = v; }
-        let s = 0;
-        for (let j = 0; j < M_GRID; j++) s += Math.exp(logK[i][j] + g[j] - m);
-        f[i] = logP0[i] - (m + Math.log(s));
-      }
-      for (let j = 0; j < M_GRID; j++) {
-        let m = -1e30;
-        for (let i = 0; i < M_GRID; i++) { const v = logK[i][j] + f[i]; if (v > m) m = v; }
-        let s = 0;
-        for (let i = 0; i < M_GRID; i++) s += Math.exp(logK[i][j] + f[i] - m);
-        g[j] = logP1[j] - (m + Math.log(s));
+    const stages = [];
+    for (let e = 1; e > eps * 1.5; e /= 2) stages.push(e);
+    stages.push(eps);
+    const f = new Float64Array(M_GRID), g = new Float64Array(M_GRID);
+    let logK, prev = null, rowErr = 1, sweeps = 0;
+    const logSum = h => Float64Array.from(logK, row => {
+      let m = -1e30;
+      for (let j = 0; j < M_GRID; j++) if (row[j] + h[j] > m) m = row[j] + h[j];
+      let s = 0;
+      for (let j = 0; j < M_GRID; j++) s += Math.exp(row[j] + h[j] - m);
+      return m + Math.log(s);
+    });
+    for (const e of stages) {
+      logK = Array.from(xGrid, xi => Float64Array.from(xGrid, xj => -((xi - xj) ** 2) / (2 * e)));  // symmetric
+      if (prev !== null) for (let j = 0; j < M_GRID; j++) g[j] *= prev / e;
+      prev = e;
+      rowErr = 1;
+      for (let it = 1; it <= 5000 && rowErr > 1e-6; it++) {
+        const a = logSum(g);
+        for (let i = 0; i < M_GRID; i++) f[i] = logP0[i] - a[i];
+        const b = logSum(f);
+        for (let j = 0; j < M_GRID; j++) g[j] = logP1[j] - b[j];
+        sweeps++;
+        if (it % 10 === 0) {
+          const c = logSum(g);
+          rowErr = 0;
+          for (let i = 0; i < M_GRID; i++) rowErr += Math.abs(Math.exp(f[i] + c[i]) - p0[i]);
+        }
       }
     }
-
     const pi = Array.from({ length: M_GRID }, () => new Float64Array(M_GRID));
     let cost = 0;
     for (let i = 0; i < M_GRID; i++) {
       for (let j = 0; j < M_GRID; j++) {
         const w = Math.exp(f[i] + logK[i][j] + g[j]);
         pi[i][j] = w;
-        const d = xGrid[i] - xGrid[j];
-        cost += w * d * d;
+        cost += w * (xGrid[i] - xGrid[j]) ** 2;
       }
     }
-    return { pi, cost };
+    return { pi, cost, rowErr, sweeps };
+  }
+
+  // Chance that two independently drawn endpoint pairs are out of order (their lines must cross)
+  function orderReversed(pi) {
+    const above = new Float64Array(M_GRID);  // mass from earlier starting points, by end point
+    let p = 0;
+    for (let i = 0; i < M_GRID; i++) {
+      let later = 0;
+      for (let j = M_GRID - 1; j >= 0; j--) { p += pi[i][j] * later; later += above[j]; }
+      for (let j = 0; j < M_GRID; j++) above[j] += pi[i][j];
+    }
+    return 2 * p;
   }
 
   function rebuildBridge() {
     const { p0, p1 } = getMarginals(bridgeSc);
     exactW2 = exact1DW2(p0, p1);
-    const { pi, cost } = solveSinkhorn1D(p0, p1, bridgeEps, 85);
+    const { pi, cost } = solveSinkhorn1D(p0, p1, bridgeEps);
     bridgeCost = cost;
+    disorder = orderReversed(pi);
 
     // Sample 72 exact Brownian Bridge trajectories between coupled (x0, x1) ~ pi!
     // A Brownian bridge with diffusivity eps between (x0, x1) has exact law:
@@ -536,10 +590,9 @@
     }
 
     // Recompute cost vs eps curve for current scenario
-    costCurve = [];
-    for (const ev of [0.02, 0.05, 0.10, 0.20, 0.35, 0.55, 0.78, 1.00]) {
-      costCurve.push({ eps: ev, cost: solveSinkhorn1D(p0, p1, ev, 50).cost });
-    }
+    curveCache[bridgeSc] ||= [0.02, 0.05, 0.10, 0.20, 0.35, 0.55, 0.78, 1.00]
+      .map(ev => ({ eps: ev, cost: solveSinkhorn1D(p0, p1, ev).cost }));
+    costCurve = curveCache[bridgeSc];
     drawBridge();
   }
 
@@ -547,6 +600,7 @@
     bridgeEpsVal.textContent = bridgeEps.toFixed(2);
     valCost.textContent = bridgeCost.toFixed(3);
     valW2.textContent = exactW2.toFixed(3);
+    valCross.textContent = `${(100 * disorder).toFixed(0)}% of path pairs out of order`;
     const { p0, p1 } = getMarginals(bridgeSc);
 
     const ctx = bridgeCanvas.getContext('2d');
@@ -639,7 +693,7 @@
     cCtx.font = `600 ${9 * cm.dpr}px ui-monospace, monospace`;
     cCtx.fillStyle = '#34d399';
     cCtx.textAlign = 'left';
-    cCtx.fillText(`Exact W₂² = ${exactW2.toFixed(3)}`, cL + 6 * cm.dpr, gy(exactW2) - 5 * cm.dpr);
+    cCtx.fillText(`W₂² = ${exactW2.toFixed(3)}`, cL + 6 * cm.dpr, gy(exactW2) - 5 * cm.dpr);
     cCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
     cCtx.textAlign = 'center';
     for (const v of [0, 0.25, 0.5, 0.75, 1.0]) cCtx.fillText(`ε=${v}`, gx(v), cT + cH + 13 * cm.dpr);
@@ -672,7 +726,7 @@
     scBtns.forEach(b => styleBtn(b, b.dataset.sc === bridgeSc));
     styleBtn(btnToggleCtrl, ctrlOn);
     btnToggleCtrl.textContent = ctrlOn ? 'Control: HJB On' : 'Control: Off (Pure Noise)';
-    arenaPhase.textContent = ctrlOn ? 'HJB STEERED · u* = ε ∇ log φ' : 'UNCONTROLLED BROWNIAN MOTION';
+    arenaPhase.textContent = ctrlOn ? 'STEERED · u = ε ∇ log φ' : 'UNSTEERED BROWNIAN MOTION';
     arenaPhase.style.color = ctrlOn ? '#34d399' : '#fb7185';
     arenaPhase.style.borderColor = ctrlOn ? 'rgba(52,211,153,0.65)' : 'rgba(251,113,133,0.65)';
   }
@@ -683,10 +737,10 @@
     paneBridge.classList.toggle('hidden', t !== 'bridge');
     if (t === 'arena') {
       eqBadge.textContent = 'V = −ε log φ · u* = ε ∇ log φ · ∂_t φ + (ε/2)Δφ = 0';
-      subDesc.textContent = 'Exact Cole–Hopf linearization turns nonlinear HJB control into an imaginary-time Schrödinger equation — steering Brownian particles smoothly around a Double-Slit barrier!';
+      subDesc.textContent = 'A change of variable turns a nonlinear control problem into a linear heat equation, whose solution steers random walkers to a target.';
     } else {
       eqBadge.textContent = 'min KL(ℙ ‖ 𝕎_ε) · Sinkhorn–Fortet → Benamou–Brenier W₂²';
-      subDesc.textContent = 'Exact 1D Schrödinger Bridge connecting source μ₀ to target μ₁: slide ε → 0 to watch diffusion tubes sharpen into straight-line Optimal Transport geodesics!';
+      subDesc.textContent = 'Random motion from the distribution μ₀ to the distribution μ₁. Lower ε to see it approach optimal transport.';
       rebuildBridge();
     }
     updateUI();
