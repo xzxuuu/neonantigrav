@@ -33,6 +33,10 @@ concurrency verification:
        all 6 inner 4-line concurrencies into visible drafting gaps!
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import collections
 import itertools
 import math
@@ -301,6 +305,67 @@ def verify_sri_yantra():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['ICO_RINGS', 'ICO_SPOKES', 'vesicaError'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+console.log(JSON.stringify({ edges: x.ICO_RINGS.concat(x.ICO_SPOKES), ves: x.vesicaError() }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    # A real icosahedron seen along a 3-fold axis, labelled by ring and angle
+    phi = (1 + 5 ** 0.5) / 2
+    V = np.array([w for a in (-1, 1) for b in (-phi, phi) for w in [(0, a, b), (a, b, 0), (b, 0, a)]], float)
+    n = np.ones(3) / 3 ** 0.5
+    e1 = np.array([1, -1, 0]) / 2 ** 0.5
+    P = np.c_[V @ e1, V @ np.cross(n, e1)]
+    r = np.hypot(P[:, 0], P[:, 1])
+    ang = np.degrees(np.arctan2(P[:, 1], P[:, 0]))
+    k = np.round((ang - ang[0]) / 60).astype(int) % 6
+    label = [int(7 + k[i]) if r[i] > 1.5 else int(1 + k[i]) for i in range(12)]
+    true_edges = {frozenset((label[i], label[j])) for i in range(12) for j in range(i + 1, 12)
+                  if abs(np.linalg.norm(V[i] - V[j]) - 2) < 1e-9}
+    assert len(true_edges) == 30 and abs(r.max() / r.min() - phi) < 1e-9
+    html, page = run_page("metatron_sriyantra_viz.html")
+    for gone in ["height √3.", "Centered in D₄", "PSLG Euler Check", "&lt; 10⁻¹⁴", "Famously Hard"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    assert {frozenset(e) for e in page["edges"]} == true_edges and len(page["edges"]) == 30
+    assert page["ves"] < 1e-8
+    print(f"\n[4] Page draws all 30 icosahedron edges of the projection; vesica integral error {page['ves']:.1e}")
+
+
 def main():
     print("=" * 76)
     print("LAB #77 — METATRON'S CUBE (D4/F4 24-CELL), FLOWER OF LIFE & SRI YANTRA")
@@ -322,6 +387,7 @@ def main():
     print(f"    Shakti Bases (D0-4) = {[round(x, 4) for x in sy['d_bases']]}")
     print(f"    Shiva  Bases (U0-3) = {[round(x, 4) for x in sy['u_bases']]}")
 
+    verify_page()
     print("\nALL LAB #77 METATRON, 24-CELL, FLOWER OF LIFE & SRI YANTRA CHECKS PASSED ✓")
 
 

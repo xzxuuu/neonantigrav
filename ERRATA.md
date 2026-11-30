@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75 and 76 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76 and 77 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -887,6 +887,17 @@ The Q₆ spectrum, the King Wen pairing (28 reversals, 4 complements), the Gray-
 | E298 | Node “spectral telemetry” and Fiedler colouring | Typed, and wrong for 9 of 10 nodes. All are now computed from the 22 paths | Page, script |
 | E299 | A “pillar antisymmetric mode” among the standing waves | The typed vector was not an eigenvector. The lowest antisymmetric eigenvector (λ = 3.753) is shown | Page, script |
 | E300 | p = 8.9×10⁻⁴⁵ without qualification | It is the chance under a random order of a rule chosen after seeing it | Page, `data/` |
+
+### Lab 77 (Metatron’s cube, 24-cell, Flower of Life and Sri Yantra)
+
+The 13 circles and 78 lines, the cube, octahedron and star-tetrahedron fits, the icosahedron’s need for φ, the 24-cell figures, the vesica area and the junction coincidences are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E301 | “EXACT ICOSAHEDRON” over the highlighted figure | Only part of the icosahedron’s 30 edges were drawn. All 30 are now | Page, script |
+| E302 | Metatron’s cube as the D₄/F₄ 24-cell; vesica triangles “of height √3” | The 24-cell’s 13-point shadow has ratio √3 with a twist, a different figure; each triangle has height (√3/2)R | Page |
+| E303 | “Bindu centred”; “V−E+F = 2” and typed “<10⁻¹⁴” as checks | The point is inside the small triangle, off its centre; Euler’s formula does not test the junctions; the integral error is now computed | Page, script, `data/` |
+| E304 | The junctions “famously hard”, solved to 5.55e-17 | Each junction is defined as an intersection, so zero error is automatic | Page, `data/` |
 
 ### Concept pass on labs 1–8
 
