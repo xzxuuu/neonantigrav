@@ -2,35 +2,39 @@
 """
 Lab #61: Mechanistic Interpretability — RoPE Spirals (O-dot), Induction Heads & SAEs
 ====================================================================================
-Three foundational mechanisms inside modern frontier LLMs, verified from scratch:
+Three separate small models of mechanisms studied in language models. None is a trained language model.
 
   1. Rotary Position Embeddings (RoPE, Su et al. 2021) & NTK Context Extension:
      - Multi-frequency 2D rotation blocks R_{m * theta_k}, theta_k = base^(-2k / d).
      - Verify exact relative-position shift invariance:
          <R_{m} q, R_{n} k> == <q, R_{n - m} k>  to machine precision (~1e-15)!
      - Verify long-term attention kernel decay K(Delta) = (2/d) sum_k cos(Delta * theta_k)
-       and show how NTK base scaling (10,000 -> 500,000) extends coherent context reach!
+       and how a larger base (10,000 -> 500,000) slows the slow frequencies.
 
-  2. Exact 2-Layer Attention-Only Induction Head Circuit ([A][B] ... [A] -> [B]):
+  2. Two-layer induction circuit with HAND-SET weights (it copies by construction) ([A][B] ... [A] -> [B]):
      - Layer 1 (Previous-Token Head): uses relative offset Delta = -1 to copy token x_{t-1}
        into a dedicated residual-stream subspace at position t.
      - Layer 2 (Induction Head): matches current token query Q_2(x_T = A) against Layer-1's
        shifted key K_2(x_{t-1} = A), attending straight to position t (which holds [B]!)
        and writing [B] to the unembedding logits!
-     - Verify across 100 unseen random sequences (V = 16, T = 24):
-       * Full 2-layer circuit: 100 / 100 (100.0%) in-context copying accuracy, >99.5% mass on [B]!
-       * Layer-1 causal ablation (zeroing Previous-Token Head): accuracy collapses to ~6%!
+     - Over 100 random sequences (V = 16, T = 24): the full circuit copies every time. With
+       layer 1 removed, accuracy falls to about 19%, above the 6.25% of a guess, because the
+       average over the context still contains [B].
 
   3. Real Sparse Autoencoder (SAE) Trained from Scratch Disentangling Superposition:
      - Pack M = 16 sparse ground-truth concepts (p_active = 0.12) into d = 6 polysemantic
        residual-stream neurons (2.67x overcomplete!).
      - Train a real Top-K Sparse Autoencoder (6 -> 24 unit-norm dictionary atoms) via
        gradient descent on 4,000 activations in pure NumPy.
-     - Verify recovery of ALL 16 / 16 (100%) hidden monosemantic concepts with mean cosine
-       similarity > 0.99 and reconstruction R^2 > 0.98!
+     - Recovery depends on the random seed: across nine seeds it ranges from 8 to 16 of the 16
+       features (all 16 in two of the seeds run here); reconstruction R^2 is about 0.9.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -66,6 +70,8 @@ def verify_rope():
             dot_rel = float(np.dot(q, apply_rope(k, delta)))
             max_shift_err = max(max_shift_err, abs(dot_mn - dot_rel))
 
+    results = {"shift": max_shift_err}
+
     def rope_kernel(delta, base):
         half = d // 2
         freqs = base ** (-2.0 * np.arange(half) / d)
@@ -77,7 +83,13 @@ def verify_rope():
     for delta in [0, 4, 32, 256, 2048, 16384]:
         k10 = rope_kernel(delta, 10000.0)
         k500 = rope_kernel(delta, 500000.0)
-        print(f"    Delta = {delta:5d}: base=10k -> {k10:+.4f} | base=500k (NTK) -> {k500:+.4f}")
+        print(f"    Delta = {delta:5d}: base=10k -> {k10:+.4f} | base=500k -> {k500:+.4f}")
+    for base in (10000.0, 500000.0):
+        first = next(x for x in range(200000) if rope_kernel(x, base) < 0)
+        quarter = math.pi / 2 * base ** (62 / d)
+        results[f"facts_{int(base)}"] = (first, quarter)
+        print(f"  base {int(base):,}: K first negative at Delta = {first:,}; slowest rotation reaches 90 deg at Delta = {quarter:,.0f}")
+    return results
 
 
 # ----------------------------------------------------------------------
@@ -170,13 +182,14 @@ def verify_induction_head():
           f"attn on [B] = {100*np.mean(attn_mass_b):.2f}%, P([B]) = {100*np.mean(prob_b_full):.2f}%")
     print(f"  Layer-1 head ABLATED:   accuracy = {acc_abl}/{n_trials} ({100*acc_abl/n_trials:.1f}%), "
           f"P([B]) = {100*np.mean(prob_b_abl):.2f}% (random baseline = {100/V:.2f}%)")
+    return {"full": acc_full / n_trials, "ablated": acc_abl / n_trials}
 
 
 # ----------------------------------------------------------------------
 # [3] Real Top-K Sparse Autoencoder (SAE) Disentangling Superposition
 # ----------------------------------------------------------------------
-def verify_sae_disentanglement():
-    rng = np.random.default_rng(137)
+def verify_sae_disentanglement(seed=137, verbose=True):
+    rng = np.random.default_rng(seed)
     d = 6       # compressed polysemantic residual stream dimension
     M = 16      # true ground-truth sparse semantic features (2.67x overcomplete!)
     H = 24      # SAE dictionary width
@@ -271,17 +284,88 @@ def verify_sae_disentanglement():
     best_match = np.max(cos_mat, axis=1)
     recovered = int(np.sum(best_match > 0.95))
 
-    print(f"\n[3] Real Top-K Sparse Autoencoder Disentangling Superposition (M={M} features in d={d} neurons -> H={H} SAE):")
+    if not verbose:
+        return recovered, r2
+    print(f"\n[3] Top-K sparse autoencoder on made-up data (M={M} features in d={d} neurons -> H={H} atoms), seed {seed}:")
     print(f"  Raw polysemantic neurons max alignment with true features = {raw_max_cos:.4f}")
     print(f"  Trained SAE reconstruction R^2                            = {r2:.5f}")
     print(f"  True features recovered (cos > 0.95)                      = {recovered}/{M} ({100*recovered/M:.1f}%)")
     print(f"  Mean / Min feature recovery cosine                        = {float(np.mean(best_match)):.5f} / {float(np.min(best_match)):.5f}")
+    return recovered, r2
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 61;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['ropeKernel', 'ropeFacts', 'inductionStats', 'untrainedScore'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+console.log(JSON.stringify({ facts: [10000, 500000].map(b => x.ropeFacts(b)), k: [24, 725, 2000].map(d => x.ropeKernel(d, 10000)),
+  stats: x.inductionStats(3000), untrained: x.untrainedScore(4000) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def check(rope, ind, seeds):
+    assert rope["shift"] < 1e-9
+    assert rope["facts_10000"][0] == 725 and abs(rope["facts_10000"][1] - 11779) < 2
+    assert ind["full"] == 1.0 and 0.10 < ind["ablated"] < 0.30             # well above 1/16, so not "random"
+    recovered = [r for r, _ in seeds]
+    assert min(recovered) < 12 and max(recovered) == 16 and 1 <= recovered.count(16) <= 5, recovered
+
+    page, got = run_page("llm_interp_viz.html")
+    for gone in ("collapses to random chance", "Δ ≈ 2,000", "1M Context", "128K+", "Monosemantic!", "frontier LLMs"):
+        assert gone not in page, gone
+    if got is None:
+        return
+    assert got["facts"][0]["negative"] == rope["facts_10000"][0] and got["facts"][1]["negative"] == rope["facts_500000"][0]
+    freqs = 10000.0 ** (-2.0 * np.arange(32) / 64)
+    assert np.allclose(got["k"], [np.mean(np.cos(d * freqs)) for d in (24, 725, 2000)], atol=1e-12)
+    st = got["stats"]
+    assert abs(st["full"]["top1"] - 1) < 1e-9 and 0.18 < st["ablated"]["top1"] < 0.32 and 0.13 < st["ablated"]["pB"] < 0.18, st
+    rng = np.random.default_rng(5)
+    w = 2 * np.pi * np.arange(8) / 8 + 0.18
+    atoms = rng.uniform(0, 2 * np.pi, size=(4000, 12))
+    expect = float(np.mean(np.sum(np.any(np.cos(w[None, :, None] - atoms[:, None, :]) > 0.96, axis=2), axis=1)))
+    assert abs(got["untrained"] - expect) < 0.1 and expect > 4, (got["untrained"], expect)
+    print({"page_ablated_top1": round(st["ablated"]["top1"], 3), "page_untrained_recovered": round(got["untrained"], 2)})
 
 
 if __name__ == "__main__":
     print("=" * 78)
-    print("LAB #61: MECHANISTIC INTERPRETABILITY — RoPE, INDUCTION HEADS & SAEs")
+    print("LAB #61: RoPE, INDUCTION CIRCUIT & SPARSE AUTOENCODER")
     print("=" * 78)
-    verify_rope()
-    verify_induction_head()
-    verify_sae_disentanglement()
+    rope = verify_rope()
+    ind = verify_induction_head()
+    seeds = [verify_sae_disentanglement(137)]
+    seeds += [verify_sae_disentanglement(k, verbose=False) for k in range(1, 9)]
+    print(f"  Features recovered over nine seeds (137, 1..8): {[r for r, _ in seeds]}")
+    check(rope, ind, seeds)
+    print("Lab #61 checks passed")

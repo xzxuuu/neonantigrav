@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59 and 60 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60 and 61 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -710,6 +710,17 @@ The SQUID interference law and screened curves, the hysteresis and the existence
 | E233 | Tilted washboard | The slope was capped far below the true value and the energy was drawn upside down, so the ball appeared to climb. Drawn with the true total current | Page |
 | E234 | “n=1,2 to 5.1e−4” | n = 2 was 1.1e−3, for other drive settings than the page’s. Script now uses the page’s settings | Script, `data/` |
 | E235 | “Identically to a double-slit”; “Fluxoid winding”; “defining the Volt worldwide” | A double slit follows cos², not \|cos\|; n is the nearest whole number of flux quanta; Josephson arrays realise the volt | Page |
+
+### Lab 61 (rotary positions, induction head, sparse autoencoder)
+
+The relative-position identity, the induction circuit copying every time, its sharp loss when the first head is removed, and the in-browser autoencoder finding all 8 directions are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E236 | Slow clocks pass 90° “around Δ ≈ 2,000 (K turns negative!)”; “1M context” buttons | K first turns negative at 725, from the middle bands; the slowest clock reaches 90° near 11,800. No long-context performance is shown. Both distances are now computed | Page, script |
+| E237 | Ablation: copying “collapses to random chance” | [B] stays the top answer about 20–25% of the time on the page (19% in the script), above chance, because it is in the context. The circuit’s weights are set by hand | Page, script, `data/` |
+| E238 | “Bright diagonal = monosemantic”; 8 of 8 recovered | The diagonal is bright by choice of atom; 12 untrained random atoms already “recover” about 5.4 of 8; each sample has one feature | Page |
+| E239 | Script: 16/16 recovered, R² > 0.98, ablation ~6% | One seed: 8 to 16 across nine; R² about 0.91; ablation 19% | Script, `data/` |
 
 ### Concept pass on labs 1–8
 

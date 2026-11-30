@@ -29,14 +29,14 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">⟨R_m q, R_n k⟩ = qᵀ R_(n−m) k · θ_k = base^(−2k/d)</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Inside frontier LLMs: multi-frequency RoPE phase clocks encode relative distance, 2-layer Induction Heads copy unseen patterns, and SAEs disentangle polysemantic neurons!
+          Three small models of mechanisms studied in language models: rotary position clocks, an induction circuit and a sparse autoencoder.
         </div>
       </div>
 
       <div class="flex items-center gap-1 flex-wrap shrink-0">
         <button data-tab="rope" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">RoPE Clocks ⊙</button>
         <button data-tab="induction" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Induction Head</button>
-        <button data-tab="sae" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Live SAE Disentangler</button>
+        <button data-tab="sae" class="tab-btn px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer">Sparse Autoencoder</button>
       </div>
     </div>
 
@@ -47,7 +47,7 @@
           <canvas id="ropeClockCanvas" class="w-full h-[265px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              8 Coupled 2D RoPE Subspaces (Fast Local → Slow Long-Context Clocks ⊙)
+              8 of the 32 rotating pairs (Fast Local → Slow Long-Context Clocks ⊙)
             </span>
             <span id="ropeKernelPill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style="color:#34d399;border-color:rgba(52,211,153,0.65)">
               K(Δ) = +0.584
@@ -66,9 +66,9 @@
 
           <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
             <div class="flex items-center gap-1 flex-wrap">
-              <button data-base="10000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10k (Classic 4K)</button>
-              <button data-base="500000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 500k (NTK 128K+)</button>
-              <button data-base="10000000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10M (1M Context)</button>
+              <button data-base="10000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10k</button>
+              <button data-base="500000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 500k</button>
+              <button data-base="10000000" class="base-btn px-2 py-0.5 text-[10px] font-mono font-semibold rounded border cursor-pointer">Base 10M</button>
             </div>
             <button id="btnSpinRope" class="px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">▶ Sweep Δ</button>
           </div>
@@ -78,7 +78,7 @@
       <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Long-Term Attention Kernel K(Δ) = (2/d) ∑ cos(Δ·θ_k)</span>
+            <span>Mean clock cosine K(Δ) = (2/d) ∑ cos(Δ·θ_k)</span>
             <span class="flex items-center gap-2">
               <span style="color:#38bdf8">━ Active Base</span>
               <span style="color:#fbbf24">┄ 10k Ref</span>
@@ -88,7 +88,7 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Why NTK Base Scaling unlocks 1M+ context:</strong> At base = 10k, slow clock hands wrap past 90° around Δ ≈ 2,000 tokens (K(Δ) turns negative!). Raising the base stretches low-frequency clocks while keeping fast local clocks crisp.
+          <strong class="text-[var(--foreground)]">What a larger base does:</strong> it slows the slow clocks, so offsets stay distinguishable further out. <span id="ropeFacts"></span> Whether a model then works well at long range is not tested here.
         </div>
       </div>
     </div>
@@ -128,18 +128,18 @@
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Attn Mass on [B]</div>
             <div id="valIndAttn" class="text-lg font-mono font-bold" style="color:#fbbf24">99.9%</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">K-Composition Lock</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">attention of head 2</div>
           </div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Causal Intervention (Mechanistic Ablation)</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Remove a head (ablation)</div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button id="btnAblate" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">Layer-1 Head: Active ✓</button>
             <button id="btnNewSeq" class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">↺ Random Unseen Sequence</button>
           </div>
           <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">
-            Toggle <strong>Ablate Layer-1</strong> to sever K-composition: without the Previous-Token Head writing <span class="font-mono">[A]</span> into <span class="font-mono">[B]</span>'s key subspace, the Induction Head goes completely blind and copying collapses to random chance!
+            Click the Layer-1 button to remove the previous-token head. The second head then cannot find what followed [A], and spreads its attention over the context. [B] is still somewhat favoured because it is in that context. <span id="indStats"></span>
           </div>
         </div>
 
@@ -190,16 +190,23 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Feature Alignment Matrix |W_trueᵀ W_SAE| (Bright Diagonal = Monosemantic!)</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Best atom for each feature, against all features (the diagonal is bright by choice of atom)</div>
           <canvas id="saeMatCanvas" class="w-full h-[180px] rounded"></canvas>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Breaking Superposition:</strong> 8 features packed into a 2D octagon make both raw neurons completely polysemantic. Training a Top-K Sparse Autoencoder with dead-latent resampling snaps the 12 SAE dictionary arrows straight onto all 8 hidden rays!
+          <strong class="text-[var(--foreground)]">What this shows:</strong> 8 directions share 2 neurons, and each sample uses just one of them, so training amounts to finding 8 clusters of points. <span id="saeBaseline"></span> Real activations are far harder.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: some things a language model does can be traced to small mechanisms that are simple enough to take apart.</strong> The three tabs are separate examples; none uses another, and none is a trained language model.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Rotary positions.</strong> Rotating queries and keys by their positions makes their dot product depend only on the distance between them. That is an exact identity.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Induction circuit.</strong> Two attention heads with weights chosen by hand, so that after [A] … [A] they point to what followed the first [A]. It copies by construction; what you can test is what breaks when one head is removed.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Sparse autoencoder.</strong> This one really is trained in your browser, on made-up data whose true directions are known, so success can be checked. Compare with untrained atoms: some already count as “recovered”.</p>
+</section>
 
 <script>
 (() => {
@@ -239,7 +246,17 @@
     return s / half;
   }
 
+  // first distance at which K turns negative, and at which the slowest clock reaches 90°
+  function ropeFacts(base) {
+    let d = 0;
+    while (d < 200000 && ropeKernel(d, base) >= 0) d++;
+    return { negative: d < 200000 ? d : null, quarter: Math.PI / 2 * Math.pow(base, 62 / D_ROPE) };
+  }
+  const factsCache = {};
+
   function drawRope() {
+    const facts = factsCache[ropeBase] ||= ropeFacts(ropeBase);
+    document.getElementById('ropeFacts').textContent = `At base ${ropeBase.toLocaleString()}: the average K(Δ) first turns negative at Δ = ${facts.negative === null ? 'over 200,000' : facts.negative.toLocaleString()}, and the slowest clock reaches 90° only at Δ ≈ ${Math.round(facts.quarter).toLocaleString()}.`;
     const kVal = ropeKernel(ropeDelta, ropeBase);
     deltaVal.textContent = `Δ = ${ropeDelta.toLocaleString()} tokens`;
     ropeKernelPill.textContent = `K(Δ) = ${kVal >= 0 ? '+' : ''}${kVal.toFixed(3)}`;
@@ -383,7 +400,8 @@
     seq[T_IND - 1] = tokA;
   }
 
-  function runAndDrawInduction() {
+  // the circuit itself: attention tables and next-token probabilities for the sequence in `seq`
+  function inductionCircuit(ablate) {
     const n = T_IND;
     // Layer 1: Previous-Token Head A1
     const A1 = Array.from({ length: n }, () => new Float64Array(n));
@@ -402,7 +420,7 @@
 
     // Build prev-token subspace key K2[t] (zero if ablated!)
     const K2 = Array.from({ length: n }, () => new Float64Array(V_IND));
-    if (!ablateL1) {
+    if (!ablate) {
       for (let i = 0; i < n; i++) {
         for (let j = 0; j <= i; j++) K2[i][seq[j]] += A1[i][j];
       }
@@ -431,6 +449,29 @@
     let pSum = 0;
     for (let v = 0; v < V_IND; v++) { probs[v] = Math.exp(10 * outVec[v] - maxO); pSum += probs[v]; }
     for (let v = 0; v < V_IND; v++) probs[v] /= pSum;
+
+    return { A1, A2, probs };
+  }
+
+  // top-1 rate and mean probability of [B] over many fresh sequences, with and without the first head
+  function inductionStats(trials = 600) {
+    const keep = [seq, idxA, tokA, tokB];
+    const out = { full: { top1: 0, pB: 0 }, ablated: { top1: 0, pB: 0 } };
+    for (let t = 0; t < trials; t++) {
+      makeInductionSeq();
+      for (const [name, ablate] of [['full', false], ['ablated', true]]) {
+        const { probs } = inductionCircuit(ablate);
+        if (probs.indexOf(Math.max(...probs)) === tokB) out[name].top1 += 1 / trials;
+        out[name].pB += probs[tokB] / trials;
+      }
+    }
+    [seq, idxA, tokA, tokB] = keep;
+    return out;
+  }
+
+  function runAndDrawInduction() {
+    const n = T_IND;
+    const { A1, A2, probs } = inductionCircuit(ablateL1);
 
     let bestV = 0;
     for (let v = 1; v < V_IND; v++) if (probs[v] > probs[bestV]) bestV = v;
@@ -600,6 +641,16 @@
     drawSAE();
   }
 
+  // how many true directions have some atom within cos > 0.96
+  const recoveredBy = atoms => W_TRUE.filter(w => atoms.some(v => w[0] * v[0] + w[1] * v[1] > 0.96)).length;
+  function untrainedScore(trials = 2000) {
+    let total = 0;
+    for (let t = 0; t < trials; t++) {
+      total += recoveredBy(Array.from({ length: H_SAE }, () => { const a = Math.random() * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; }));
+    }
+    return total / trials;
+  }
+
   function drawSAE() {
     // Evaluate R^2 and true-feature recovery
     let sse = 0, sst = 0;
@@ -740,15 +791,15 @@
     paneSAE.classList.toggle('hidden', t !== 'sae');
     if (t === 'rope') {
       eqBadge.textContent = '⟨R_m q, R_n k⟩ = qᵀ R_(n−m) k · θ_k = base^(−2k/d)';
-      subDesc.textContent = 'Multi-frequency 2D RoPE phase clocks encode relative token offset Δ = n − m; raising the base extends long-context reach via NTK scaling.';
+      subDesc.textContent = 'Rotating queries and keys by their positions makes their product depend only on the distance Δ between them.';
       drawRope();
     } else if (t === 'induction') {
       eqBadge.textContent = 'Layer-1 Prev-Token Head ∘ Layer-2 Induction Head ([A][B]…[A] → [B])';
-      subDesc.textContent = 'Exact 2-layer K-composition circuit: ablating Layer 1 destroys in-context copying instantaneously!';
+      subDesc.textContent = 'Two hand-built attention heads that copy what followed the same token earlier. Remove the first and see what is left.';
       runAndDrawInduction();
     } else {
       eqBadge.textContent = 'Top-K Sparse Autoencoder · x̂ = W_dec TopK(W_enc x) · Dead-Latent Resampling';
-      subDesc.textContent = 'Watch a real Top-K Sparse Autoencoder trained live in-browser disentangle 8 superposed concepts out of 2 polysemantic residual neurons!';
+      subDesc.textContent = 'A small sparse autoencoder trained here on data made from 8 known directions in 2 dimensions.';
       drawSAE();
     }
     updateButtons();
@@ -801,6 +852,9 @@
   });
 
   makeInductionSeq();
+  const stats = inductionStats();
+  document.getElementById('indStats').textContent = `Over 600 random sequences: with both heads [B] is the top answer ${(100 * stats.full.top1).toFixed(0)}% of the time; with head 1 removed ${(100 * stats.ablated.top1).toFixed(0)}%, mean P([B]) ${(100 * stats.ablated.pB).toFixed(1)}% against ${(100 / V_IND).toFixed(1)}% for a guess.`;
+  document.getElementById('saeBaseline').textContent = `With ${H_SAE} untrained random atoms, ${untrainedScore().toFixed(1)} of ${M_SAE} directions already count as recovered.`;
   initSAE();
   trainSAEEpochs(60);
   deltaSlider.value = String(deltaToSlider(ropeDelta));
