@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68 and 69 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69 and 70 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -810,6 +810,17 @@ The 15,037 shapes, the single lowest shape of HPHPHPHPHHPH (E = −5), the 36 of
 | E270 | A spin-glass landscape with five dots for “36 traps”, beside the other sequence’s numbers | It was drawn by hand. Both sequences now use the same computed picture and their own numbers | Page, script |
 | E271 | The unique-fold sequence was “discovered”; r(Q,E) marks the funnel | It was picked: 18 of 792 sequences with seven H beads have one lowest shape. The correlation does not separate the two sequences | Page, script, `data/` |
 | E272 | A bias gives a 5.3×10³⁸ speedup; “less than a single hydrogen bond” | That divided two different models. Within Zwanzig’s model ε = 0 takes 8.2e24 years and ε = 2 takes 97.3 μs. The hydrogen-bond remark is removed | Page, script, `data/` |
+
+### Lab 70 (Turing patterns and Eigen’s error threshold)
+
+Re λ(0) = −0.100, d_c = 8.568, the unstable band and k* = 0.486, the Gray–Scott patterns and the Eigen figures (q_c = 0.1087, 49.4% → 0.0003%) are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E273 | An “emergent” 1D Turing wave | It was a drawn cosine with a typed amplitude. The page now simulates the equations on a line: flat below d_c, a standing pattern above it (wavelength 11.6 at ratio 20) | Page, script |
+| E274 | The 2D FFT “matches” k* with 0.494 | One seed. Seeds 70–75 give 0.49 to 0.55, with wavenumber steps of about 0.17 | Script, `data/` |
+| E275 | An activator–inhibitor pair; Gray–Scott patterns as Turing’s instability | Schnakenberg is activator–substrate; the Gray–Scott background is stable and its patterns grow from painted patches | Page |
+| E276 | “RNA Virus Edge (q = 0.10)”; the threshold “explains why DNA error correction had to evolve” | A one-peak toy of about 20 sites; real per-base error rates are far smaller (from general knowledge). The claims are now stated as ideas it has motivated | Page |
 
 ### Concept pass on labs 1–8
 

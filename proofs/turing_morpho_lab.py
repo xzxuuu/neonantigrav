@@ -12,8 +12,10 @@ and genetic information survival:
      diffusion (tr J_0 < 0, det J_0 > 0 => Re lambda(0) < 0), yet becomes
      SPONTANEOUSLY UNSTABLE at a finite band of Turing wavenumbers k* > 0
      (lambda(k*) > 0) once D_v / D_u exceeds the exact critical ratio d_c!
-   - Integrates the 2D nonlinear Schnakenberg PDE on a 48x48 periodic grid and
-     verifies its 2D FFT radial power spectrum peaks directly near k*!
+   - Integrates the 2D nonlinear PDE for several noise seeds; the strongest Fourier wavenumber lands
+     near k* (the box only allows steps of about 0.17 in each direction).
+   - Integrates the same equations on a line, as the page does, below and above the critical ratio.
+   Schnakenberg is an activator-substrate system. The page's own code is run in node and compared.
 
 2. 2D Gray–Scott Reaction–Diffusion Morphogenesis (Pearson 1993):
      du/dt = D_u lap(u) - u v^2 + F (1 - u)
@@ -32,6 +34,11 @@ and genetic information survival:
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -101,33 +108,49 @@ def verify_turing_instability():
     L_box = 36.0
     dx = L_box / N
     dt = 0.004  # CFL: Dv * dt / dx^2 = 20 * 0.004 / 0.5625 = 0.142 < 0.25!
-    rng = np.random.default_rng(70)
-    u = u_star + 0.02 * rng.standard_normal((N, N))
-    v = v_star + 0.02 * rng.standard_normal((N, N))
 
     def lap2d(Z):
         return (np.roll(Z, 1, 0) + np.roll(Z, -1, 0) + np.roll(Z, 1, 1) + np.roll(Z, -1, 1) - 4.0 * Z) / (dx * dx)
 
-    for _ in range(6500):  # T = 26.0 time units -> full nonlinear Turing saturation!
-        u2v = u * u * v
-        du = Du * lap2d(u) + a - u + u2v
-        dv = Dv * lap2d(v) + b - u2v
-        u = u + dt * du
-        v = v + dt * dv
-
-    # Measure 2D FFT dominant radial wavenumber k_fft!
-    u_cent = u - np.mean(u)
-    amp = float(np.max(u) - np.min(u))
-    psd = np.abs(np.fft.fft2(u_cent)) ** 2
-    freqs = np.fft.fftfreq(N, d=dx) * 2.0 * math.pi
-    kx, ky = np.meshgrid(freqs, freqs)
-    kr = np.hypot(kx, ky)
-    psd[0, 0] = 0.0
-    max_flat = int(np.argmax(psd))
-    k_fft = float(kr.ravel()[max_flat])
-    print(f"  2D Nonlinear PDE (48x48, L=36): pattern contrast = {amp:.3f}, dominant 2D FFT k = {k_fft:.3f} (linear theory k* = {k_star:.3f}!)")
-    assert amp > 0.6 and abs(k_fft - k_star) < 0.28
+    peaks, amps = [], []
+    for seed in range(70, 76):
+        rng = np.random.default_rng(seed)
+        u = u_star + 0.02 * rng.standard_normal((N, N))
+        v = v_star + 0.02 * rng.standard_normal((N, N))
+        for _ in range(6500):  # t = 26
+            u2v = u * u * v
+            u, v = u + dt * (Du * lap2d(u) + a - u + u2v), v + dt * (Dv * lap2d(v) + b - u2v)
+        psd = np.abs(np.fft.fft2(u - np.mean(u))) ** 2
+        freqs = np.fft.fftfreq(N, d=dx) * 2.0 * math.pi
+        kx, ky = np.meshgrid(freqs, freqs)
+        psd[0, 0] = 0.0
+        peaks.append(float(np.hypot(kx, ky).ravel()[int(np.argmax(psd))]))
+        amps.append(float(np.max(u) - np.min(u)))
+    k_fft, amp = peaks[0], amps[0]
+    print(f"  2D PDE (48x48, L=36), seeds 70-75: strongest wavenumber {min(peaks):.3f} to {max(peaks):.3f} (linear k* = {k_star:.3f})")
+    assert min(amps) > 0.6 and max(abs(p - k_star) for p in peaks) < 0.1
     return {"d_crit": d_crit, "k_star": k_star, "k_fft": k_fft, "amp": amp}
+
+
+def schnak_1d(d, N=100, length=52.0, T=150.0):
+    """The page's line simulation: closed ends, fixed small starting noise."""
+    dx = length / N
+    steps = int(math.ceil(T / min(0.02, 0.2 * dx * dx / d)))
+    dt = T / steps
+    u = 1.0 + 0.01 * np.sin(12.9898 * (np.arange(N) + 1))
+    v = np.full(N, 0.9)
+    c = dt / (dx * dx)
+
+    def lap(z):
+        p = np.concatenate(([z[0]], z, [z[-1]]))
+        return p[:-2] - 2 * z + p[2:]
+
+    for _ in range(steps):
+        uuv = u * u * v
+        u, v = u + c * lap(u) + dt * (0.1 - u + uuv), v + c * d * lap(v) + dt * (0.9 - uuv)
+    cos = np.cos(np.pi * np.arange(1, 31)[:, None] * (np.arange(N) + 0.5) / N)
+    mode = int(np.argmax(np.abs(cos @ (u - 1.0)))) + 1
+    return {"amp": float(u.max() - u.min()), "wavelength": 2 * length / mode}
 
 
 # =============================================================================
@@ -231,15 +254,74 @@ def verify_eigen_error_catastrophe():
         if abs(q - 0.13) < 1e-6:
             x0_high = x0
 
-    print(f"\n  PROVED: Master genome collapses from {100*x0_low:.1f}% (q=0.03) -> {100*x0_high:.4f}% (q=0.13) across q_c = {q_c_exact:.4f}!")
+    print(f"\n  In this toy the best sequence's share falls from {100*x0_low:.1f}% (q=0.03) -> {100*x0_high:.4f}% (q=0.13) across q_c = {q_c_exact:.4f}!")
     assert x0_low > 0.45 and x0_high < 0.005
     return {"q_c_exact": q_c_exact, "x0_low": x0_low, "x0_high": x0_high}
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['runSchnak1D', 'schnakLambda'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = {};
+for (const d of [2, 20]) { const r = x.runSchnak1D(d); out[d] = { amp: r.amp, wavelength: r.wavelength }; }
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(tur):
+    print("\n" + "=" * 78)
+    print("[4] THE LINE SIMULATION, AND THE PAGE'S OWN CODE")
+    print("=" * 78)
+    below, above = schnak_1d(2.0), schnak_1d(20.0)
+    print(f"  d = 2: u ranges over {below['amp']:.4f} (no pattern);  d = 20: {above['amp']:.2f}, wavelength {above['wavelength']:.1f} "
+          f"(linear 2 pi / k* = {2 * math.pi / tur['k_star']:.1f})")
+    assert below["amp"] < 0.01 and above["amp"] > 0.5
+    assert abs(above["wavelength"] - 2 * math.pi / tur["k_star"]) < 2.5
+    html, page = run_page("turing_morpho_viz.html")
+    for gone in ["Emergent 1D", "-0.55 * amp", "RNA Virus Edge", "explains why DNA error correction"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    for d, mine in [("2", below), ("20", above)]:
+        assert abs(page[d]["amp"] - mine["amp"]) < 1e-6 and page[d]["wavelength"] == mine["wavelength"]
+    print("  the page's line simulation gives the same numbers")
+
+
 def main():
-    verify_turing_instability()
+    tur = verify_turing_instability()
     verify_gray_scott_phases()
     verify_eigen_error_catastrophe()
+    verify_page(tur)
     print("\n" + "=" * 78)
     print("ALL LAB #70 TURING MORPHOGENESIS & EIGEN QUASISPECIES CHECKS PASSED")
     print("=" * 78)

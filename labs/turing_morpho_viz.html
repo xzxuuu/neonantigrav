@@ -110,12 +110,12 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Turing Morphogenesis (Reaction–Diffusion) &amp; Eigen's Error Catastrophe</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Paint live 2D Gray–Scott biological patterns (spots, stripes, coral mitosis), verify Alan Turing's (1952) diffusion-driven instability λ(k) &gt; 0, and witness Eigen's (1971) genetic error threshold q_c = ln(σ)/L.
+          Paint live 2D Gray–Scott biological patterns (spots, stripes, coral mitosis), compute Turing’s (1952) diffusion-driven instability and watch it grow on a line, and, as a separate subject, Eigen’s (1971) error threshold q_c ≈ ln(σ)/L.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
         <button class="tab-btn active" data-tab="morpho">Live 2D Turing Morphogenesis</button>
-        <button class="tab-btn" data-tab="dispersion">Turing Dispersion λ(k) Proof</button>
+        <button class="tab-btn" data-tab="dispersion">Turing Dispersion λ(k)</button>
         <button class="tab-btn" data-tab="eigen">Eigen Quasispecies Error Cliff</button>
       </div>
     </div>
@@ -126,7 +126,7 @@
     <div id="tab-morpho" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Live 2D Gray–Scott Reaction–Diffusion (96×96) · Click &amp; Drag to Paint Morphogen!</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Live 2D Gray–Scott Reaction–Diffusion (96×96) · Click &amp; drag to paint V</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="gsRegimeBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Zebra Labyrinth (F=0.042, k=0.060)</span>
         </div>
         <canvas id="gsCanvas" style="height: 360px; cursor: crosshair; image-rendering: auto;"></canvas>
@@ -154,7 +154,7 @@
               <button class="pill-btn active" data-gs="stripes">Zebra Labyrinth</button>
               <button class="pill-btn" data-gs="mitosis">Cell Mitosis</button>
               <button class="pill-btn" data-gs="coral">Coral Branching</button>
-              <button class="pill-btn" data-gs="waves">Pulsing Waves</button>
+              <button class="pill-btn" data-gs="waves">Waves (faint)</button>
             </div>
           </div>
           <div>
@@ -179,7 +179,7 @@
         </div>
 
         <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
-          <strong>Turing's Paradox (1952):</strong> Diffusion normally erases structure — yet when a slow local <em>activator</em> couples to a fast long-range <em>inhibitor</em>, diffusion breaks spatial symmetry and crystallizes leopard spots, zebra stripes, and self-dividing cells!
+          <strong>Turing’s idea (1952):</strong> diffusion usually smooths things out, yet with two reacting substances of different speeds it can make a uniform mixture break into a pattern. The Gray–Scott patterns here are relatives: they grow from the patches you paint, because the plain background is stable to small ripples. Names such as spots or mitosis describe the look only.
         </div>
       </div>
     </div>
@@ -194,8 +194,9 @@
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="dispBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">TURING INSTABILITY ACTIVE (k* = 0.486)</span>
         </div>
         <canvas id="dispCanvas" style="height: 220px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Emergent 1D Turing Morphogen Wave u(x) (Cyan) &amp; Inhibitor v(x) (Gold) at Selected Wavelength 2π / k*</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Simulation on a line: u and the substrate v, starting from small noise</div>
         <canvas id="wave1dCanvas" style="height: 120px;"></canvas>
+        <p class="text-[11px] leading-snug px-1" id="wave1dNote" style="color: var(--muted);">…</p>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
@@ -215,7 +216,7 @@
         <div class="subcard p-2.5 space-y-2.5">
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span style="color: var(--muted);">Inhibitor / Activator Diffusion Ratio D_v / D_u</span>
+              <span style="color: var(--muted);">Diffusion Ratio D_v / D_u (substrate / activator)</span>
               <span class="mono font-bold" id="lblDispRatio" style="color: var(--gold);">20.0× (d_c = 8.57)</span>
             </div>
             <input type="range" id="slDispRatio" min="1.0" max="32.0" step="0.5" value="20.0" />
@@ -233,7 +234,7 @@
             For Schnakenberg (<span class="mono">a = 0.1, b = 0.9</span>), the homogeneous equilibrium <span class="mono">(u*, v*) = (1, 0.9)</span> has <span class="mono">tr(J₀) = −0.2 &lt; 0</span> and <span class="mono">det(J₀) = +1 &gt; 0</span>: any spatially uniform perturbation decays exponentially!
           </p>
           <p>
-            Yet once the inhibitor diffuses at least <strong>8.57× faster</strong> than the activator, <span class="mono">det(J(k))</span> turns negative across a finite band <span class="mono">k ∈ [0.27, 0.82]</span>, selecting a precise biological stripe/spot spacing <span class="mono">Λ = 2π / k*</span>!
+            Yet once v diffuses at least <strong>8.57× faster</strong> than the activator, <span class="mono">det(J(k))</span> turns negative across a finite band <span class="mono">k ∈ [0.27, 0.82]</span>, so ripples of about the spacing <span class="mono">Λ = 2π / k*</span> grow fastest. Here v is a substrate that u consumes (an activator–substrate system).
           </p>
         </div>
       </div>
@@ -291,18 +292,24 @@
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button class="pill-btn active" data-eq="0.03">Healthy (q=0.03)</button>
-            <button class="pill-btn" data-eq="0.10">RNA Virus Edge (q=0.10)</button>
+            <button class="pill-btn" data-eq="0.10">Near threshold (q=0.10)</button>
             <button class="pill-btn" data-eq="0.15">Error Catastrophe (q=0.15)</button>
           </div>
         </div>
 
         <div class="subcard p-2.5 flex-1 text-[11px] leading-relaxed" style="color: var(--muted);">
-          <strong>Eigen's Information Limit (L &lt; ln σ / q):</strong> Push <span class="mono">q</span> past <span class="mono">q_c</span> to watch the genetic cloud catastrophically delocalize into uniform random noise! This exact threshold is exploited by lethal-mutagenesis antiviral drugs and explains why DNA error correction had to evolve before complex life.
+          <strong>Eigen's Information Limit (L &lt; ln σ / q):</strong> Push <span class="mono">q</span> past <span class="mono">q_c</span> and the population stops clustering around the best sequence. This is a toy with one favoured sequence of 20 or so bits. The idea has motivated work on antiviral drugs that raise mutation rates and on the origin of error correction; nothing here shows either. Real per-base error rates, in RNA viruses too, are far smaller than these, with far longer genomes.
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea (tabs 1 and 2): spreading out can create a pattern instead of destroying it.</strong> Tab 3 is a separate subject, a threshold for how much copying error inheritance can survive.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Dispersion.</strong> Linear mathematics: for one chosen reaction (Schnakenberg), which ripple wavelengths grow. The curve below it is a numerical simulation of the same equations; below the critical ratio no pattern appears.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Painted patterns.</strong> A numerical simulation of a different reaction (Gray–Scott). Resemblance to animal coats or cells is not evidence that they form this way.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Eigen.</strong> Exact eigenvector computations for a toy model with one favoured sequence.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -621,7 +628,8 @@
     ctx.fillText('Spatial Wavenumber k (k = 0 Uniform → High Frequency)', padL + pw / 2, h - 6 * dpr);
     ctx.restore();
 
-    // --- 1D Emergent Morphogen Wave Sub-Canvas ---
+    // --- 1D simulation of the same equations, drawn as departures from the uniform state ---
+    const sim = runSchnak1D(dRatio);
     const wCtx = wave1dCanvas.getContext('2d');
     const wm = resizeCanvas(wave1dCanvas);
     wCtx.save();
@@ -629,37 +637,53 @@
     wCtx.fillRect(0, 0, wm.w, wm.h);
     const wL = 24 * wm.dpr, wR = 16 * wm.dpr, wT = 14 * wm.dpr, wB = 18 * wm.dpr;
     const ww = wm.w - wL - wR, wh = wm.h - wT - wB;
-    const amp = active ? Math.min(0.85, 0.25 + bestLam * 2.2) : 0.02;
-    const kw = active ? bestK : 0.48;
-    const Lx = 52;
-    const wx = x => wL + (x / Lx) * ww;
-    const wy = val => wT + wh / 2 - val * (wh * 0.42);
-
+    const scale = Math.max(0.5, sim.maxAbs);
+    const wx = i => wL + (i / (sim.u.length - 1)) * ww;
+    const wy = val => wT + wh / 2 - (val / scale) * (wh * 0.48);
     wCtx.strokeStyle = pal.grid;
     wCtx.beginPath(); wCtx.moveTo(wL, wy(0)); wCtx.lineTo(wL + ww, wy(0)); wCtx.stroke();
-    // Activator u(x)
-    wCtx.strokeStyle = pal.accent;
-    wCtx.lineWidth = 2.3 * wm.dpr;
-    wCtx.beginPath();
-    for (let i = 0; i <= 140; i++) {
-      const x = (i / 140) * Lx;
-      const u = amp * Math.cos(kw * x);
-      i === 0 ? wCtx.moveTo(wx(x), wy(u)) : wCtx.lineTo(wx(x), wy(u));
-    }
-    wCtx.stroke();
-    // Inhibitor v(x) (out-of-phase in Schnakenberg!)
-    wCtx.strokeStyle = pal.gold;
-    wCtx.setLineDash([4 * wm.dpr, 3 * wm.dpr]);
-    wCtx.lineWidth = 1.8 * wm.dpr;
-    wCtx.beginPath();
-    for (let i = 0; i <= 140; i++) {
-      const x = (i / 140) * Lx;
-      const v = -0.55 * amp * Math.cos(kw * x);
-      i === 0 ? wCtx.moveTo(wx(x), wy(v)) : wCtx.lineTo(wx(x), wy(v));
-    }
-    wCtx.stroke();
+    [[sim.u, 1.0, pal.accent, []], [sim.v, 0.9, pal.gold, [4 * wm.dpr, 3 * wm.dpr]]].forEach(([arr, rest, col, dash]) => {
+      wCtx.strokeStyle = col;
+      wCtx.lineWidth = 2 * wm.dpr;
+      wCtx.setLineDash(dash);
+      wCtx.beginPath();
+      arr.forEach((val, i) => (i === 0 ? wCtx.moveTo(wx(i), wy(val - rest)) : wCtx.lineTo(wx(i), wy(val - rest))));
+      wCtx.stroke();
+    });
     wCtx.setLineDash([]);
     wCtx.restore();
+    document.getElementById('wave1dNote').textContent = sim.amp > 0.05
+      ? `At t = 150: a standing pattern with wavelength ${sim.wavelength.toFixed(1)} (linear theory ${waveL.toFixed(1)}), u ranging over ${sim.amp.toFixed(2)}. Solid u, dashed v.`
+      : `At t = 150: u ranges over only ${sim.amp.toFixed(3)}; the small starting noise ${active ? 'is still growing, slowly' : 'has not grown into a pattern'}. Solid u, dashed v.`;
+  }
+
+  // Schnakenberg on a line of length 52 with closed ends, from fixed small noise, up to t = 150
+  const schnakCache = {};
+  function runSchnak1D(d) {
+    if (schnakCache[d]) return schnakCache[d];
+    const N = 100, dx = 52 / N, T = 150;
+    const steps = Math.ceil(T / Math.min(0.02, 0.2 * dx * dx / d)), dt = T / steps;
+    let u = new Float64Array(N), v = new Float64Array(N), un = new Float64Array(N), vn = new Float64Array(N);
+    for (let i = 0; i < N; i++) { u[i] = 1 + 0.01 * Math.sin(12.9898 * (i + 1)); v[i] = 0.9; }
+    const c = dt / (dx * dx);
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < N; i++) {
+        const a = i ? i - 1 : 0, b = i < N - 1 ? i + 1 : N - 1;
+        const uuv = u[i] * u[i] * v[i];
+        un[i] = u[i] + c * (u[a] - 2 * u[i] + u[b]) + dt * (0.1 - u[i] + uuv);
+        vn[i] = v[i] + c * d * (v[a] - 2 * v[i] + v[b]) + dt * (0.9 - uuv);
+      }
+      [u, un] = [un, u]; [v, vn] = [vn, v];
+    }
+    let mode = 1, power = 0;
+    for (let m = 1; m <= 30; m++) {
+      let acc = 0;
+      for (let i = 0; i < N; i++) acc += (u[i] - 1) * Math.cos(Math.PI * m * (i + 0.5) / N);
+      if (Math.abs(acc) > power) { power = Math.abs(acc); mode = m; }
+    }
+    const amp = Math.max(...u) - Math.min(...u);
+    const maxAbs = Math.max(...Array.from(u, x => Math.abs(x - 1)), ...Array.from(v, x => Math.abs(x - 0.9)));
+    return (schnakCache[d] = { u: Array.from(u), v: Array.from(v), amp, maxAbs, mode, wavelength: 104 / mode });
   }
 
   slDispRatio.addEventListener('input', drawDispersion);
