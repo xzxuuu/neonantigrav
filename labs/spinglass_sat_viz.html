@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Spin Glasses, Ultrametricity & Random 3-SAT</title>
+<title>Spin Glasses, Frustration & Random 3-SAT</title>
 <script src="../shared/lab-bridge.js"></script>
 <script src="../shared/tailwindcss.min.js"></script>
 <style>
@@ -29,7 +29,7 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">H = −∑ J_ij s_i s_j · ∏_□ J_ij = −1 (Frustrated)</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Random ±J bonds create topologically frustrated plaquettes (invariant under ℤ₂ gauge flips) and shatter the energy landscape into twin-replica metastable valleys!
+          With random ±J bonds, many squares cannot have all four bonds satisfied at once.
         </div>
       </div>
 
@@ -66,14 +66,14 @@
             <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Ferromagnet = −2.00</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
-            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Twin Replica |q_AB|</div>
+            <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Overlap of two runs |q_AB|</div>
             <div id="valOverlap" class="text-base font-mono font-bold" style="color:#a78bfa">0.240</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">RSB valley overlap</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">same bonds, separate anneals</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Unsatisfied Bonds</div>
             <div id="valUnsat" class="text-base font-mono font-bold" style="color:#fb7185">17.0%</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">Irreducible conflict</div>
+            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">in the present state</div>
           </div>
         </div>
 
@@ -102,7 +102,7 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Parisi RSB &amp; Gauge Symmetry:</strong> Click <em>ℤ₂ Gauge Flip</em> to flip random spins &amp; bonds — notice every frustrated amber ring stays <strong>100% locked</strong>! Annealing two independent replicas A &amp; B freezes them into distinct valleys with partial overlap |q_AB| &lt; 1.
+          <strong class="text-[var(--foreground)]">Gauge symmetry:</strong> <em>ℤ₂ Gauge Flip</em> reverses random spins together with all their bonds. Every square keeps the product of its bonds, so the frustrated rings do not move; this is an identity, checked on screen. Two anneals with the same bonds usually end in different states (|q_AB| below 1).
         </div>
       </div>
     </div>
@@ -114,25 +114,25 @@
           <canvas id="satChartCanvas" class="w-full h-[270px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              Live Exact DPLL Random 3-SAT (N = 36 vars)
+              Complete DPLL search on random 3-SAT (N = 36)
             </span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur flex items-center gap-2">
               <span style="color:#34d399">━ P(SAT)</span>
-              <span style="color:#fbbf24">━ DPLL Backtracks (Easy–Hard–Easy)</span>
+              <span style="color:#fbbf24">━ Mean DPLL search nodes</span>
             </span>
           </div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
           <div class="flex items-center justify-between text-xs">
-            <label for="alphaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Clause-to-Variable Ratio α = M / N (Critical Cliff α_c ≈ 4.267)</label>
+            <label for="alphaSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Clause-to-Variable Ratio α = M / N (large-N threshold α_c ≈ 4.27)</label>
             <span id="alphaVal" class="font-mono font-bold text-xs text-[var(--primary)]">4.25 (M = 153)</span>
           </div>
           <input id="alphaSlider" type="range" min="1.50" max="6.50" step="0.25" value="4.25" class="w-full cursor-pointer" />
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <div class="flex items-center gap-1 flex-wrap">
               <button data-a="2.50" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=2.5 (Easy SAT)</button>
-              <button data-a="4.25" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=4.25 (Hard Cliff)</button>
+              <button data-a="4.25" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=4.25 (Near threshold)</button>
               <button data-a="6.00" class="a-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">α=6.0 (Easy UNSAT)</button>
             </div>
             <div class="flex items-center gap-1.5">
@@ -147,27 +147,35 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Batch P(SAT)</div>
-            <div id="valSatProb" class="text-base font-mono font-bold" style="color:#34d399">58.3%</div>
+            <div id="valSatProb" class="text-base font-mono font-bold" style="color:#34d399">…</div>
             <div id="valSatRegime" class="text-[10px] font-mono" style="color:#fbbf24">CRITICAL CLIFF</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Mean DPLL Nodes</div>
-            <div id="valSatNodes" class="text-base font-mono font-bold" style="color:#fbbf24">64.2</div>
-            <div id="valSatMax" class="text-[10px] font-mono text-[var(--muted-foreground)]">Max 218 backtracks</div>
+            <div id="valSatNodes" class="text-base font-mono font-bold" style="color:#fbbf24">…</div>
+            <div id="valSatMax" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
           </div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1 flex-1">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Latest Random 3-SAT Batch Results (Green = SAT · Rose = UNSAT · Height = Search Effort)</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Latest Random 3-SAT Batch Results (Green = SAT · Rose = UNSAT · Height = Search Nodes)</div>
           <canvas id="satBatchCanvas" class="w-full h-[180px] rounded"></canvas>
+          <div id="peakLine" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">NP-Hardness = Spin-Glass Freezing:</strong> Below α_c ≈ 4.267 solutions are abundant; above α_c contradictions appear immediately. Right at the critical cliff, solutions shatter into exponentially many glassy clusters, making DPLL search explode!
+          <strong class="text-[var(--foreground)]">The link with spin glasses:</strong> the number of violated clauses can be treated like the energy of a disordered magnet, and methods from that field describe where solutions disappear. The rise in search effort here is modest at 36 variables. This is about random formulas; NP-hardness is a statement about worst cases.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: when random constraints pull against each other, they cannot all be satisfied, and this changes how hard a problem is.</strong> The tabs are two separate computations; the connection between them is a shared way of thinking.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Magnet.</strong> A square with an odd number of negative bonds is frustrated: some bond on it must be unsatisfied, whatever the spins do. The share of unsatisfied bonds shown is that of the present state, not the smallest possible. Set the negative share to 0 to see the unfrustrated case.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Formulas.</strong> As clauses are added, the chance that a random formula can be satisfied falls from nearly 1 to nearly 0, and the search works hardest in between. With 36 variables the fall is gradual and sits near, not exactly at, the large-size threshold.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> Parisi’s replica symmetry breaking (Nobel Prize, 2021) concerns a different model, where every spin interacts with every other. This two-dimensional magnet is believed to have no spin-glass phase above zero temperature, and nothing here shows replica symmetry breaking.</p>
+</section>
 
 <script>
 (() => {
@@ -236,9 +244,18 @@
     drawGlass();
   }
 
+  // product of the four bonds round each square
+  function plaquettes() {
+    return Array.from({ length: L * L }, (_, i) => {
+      const r = Math.floor(i / L), c = i % L;
+      return Jh[idx(r, c)] * Jv[idx(r, c + 1)] * Jh[idx(r + 1, c)] * Jv[idx(r, c)];
+    });
+  }
+
   function applyZ2GaugeTransform() {
     const g = new Int8Array(L * L);
     for (let i = 0; i < L * L; i++) g[i] = Math.random() < 0.5 ? 1 : -1;
+    const before = plaquettes();
     for (let r = 0; r < L; r++) {
       for (let c = 0; c < L; c++) {
         const i = r * L + c;
@@ -248,7 +265,8 @@
         sB[i] *= g[i];
       }
     }
-    gaugeFlash.textContent = 'ℤ₂ Flipped! 0 Plaquettes Moved ✓';
+    const moved = plaquettes().filter((p, i) => p !== before[i]).length;
+    gaugeFlash.textContent = `ℤ₂ flipped: ${moved} squares changed`;
     drawGlass();
   }
 
@@ -464,6 +482,8 @@
     for (const a of alphas) {
       sweepData.push(runBatchAt(a, 18));
     }
+    const easy = sweepData[0].meanNodes, peak = sweepData.reduce((m, d) => d.meanNodes > m.meanNodes ? d : m);
+    document.getElementById('peakLine').textContent = `This sweep: mean nodes peak at α = ${peak.alpha}, ${(peak.meanNodes / easy).toFixed(1)}× the value at α = ${sweepData[0].alpha}.`;
     runLiveAlpha();
   }
 
@@ -474,15 +494,15 @@
     lastBatch = b.results;
     valSatProb.textContent = `${(100 * b.pSat).toFixed(1)}%`;
     valSatNodes.textContent = b.meanNodes.toFixed(1);
-    valSatMax.textContent = `Max ${b.maxNodes} backtracks`;
+    valSatMax.textContent = `Max ${b.maxNodes} search nodes`;
     if (curAlpha < 3.8) {
-      valSatRegime.textContent = 'UNDER-CONSTRAINED · EASY SAT';
+      valSatRegime.textContent = 'FEW CLAUSES · MOSTLY SOLVABLE';
       valSatRegime.style.color = '#34d399';
     } else if (curAlpha <= 4.75) {
-      valSatRegime.textContent = 'SPIN-GLASS CLIFF · NP-HARD PEAK';
+      valSatRegime.textContent = 'NEAR THE THRESHOLD';
       valSatRegime.style.color = '#fbbf24';
     } else {
-      valSatRegime.textContent = 'OVER-CONSTRAINED · EASY UNSAT';
+      valSatRegime.textContent = 'MANY CLAUSES · MOSTLY NOT';
       valSatRegime.style.color = '#fb7185';
     }
     drawSatCharts();
@@ -600,11 +620,11 @@
     paneSat.classList.toggle('hidden', t !== 'sat');
     if (t === 'glass') {
       eqBadge.textContent = 'H = −∑ J_ij s_i s_j · ∏_□ J_ij = −1 (Frustrated)';
-      subDesc.textContent = 'Random ±J bonds create topologically frustrated plaquettes (invariant under ℤ₂ gauge flips) and shatter the energy landscape into twin-replica metastable valleys!';
+      subDesc.textContent = 'With random ±J bonds, many squares cannot have all four bonds satisfied at once.';
       drawGlass();
     } else {
-      eqBadge.textContent = 'Random 3-SAT · α = M / N · Critical Cliff α_c ≈ 4.267';
-      subDesc.textContent = 'Live exact DPLL solver sweeping random 3-SAT formulas: watch P(SAT) plunge off the cliff while search backtracks explode into the Easy–Hard–Easy mountain!';
+      eqBadge.textContent = 'Random 3-SAT · α = M / N · large-N threshold α_c ≈ 4.27';
+      subDesc.textContent = 'A complete search on random formulas: the chance of a solution falls as clauses are added, and the search works hardest in between.';
       if (!sweepData.length) runFullSweep();
       else drawSatCharts();
     }

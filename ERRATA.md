@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 and 57 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57 and 58 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -677,6 +677,17 @@ The Cole–Hopf linearisation, the Gaussian bridge formula, the W₂² limit and
 | E221 | ε = 0.02 gives “exact non-crossing” transport lines with “zero excess entropy”; “Diffusion Models = Schrödinger Bridges” | About 5% of path pairs are still out of order (now shown) and the cost is still above W₂². The models are related, not equal | Page |
 | E222 | “vs ~0% uncontrolled” | Fixed text: with the target moved near the start, unsteered walkers do arrive. Both rates are now computed for the arena in view | Page |
 | E223 | Steered walkers threading “smoothly”; “to 1.4e-7” | Some were lost to coarse time steps (now smaller), and at low noise the pull is weak. 1.4e-7 was the best row of rows up to 3.8e-7 | Page, `data/` |
+
+### Lab 58 (spin glasses and random 3-SAT)
+
+The frustrated squares and their gauge invariance, the 19 stable states of the 16-spin sample, and the fall in P(SAT) with a rise in search effort near the threshold are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E224 | “Parisi RSB” for the 2D anneal and the 16-spin sample | The 2D model is believed to have no spin-glass phase above zero temperature; at 16 spins the stable states are less ultrametric than random ones. Nothing shows replica symmetry breaking | Page, script, `data/` |
+| E225 | Unsatisfied bonds are the “irreducible conflict” | They count the present thermal state (above zero even with no frustration) | Page |
+| E226 | “4.3× peak”; search “explodes”; “NP-HARD PEAK”; “NP-Hardness = Spin-Glass Freezing” | The rise in mean nodes is 2.3× (about 2× on the page); 4.3× compared a 90th percentile. NP-hardness is about worst cases | Page, `data/` |
+| E227 | Script: WalkSAT jamming; N = 28, 80 formulas | There is no WalkSAT; the code uses N = 44 and 40 formulas | Script |
 
 ### Concept pass on labs 1–8
 

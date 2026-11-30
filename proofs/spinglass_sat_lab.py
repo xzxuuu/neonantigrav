@@ -1,32 +1,24 @@
 #!/usr/bin/env python3
 """
-Lab #58: Spin Glasses, Parisi Ultrametricity & The Random 3-SAT Phase Transition
-===============================================================================
-Bridging Giorgio Parisi's 2021 Nobel Prize in Statistical Physics of Disordered
-Systems with NP-Completeness and Neural Loss Landscapes!
-
-We numerically verify 4 exact phenomena from scratch:
-  1. 2D Edwards-Anderson (+-J) Frustrated Spin Glass:
-     - On an LxL periodic grid with random bonds J_ij in {-1, +1}, a plaquette is
-       topologically FRUSTRATED iff prod_{square} J_ij == -1 (exact Z_2 gauge invariant:
-       flipping any spin changes two adjacent bonds, preserving every plaquette sign!).
-     - Verify exact Z_2 gauge invariance (0/1000 violations) and measure ground-state
-       residual frustration energy vs unfrustrated ferromagnet (J = +1 everywhere).
-  2. Sherrington-Kirkpatrick (SK) Mean-Field Spin Glass & Ultrametric Overlap Structure:
-     - Exact enumeration of ALL 2^N states for N = 16 SK spin glass (65,536 states) to
-       find exact global minima & low-lying metastable valleys, compute pairwise replica
-       overlaps q_ab = (1/N) sum_i s_i^a s_i^b, and verify ultrametric triangle excess!
-  3. Exact DPLL Solver for Random 3-SAT Phase Transition (alpha = M / N):
-     - Sweep clause-to-variable ratio alpha from 1.5 -> 6.5 (N = 28, 80 formulas/point):
-       * Sharp SAT -> UNSAT cliff centered right near alpha_c ~ 4.267!
-       * Dramatic Easy-Hard-Easy computational complexity peak (DPLL recursive backtracks
-         explode right at the phase transition cliff!).
-  4. WalkSAT Local Search Jamming at the Spin-Glass Freezing Threshold:
-     - Show that greedy/stochastic local search solves formulas effortlessly below alpha ~ 3.5,
-       then jams exponentially as solution clusters fracture near alpha_c ~ 4.267.
+Lab #58: Spin glasses, frustration and the random 3-SAT transition
+===================================================================
+Numerical experiments (not proofs):
+  1. 2D Edwards-Anderson +-J magnet: a square is frustrated iff the product of its bonds is -1.
+     Gauge transformations leave every such product unchanged (an identity). This model is
+     believed to have no spin-glass phase above zero temperature.
+  2. Sherrington-Kirkpatrick (all-to-all) magnet with N = 16, enumerated exactly. It has many
+     one-flip-stable states, but at this size they are NOT more ultrametric than random states,
+     so nothing here shows Parisi's replica symmetry breaking (an infinite-size statement).
+  3. Complete DPLL search on random 3-SAT with N = 44, 40 formulas per ratio: P(SAT) falls
+     and the mean number of search nodes peaks near the large-size threshold (about 4.27),
+     by a modest factor at this size.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -69,8 +61,11 @@ def verify_2d_frustration_and_gauge():
 
     print(f"[1] 2D Edwards-Anderson (+-J) Spin Glass ({L}x{L} torus):")
     print(f"  Frustrated plaquettes (prod J = -1): {100*frust_frac:.2f}% (exact theory 50.0%)")
-    print(f"  Local Z_2 gauge invariance violations: {gauge_violations}/{L*L} (exact topological invariant!)")
-    print(f"  Annealed ground energy E/N = {E_ea:.4f} (vs unfrustrated Ising -2.0000; exact 2D +-J ground ~ -1.402)")
+    print(f"  Squares changed by a gauge transformation: {gauge_violations}/{L*L} (an identity)")
+    results = {"frust": frust_frac, "violations": gauge_violations}
+    print(f"  Annealed ground energy E/N = {E_ea:.4f} (vs unfrustrated Ising -2.0000; literature 2D +-J ground state about -1.40)")
+    results["E"] = E_ea
+    return results
 
 
 def verify_sk_exact_valleys():
@@ -125,9 +120,11 @@ def verify_sk_exact_valleys():
     off_q = np.abs(Q[np.triu_indices(m, k=1)])
     print(f"\n[2] Exact Sherrington-Kirkpatrick (SK) Spin Glass Enumeration (N = {N}, {len(S):,} states):")
     print(f"  Exact global ground energy E_min / N = {e_min / N:.5f} (Parisi infinite-N limit = -0.76317)")
-    print(f"  1-spin-flip stable metastable valleys = {n_valleys} (vs ONLY 1 in a ferromagnet!)")
-    print(f"  Low-valley |q_ab| spread: min={off_q.min():.3f}, mean={off_q.mean():.3f}, max={off_q.max():.3f} (non-trivial RSB!)")
+    print(f"  1-spin-flip stable metastable valleys = {n_valleys} (counted with s_0 = +1; a ferromagnet has 1)")
+    print(f"  Low-valley |q_ab| spread: min={off_q.min():.3f}, mean={off_q.mean():.3f}, max={off_q.max():.3f} (a 16-spin sample: no conclusion about RSB)")
     print(f"  Mean ultrametric gap (d_max - d_mid): valleys = {np.mean(tri_diffs):.4f} vs random = {np.mean(rand_diffs):.4f}")
+    print("  A larger gap means LESS ultrametric: these valleys show no ultrametric structure.")
+    return {"valleys": n_valleys, "gap_valleys": float(np.mean(tri_diffs)), "gap_random": float(np.mean(rand_diffs))}
 
 
 # ----------------------------------------------------------------------
@@ -195,6 +192,7 @@ def verify_random_3sat():
     rng = np.random.default_rng(4267)
     N = 44
     trials = 40
+    table = {}
     print(f"\n[3] Exact DPLL Random 3-SAT Phase Transition (N = {N} vars, {trials} formulas/alpha, alpha_c ~ 4.267):")
     print(f"  {'alpha=M/N':>9} | {'P(SAT)':>8} | {'Mean DPLL Nodes':>15} | {'90th Pct Nodes':>14}")
     for alpha in [2.0, 3.0, 3.75, 4.10, 4.30, 4.55, 5.0, 6.0]:
@@ -212,16 +210,96 @@ def verify_random_3sat():
                 sat_cnt += 1
             node_counts.append(nd)
         p_sat = 100.0 * sat_cnt / trials
+        table[alpha] = (p_sat, float(np.mean(node_counts)))
         print(
             f"  {alpha:9.2f} | {p_sat:7.1f}% | {float(np.mean(node_counts)):15.2f} | "
             f"{float(np.percentile(node_counts, 90)):14.1f}"
         )
 
 
+    peak = max(table, key=lambda k: table[k][1])
+    ratio = table[peak][1] / table[2.0][1]
+    print(f"  Mean nodes peak at alpha = {peak}: {ratio:.1f}x the value at alpha = 2.0")
+    return {"table": table, "peak": peak, "ratio": ratio}
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 58;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['plaquettes', 'applyZ2GaugeTransform', 'makeRandom3SAT', 'dpllSolve', 'switchTab', 'sweepData'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { gauge: [], dpll: [] };
+for (let t = 0; t < 20; t++) { const before = x.plaquettes(); x.applyZ2GaugeTransform(); out.gauge.push(x.plaquettes().filter((p, i) => p !== before[i]).length); }
+for (let t = 0; t < 400; t++) {
+  const n = 10, m = 20 + (t % 40), f = x.makeRandom3SAT(n, m);
+  out.dpll.push([f, x.dpllSolve(f, n).sat]);
+}
+x.switchTab('sat');
+out.sweep = x.sweepData.map(d => [d.alpha, d.pSat, d.meanNodes]);
+out.peakLine = el('peakLine').textContent;
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def satisfiable(formula, n):
+    bits = ((np.arange(1 << n)[:, None] >> np.arange(n)) & 1).astype(bool)
+    ok = np.ones(1 << n, dtype=bool)
+    for clause in formula:
+        ok &= np.any([bits[:, abs(l) - 1] == (l > 0) for l in clause], axis=0)
+    return bool(ok.any())
+
+
+def check(glass, sk, sat):
+    assert glass["violations"] == 0 and 0.45 < glass["frust"] < 0.55 and -1.45 < glass["E"] < -1.2
+    assert sk["valleys"] == 19
+    assert sk["gap_valleys"] > sk["gap_random"]            # valleys are less ultrametric than random states
+    t = sat["table"]
+    assert t[2.0][0] == 100 and t[6.0][0] < 5 and 3.75 <= sat["peak"] <= 5.0 and 1.5 < sat["ratio"] < 3.5, sat["ratio"]
+
+    page, got = run_page("spinglass_sat_viz.html")
+    for gone in ("RSB &amp;", "RSB valley", "Irreducible conflict", "NP-HARD PEAK", "explode", "backtracks"):
+        assert gone not in page, gone
+    if got is None:
+        return
+    assert got["gauge"] == [0] * 20
+    wrong = [i for i, (f, ans) in enumerate(got["dpll"]) if satisfiable(f, 10) != ans]
+    assert not wrong and 40 < sum(a for _, a in got["dpll"]) < 360, wrong[:5]   # the page's solver is correct
+    assert got["sweep"][0][1] == 1 and got["sweep"][-1][1] == 0 and got["peakLine"].startswith("This sweep")
+    print({"page_dpll_checked": len(got["dpll"]), "page_peak": got["peakLine"]})
+
+
 if __name__ == "__main__":
     print("=" * 78)
-    print("LAB #58: SPIN GLASSES, PARISI ULTRAMETRICITY & RANDOM 3-SAT PHASE TRANSITION")
+    print("LAB #58: SPIN GLASSES, FRUSTRATION & RANDOM 3-SAT")
     print("=" * 78)
-    verify_2d_frustration_and_gauge()
-    verify_sk_exact_valleys()
-    verify_random_3sat()
+    check(verify_2d_frustration_and_gauge(), verify_sk_exact_valleys(), verify_random_3sat())
+    print("Lab #58 checks passed")
