@@ -128,8 +128,8 @@ th.num { text-align: right; }
         <canvas id="cvMdl"></canvas>
       </div>
       <div class="card">
-        <h2>Exact Full-2MB Compression Breakdown (bpb)</h2>
-        <p class="cap">Classical compressors vs pure quantized Transformers vs mini-cmix (Order-4 PPM + NN + 0-byte Adapter)</p>
+        <h2>Bits per byte, by method</h2>
+        <p class="cap">Compressors and networks: full 2 MB. PPM rows: data bits on a 200 KB training slice; the last bar leaves out the weights.</p>
         <canvas id="cvBars"></canvas>
       </div>
     </div>
@@ -320,7 +320,7 @@ function drawBars(){
     { lbl: 'PPM-4', data: mx.ppm4_bpb, wt: 0, col: '#60a5fa' },
     { lbl: 'Sc-QAT', data: ex.med_scalar_qat.data_bpb, wt: ex.med_scalar_qat.weight_bpb, col: css('--rose') },
     { lbl: 'E8-QAT', data: ex.med_e8_qat.data_bpb, wt: ex.med_e8_qat.weight_bpb, col: css('--violet') },
-    { lbl: 'PPM+E8+wt', data: mx.online_adapted.mix_adapted_bpb, wt: ex.med_e8_qat.weight_bpb, col: css('--emerald') },
+    { lbl: 'PPM+wt', data: mx.online_adapted.mix_adapted_bpb, wt: ex.med_e8_qat.weight_bpb, col: css('--emerald') },
     { lbl: 'PPM+PTQ', data: mx.models.e8_ptq.ppm_mixed_bpb, wt: 0, col: css('--accent'), note: 'data' },
   ];
   const pL=44, pR=16, pT=26, pB=42;
@@ -352,7 +352,7 @@ function drawBars(){
   });
   ctx.fillStyle = css('--gold'); ctx.fillRect(pL, 8, 10, 8);
   ctx.fillStyle = css('--muted'); ctx.font='10.5px sans-serif'; ctx.textAlign='left';
-  ctx.fillText('Amber cap = exact weight cost L_code(θ̂) on 2MB  |  PPM+PTQ = data only, weights not counted', pL+15, 16);
+  ctx.fillText('Amber cap = weight bits spread over 2 MB', pL+15, 16);
 }
 
 function drawGauss(){
