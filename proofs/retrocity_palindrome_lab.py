@@ -17,7 +17,7 @@ Marshall's Syndex / Retrocity mirror-number symmetries:
      - Proves for EVERY 2-digit pair (a, c): (10a+c) - (10c+a) = 9(a-c) (antisymmetric
        9-wave whose digit-mirror pairs sum to 99) and (10a+c) + (10c+a) = 11(a+c).
      - Exhaustive verification over ALL 3-digit integers abc (a > c):
-         d = abc - cba  =>  d + rev(d) == 1089 = 33^2 = 9 * 11^2  (100% of all 360 cases!).
+         d = abc - cba  =>  d + rev(d) == 1089 = 33^2 = 9 * 11^2  (all 450 cases).
      - Verifies the unique 4-digit multiplicative reversal pair:
          1089 * 9 = 9801 = rev(1089) = 99^2  and  2178 * 4 = 8712 = rev(2178).
      - Verifies exact decimal expansion of 1/9801 = 1/99^2 generating 00,01,02,...,97,99!
@@ -29,9 +29,13 @@ Marshall's Syndex / Retrocity mirror-number symmetries:
        * Exactly 13 Lychrel candidates below 1,000, led by n = 196 (unsolved in base 10,
          verified non-palindromic through 500 iterations / 210+ digits!).
      - Verifies the EXACT provable Base-2 Lychrel cycle starting at 10110_2 (= 22),
-       where every 4 reverse-and-add steps preserve the exact template 10[1^k]01[0^k]00!
+       where after 4n steps the term is 10 1^(n+1) 01 0^(n+1) (checked for n up to 40).
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import math
 from decimal import Decimal, getcontext
 
@@ -114,7 +118,7 @@ def verify_9_11_and_1089():
         s = f"{val:02d}"
         assert int(s[::-1]) + val == 99
 
-    # 2c. Universal 1089 Attractor over ALL 360 3-digit numbers abc with a > c!
+    # 2c. 1089 for all 450 three-digit numbers abc with a > c!
     count_3d = 0
     for a in range(1, 10):
         for b in range(0, 10):
@@ -198,14 +202,20 @@ def verify_lychrel_orbits():
     # Advance 4 steps to enter the exact invariant cycle:
     for _ in range(4):
         b2 = b2 + rev_int(b2, 2)
-    # Check 12 consecutive 4-step cycles: EVERY cycle preserves exact non-palindromic pattern!
-    for _ in range(12):
+    # After 4n steps from 22 the term is exactly 10 1^(n+1) 01 0^(n+1): non-palindromic, and it grows
+    b2 = 22
+    for n in range(1, 41):
         for _ in range(4):
             b2 = b2 + rev_int(b2, 2)
             assert not is_pal(b2, 2)
+        assert bin(b2)[2:] == "10" + "1" * (n + 1) + "01" + "0" * (n + 1), n
     s_b2 = bin(b2)[2:]
-    # Verify template: starts with "10", ends with "00", strictly asymmetric!
-    assert s_b2.startswith("10") and s_b2.endswith("00")
+
+    # Carry-free is sufficient, not necessary: base-8 products that are palindromes despite carrying
+    exceptions = [(x, y) for x in range(1, 8) for y in range(x, 8)
+                  if not (x * x + y * y < 8) and is_pal((x * 8 + y) * (y * 8 + x), 8)]
+    print(f"  Base 8: palindromes that carry: {exceptions}")
+    assert (3, 6) in exceptions
 
     return {
         "n_converged": 1000 - len(lychrel_cands),
@@ -267,6 +277,57 @@ def verify_252_108_circle():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['toBase', 'isPalBase', 'isPalBI'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const exc = [];
+for (let a = 1; a < 8; a++) for (let c = a; c < 8; c++) if (!(a * a + c * c < 8) && x.isPalBase((a * 8 + c) * (c * 8 + a), 8)) exc.push([a, c]);
+console.log(JSON.stringify({ exc }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    html, page = run_page("retrocity_palindrome_viz.html")
+    for gone in ["carry breaks mirror", "SIX-WAY", "(LYCHREL!)", "Record)", "kissing number!", "'Diverges ("]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    mine = [[x, y] for x in range(1, 8) for y in range(x, 8)
+            if not (x * x + y * y < 8) and is_pal((x * 8 + y) * (y * 8 + x), 8)]
+    assert page["exc"] == mine
+    print(f"\n[page] base-8 palindromes that carry, as the page tests them: {page['exc']}")
+
+
 def main():
     print("=" * 76)
     print("LAB #79 — RETROCITY, PALINDROMIC DYNAMICS & JOHN DEE'S MAGISTERIAL 252")
@@ -299,6 +360,7 @@ def main():
     print(f"    Dodecahedron Defect = 360° - 3×108° = {c3['defect_deg']}° -> 20 × 36° = 720° (Descartes!)")
     print(f"    Ramanujan Δ(q)      = τ(1..5) = {c3['tau_1_5']}  ->  τ(3) = +252 ✓")
 
+    verify_page()
     print("\nALL LAB #79 RETROCITY, 252, 1089, 108°+252°=360° & LYCHREL CHECKS PASSED ✓")
 
 
