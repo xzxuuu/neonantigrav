@@ -3,8 +3,8 @@
 Lab #53: The Modular j-Invariant, Dedekind eta(tau), & The Sato-Tate Semicircle Law
 ===================================================================================
 The unifying modular heart of the Observatory:
-  1. Exact PSL(2,Z) fundamental-domain reduction & Klein j(tau) = 1728 E4^3 / (E4^3 - E6^2):
-     - Modular invariance j(gamma * tau) = j(tau) verified to ~1e-13.
+  1. Klein j(tau) = E4^3 / Delta, evaluated from its series at tau itself (no reduction):
+     - Modular invariance j(gamma * tau) = j(tau), and the weight factors of E4 and Delta, checked numerically.
      - Exact Heegner Complex Multiplication (CM) integers:
          j(i)               = 1728        = 12^3
          j(e^(2pi i / 3))   = 0
@@ -18,15 +18,17 @@ The unifying modular heart of the Observatory:
      identity eta(tau)^3 = q^(1/8) sum_{k>=0} (-1)^k (2k+1) q^(k(k+1)/2), raised to 8th power:
        Delta(tau) = eta(tau)^24 = q prod_{n>=1} (1 - q^n)^24 = sum_{n>=1} tau(n) q^n
      - Exact multiplicativity tau(mn) = tau(m) tau(n) for coprime m, n (0 errors).
-     - Exact Deligne bound (Fields Medal 1974): |tau(p)| <= 2 p^(11/2) for all 1,229 primes p <= 10,000.
-     - Sato-Tate Theorem (2011): x_p = tau(p) / (2 p^(11/2)) obeys the exact Wigner
-       Semicircle Law (2/pi) sqrt(1 - x^2) on [-1, +1] (verified via KS distance & moments!).
+     - Deligne bound (proved 1974; Fields Medal 1978), checked here: |tau(p)| <= 2 p^(11/2) for all 1,229 primes p <= 10,000.
+     - Sato-Tate Theorem (2011): as p grows x_p = tau(p) / (2 p^(11/2)) is distributed as
+       (2/pi) sqrt(1 - x^2) on [-1, +1]; the 1,229 primes here illustrate it (KS distance, moments).
 """
 
 import cmath
 import json
 import math
 import os
+import shutil
+import subprocess
 import numpy as np
 
 
@@ -47,12 +49,12 @@ def reduce_fundamental(tau):
     return z, steps
 
 
-def eisenstein_E4_E6(tau, terms=35):
-    """Compute E4(tau), E6(tau), Delta(tau) = q prod(1-q^n)^24, and Klein j(tau) = E4^3 / Delta.
+def eisenstein_E4_E6(tau, terms=2000):
+    """Compute E4(tau), E6(tau), Delta(tau) = q prod(1-q^n)^24, and Klein j(tau) = E4^3 / Delta,
+    from the q-series at tau itself, so that the transformation laws can be tested.
     Using the product formula for Delta avoids catastrophic cancellation in E4^3 - E6^2 at large Im(tau) (e.g. d=-163).
     """
-    z, _ = reduce_fundamental(tau)
-    q = cmath.exp(2j * math.pi * z)
+    q = cmath.exp(2j * math.pi * complex(tau))
     s3 = 0j
     s5 = 0j
     prod = 1.0 + 0j
@@ -149,6 +151,7 @@ def sieve_primes(N):
 
 
 def main():
+    results = {}
     print("=" * 76)
     print("LAB #53: MODULAR j-INVARIANT, DEDEKIND eta(tau), & SATO-TATE SEMICIRCLE")
     print("=" * 76)
@@ -158,16 +161,22 @@ def main():
     # ------------------------------------------------------------------
     print("\n[1] PSL(2,Z) Modular Invariance j((a*tau+b)/(c*tau+d)) = j(tau)")
     tau0 = 0.27 + 0.63j
-    _, _, _, j0 = eisenstein_E4_E6(tau0)
+    E4_0, _, D_0, j0 = eisenstein_E4_E6(tau0)
     sl2_mats = [(0, -1, 1, 0), (1, 3, 0, 1), (2, 1, 1, 1), (3, 2, 1, 1), (5, 3, 3, 2)]
     max_inv_err = 0.0
+    max_weight_err = 0.0
     for a, b, c, d in sl2_mats:
         assert a * d - b * c == 1
         tg = (a * tau0 + b) / (c * tau0 + d)
-        _, _, _, jg = eisenstein_E4_E6(tg)
+        E4_g, _, D_g, jg = eisenstein_E4_E6(tg)
+        j_weight = c * tau0 + d
+        max_weight_err = max(max_weight_err, abs(E4_g / (j_weight ** 4 * E4_0) - 1), abs(D_g / (j_weight ** 12 * D_0) - 1))
         rel_err = abs(jg - j0) / max(1.0, abs(j0))
         max_inv_err = max(max_inv_err, rel_err)
         print(f"  gamma = [{a:2d},{b:2d}; {c:2d},{d:2d}] -> rel |j(g*tau) - j(tau)|/|j| = {rel_err:.2e}")
+
+    results["inv_err"], results["weight_err"] = max_inv_err, max_weight_err
+    print(f"  E4(g tau) = (c tau + d)^4 E4(tau) and Delta with ^12: largest relative error {max_weight_err:.2e}")
 
     print("\n[2] Exact Heegner Complex Multiplication (CM) Values of j(tau)")
     cm_points = [
@@ -183,6 +192,7 @@ def main():
     for label, tau_cm, exact_int in cm_points:
         _, _, _, jv = eisenstein_E4_E6(tau_cm)
         rel = abs(jv - exact_int) / max(1.0, abs(exact_int))
+        results["cm_err"] = max(results.get("cm_err", 0.0), rel)
         print(f"  {label:28s}: j = {jv.real:22.2f} (exact {exact_int:20d}, rel err = {rel:.2e})")
 
     # ------------------------------------------------------------------
@@ -211,9 +221,10 @@ def main():
 
     # Exact Sato-Tate Semicircle CDF on [-1, 1]: F(x) = 1/2 + (x*sqrt(1-x^2) + arcsin(x))/pi
     xs = np.sort(xp)
-    ecdf = (np.arange(1, len(xs) + 1) - 0.5) / len(xs)
+    n_x = len(xs)
     st_cdf = 0.5 + (xs * np.sqrt(np.maximum(0.0, 1.0 - xs * xs)) + np.arcsin(np.clip(xs, -1.0, 1.0))) / np.pi
-    ks_st = float(np.max(np.abs(ecdf - st_cdf)))
+    # Kolmogorov-Smirnov distance: the largest gap on either side of each step
+    ks_st = float(max(np.max(np.arange(1, n_x + 1) / n_x - st_cdf), np.max(st_cdf - np.arange(n_x) / n_x)))
 
     # Even moments of Sato-Tate (2/pi) sqrt(1-x^2) on [-1,1]: m2 = 1/4 = 0.25, m4 = 1/8 = 0.125, m6 = 5/64 = 0.078125
     m2 = float(np.mean(xp ** 2))
@@ -223,7 +234,7 @@ def main():
     print(f"\n[3] Exact Ramanujan tau(n) for n = 1..{N_max} ({len(primes)} primes)")
     print(f"  First 10 values: {tau[1:11]}")
     print(f"  Exact multiplicativity tau(mn) = tau(m)tau(n): {mult_errs}/{mult_checks} errors")
-    print(f"  Deligne bound max |tau(p)| / (2 p^(11/2)) = {max_abs_x:.6f} < 1.000000 (100% satisfied!)")
+    print(f"  Deligne bound max |tau(p)| / (2 p^(11/2)) = {max_abs_x:.6f} < 1.000000 (all primes shown)")
     print(f"\n[4] Sato-Tate Semicircle Law across {len(primes)} primes (p <= {N_max})")
     print(f"  KS distance to exact Sato-Tate CDF = {ks_st:.5f}")
     print(f"  Moments (m2, m4, m6): empirical = ({m2:.5f}, {m4:.5f}, {m6:.5f})")
@@ -242,7 +253,57 @@ def main():
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f)
     print(f"\n  Exported {len(primes)} verified Sato-Tate prime angles to {out_path}")
+    results.update(mult=(mult_errs, mult_checks), deligne=max_abs_x, ks=ks_st, primes=primes, xp=xp)
+    return results
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+def check(r):
+    assert r["inv_err"] < 1e-8 and r["weight_err"] < 1e-8, (r["inv_err"], r["weight_err"])
+    assert r["cm_err"] < 1e-10
+    assert r["mult"][0] == 0 and r["mult"][1] > 3000
+    assert r["deligne"] < 1 and r["ks"] < 0.02
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    page_path = os.path.join(root, "labs", "modular_j_satotate_viz.html")
+    page = open(page_path, encoding="utf-8").read()
+    for gone in ("exact same semicircle", "Exact PSL", "j(τ) = j(τ₀)</div>\n            <div id=\"valJ\" class=\"font-bold truncate"):
+        assert gone not in page, gone
+    node = shutil.which("node")
+    if not node:
+        print("node not found: page code not run")
+        return
+    core = page[page.index("  function cAdd"):page.index("  function hslToRgb")]
+    table = os.path.join(root, "proofs", "sato_tate_primes.json")
+    points = [(0.32, 0.42), (-1.7, 0.31), (0.05, 0.12), (2.4, 0.9)]
+    js = core + f"""
+    const out = [];
+    for (const [x, y] of {json.dumps(points)}) {{
+      const o = reduceFundamentalWithOrbit(x, y), row = {{}};
+      for (const m of ['j', 'delta', 'e4']) {{
+        const f = atTau(evalModularInF(o.x, o.y, m), m, o.c, o.d, x, y);
+        row[m] = [f.logAbs, f.arg];
+      }}
+      out.push(row);
+    }}
+    console.log(JSON.stringify(out));
+    """
+    got = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
+    worst = 0.0
+    for (x, y), row in zip(points, got):
+        E4, _, Delta, j = eisenstein_E4_E6(complex(x, y))
+        for name, want in (("j", j), ("delta", Delta), ("e4", E4)):
+            have = 10 ** row[name][0] * cmath.exp(1j * row[name][1])
+            worst = max(worst, abs(have - want) / abs(want))
+    assert worst < 1e-7, worst                      # the page's value at tau = the series at tau
+    data = json.load(open(table))
+    assert data["primes"] == r["primes"] and np.max(np.abs(np.array(data["xp"]) - r["xp"])) < 1e-5
+    assert abs(data["ks"] - r["ks"]) < 1e-5
+    print({"page_vs_series_worst_rel_err": float(f"{worst:.1e}"), "table_rows": len(data["xp"]), "KS": round(r["ks"], 4)})
 
 
 if __name__ == "__main__":
-    main()
+    check(main())
+    print("Lab #53 checks passed")

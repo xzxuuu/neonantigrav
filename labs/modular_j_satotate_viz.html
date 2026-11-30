@@ -29,7 +29,7 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">j(τ) = E₄(τ)³ / η(τ)²⁴ = q⁻¹ + 744 + 196884q + …</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Exact PSL(2,ℤ) hyperbolic mandala on the Poincaré disk ⊙. Click anywhere in the disk to trace its modular orbit into the Fundamental Domain.
+          A symmetry of the upper half-plane, drawn on a disk. Click anywhere to move the point into the fundamental domain.
         </div>
       </div>
 
@@ -56,7 +56,7 @@
       <div class="lg:col-span-5 flex flex-col gap-2.5 justify-between">
         <!-- FUNCTION SELECTOR -->
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Modular Function Coloring</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Colour the disk by (hue = angle of the value, brightness = its size)</div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button data-fn="j" class="fn-btn px-2.5 py-1 text-[11px] font-mono font-semibold rounded border cursor-pointer">Klein j(τ)</button>
             <button data-fn="delta" class="fn-btn px-2.5 py-1 text-[11px] font-mono font-semibold rounded border cursor-pointer">Δ(τ) = η²⁴</button>
@@ -85,8 +85,13 @@
             </div>
           </div>
           <div class="rounded border border-[var(--border)] p-1.5 font-mono text-[11px]">
-            <div class="text-[9px] text-[var(--muted-foreground)]">Klein j(τ) = j(τ₀)</div>
-            <div id="valJ" class="font-bold truncate" style="color:#fbbf24">1728.00 + 0.00i</div>
+            <div class="text-[9px] text-[var(--muted-foreground)]">Klein j(τ) = j(τ₀): the same at both points</div>
+            <div id="valJ" class="font-bold" style="color:#fbbf24">1728.00 + 0.00i</div>
+          </div>
+          <div id="boxF" class="hidden rounded border border-[var(--border)] p-1.5 font-mono text-[11px]">
+            <div id="lblF" class="text-[9px] text-[var(--muted-foreground)]"></div>
+            <div id="valF" class="font-bold"></div>
+            <div id="valF0" class="text-[10px] text-[var(--muted-foreground)]"></div>
           </div>
           <div id="orbitWord" class="text-[10px] font-mono text-[var(--muted-foreground)] truncate">
             Word: identity (already inside Fundamental Domain ℱ)
@@ -95,7 +100,7 @@
 
         <!-- HEEGNER CM JUMP PRESETS -->
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Jump to Exact Heegner CM Points</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Jump to special points (class number one)</div>
           <div class="flex flex-wrap gap-1">
             <button data-cm="i" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">i → 1728</button>
             <button data-cm="w" class="cm-btn px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">ω → 0</button>
@@ -124,7 +129,7 @@
 
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5">
           <div class="flex items-center justify-between text-xs">
-            <label for="pMaxSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Prime Cutoff P_max (watch arithmetic crystallize into semicircle)</label>
+            <label for="pMaxSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Prime cutoff P_max</label>
             <span id="pMaxVal" class="font-mono font-bold text-xs text-[var(--primary)]">10,000 (1,229 primes)</span>
           </div>
           <input id="pMaxSlider" type="range" min="150" max="10000" step="50" value="10000" class="w-full cursor-pointer" />
@@ -135,11 +140,11 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Sato–Tate KS Dist</div>
-            <div id="valKS" class="text-base font-mono font-bold" style="color:#34d399">0.0156</div>
+            <div id="valKS" class="text-base font-mono font-bold" style="color:#34d399">…</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Deligne Max |x_p|</div>
-            <div id="valDeligne" class="text-base font-mono font-bold" style="color:#fbbf24">0.9803 &lt; 1</div>
+            <div id="valDeligne" class="text-base font-mono font-bold" style="color:#fbbf24">…</div>
           </div>
         </div>
 
@@ -151,11 +156,17 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Arithmetic meets Random Matrices:</strong> Pure integer Fourier coefficients of Δ(τ) = q∏(1−qⁿ)²⁴ at prime indices obey the <strong>exact same semicircle law</strong> (Catalan moments 4m₂→1, 16m₄→2, 64m₆→5) as SU(2) Haar traces &amp; Wigner random matrices!
+          <strong class="text-[var(--foreground)]">A theorem about primes:</strong> the integer coefficients of Δ(τ) = q∏(1−qⁿ)²⁴ at primes, scaled by 2p¹¹ᐟ², spread out like a semicircle as p grows (moments 4m₂→1, 16m₄→2, 64m₆→5). It is the curve of Wigner’s law for random matrices, but nothing here is random.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: functions that respect the symmetry τ → τ + 1, τ → −1/τ are so constrained that they carry arithmetic.</strong></p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Disk.</strong> Every point can be moved by these two operations into one fundamental domain. j takes the same value before and after, so its picture repeats exactly. Δ and E₄ do not: they are modular forms of weight 12 and 4, and pick up a factor (cτ+d)¹² or (cτ+d)⁴, which you can compare in the readout. At the special points j is an integer, a classical theorem; the page computes it in floating point, showing about 9 figures at the largest.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Primes.</strong> The second tab uses Δ itself: its coefficients τ(p). Deligne proved |τ(p)| ≤ 2p¹¹ᐟ², and the Sato–Tate theorem (Barnet-Lamb, Geraghty, Harris and Taylor) says how the ratios are spread in the limit. The 1,229 primes shown agree with both; they illustrate the theorems and do not prove them.</p>
+</section>
 
 <script>
 (() => {
@@ -196,10 +207,12 @@
     let x = tx, y = ty;
     const path = [[x, y]];
     const moves = [];
+    let a = 1, b = 0, c = 0, d = 1;   // τ₀ = (aτ + b)/(cτ + d)
     for (let it = 0; it < 48; it++) {
       const sh = Math.round(x);
       if (sh !== 0) {
         x -= sh;
+        a -= sh * c; b -= sh * d;
         path.push([x, y]);
         moves.push(sh > 0 ? `T⁻${sh}` : `T⁺${-sh}`);
       }
@@ -208,13 +221,26 @@
         // -1 / (x + iy) = (-x + iy) / r2
         x = -x / r2;
         y = y / r2;
+        [a, b, c, d] = [-c, -d, a, b];
         path.push([x, y]);
         moves.push('S');
       } else {
         break;
       }
     }
-    return { x, y, path, moves };
+    return { x, y, path, moves, c, d };
+  }
+
+  const WEIGHT = { j: 0, delta: 12, e4: 4 };
+
+  // f(τ) from its value at the reduced point: f(τ) = f(τ₀) / (cτ + d)^k, as log10|f| and angle
+  function atTau(val0, mode, c, d, tx, ty) {
+    const k = WEIGHT[mode];
+    const re = c * tx + d, im = c * ty;
+    return {
+      logAbs: Math.log10(Math.hypot(val0[0], val0[1]) + 1e-300) - k * Math.log10(Math.hypot(re, im)),
+      arg: Math.atan2(val0[1], val0[0]) - k * Math.atan2(im, re),
+    };
   }
 
   // Fast modular evaluation in Fundamental Domain (Im z >= sqrt(3)/2 => |q| <= 0.00433!)
@@ -223,7 +249,8 @@
     const twoPi = 2 * Math.PI;
     const r = Math.exp(-twoPi * y);
     const th = twoPi * x;
-    const q = [r * Math.cos(th), r * Math.sin(th)];
+    // on the edge x = ±1/2 the nome q is real; keep it so instead of leaving sin(π) round-off
+    const q = [r * Math.cos(th), Math.abs(Math.abs(x) - 0.5) < 1e-12 || x === 0 ? 0 : r * Math.sin(th)];
 
     let s3 = [0, 0];
     let prod = [1, 0];
@@ -299,6 +326,10 @@
   const valTau = document.getElementById('valTau');
   const valTau0 = document.getElementById('valTau0');
   const valJ = document.getElementById('valJ');
+  const boxF = document.getElementById('boxF');
+  const lblF = document.getElementById('lblF');
+  const valF = document.getElementById('valF');
+  const valF0 = document.getElementById('valF0');
   const orbitWord = document.getElementById('orbitWord');
 
   const stHistCanvas = document.getElementById('stHistCanvas');
@@ -357,23 +388,23 @@
         // Fast inline PSL(2,Z) reduction
         let x = tx, y = ty;
         let parity = 0;
+        let ma = 1, mb = 0, mc = 0, md = 1;
         for (let it = 0; it < 36; it++) {
           const sh = Math.round(x);
-          if (sh !== 0) { x -= sh; parity ^= (Math.abs(sh) & 1); }
+          if (sh !== 0) { x -= sh; ma -= sh * mc; mb -= sh * md; parity ^= (Math.abs(sh) & 1); }
           const n2 = x * x + y * y;
           if (n2 < 1.0) {
             x = -x / n2;
             y = y / n2;
+            const na = -mc, nb = -md; mc = ma; md = mb; ma = na; mb = nb;
             parity ^= 1;
           } else {
             break;
           }
         }
-        const val = evalModularInF(x, y, fnMode);
-        const mag = Math.hypot(val[0], val[1]);
-        const arg = Math.atan2(val[1], val[0]);
-        const hue = (arg / (2 * Math.PI) + 1) % 1;
-        const logMag = Math.log10(mag + 1e-18);
+        const f = atTau(evalModularInF(x, y, fnMode), fnMode, mc, md, tx, ty);
+        const hue = f.arg / (2 * Math.PI);
+        const logMag = Math.max(-18, f.logAbs);
         // Smooth contour bands + subtle hyperbolic checkerboard accent
         const band = 0.5 + 0.5 * Math.sin(logMag * Math.PI * 1.35);
         let light = 0.24 + 0.44 * (1 / (1 + Math.exp(-0.35 * (logMag - (fnMode === 'j' ? 2.8 : fnMode === 'delta' ? -3.0 : 0.2)))));
@@ -489,8 +520,27 @@
     const fmtC = (re, im) => `${re.toFixed(3)} ${im >= 0 ? '+' : '−'} ${Math.abs(im).toFixed(3)}i`;
     valTau.textContent = fmtC(selectedTau[0], selectedTau[1]);
     valTau0.textContent = fmtC(orb.x, orb.y);
-    const fmtJ = (v) => Math.abs(v) > 1e7 ? v.toExponential(4) : v.toFixed(2);
-    valJ.textContent = `${fmtJ(jVal[0])} ${jVal[1] >= 0 ? '+' : '−'} ${fmtJ(Math.abs(jVal[1]))}i`;
+    const fmtJ = (v) => Math.abs(v) > 1e7 ? v.toExponential(8) : v.toFixed(2);
+    // an imaginary part at the level of round-off is shown as zero
+    const jIm = Math.abs(jVal[1]) < 1e-9 * Math.max(1, Math.abs(jVal[0])) ? 0 : jVal[1];
+    const special = Object.values(CM_POINTS).find(cm => cm.tau[0] === selectedTau[0] && cm.tau[1] === selectedTau[1]);
+    valJ.textContent = `${fmtJ(jVal[0])} ${jIm >= 0 ? '+' : '−'} ${fmtJ(Math.abs(jIm))}i${special ? `  (known: ${special.exact})` : ''}`;
+
+    // the weight-k forms differ between the clicked point and its reduced image
+    boxF.classList.toggle('hidden', fnMode === 'j');
+    if (fnMode !== 'j') {
+      const val0 = evalModularInF(orb.x, orb.y, fnMode);
+      const here = atTau(val0, fnMode, orb.c, orb.d, selectedTau[0], selectedTau[1]);
+      const there = atTau(val0, fnMode, 0, 1, orb.x, orb.y);
+      const name = fnMode === 'delta' ? 'Δ' : 'E₄';
+      const show = (f) => {
+        const deg = ((f.arg * 180 / Math.PI) % 360 + 540) % 360 - 180;
+        return f.logAbs < -250 ? '0' : `size ${(10 ** f.logAbs).toExponential(2)}, angle ${deg.toFixed(0)}°`;
+      };
+      lblF.textContent = `${name}(τ) = ${name}(τ₀) / (cτ+d)${fnMode === 'delta' ? '¹²' : '⁴'}, with c = ${orb.c}, d = ${orb.d}`;
+      valF.textContent = `at τ: ${show(here)}`;
+      valF0.textContent = `at τ₀: ${show(there)}`;
+    }
     orbitSteps.textContent = `${orb.moves.length} PSL(2,ℤ) move${orb.moves.length === 1 ? '' : 's'}`;
     orbitWord.textContent = orb.moves.length ? `Word: ${orb.moves.slice(0, 12).join(' → ')}${orb.moves.length > 12 ? ' …' : ''}` : 'Already inside Fundamental Domain ℱ';
 
@@ -510,15 +560,14 @@
     }
     pMaxVal.textContent = `${pMax.toLocaleString()} (${vals.length.toLocaleString()} primes)`;
 
-    // Live KS distance & Deligne bound
+    // Live Kolmogorov-Smirnov distance (the largest gap on either side of each step) & Deligne bound
     const sorted = vals.slice().sort((a, b) => a - b);
     let ks = 0, maxAbs = 0;
     for (let i = 0; i < sorted.length; i++) {
       const x = sorted[i];
       if (Math.abs(x) > maxAbs) maxAbs = Math.abs(x);
-      const ecdf = (i + 0.5) / sorted.length;
       const stCdf = 0.5 + (x * Math.sqrt(Math.max(0, 1 - x * x)) + Math.asin(Math.max(-1, Math.min(1, x)))) / Math.PI;
-      const diff = Math.abs(ecdf - stCdf);
+      const diff = Math.max((i + 1) / sorted.length - stCdf, stCdf - i / sorted.length);
       if (diff > ks) ks = diff;
     }
     valKS.textContent = ks.toFixed(4);
@@ -616,11 +665,11 @@
     paneST.classList.toggle('hidden', t !== 'st');
     if (t === 'disk') {
       eqBadge.textContent = 'j(τ) = E₄(τ)³ / η(τ)²⁴ = q⁻¹ + 744 + 196884q + …';
-      subDesc.textContent = 'Exact PSL(2,ℤ) hyperbolic mandala on the Poincaré disk ⊙. Click anywhere in the disk to trace its modular orbit into the Fundamental Domain.';
+      subDesc.textContent = 'A symmetry of the upper half-plane, drawn on a disk. Click anywhere to move the point into the fundamental domain.';
       drawDisk();
     } else {
       eqBadge.textContent = 'Δ(τ) = q∏(1−qⁿ)²⁴ = ∑ τ(n)qⁿ · |τ(p)| ≤ 2p¹¹ᐟ²';
-      subDesc.textContent = 'Ramanujan’s exact prime coefficients x_p = τ(p)/(2p¹¹ᐟ²) obey the Sato–Tate Semicircle Law (2/π)√(1−x²).';
+      subDesc.textContent = 'The coefficients of Δ at primes, x_p = τ(p)/(2p¹¹ᐟ²), follow the Sato–Tate semicircle (2/π)√(1−x²) as p grows.';
       drawSatoTate();
     }
   }
