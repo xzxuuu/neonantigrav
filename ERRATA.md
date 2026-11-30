@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91 and 92 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 and 93 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1066,6 +1066,22 @@ The census of nine class-number-one fields, the class groups, the prime run for 
 | E365 | Rabinowitsch stated with h(1 − 4A) = 1 alone; at A = 7 the page showed “h = 1” beside a broken run | 1 − 4A must also be a fundamental discriminant (−27 is not) | Page, script |
 | E366 | e^(π√163) “ends in” twelve 9s; the near-integer “uniting” class field theory with the Monster | The twelve 9s follow the decimal point. The near-integer needs only integrality of j and a tiny q | Page, `data/` |
 | E367 | “Exact cube c³ + 744” with c negative | The integer shown is \|c\|³ + 744 | Page |
+
+### Lab 93 (2D turbulence)
+
+The Taylor–Green benchmark, the conservation of energy and enstrophy without viscosity, the decaying run (k_E 7.59→3.12, energy kept far better than enstrophy) and Fjørtoft’s algebra are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E368 | A “VERIFIED 96×96 DNS SPECTRUM” | The points were drawn from the two typed slopes plus a hand-added bump. The tab now plots the script’s computed E(k) and fits it on the page | Page, script |
+| E369 | The forced run “locks” slopes −1.791 and −2.888 (k⁻⁵/³, k⁻³) | One seed, energy still rising; other seeds give −1.59 to −1.81 and a shorter range gives −3.3. The measured fluxes do point the two predicted ways | Page, script, `data/` |
+| E370 | Fjørtoft “proves” 2D turbulence “CANNOT cascade energy downscale” | It gives the split for three scales; scales 1, 12, 14 send 73% to the smaller one. The presets are not Fourier triads | Page |
+| E371 | The live forced mode | Independent kicks to k and −k made the vorticity complex (imaginary part as large as the real part), spoiling E, Z and E(k). Kicks are now conjugate pairs | Page |
+| E372 | Okubo–Weiss “cores 40.2%” as a sign of coherent vortices | A random-phase field has Q < 0 on about 42% of the area | Page, script, `data/` |
+| E373 | 3D turbulence has one inviscid invariant | Energy and helicity; helicity has no fixed sign | Page |
+| E374 | 2D flows invert energy “into Jupiter’s Great Red Spot” | The spot’s origin is not established and nothing here models it | Page |
+
+Added: a control run with advection switched off, beside the live k_E.
 
 ### Concept pass on labs 1–8
 

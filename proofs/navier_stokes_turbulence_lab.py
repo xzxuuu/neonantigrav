@@ -11,17 +11,24 @@ Verifies:
   2. Inviscid 2D Euler Dual Conservation (Energy E & Enstrophy Z) + Fjortoft Theorem:
      - Smooth multi-mode flow (nu = 0, 64x64 RK4) conserves BOTH kinetic energy E and
        enstrophy Z simultaneously (|dE/E0| < 1e-6, |dZ/Z0| < 1e-5).
-  3. Decaying 2D Turbulence & Selective Decay (Inverse Energy Shift):
-     - Peak-k0=8 vortex soup spontaneously merges into coherent macro-vortices:
-       energy centroid wavenumber k_E drops sharply (< 4.5 from ~8.0) while enstrophy
-       decays far faster than energy (Z/Z0 << E/E0)!
-  4. Forced 2D Kraichnan Dual Cascade (96x96, forcing ring k_f = 10):
-     - Time-averaged isotropic spectrum E(k) exhibits BOTH an upscale inverse-energy
-       power law near Kolmogorov-Kraichnan k^{-5/3} (k < k_f) AND a steeper downscale
-       direct-enstrophy cascade near k^{-3} (k > k_f), plus Okubo-Weiss vortex/strain split.
+  3. Decaying 2D Turbulence (energy moves to larger scales):
+     - k0=8 vortex soup: energy centroid k_E drops, and drops far further than in a
+       control with advection switched off (viscosity only), so the flow does the moving.
+     - Okubo-Weiss area with Q < 0, compared with the same spectrum with random phases.
+  4. Forced run (96x96, forcing ring k_f = 10):
+     - Spectral flux: energy to larger scales below k_f, enstrophy to smaller scales above.
+     - Fitted slopes are reported, not claimed as the k^{-5/3}, k^{-3} laws: one seed, short
+       sample, energy still rising.
+  5. Fjortoft's three-scale budget (algebra), including a case sending most energy downscale.
+  6. The page: stored spectrum equals this run, budget formula matches, forced mode stays real.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -201,23 +208,38 @@ def test_3_decaying_inverse_shift():
 
     E0, Z0, _, kE0, _ = solver.diagnostics(w_hat)
     dt = 0.008
+    lin = solver.diagnostics(w_hat * np.exp(solver.lin_op * 6.0))  # control: no advection
     for _ in range(750):  # T = 6.0
         w_hat = solver.step_rk4(w_hat, dt)
     ET, ZT, _, kET, _ = solver.diagnostics(w_hat)
     ow_frac = solver.okubo_weiss_vortex_fraction(w_hat)
 
-    print(f"  Initial k0 ~ 8 vortex soup -> T = 6.0s:")
-    print(f"    Energy retention    E(T)/E(0) = {100*ET/E0:5.1f}% (conserved upscale!)")
-    print(f"    Enstrophy retention Z(T)/Z(0) = {100*ZT/Z0:5.1f}% (dissipated downscale!)")
-    print(f"    Energy centroid k_E: {kE0:.2f} -> {kET:.2f} (upscale vortex merger!)")
-    print(f"    Okubo-Weiss coherent vortex core fraction (Q_OW < 0): {100*ow_frac:.1f}%")
-    assert kET < kE0 - 1.5, f"Expected upscale shift in k_E, got {kE0} -> {kET}"
+    # the same amplitudes with random phases: a field with no coherent structure
+    ph_rng = np.random.default_rng(1)
+    null = []
+    for _ in range(10):
+        ph = np.angle(np.fft.fft2(ph_rng.normal(size=(N, N))))
+        null.append(solver.okubo_weiss_vortex_fraction(np.abs(w_hat) * np.exp(1j * ph)))
+    null = float(np.mean(null))
+    w = np.fft.ifft2(w_hat).real
+    flat = float(np.mean(w ** 4) / np.mean(w ** 2) ** 2)
+
+    print(f"  Initial k0 ~ 8 vortex soup -> t = 6:")
+    print(f"    Energy retention    {100*ET/E0:5.1f}%  (viscosity only: {100*lin[0]/E0:5.1f}%)")
+    print(f"    Enstrophy retention {100*ZT/Z0:5.1f}%  (viscosity only: {100*lin[1]/Z0:5.1f}%)")
+    print(f"    Energy centroid k_E {kE0:.2f} -> {kET:.2f}  (viscosity only: {lin[3]:.2f})")
+    print(f"    Area with Q_OW < 0: {100*ow_frac:.1f}%  (random phases: {100*null:.1f}%, "
+          f"Gaussian value 1-1/sqrt(3) = {100*(1-1/math.sqrt(3)):.1f}%); vorticity flatness {flat:.2f} (Gaussian 3)")
+    assert kET < lin[3] - 2.0, "the centroid shift must far exceed what viscosity alone does"
     assert (ZT / Z0) < 0.5 * (ET / E0), "Enstrophy must decay much faster than energy (selective decay)"
+    assert ET > lin[0] and ZT < lin[1]
+    assert abs(null - (1 - 1 / math.sqrt(3))) < 0.02
+    return {"kE": kET, "kE_visc": float(lin[3])}
 
 
 def test_4_forced_dual_cascade():
     print("\n" + "=" * 74)
-    print("4. FORCED KRAICHNAN DUAL CASCADE (96x96, k_f = 10: k^{-5/3} & k^{-3})")
+    print("4. FORCED 96x96 RUN (k_f = 10): FLUXES AND FITTED SLOPES")
     print("=" * 74)
     N = 96
     # Ring forcing at k_f = 10, large-scale hypodrag only at k <= 2, tuned small-scale viscosity
@@ -241,6 +263,10 @@ def test_4_forced_dual_cascade():
     n_warmup = 1600
     n_sample = 800
     Ek_accum = np.zeros(N // 3 + 1, dtype=np.float64)
+    T_accum = np.zeros((N, N))
+    n_flux = 0
+    kb = np.rint(solver.k_mag)
+    energies = []
 
     for step in range(n_warmup + n_sample):
         phases = rng.uniform(0.0, 2.0 * math.pi, size=(N, N))
@@ -251,8 +277,13 @@ def test_4_forced_dual_cascade():
             f_hat *= (8.5 / math.sqrt(dt)) / f_rms
         w_hat = solver.step_rk4(w_hat, dt, f_hat=f_hat)
         if step >= n_warmup:
-            _, _, _, _, Ek = solver.diagnostics(w_hat)
+            E_now, _, _, _, Ek = solver.diagnostics(w_hat)
             Ek_accum += Ek
+            if step in (n_warmup, n_warmup + n_sample - 1):
+                energies.append(E_now)
+            if step % 20 == 0:  # rate at which advection changes each mode's enstrophy
+                T_accum += np.real(np.conj(w_hat) * solver.nonlinear_hat(w_hat)) / N ** 4
+                n_flux += 1
 
     Ek_avg = Ek_accum / n_sample
 
@@ -264,27 +295,112 @@ def test_4_forced_dual_cascade():
 
     slope_inv = fit_slope(2, 8)
     slope_dir = fit_slope(12, 26)
-    E_fin, Z_fin, div_fin, kE_fin, _ = solver.diagnostics(w_hat)
-    ow_frac = solver.okubo_weiss_vortex_fraction(w_hat)
+    slope_dir_short = fit_slope(12, 20)
+    _, _, div_fin, kE_fin, _ = solver.diagnostics(w_hat)
+    # flux out of the disc k <= K (negative = towards small k)
+    T_z = T_accum / n_flux
+    flux_E = {K: -float(np.sum((T_z * solver.inv_k2)[kb <= K])) for K in (4, 6, 8, 12, 15, 20)}
+    flux_Z = {K: -float(np.sum(T_z[kb <= K])) for K in (4, 6, 8, 12, 15, 20)}
 
-    print(f"  Forced shell k_f = 10 ({n_forced} modes), {n_warmup}+{n_sample} RK4 steps:")
-    print(f"    Inverse Energy Range  (k = 2..8)   slope = {slope_inv:+.3f} (Kolmogorov-Kraichnan theory: -1.667)")
-    print(f"    Direct Enstrophy Range (k = 12..26) slope = {slope_dir:+.3f} (Kraichnan-Batchelor theory:  -3.000)")
-    print(f"    Steady centroid k_E = {kE_fin:.2f} (< k_f = 10!), Okubo-Weiss vortices = {100*ow_frac:.1f}%, max|div u| = {div_fin:.2e}")
+    print(f"  Forced shell k_f = 10 ({n_forced} modes), {n_warmup}+{n_sample} RK4 steps, one seed:")
+    print(f"    Energy flux    K=4,6,8: {[round(flux_E[K], 3) for K in (4, 6, 8)]}  (negative: to larger scales)")
+    print(f"    Enstrophy flux K=12,15,20: {[round(flux_Z[K], 2) for K in (12, 15, 20)]}  (positive: to smaller scales)")
+    print(f"    Fitted slope k=2..8 {slope_inv:+.3f} (predicted -5/3); k=12..26 {slope_dir:+.3f}, "
+          f"k=12..20 {slope_dir_short:+.3f} (predicted -3)")
+    print(f"    Energy during sampling {energies[0]:.3f} -> {energies[1]:.3f}: not yet steady; max|div u| = {div_fin:.2e}")
 
-    assert -2.45 <= slope_inv <= -1.15, f"Inverse slope out of physical k^-5/3 range: {slope_inv}"
-    assert slope_dir < slope_inv - 0.85, f"Direct enstrophy slope ({slope_dir}) must be much steeper than inverse ({slope_inv})"
-    assert -4.5 <= slope_dir <= -2.6, f"Direct enstrophy slope out of k^-3 range: {slope_dir}"
+    for K in (4, 6, 8):
+        assert flux_E[K] < -0.15
+    for K in (12, 15, 20):
+        assert flux_Z[K] > 15 and abs(flux_E[K]) < 0.25 * abs(flux_E[6])
+    assert -2.45 <= slope_inv <= -1.15 and slope_dir < slope_inv - 0.85
     assert kE_fin < 8.0
+    return {"Ek": Ek_avg[1:], "inv": slope_inv, "dir": slope_dir}
+
+
+def test_5_fjortoft_budget():
+    print("\n" + "=" * 74)
+    print("5. FJORTOFT'S THREE-SCALE BUDGET")
+    print("=" * 74)
+    shares = {}
+    for k1, kf, k2 in ((2, 6, 18), (1, 10, 28), (1, 12, 14), (3, 9, 27)):
+        d1, d2 = np.linalg.solve([[1, 1], [k1 ** 2, k2 ** 2]], [1, kf ** 2])  # dE_f = -1
+        shares[(k1, kf, k2)] = float(d1)
+        assert d1 > 0 and d2 > 0
+        print(f"  scales {k1}:{kf}:{k2}: energy to larger scale {100*d1:.1f}%, to smaller {100*d2:.1f}%")
+    assert abs(shares[(2, 6, 18)] - 0.9) < 1e-12 and abs(shares[(3, 9, 27)] - 0.9) < 1e-12
+    assert shares[(1, 12, 14)] < 0.3, "the budget does allow most energy to go downscale"
+    return shares
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+let src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+const box = { requestAnimationFrame: () => 0, addEventListener() {},
+  document: { getElementById: el, createElement: () => el('_off'), documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={stepNS,computeDiagnosticsAndFields,controlKE,fft2d,get d(){return lastDiag},get re(){return wHatRe},get im(){return wHatIm}};' + src.slice(end), box);
+const x = box.x, out = {};
+const DNS = src.match(/const DNS_EK = (\[[^\]]*\])/)[1];
+out.ek = JSON.parse(DNS);
+out.slopes = [el('t2SlopeInv').textContent, el('t2SlopeDir').textContent];
+out.budget = {};
+for (const t of [[2, 6, 18], [1, 10, 28], [1, 12, 14]]) { box.setTriadPreset(...t); out.budget[t.join(':')] = el('kpiFjorE1').textContent; }
+const run = (name, frames) => { box.loadRegime(name); for (let i = 0; i < 2 * frames; i++) x.stepNS(0.013); x.computeDiagnosticsAndFields();
+  const re = Float64Array.from(x.re), im = Float64Array.from(x.im); x.fft2d(re, im, true);
+  return { kE: x.d.kE, visc: x.controlKE(), imag: Math.max(...im.map(Math.abs)) / Math.max(...re.map(Math.abs)) }; };
+out.soup = run('soup', 400); out.tg = run('tg', 100); out.forced = run('forced', 100);
+console.log(JSON.stringify(out));
+"""
+
+
+def test_6_page(forced, shares):
+    print("\n" + "=" * 74)
+    print("6. THE PAGE AGAINST THIS SCRIPT")
+    print("=" * 74)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "navier_stokes_turbulence_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=600)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    assert len(p["ek"]) == len(forced["Ek"])
+    worst = max(abs(a / b - 1) for a, b in zip(p["ek"], forced["Ek"]))
+    print(f"  stored spectrum vs this run: worst relative difference {worst:.2e}")
+    assert worst < 6e-3
+    print(f"  page slopes {p['slopes']}, script {forced['inv']:.2f}, {forced['dir']:.2f}")
+    assert abs(float(p["slopes"][0]) - forced["inv"]) < 0.01 and abs(float(p["slopes"][1]) - forced["dir"]) < 0.01
+    for key, text in p["budget"].items():
+        want = shares[tuple(int(v) for v in key.split(":"))]
+        assert text.startswith(f"{100*want:.1f}%"), (key, text)
+    s, t, f = p["soup"], p["tg"], p["forced"]
+    print(f"  live soup k_E {s['kE']:.2f} vs viscosity only {s['visc']:.2f}; Taylor-Green {t['kE']:.3f} vs {t['visc']:.3f}")
+    print(f"  live forced mode: max imaginary/real part of the vorticity {f['imag']:.1e}")
+    assert s["kE"] < s["visc"] - 1.5
+    assert abs(t["kE"] - t["visc"]) < 1e-3
+    assert f["imag"] < 1e-9
 
 
 def main():
     test_1_taylor_green_exact()
     test_2_euler_dual_conservation()
     test_3_decaying_inverse_shift()
-    test_4_forced_dual_cascade()
+    forced = test_4_forced_dual_cascade()
+    shares = test_5_fjortoft_budget()
+    test_6_page(forced, shares)
     print("\n" + "=" * 74)
-    print("ALL LAB #93 2D NAVIER-STOKES TURBULENCE PROOFS VERIFIED SUCCESSFULLY!")
+    print("ALL LAB #93 CHECKS PASSED (numerics; no cascade law is proved here)")
     print("=" * 74)
 
 

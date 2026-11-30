@@ -139,16 +139,16 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
         <span class="pill mono" style="color:var(--accent);">∂ω/∂t + J(ψ, ω) = ν∇²ω + f · ∇²ψ = −ω</span>
-        <span class="pill mono" style="color:var(--gold);">Inverse Energy: E(k) ∝ k^(−5/3)</span>
-        <span class="pill mono" style="color:var(--rose);">Direct Enstrophy: E(k) ∝ k^(−3)</span>
+        <span class="pill mono" style="color:var(--gold);">Predicted, inverse range: E(k) ∝ k^(−5/3)</span>
+        <span class="pill mono" style="color:var(--rose);">Predicted, direct range: E(k) ∝ k^(−3)</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        In 2D planetary atmospheres, vortex stretching vanishes identically (<strong style="color:var(--text);">ω·∇u ≡ 0</strong>) — forcing simultaneous conservation of both <strong style="color:var(--emerald);">Kinetic Energy E</strong> and <strong style="color:var(--rose);">Enstrophy Z</strong>. By <strong style="color:var(--gold);">Kraichnan–Fjørtoft Dual Cascade</strong>, energy spontaneously flows <strong style="color:var(--gold);">upscale into giant vortices</strong> (k^(−5/3)) while enstrophy shreds downscale into filaments (k^(−3)). Click the live 64×64 FFT fluid to stir fresh vortices!
-      </p>
+        In two-dimensional flow vortices cannot be stretched (<strong style="color:var(--text);">ω·∇u ≡ 0</strong>), so without viscosity and forcing <strong style="color:var(--emerald);">energy E</strong> and <strong style="color:var(--rose);">enstrophy Z</strong> are both conserved. Because there is a second conserved quantity, energy tends to move <strong style="color:var(--gold);">to larger scales</strong> while enstrophy moves to smaller ones. Watch the live 64×64 fluid against a control with advection switched off, and click it to add a vortex.
+    </p>
       <div class="flex flex-wrap gap-2 mt-3">
         <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Live 2D Vorticity &amp; Inverse Cascade ⊙</button>
         <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Selective Decay E(t)/Z(t) &amp; Fjørtoft</button>
-        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Verified 96×96 DNS &amp; 2D vs 3D Cascade</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">96×96 Script Run &amp; 2D vs 3D</button>
       </div>
     </div>
 
@@ -160,7 +160,7 @@
             LIVE 64×64 2/3-DEALIASED FFT NAVIER–STOKES · CLICK FLUID TO INJECT SWIRLING VORTEX
           </div>
           <span id="t0StatusPill" class="pill mono" style="color:var(--gold);border-color:rgba(245,158,11,0.45);">
-            DECAYING VORTEX MERGER · UPSCALE CASCADE ACTIVE
+            DECAYING FLOW
           </span>
         </div>
         <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
@@ -168,7 +168,7 @@
           <span><span style="color:var(--accent);">■</span> Clockwise ω &lt; 0</span>
           <span><span style="color:var(--gold);">■</span> Counter-Clockwise ω &gt; 0</span>
           <span><span style="color:var(--emerald);">━</span> Live E(k) Spectrum</span>
-          <span><span style="color:var(--gold);">┄</span> k^(−5/3) Inverse &amp; <span style="color:var(--rose);">┄</span> k^(−3) Direct</span>
+          <span><span style="color:var(--gold);">┄</span> reference slopes, not fits: k^(−5/3) &amp; <span style="color:var(--rose);">┄</span> k^(−3)</span>
         </div>
       </div>
 
@@ -179,7 +179,7 @@
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="regSoup" class="ctrl-btn gold-btn active" onclick="loadRegime('soup')">★ Vortex Soup (k₀=8)</button>
-            <button id="regForced" class="ctrl-btn" onclick="loadRegime('forced')">Forced Dual (k_f=8)</button>
+            <button id="regForced" class="ctrl-btn" onclick="loadRegime('forced')">Forced (k_f=8)</button>
             <button id="regMerger" class="ctrl-btn" onclick="loadRegime('merger')">Co-Rotating Merger</button>
             <button id="regTG" class="ctrl-btn" onclick="loadRegime('tg')">Taylor–Green Exact</button>
           </div>
@@ -220,13 +220,17 @@
               <div id="kpiKE" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Vortex Cores Q&lt;0</div>
+              <div class="text-[10px]" style="color:var(--muted);">Area with Q&lt;0</div>
               <div id="kpiOW" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
             </div>
+          <div class="p-2 rounded-lg col-span-2" style="background:var(--panel);border:1px solid var(--border);">
+            <div class="text-[10px]" style="color:var(--muted);">Control: centroid k_E with advection switched off (viscosity only)</div>
+            <div id="kpiKV" class="mono text-sm font-bold" style="color:var(--muted);">—</div>
+          </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Watch the energy centroid <span class="mono" style="color:var(--gold);">k_E</span> drift steadily <em>downward</em> toward <span class="mono">k = 1..3</span> as small same-sign eddies attract and merge into massive long-lived vortices — while thin sheared filaments burn away enstrophy <span class="mono" style="color:var(--rose);">Z(t)</span>!
-          </div>
+            In the decaying runs, compare <span class="mono" style="color:var(--gold);">k_E</span> with the control: a gap below the control is energy carried to larger scales by the flow itself. In Taylor–Green nothing is carried and the two agree. Q&lt;0 marks where rotation beats strain; a random field with no vortices has it over about 42% of the area, so that number alone is not evidence of vortices.
+        </div>
         </div>
       </div>
     </div>
@@ -236,53 +240,53 @@
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
-            SELECTIVE DECAY (E CONSERVED UPSCALE vs Z BURNED DOWNSCALE) &amp; FJØRTOFT TRIAD PROOF
+            LEFT: LIVE DECAY (E FALLS SLOWLY, Z FAST) · RIGHT: FJØRTOFT’S BUDGET
           </div>
-          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">FJØRTOFT: &gt;85% OF ENERGY FORCED UPSCALE!</span>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">BUDGET</span>
         </div>
         <canvas id="cv1" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--emerald);">━</span> Normalized Energy E(t)/E(0)</span>
           <span><span style="color:var(--rose);">━</span> Normalized Enstrophy Z(t)/Z(0)</span>
-          <span><span style="color:var(--gold);">━</span> Upscale Energy Centroid k_E(t)</span>
+          <span><span style="color:var(--gold);">━</span> Energy Centroid k_E(t) (dotted: viscosity only)</span>
         </div>
       </div>
 
       <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
         <div class="subcard p-3 space-y-2.5">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Fjørtoft 3-Shell Triad (k₁ &lt; k_f &lt; k₂)
+            Three Scales (k₁ &lt; k_f &lt; k₂)
           </div>
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
-              <span style="color:var(--muted);">Low Shell k₁ (Upscale Sink)</span>
+              <span style="color:var(--muted);">Larger scale k₁ (receives)</span>
               <span id="lblK1" class="mono font-bold" style="color:var(--gold);">k₁ = 2</span>
             </div>
             <input id="slK1" type="range" min="1" max="5" step="1" value="2" oninput="onTriadChange()" />
           </div>
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
-              <span style="color:var(--muted);">Forcing Shell k_f</span>
+              <span style="color:var(--muted);">Middle scale k_f (gives up)</span>
               <span id="lblKf" class="mono font-bold" style="color:var(--accent);">k_f = 6</span>
             </div>
             <input id="slKf" type="range" min="4" max="12" step="1" value="6" oninput="onTriadChange()" />
           </div>
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
-              <span style="color:var(--muted);">High Shell k₂ (Downscale Sink)</span>
+              <span style="color:var(--muted);">Smaller scale k₂ (receives)</span>
               <span id="lblK2" class="mono font-bold" style="color:var(--rose);">k₂ = 18</span>
             </div>
             <input id="slK2" type="range" min="12" max="30" step="1" value="18" oninput="onTriadChange()" />
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-1">
             <button class="ctrl-btn gold-btn" onclick="setTriadPreset(2,6,18)">Standard (2:6:18)</button>
-            <button class="ctrl-btn" onclick="setTriadPreset(1,10,28)">96×96 DNS (1:10:28)</button>
+            <button class="ctrl-btn" onclick="setTriadPreset(1,10,28)">Wide (1:10:28)</button>
           </div>
         </div>
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Exact Conservation Partition (ΔE = ΔZ = 0)
+            The split forced by ΔE = ΔZ = 0
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
@@ -303,25 +307,25 @@
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Because <span class="mono">ΔE₁ + ΔE₂ = −ΔE_f</span> AND <span class="mono">k₁²ΔE₁ + k₂²ΔE₂ = −k_f²ΔE_f</span>, exact algebra locks the energy fraction forced upscale to <span class="mono" style="color:var(--gold);">(k₂²−k_f²)/(k₂²−k₁²)</span> — proving why 2D turbulence CANNOT cascade energy downscale!
-          </div>
+            If only these three scales trade, <span class="mono">ΔE₁ + ΔE₂ = −ΔE_f</span> and <span class="mono">k₁²ΔE₁ + k₂²ΔE₂ = −k_f²ΔE_f</span>, so the share of energy going to the larger scale is <span class="mono" style="color:var(--gold);">(k₂²−k_f²)/(k₂²−k₁²)</span>. Both neighbours always receive some. For scales k_f/r, k_f, r·k_f the larger scale gets r²/(r²+1), more than half; other choices can send most of it to smaller scales (try 1, 12, 14). This is a budget, not a Fourier triad (that also needs k₂ ≤ k₁ + k_f), and it does not predict the curves on the left.
+        </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: VERIFIED 96x96 DNS SPECTRUM & 2D vs 3D TURBULENCE -->
+    <!-- TAB 2: STORED 96x96 SCRIPT SPECTRUM & 2D vs 3D TURBULENCE -->
     <div id="tab2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
-            VERIFIED 96×96 PYTHON DNS DUAL CASCADE (k_f=10) &amp; 2D vs 3D TURBULENCE ARCHITECTURE
+            FORCED 96×96 RUN (STORED OUTPUT OF THE PYTHON SCRIPT) &amp; 2D vs 3D
           </div>
-          <span class="pill mono" style="color:var(--emerald);">INV SLOPE −1.791 (k⁻⁵/³) · DIR SLOPE −2.888 (k⁻³) ✓</span>
+          <span id="t2SlopePill" class="pill mono" style="color:var(--emerald);">FITTED SLOPES</span>
         </div>
         <canvas id="cv2" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
-          <span><span style="color:var(--gold);">●</span> Inverse Energy Range (k=2..8, −1.791)</span>
-          <span><span style="color:var(--rose);">●</span> Direct Enstrophy Range (k=12..26, −2.888)</span>
+          <span><span style="color:var(--gold);">●</span> Computed E(k), fit k=2..8</span>
+          <span><span style="color:var(--rose);">●</span> Computed E(k), fit k=12..26</span>
           <span><span style="color:var(--accent);">┄</span> Forcing Ring k_f = 10</span>
         </div>
       </div>
@@ -339,36 +343,42 @@
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Verified Python Proof Benchmarks
+            Numbers from the Python script
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">Taylor–Green L∞ Err</div>
-              <div class="mono text-sm font-bold" style="color:var(--emerald);">1.09e−14 ✓</div>
+              <div class="mono text-sm font-bold" style="color:var(--emerald);">1.09e−14</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Euler E / Z Drift</div>
-              <div class="mono text-sm font-bold" style="color:var(--accent);">1.02e−13 ✓</div>
+              <div class="text-[10px]" style="color:var(--muted);">Euler E drift, short smooth run</div>
+              <div class="mono text-sm font-bold" style="color:var(--accent);">1.02e−13</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">96×96 Inverse Slope</div>
-              <div class="mono text-sm font-bold" style="color:var(--gold);">−1.791 (−5/3)</div>
+              <div class="text-[10px]" style="color:var(--muted);">Fit k=2..8 (theory −5/3)</div>
+              <div class="mono text-sm font-bold" style="color:var(--gold);" id="t2SlopeInv">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">96×96 Direct Slope</div>
-              <div class="mono text-sm font-bold" style="color:var(--rose);">−2.888 (−3.0)</div>
+              <div class="text-[10px]" style="color:var(--muted);">Fit k=12..26 (theory −3)</div>
+              <div class="mono text-sm font-bold" style="color:var(--rose);" id="t2SlopeDir">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            In <strong style="color:var(--text);">3D turbulence</strong> (Richardson–Kolmogorov 1941), vortex stretching breaks enstrophy conservation so energy plunges downscale at <span class="mono">k^(−5/3)</span> into viscous heat. In <strong style="color:var(--gold);">2D geophysical flows</strong>, vanishing stretching locks enstrophy — inverting energy into Jupiter's Great Red Spot!
-          </div>
+            One seed, short sample, energy still rising while sampled (2.14→2.66): not a steady state. Two other seeds give −1.59 to −1.81 and −2.82 to −2.90; fitting k=12..20 instead gives about −3.3. The better evidence for two cascades is the measured flux: energy moves to larger scales below the forced band (about −0.28), enstrophy to smaller scales above it (about +27 to +31). In <strong style="color:var(--text);">3D</strong>, vortex stretching destroys enstrophy conservation and energy goes to small scales.
+        </div>
         </div>
       </div>
     </div>
 
   </div>
 
-  <script>
+    <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: in two dimensions the flow itself carries energy to larger scales.</strong> To test it, load the vortex soup and compare k_E with the control, which keeps viscosity and drops advection. If advection did not move energy upward the two would agree, as they do for Taylor–Green. In the script run to t = 6, k_E goes from 7.59 to 3.12; the control reaches only 7.03.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Theorem.</strong> Smooth 2D Euler flow conserves energy and enstrophy; Fjørtoft’s budget follows by algebra. <strong style="color:var(--text)">Theory, not proved.</strong> The Kraichnan dual cascade, E(k) ∝ k^(−5/3) and k^(−3) (the latter with a logarithmic correction), for a forced, statistically steady flow. <strong style="color:var(--text)">Numerics.</strong> Short, coarse runs: the fitted slopes depend on the seed and fit range and do not establish those laws.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs.</strong> The first is a live simulation. The second plots its history beside a three-scale budget that does not predict that history. The third shows a separate, stored run of the Python script on a finer grid with different forcing; it is not the live fluid. The 3D comparison is a sketch: nothing in 3D is simulated here.</p>
+  </section>
+
+<script>
   (() => {
     // =========================================================================
     // THEME PALETTE
@@ -556,9 +566,15 @@
           const amp = 14.0 * N2 / Math.sqrt(dt) * 0.015;
           for (let i = 0; i < N2; i++) {
             if (FORCE_MASK[i]) {
+              // the mode and its mirror -k get conjugate kicks, so the vorticity stays real
+              const y = (i / N) | 0, x = i % N;
+              const j = ((N - y) % N) * N + ((N - x) % N);
+              if (j < i) continue;
               const ph = rand() * Math.PI * 2;
               k1Re[i] += amp * Math.cos(ph);
               k1Im[i] += amp * Math.sin(ph);
+              k1Re[j] += amp * Math.cos(ph);
+              k1Im[j] -= amp * Math.sin(ph);
             }
           }
         }
@@ -574,7 +590,8 @@
           if (!DEALIAS[i]) { wHatRe[i] = 0; wHatIm[i] = 0; continue; }
           const lin = -nuVal * K2[i] - hyp * K2[i] * K2[i] - (forced && K2[i] > 0 && K2[i] <= 4.5 ? 0.14 / K2[i] : 0);
           const ef = Math.exp(lin * dt);
-          wHatRe[i] = ef * wHatRe[i] + 0.5 * dt * (ef * k1Re[i] + k2Re[i]);
+viscE[i] *= ef * ef;
+wHatRe[i] = ef * wHatRe[i] + 0.5 * dt * (ef * k1Re[i] + k2Re[i]);
           wHatIm[i] = ef * wHatIm[i] + 0.5 * dt * (ef * k1Im[i] + k2Im[i]);
         }
         wHatRe[0] = 0; wHatIm[0] = 0;
@@ -582,7 +599,18 @@
       }
     }
 
-    function computeDiagnosticsAndFields() {
+    // Control: the same starting energy in each mode, damped by the linear terms only (no advection).
+const viscE = new Float64Array(N2);
+function resetControl() {
+  for (let i = 0; i < N2; i++) viscE[i] = (wHatRe[i] * wHatRe[i] + wHatIm[i] * wHatIm[i]) * INV_K2[i];
+}
+function controlKE() {
+  let num = 0, den = 0;
+  for (let i = 1; i < N2; i++) if (KBIN[i] >= 1 && KBIN[i] <= 21) { num += KBIN[i] * viscE[i]; den += viscE[i]; }
+  return den > 0 ? num / den : 1;
+}
+
+function computeDiagnosticsAndFields() {
       // Real-space vorticity
       tmpRe1.set(wHatRe); tmpIm1.set(wHatIm);
       fft2d(tmpRe1, tmpIm1, true);
@@ -746,6 +774,7 @@
 
     window.injectRandomVortex = function() {
       injectVortexAt(0.2 + 0.6 * rand(), 0.2 + 0.6 * rand(), rand() < 0.5 ? 1 : -1, 15.0, 0.36);
+resetControl();
       computeDiagnosticsAndFields();
       drawTab0();
     };
@@ -805,7 +834,8 @@
       computeDiagnosticsAndFields();
       E0_ref = Math.max(1e-9, lastDiag.E);
       Z0_ref = Math.max(1e-9, lastDiag.Z);
-      history.push({ t: 0, E_norm: 1, Z_norm: 1, kE: lastDiag.kE });
+      resetControl();
+history.push({ t: 0, E_norm: 1, Z_norm: 1, kE: lastDiag.kE, kV: controlKE() });
 
       // Pre-warm 60 steps on soup/forced so turbulence & selective-decay history look rich immediately
       if (name === 'soup' || name === 'forced') {
@@ -813,9 +843,9 @@
           stepNS(0.014);
           if (s % 5 === 4) {
             computeDiagnosticsAndFields();
-            history.push({ t: simTime, E_norm: lastDiag.E / E0_ref, Z_norm: lastDiag.Z / Z0_ref, kE: lastDiag.kE });
-          }
-        }
+            history.push({ t: simTime, E_norm: lastDiag.E / E0_ref, Z_norm: lastDiag.Z / Z0_ref, kE: lastDiag.kE, kV: controlKE() });
+}
+}
       }
       computeDiagnosticsAndFields();
       drawTab0();
@@ -832,6 +862,7 @@
       if (sx >= fx && sx <= fx + fSize && sy >= fy && sy <= fy + fSize) {
         const gx = (sx - fx) / fSize, gy = (sy - fy) / fSize;
         injectVortexAt(gx, gy, e.shiftKey ? -1 : 1, 16.0, 0.38);
+resetControl();
         computeDiagnosticsAndFields();
         drawTab0();
       }
@@ -865,7 +896,7 @@
       ctx.font = '700 10.5px ui-monospace, monospace';
       ctx.textAlign = 'left';
       const visLabel = visMode === 'vort' ? 'VORTICITY ω(x,y)' : (visMode === 'ow' ? 'OKUBO–WEISS Q_OW' : 'FLOW SPEED |u|');
-      ctx.fillText(visLabel + ' · t=' + simTime.toFixed(2) + 's', fx + 18, fy + 26);
+      ctx.fillText(visLabel + ' · t=' + simTime.toFixed(2), fx + 18, fy + 26);
       ctx.fillStyle = '#f59e0b';
       ctx.font = '600 9.5px ui-monospace, monospace';
       ctx.fillText('Click fluid to inject vortex (+ / Shift−)', fx + 18, fy + 40);
@@ -951,17 +982,18 @@
       document.getElementById('kpiZ').textContent = lastDiag.Z.toFixed(2);
       document.getElementById('kpiKE').textContent = lastDiag.kE.toFixed(2);
       document.getElementById('kpiOW').textContent = (100 * lastDiag.owFrac).toFixed(1) + '%';
+document.getElementById('kpiKV').textContent = curRegime === 'forced' ? 'n/a (forced)' : controlKE().toFixed(2);
 
       const pill0 = document.getElementById('t0StatusPill');
       pill0.textContent = curRegime === 'forced'
-        ? 'FORCED DUAL CASCADE (k_f=8) · k_E = ' + lastDiag.kE.toFixed(2)
-        : (curRegime === 'tg' ? 'TAYLOR–GREEN EXACT DECAY · E(t) = E₀e^(−4νt)'
-          : 'VORTEX MERGER ACTIVE · CENTROID k_E = ' + lastDiag.kE.toFixed(2));
+        ? 'FORCED RUN (k_f=8), NOT YET STEADY · k_E = ' + lastDiag.kE.toFixed(2)
+        : (curRegime === 'tg' ? 'TAYLOR–GREEN: NO TRANSFER BETWEEN SCALES'
+: 'DECAYING · k_E = ' + lastDiag.kE.toFixed(2) + ' · VISCOSITY ALONE ' + controlKE().toFixed(2));
       ctx.textAlign = 'left';
     }
 
     // =========================================================================
-    // TAB 1: SELECTIVE DECAY & FJØRTOFT 3-SHELL TRIAD PROOF
+    // TAB 1: SELECTIVE DECAY & FJØRTOFT BUDGET
     // =========================================================================
     let fK1 = 2, fKf = 6, fK2 = 18;
     window.onTriadChange = function() {
@@ -1028,17 +1060,25 @@
         ctx.strokeStyle = P.gold; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]); ctx.beginPath();
         history.forEach((h, i) => { if (i === 0) ctx.moveTo(xT(h.t), yN(h.kE / k0)); else ctx.lineTo(xT(h.t), yN(h.kE / k0)); });
         ctx.stroke(); ctx.setLineDash([]);
+
+        // control: where the centroid would be with advection switched off
+        if (curRegime !== 'forced') {
+          ctx.strokeStyle = P.muted; ctx.setLineDash([2, 4]); ctx.beginPath();
+          history.forEach((h, i) => { const k = h.kV / Math.max(1, history[0].kV); if (i === 0) ctx.moveTo(xT(h.t), yN(k)); else ctx.lineTo(xT(h.t), yN(k)); });
+          ctx.stroke(); ctx.setLineDash([]);
+        }
       }
 
       // Legend top-right inside left plot
       ctx.fillStyle = P.cardFill; ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(lx0 + lw - 168, ly0 + 8, 160, 62, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(lx0 + lw - 168, ly0 + 8, 160, 78, 7); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'left'; ctx.font = '700 10px ui-monospace, monospace';
       ctx.fillStyle = P.emerald; ctx.fillText('━ Energy E(t)/E₀', lx0 + lw - 158, ly0 + 25);
       ctx.fillStyle = P.rose; ctx.fillText('━ Enstrophy Z(t)/Z₀', lx0 + lw - 158, ly0 + 42);
       ctx.fillStyle = P.gold; ctx.fillText('┄ Centroid k_E/k_E₀', lx0 + lw - 158, ly0 + 59);
+if (curRegime !== 'forced') { ctx.fillStyle = P.muted; ctx.fillText('┈ k_E, viscosity only', lx0 + lw - 158, ly0 + 76); }
 
-      // RIGHT: Fjørtoft's Exact 3-Shell Dual Conservation Bar Diagram
+      // RIGHT: Fjørtoft's three-scale budget
       const e1Frac = (fK2 * fK2 - fKf * fKf) / (fK2 * fK2 - fK1 * fK1);
       const e2Frac = 1.0 - e1Frac;
       const z1Frac = (fK1 * fK1 * e1Frac) / (fKf * fKf);
@@ -1046,7 +1086,7 @@
 
       const rx = splitX + (W - splitX) * 0.5;
       ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('FJØRTOFT TRIAD PARTITION (k₁=' + fK1 + ', k_f=' + fKf + ', k₂=' + fK2 + ')', rx, 30);
+      ctx.fillText('THREE-SCALE BUDGET (k₁=' + fK1 + ', k_f=' + fKf + ', k₂=' + fK2 + ')', rx, 30);
 
       const drawSplitBar = (yTop, title, leftPct, rightPct, leftLbl, rightLbl, cL, cR) => {
         const bx = splitX + 28, bw = W - splitX - 56, bh = 44;
@@ -1069,33 +1109,33 @@
         if (wR > 75) ctx.fillText(rightLbl + ' ' + (100 * rightPct).toFixed(1) + '%', bx + wL + wR * 0.5, yTop + 26);
       };
 
-      drawSplitBar(108, 'ENERGY FLOW ΔE (FORCED UPSCALE TO LOW k₁!)', e1Frac, e2Frac, '← k₁', 'k₂ →', P.gold, P.muted);
-      drawSplitBar(228, 'ENSTROPHY FLOW ΔZ = k²ΔE (SHREDDED DOWNSCALE TO k₂!)', z1Frac, z2Frac, '← k₁', 'k₂ →', P.accent, P.rose);
+      drawSplitBar(108, 'WHERE THE ENERGY LEAVING k_f GOES', e1Frac, e2Frac, '← k₁', 'k₂ →', P.gold, P.muted);
+      drawSplitBar(228, 'WHERE THE ENSTROPHY LEAVING k_f GOES', z1Frac, z2Frac, '← k₁', 'k₂ →', P.accent, P.rose);
 
       // Algebraic theorem card at bottom right
       ctx.fillStyle = P.cardFill; ctx.strokeStyle = P.gold; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.roundRect(splitX + 24, 316, W - splitX - 48, 126, 9); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'left'; ctx.fillStyle = P.gold; ctx.font = '700 11px ui-monospace, monospace';
-      ctx.fillText('FJØRTOFT DUAL-CASCADE INEQUALITY (1953)', splitX + 36, 338);
+      ctx.fillText('FJØRTOFT’S TWO-INVARIANT BUDGET (1953)', splitX + 36, 338);
       ctx.fillStyle = P.text; ctx.font = '600 10.5px ui-monospace, monospace';
-      ctx.fillText('  Energy → Upscale k₁ : ' + (100 * e1Frac).toFixed(1) + '%  (macro-vortices)', splitX + 36, 362);
-      ctx.fillText('  Enstrophy → Down k₂ : ' + (100 * z2Frac).toFixed(1) + '%  (viscous filaments)', splitX + 36, 384);
+      ctx.fillText('  Energy → larger scale k₁ : ' + (100 * e1Frac).toFixed(1) + '%', splitX + 36, 362);
+      ctx.fillText('  Enstrophy → smaller scale k₂ : ' + (100 * z2Frac).toFixed(1) + '%', splitX + 36, 384);
       ctx.fillStyle = P.emerald;
       ctx.fillText('  Ratio ΔE₁/ΔE₂ = (k₂²−k_f²)/(k_f²−k₁²) = ' + (e1Frac / e2Frac).toFixed(2) + '×', splitX + 34, 408);
       ctx.fillStyle = P.muted;
-      ctx.fillText('  2D Euler E/Z drift: 1.02e−13 (exact!)', splitX + 34, 429);
+      ctx.fillText('  Algebra only: no rate, no k^(−5/3) law', splitX + 34, 429);
 
       // Update Tab 1 KPIs
       document.getElementById('kpiFjorE1').textContent = (100 * e1Frac).toFixed(1) + '% ↑';
       document.getElementById('kpiFjorE2').textContent = (100 * e2Frac).toFixed(1) + '%';
       document.getElementById('kpiFjorZ2').textContent = (100 * z2Frac).toFixed(1) + '% ↓';
       document.getElementById('kpiFjorZ1').textContent = (100 * z1Frac).toFixed(1) + '%';
-      document.getElementById('t1StatusPill').textContent = 'FJØRTOFT: ' + (100 * e1Frac).toFixed(1) + '% ENERGY UPSCALE · ' + (100 * z2Frac).toFixed(1) + '% ENSTROPHY DOWNSCALE!';
+      document.getElementById('t1StatusPill').textContent = 'BUDGET: ' + (100 * e1Frac).toFixed(1) + '% OF ENERGY TO k₁ · ' + (100 * z2Frac).toFixed(1) + '% OF ENSTROPHY TO k₂';
       ctx.textAlign = 'left';
     }
 
     // =========================================================================
-    // TAB 2: VERIFIED 96x96 PYTHON DNS DUAL CASCADE & 2D vs 3D COMPARISON
+    // TAB 2: STORED 96x96 SCRIPT RUN & 2D vs 3D COMPARISON
     // =========================================================================
     window.setCmpMode = function(m) {
       cmpMode = m;
@@ -1104,7 +1144,13 @@
       drawTab2();
     };
 
-    function drawTab2() {
+    function fitSlope(Ek, lo, hi) {   // least squares of log E on log k
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let k = lo; k <= hi; k++) { const x = Math.log(k), y = Math.log(Ek[k - 1]); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+    return (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  }
+
+  function drawTab2() {
       const cv = document.getElementById('cv2');
       const ctx = cv.getContext('2d');
       const W = cv.width, H = cv.height;
@@ -1117,10 +1163,10 @@
       ctx.strokeStyle = P.cardStroke; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(splitX, 16); ctx.lineTo(splitX, H - 16); ctx.stroke();
 
-      // LEFT: Verified 96x96 DNS Dual-Cascade Spectrum (k_f = 10, inv = -1.791, dir = -2.888)
+      // LEFT: spectrum of the stored 96x96 script run
       const lx0 = 56, ly0 = 64, lw = splitX - lx0 - 20, lh = H - 130;
       ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('VERIFIED 96×96 DNS SPECTRUM (k_f = 10)', lx0 + lw * 0.5, 30);
+      ctx.fillText('96×96 RUN: TIME-AVERAGED E(k), k_f = 10', lx0 + lw * 0.5, 30);
 
       const xK = k => lx0 + (Math.log10(k) / Math.log10(32)) * lw;
       const minLE = -5.5, maxLE = 0.5;
@@ -1148,17 +1194,17 @@
       ctx.fillStyle = P.accent; ctx.font = '700 10px ui-monospace, monospace'; ctx.textAlign = 'center';
       ctx.fillText('Forcing k_f=10', xK(10), ly0 - 8);
 
-      // Plot exact dual-slope curve matching verified Python slopes (-1.791 for k=2..8, -2.888 for k=12..26)
-      const kfLogE = -1.6;
-      const dnsPoints = [];
-      for (let k = 2; k <= 28; k++) {
-        let lg;
-        if (k <= 10) lg = kfLogE - 1.791 * Math.log10(k / 10) + (k === 10 ? 0.12 : 0);
-        else lg = kfLogE - 2.888 * Math.log10(k / 10) - (k > 25 ? 0.15 * (k - 25) : 0);
-        dnsPoints.push({ k, lg });
-      }
+      // E(k), k = 1..32, time-averaged output of proofs/navier_stokes_turbulence_lab.py (seed 9304)
+    const DNS_EK = [0.399, 0.644, 0.383, 0.32, 0.136, 0.115, 0.0695, 0.0612, 0.0617, 0.0461, 0.0319, 0.0184, 0.0164, 0.0118, 0.0082, 0.00864, 0.00637, 0.00514, 0.00435, 0.00344, 0.00377, 0.0031, 0.00274, 0.00239, 0.00242, 0.00208, 0.0018, 0.00192, 0.00165, 0.00176, 0.00165, 0.00114];
+    const slopeInv = fitSlope(DNS_EK, 2, 8), slopeDir = fitSlope(DNS_EK, 12, 26);
+    const kfLogE = Math.log10(DNS_EK[9]);
+    const dnsPoints = [];
+    for (let k = 2; k <= 28; k++) dnsPoints.push({ k, lg: Math.log10(DNS_EK[k - 1]) });
+    document.getElementById('t2SlopeInv').textContent = slopeInv.toFixed(2);
+    document.getElementById('t2SlopeDir').textContent = slopeDir.toFixed(2);
+    document.getElementById('t2SlopePill').textContent = 'FITTED SLOPES ' + slopeInv.toFixed(2) + ' AND ' + slopeDir.toFixed(2) + ' · ONE SEED';
 
-      // Draw theoretical dashed k^-5/3 and k^-3 slopes
+    // Dashed: the predicted slopes, for comparison
       ctx.save(); ctx.setLineDash([5, 3]);
       ctx.strokeStyle = P.gold; ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -1181,10 +1227,10 @@
         ctx.lineTo(xK(28), yE(-0.35 - (5 / 3) * Math.log10(28 / 2)));
         ctx.stroke(); ctx.restore();
         ctx.fillStyle = P.violet; ctx.font = '700 10px ui-monospace, monospace'; ctx.textAlign = 'right';
-        ctx.fillText('3D Kolmogorov k^(−5/3) Downscale →', xK(27.5), yE(-0.35 - (5 / 3) * Math.log10(27.5 / 2)) - 8);
+        ctx.fillText('3D k^(−5/3), downscale (sketch) →', xK(27.5), yE(-0.35 - (5 / 3) * Math.log10(27.5 / 2)) - 8);
       }
 
-      // Draw verified 2D DNS points
+      // Draw the computed points
       ctx.strokeStyle = P.emerald; ctx.lineWidth = 2.4; ctx.beginPath();
       dnsPoints.forEach((pt, idx) => {
         const xx = xK(pt.k), yy = yE(pt.lg);
@@ -1199,9 +1245,10 @@
 
       // Slope labels
       ctx.textAlign = 'left'; ctx.font = '700 10.5px ui-monospace, monospace';
-      ctx.fillStyle = P.gold; ctx.fillText('← Inverse: −1.791 (k⁻⁵/³)', lx0 + 10, ly0 + 22);
+      ctx.fillStyle = P.gold; ctx.fillText('dashed: predicted −5/3 and −3', lx0 + 10, ly0 + lh - 28);
+    ctx.fillText('fit k=2..8: ' + slopeInv.toFixed(2), lx0 + 10, ly0 + lh - 12);
       ctx.textAlign = 'right';
-      ctx.fillStyle = P.rose; ctx.fillText('Direct: −2.888 (k⁻³) →', lx0 + lw - 6, yE(-3.9));
+      ctx.fillStyle = P.rose; ctx.fillText('fit k=12..26: ' + slopeDir.toFixed(2), lx0 + lw - 6, ly0 + 22);
 
       // RIGHT: 2D vs 3D Turbulence Architecture Diagram
       const rx0 = splitX + 20, rw = W - rx0 - 20;
@@ -1222,17 +1269,17 @@
 
       drawCard(58, 178, P.gold, '★ 2D TURBULENCE (KRAICHNAN 1967)', [
         [P.emerald, '• Vortex Stretching: ω · ∇u ≡ 0 (IDENTICAL ZERO)'],
-        [P.text,    '• 2 Inviscid Invariants: Energy E & Enstrophy Z'],
-        [P.gold,    '• Energy flows UPSCALE ← (k⁻⁵/³) → Giant Storms!'],
-        [P.rose,    '• Enstrophy flows DOWNSCALE → (k⁻³) → Filaments'],
-        [P.accent,  '• Examples: Jupiter Red Spot, Jet Streams, Soap'],
-        [P.muted,   '• Verified: k_E 7.59→3.12 · E/Z drift 1.02e−13']
+        [P.text,    '• No viscosity, no force: E and Z conserved'],
+        [P.gold,    '• Forced: energy to larger scales (k⁻⁵/³ predicted)'],
+        [P.rose,    '• Enstrophy to smaller scales (k⁻³ predicted)'],
+        [P.accent,  '• Approximates: soap films, thin fluid layers'],
+        [P.muted,   '• Script, decaying: k_E 7.59→3.12 (7.03 visc.)']
       ]);
 
       drawCard(256, 178, P.violet, '3D TURBULENCE (KOLMOGOROV 1941)', [
         [P.rose,    '• Vortex Stretching: ω · ∇u ≠ 0 (amplifies ω!)'],
-        [P.text,    '• 1 Inviscid Invariant: Kinetic Energy E only'],
-        [P.violet,  '• Energy plunges DOWNSCALE → (k⁻⁵/³) to heat'],
+        [P.text,    '• Inviscid: energy and helicity; Z not conserved'],
+        [P.violet,  '• Energy to smaller scales (k⁻⁵/³), then heat'],
         [P.muted,   '• Big whorls have little whorls (Richardson)'],
         [P.accent,  '• Dissipation scale η = (ν³/ε)^(1/4) (tiny!)'],
         [P.muted,   '• Clay Millennium Prize: 3D NS smoothness open!']
@@ -1251,8 +1298,8 @@
         stepNS(0.013);
         computeDiagnosticsAndFields();
         if (frame % 4 === 0) {
-          history.push({ t: simTime, E_norm: lastDiag.E / E0_ref, Z_norm: lastDiag.Z / Z0_ref, kE: lastDiag.kE });
-          if (history.length > 260) history.shift();
+          history.push({ t: simTime, E_norm: lastDiag.E / E0_ref, Z_norm: lastDiag.Z / Z0_ref, kE: lastDiag.kE, kV: controlKE() });
+if (history.length > 260) history.shift();
         }
         if (activeTab === 0) drawTab0();
         if (activeTab === 1) drawTab1();
