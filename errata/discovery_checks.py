@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy only, about two minutes
+    python3 -B errata/discovery_checks.py        # NumPy only, about five minutes
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -195,9 +195,121 @@ def d02_control_is_monotone_too():
     assert min(seen["pre_S"]) < 0.15 and max(seen["pre_S"]) < 0.35
 
 
+def d03_random_embeddings_and_control():
+    """E424-E428: equipartition holds untrained, and rho = +/-1 holds without weight decay."""
+    import nonabelian_grokking_ricci_discovery as g
+
+    data = json.loads((ROOT / "research/nonabelian_grokking_data.json").read_text())
+    H = 128
+
+    def per_irrep(name, n, mul, projs):  # one projector per non-trivial irrep
+        if name == "S_4":
+            return [P for k, P in projs.items() if k != "triv_1D"]
+        el = [(r, s) for s in (0, 1) for r in range(16)]
+        inv = [int(np.where(mul[i] == 0)[0][0]) for i in range(n)]
+        chars = [(1, lambda r, s, a=a, b=b: (-1) ** (a * r + b * s)) for a, b in [(0, 1), (1, 0), (1, 1)]]
+        chars += [(2, lambda r, s, k=k: 0.0 if s else 2 * math.cos(2 * math.pi * k * r / 16)) for k in range(1, 8)]
+        out = [np.array([[d / n * chi(*el[mul[x, inv[y]]]) for y in range(n)] for x in range(n)]) for d, chi in chars]
+        assert all(np.allclose(P @ P, P) for P in out) and np.allclose(sum(out), np.eye(n) - 1 / n)
+        return out
+
+    def setup(n, mul, frac, seed):  # the script's split and initialisation, with the seed free
+        rng = np.random.default_rng(seed)
+        a, b = (m.ravel() for m in np.meshgrid(np.arange(n), np.arange(n), indexing="ij"))
+        y = mul[a, b]
+        perm, k = rng.permutation(n * n), int(round(frac * n * n))
+        splits = [(a[i], b[i], y[i]) for i in (perm[:k], perm[k:])]
+        init = [rng.normal(0.0, 1.4 / math.sqrt(H), size=shape) * 2.2 for shape in [(n, H), (n, H), (H, n)]]
+        return splits + init
+
+    for build, frac, published, epochs in [(g.build_S4, 0.60, 42, 2600), (g.build_D16, 0.55, 77, 2800)]:
+        name, n, mul, projs = build()
+        irr = per_irrep(name, n, mul, projs)
+        saved = data[name]
+
+        def measure(E):
+            o = g.group_metric_observables(E, mul, projs)
+            Ec = E - E.mean(axis=0)
+            G = Ec @ Ec.T
+            shares = [((P @ Ec) ** 2).sum() / (Ec ** 2).sum() for P in irr]
+            off = [abs(s - np.trace(P) / (n - 1)) for s, P in zip(shares, irr)]
+            return {"S_eff": o["S_eff"], "delta_bi": o["delta_bi"], "pw": o["pw_purity"],
+                    "pw_irrep": float(sum(((P @ G @ P) ** 2).sum() for P in irr) / (G ** 2).sum()),
+                    "off_max": float(max(off)), "off_sum": float(sum(off)), "norm": float(np.linalg.norm(Ec))}
+
+        def train(args, wd, n_epochs, every):
+            return [{"ep": x["ep"], "tr": x["tr_acc"], "te": x["te_acc"], **measure(x["E"])}
+                    for x in g.train_group_mlp(n, H, mul, *args, wd, n_epochs=n_epochs, check_every=every)]
+
+        def rho(rows, key):
+            return g.spearman_corr(np.arange(len(rows)), np.array([r[key] for r in rows]))
+
+        # E424, E426: untrained random embeddings already have the shares and a high block share.
+        rng = np.random.default_rng(0)
+        random = [measure(rng.normal(size=(n, H))) for _ in range(200)]
+        mean = {k: float(np.mean([r[k] for r in random])) for k in ("pw", "pw_irrep", "delta_bi", "off_max")}
+
+        keys = ("S_eff", "delta_bi", "pw", "pw_irrep")
+        seen, closer, pre = {}, 0, {"pw": [], "S_eff": [], "norm": []}
+        for seed in [published, *range(10)]:
+            args = setup(n, mul, frac, seed)
+            a, c = train(args, 1.2, epochs, 40), train(args, 0.0, epochs, 40)
+            mem, onset, done = (next(r["ep"] for r in a if r[k] >= v) for k, v in
+                                [("tr", 0.99), ("te", 0.25), ("te", 0.95)])
+            for run, tag in [(a, "grok"), (c, "ctrl")]:
+                window = [r for r in run if mem <= r["ep"] <= done]
+                for k in keys:
+                    seen.setdefault((tag, "rho", k), []).append(rho(window, k))
+                    seen.setdefault((tag, "end", k), []).append(run[-1][k])
+                seen.setdefault((tag, "te"), []).append(run[-1]["te"])
+            assert c[-1]["tr"] > 0.99
+            closer += a[-1]["off_sum"] < c[-1]["off_sum"]
+            by = {r["ep"]: r for r in a}
+            for k in pre:
+                pre[k].append((by[onset][k] - by[mem][k]) / (a[-1][k] - by[mem][k]))
+            assert all(1 - r["pw"] <= r["delta_bi"] ** 2 + 2e-4 for r in a + c)
+            if seed == published:
+                for run, key in [(a, "grok"), (c, "mem")]:
+                    assert [r["S_eff"] for r in run] == [r["S_eff"] for r in saved[key]], "published run"
+                assert a[0]["off_max"] < 0.015 and (mem, onset, done) == (80, saved["ep_ons"], saved["ep_don"])
+                assert len([r for r in a if mem <= r["ep"] <= done]) == (27 if name == "S_4" else 8)
+                assert by[onset]["te"] > 0.28
+                assert all(abs(rho([r for r in c if mem <= r["ep"] <= done], k)) > 0.999 for k in keys)
+                for wd in (0.0,):  # every epoch, not only every 40th: the control never goes backwards
+                    fine = [r for r in train(args, wd, done, 1) if r["ep"] >= mem]
+                    for k, sign, tol in [("S_eff", 1, 1e-9), ("delta_bi", -1, 1e-9), ("pw", 1, 1e-9)]:
+                        assert np.all(sign * np.diff([r[k] for r in fine]) >= -tol), (name, k)
+
+        def span(*k):
+            return f"{min(seen[k]):+.3f}..{max(seen[k]):+.3f}"
+
+        print(f"\n[E424-E428] #03 {name}, 11 seeds")
+        print("    random embeddings: " + ", ".join(f"{k} {v:.3f}" for k, v in mean.items()))
+        for k in keys:
+            print(f"    {k:9s} rho grok {span('grok', 'rho', k)} ctrl {span('ctrl', 'rho', k)} | "
+                  f"end grok {span('grok', 'end', k)} ctrl {span('ctrl', 'end', k)}")
+        print(f"    test grok {span('grok', 'te')} ctrl {span('ctrl', 'te')}; grokked shares nearer "
+              f"d^2/(n-1) than control on {closer}/11")
+        print("    share of change made by onset: " + ", ".join(f"{k} {min(v):.2f}..{max(v):.2f}" for k, v in pre.items()))
+
+        assert mean["off_max"] < 0.02 and mean["pw"] > (0.89 if name == "S_4" else 0.96)
+        assert closer <= 7, "training does not systematically move the shares toward equipartition"
+        if name == "S_4":
+            assert closer < 6
+        for k in ("S_eff", "delta_bi"):
+            assert min(map(abs, seen["ctrl", "rho", k])) > 0.999, "the control is as monotone as the grokking run"
+        assert min(seen["ctrl", "rho", "pw_irrep"]) > 0.999
+        # What survives: the size of the change separates the two runs on every seed.
+        assert min(seen["grok", "te"]) > 0.95 and max(seen["ctrl", "te"]) < 0.13
+        assert max(seen["grok", "end", "delta_bi"]) < 0.19 < 0.28 < min(seen["ctrl", "end", "delta_bi"])
+        assert min(seen["grok", "end", "pw_irrep"]) > 0.98 > 0.96 > max(seen["ctrl", "end", "pw_irrep"])
+        assert min(seen["grok", "end", "S_eff"]) > max(seen["ctrl", "end", "S_eff"])
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
     d01_moat_cutoff()
     d02_control_is_monotone_too()
+    d03_random_embeddings_and_control()
     print("\nAll discovery checks hold.")

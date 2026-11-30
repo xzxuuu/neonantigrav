@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #03 — Non-Abelian Grokking as Group-Metric Uniformization (S_4 & D_16)
-=============================================================================================
-Direct non-abelian stress test of Discovery #02's 100% Monotonic Spectral Entropy &
-Metric Uniformization Laws!
+NeonAntigrav Discovery #03 — Embedding Geometry During Grokking on S_4 and D_16
+==============================================================================
+Quadratic MLPs learn the multiplication table of S_4 (|G| = 24, 60% train, seed 42) and of
+D_16 (|G| = 32, 55% train, seed 77), twice from identical initialisation:
+  wd = 1.2  memorises, then reaches 98.7% (S_4) and 100% (D_16) test accuracy;
+  wd = 0.0  memorises and stays at 1.3% and 8.5% within the epochs run.
+At each checkpoint the script measures, on the trace-normalised Gram matrix of the centred
+left-input embedding: spectral entropy S_eff (and exp(S_eff)), the distance from the nearest
+left-, right- and bi-invariant matrix (delta_L, delta_R, delta_bi), the block share
+pw_purity = sum ||P G P||^2 / ||G||^2, and the embedding energy in each isotypic subspace.
 
-Trains paired quadratic-activation MLPs (Grokking wd > 0 vs Memorization Control wd = 0
-from identical random initializations) on TWO genuinely NON-ABELIAN group multiplication
-tables f(a, b) = a * b:
-  1. Symmetric Group S_4 (|G| = 24, irreps dim 1, 1, 2, 3, 3; 1+1+4+9+9 = 24)
-  2. Dihedral Group D_16 (|G| = 32, symmetries of the 16-gon; four 1D + seven 2D irreps)
-
-At every checkpoint, measures exact scale-invariant non-abelian geometric observables
-on the trace-normalized embedding Gram metric G_t = E_t E_t^T / Tr(E_t E_t^T):
-  - Gram Spectral Entropy S_eff(t) = -sum mu_i log mu_i & Effective Rank d_eff(t)
-  - Left-Invariant Metric Defect  delta_L(t)  = ||G_t - P_L(G_t)||_F / ||G_t||_F
-    where P_L(M)_{x,y} = (1/|G|) sum_g M_{gx, gy}
-  - Right-Invariant Metric Defect delta_R(t)  = ||G_t - P_R(G_t)||_F / ||G_t||_F
-    where P_R(M)_{x,y} = (1/|G|) sum_g M_{xg, yg}
-  - Bi-Invariant Metric Defect    delta_bi(t) = ||G_t - P_bi(G_t)||_F / ||G_t||_F
-  - Exact Peter-Weyl Non-Abelian Irrep Spectrum (1D abelian vs 2D/3D non-abelian power!)
+What the numbers show (audited 2026-11-30; ERRATA.md E424-E428, errata/discovery_checks.py):
+  - With weight decay delta_bi ends far lower (S_4 0.18 against 0.32 without; D_16 0.13
+    against 0.40) and pw_purity higher (0.990 against 0.938; 0.999 against 0.977).
+    delta_bi is not zero: the Gram matrix moves toward bi-invariance and does not reach it.
+  - Energy shares near d_rho^2/(|G|-1) are what ANY isotropic random embedding gives, before
+    training. They are not evidence of learned equipartition.
+  - pw_purity starts high for random embeddings (about 0.90 on S_4, 0.97 on D_16). For D_16
+    the projectors here lump all 1D irreps together and all 2D irreps together; with one
+    projector per irrep the final value is 0.987, not 0.999.
+  - Spearman rho = +/-1 over the memorise-to-grok window does NOT mark grokking: the wd = 0
+    control has it too.
+  - "pre_onset_pct" is the share of the change up to the LAST epoch already made at the first
+    checkpoint with test accuracy >= 25% (it was 38% on S_4, 29% on D_16). It uses the future
+    and is not an early-warning test.
+  - One published seed per group; the contrasts above hold on 10 further seeds.
+No Ricci flow is run and no convergence law is proved. "VERIFIED" in the script's console
+output only means the two accuracy assertions passed.
+The JSON keys and the training code are unchanged, so the saved data reproduces.
 """
 
 import itertools

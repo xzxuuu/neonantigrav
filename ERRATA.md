@@ -1211,6 +1211,22 @@ The saved JSON reproduces exactly from the script. The check reruns it on 11 see
 
 Not examined: Preprint 1 covers Discoveries 4–7 and does not repeat these numbers, but it reports ρ = ±1.000 for similar trajectories on A₅, and the Discovery 3 text builds on this one; neither was tested here.
 
+### Discovery 3 (embedding geometry during grokking on S₄ and D₁₆)
+
+The published seeds (42 for S₄, 77 for D₁₆) reproduce the saved trajectories. The check reruns each group on 10 further seeds (0–9; each sets the split and the initial weights), with and without weight decay.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E424 | The representations learn Plancherel energy equipartition d_ρ²/(\|G\|−1) | True by construction of any isotropic random embedding: the expected energy in an isotypic subspace is proportional to its dimension d_ρ². Untrained embeddings match it (S₄ shares off by at most 1.4 points on the published seed). Training does not bring the shares closer: the grokked S₄ run is nearer than the wd = 0 control on only a minority of the 11 seeds. No equipartition law was tested | App card, explorer, script header |
+| E425 | S_eff, δ_bi and Π_PW follow monotone laws (ρ = ±1.0000, “100% monotonic”) inherited from Discovery 2 | Over the same window the wd = 0 control, which never groks, has ρ = ±1.000 for S_eff and δ_bi on all 11 seeds of both groups, and for Π_PW on all S₄ seeds and the published D₁₆ seed (two other D₁₆ seeds break it for the lumped Π_PW, not for the per-irrep one). “+0.9957” is the S₄ grokking run, whose control has +1.000. D₁₆'s window is 8 checkpoints. What differs is the size of the change | App card, explorer, script header |
+| E426 | Π_PW = 99.9% (D₁₆) and 99.0% (S₄) measures arrival at the exact bi-invariant Peter–Weyl metric | Π_PW is the share of the Gram matrix inside the isotypic blocks. It is high before training (random embeddings: about 90% on S₄, 97% on D₁₆), and block-diagonal is weaker than bi-invariant (1 − Π_PW ≤ δ_bi²). The final δ_bi is 0.18 and 0.13, not 0. For D₁₆ the code uses two blocks (all 1D irreps, all 2D irreps) instead of one per irrep; per irrep the final value is 98.7% and the random value about 83% | App card, explorer, script header |
+| E427 | “+49.1% pre-onset”, an early warning “before test accuracy moves” | 49.1% is the share of S₄'s Π_PW change up to epoch 2600 already made at epoch 280, the first checkpoint with test accuracy ≥ 25%; it was then 38%. It needs the future value, and no threshold or prediction rule was defined. Across the 11 seeds it is 12–56% (D₁₆: 25–42%) | App card, explorer, script header |
+| E428 | “Universality”, “exact” bi-invariant metric, “chirality”, a “frozen” wd = 0 Gram matrix | Three small groups and one MLP architecture do not show universality. No left/right chirality was tested. The wd = 0 Gram matrix is not frozen: it drifts in the same direction. No Ricci flow or Lyapunov function is computed | Explorer, script header |
+
+**What survives.** All 11 seeds of each group grok with weight decay 1.2 (S₄ 95.7–99.6%, D₁₆ 100%), while wd = 0 memorises the training set and ends at 1.3–5.2% (S₄) and 3.7–12.1% (D₁₆) test accuracy within the epochs run. With weight decay the Gram matrix ends far closer to bi-invariant on every seed (δ_bi 0.15–0.19 against 0.29–0.35 on S₄; 0.13–0.15 against 0.37–0.41 on D₁₆), with a higher block share (per irrep: 0.987–0.990 against 0.923–0.949 on S₄, 0.986–0.989 against 0.862–0.893 on D₁₆) and a higher spectral entropy. These two contrasts are the content of the discovery. That grokked networks on finite groups use irreducible representations is prior work cited by Preprint 1 (Chughtai et al.; Stander et al.), not checked here.
+
+Not examined: Preprint 1 covers Discoveries 4–7 and does not repeat the Discovery 3 figures. It does apply the same d_ρ²/(\|G\|−1) comparison and monotone-ρ reading to A₅ (and monotone ρ to M₃₂), so E424 and E425 are likely to matter there; and its written definition of Π_PW (energy summed over all isotypic projectors) would equal 1 identically. None of this was tested or changed here.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.
