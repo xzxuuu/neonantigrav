@@ -33,13 +33,13 @@ Caveat for items 2 and 4: the refitted baseline is told the noise level, while t
 - **Seen:** **R** = ran a check · **C** = read the relevant code · **S** = skimmed header, card and JSON only.
 - **Errata:** existing coverage in `ERRATA.md` / `errata/`. "SO" = covered only by the generic *Still open* items (baselines, local paths, GPU runs and most scripts unexamined).
 - **Risk:** **A** = headline claim appears false or misleading · **B** = real doubt about method or framing, audit needed · **C** = overstated wording, numbers probably fine · **D** = low · **W** = already withdrawn or largely corrected.
-- **Known / new:** from my own background knowledge. **No literature search was done** except one for #01. "Possibly new" means only that I do not recognise it.
+- **Known / new:** from my own background knowledge. **No literature search was done** except for #01. "Possibly new" means only that I do not recognise it.
 
 ## Table
 
 | # | Headline claim (short) | What the code computes | Traced | Recheck | Seen | Errata | Risk | Known / new |
 |---|---|---|---|---|---|---|---|---|
-| 01 | Gaussian-prime H₁ entropy gap vanishes under D₄ + sieve; cites an "OpenAI Sept 2026 Lean proof" of the moat conjecture | Vietoris–Rips persistence of primes against sieve null models | 2/3 | CPU | S | none | **B** | Moat spectrum is classical (Gethner–Wagon–Wick). The OpenAI attribution: one search found no such proof; **unconfirmed** |
+| 01 | Gaussian-prime H₁ entropy gap vanishes under D₄ + sieve; cites an "OpenAI Sept 2026 Lean proof" of the moat conjecture | Vietoris–Rips persistence of primes against sieve null models | 2/3 | CPU | R | E416–E419 (audited and corrected 2026-11-30) | **A** | Moat reaches are classical. The OpenAI attribution is **correct** (an earlier version of this row doubted it after one search). The gap came from an unsymmetrised null |
 | 02 | Grokking is metric uniformisation; ρ = ±1.0000, signal fires early | NumPy MLP on ℤ₃₁; monotonicity over the memorise-to-grok window of one primary run | 4/4 | CPU | C | none | **B** | Fourier structure in grokking is known. ρ=±1 over a smooth window of one run is weak evidence; "Ricci" is analogy |
 | 03 | Same on S₄, D₁₆ with Peter–Weyl equipartition | Paired quadratic MLPs, representation energies | 3/3 | CPU | S | none | **C** | Representation-theoretic grokking is published; replication |
 | 04 | Tangential entropy force is causal; "proves" necessity (0/7) | Norm-pinned intervention matrix, 4+3 seeds | 4/4 | CPU | S | none | **C** | ⟨∇S, E⟩=0 follows from scale invariance (textbook). 7 runs do not prove necessity. Intervention result possibly new |
@@ -90,7 +90,7 @@ Caveat for items 2 and 4: the refitted baseline is told the noise level, while t
 | 49 | Ising detector beats (|m|,E) by 44.9 points; criticality tour | Synthetic corrupted 16×16 lattices; textbook simulations | 9/12 | math / CPU | R | E8 only | **A** (classifier) / D | Finding 2. Rest textbook |
 | 50 | Why 1.58 bits; ternary error-correction paradox | See `ERRATA.md` | 5/7 | `errata/checks.py` | S | E1–E3, E8, E14, E15; card noted | **W** | Card *description* still states the withdrawn "ONLY finite integer radix" claim under the note |
 
-Counts: **A** 12 (09, 21, 22, 26, 34, 40, 43, 45, 46, 47, 48, 49) · **B** 16 · **C** 15 · **D** 2 · **W** 5 (05 counted here). Letters combined with "/" count once, under the first.
+Counts: **A** 13 (01, 09, 21, 22, 26, 34, 40, 43, 45, 46, 47, 48, 49) · **B** 15 · **C** 15 · **D** 2 · **W** 5 (05 counted here). Letters combined with "/" count once, under the first.
 
 ## Across many entries
 
@@ -112,6 +112,6 @@ Costs are rough estimates of Pro 5-hour-window use, working inline with no subag
 | **4** | #33, #35, #36, #27, #31, #32 | Compression claims drive Preprints 4–5 | Decode the backed-up outputs, count weights and training data consistently, separate measured from projected | 12–18% |
 | **5** | #37, #38, #39 | Textbook facts presented as discoveries | State what is classical, disclose seed selection, fix baseline names | 6–10% |
 | **6** | #19, #23, #24, #25, #29 | Mostly GPU; only wording and baseline caveats are possible (DeltaNet can be tested small) | Read-through, caveats | 8–12% |
-| later | #01–#08, #10–#15, #16–#18, #20, #28, #30 | Mostly overstated wording; many cheap CPU reruns | One wording pass; check the #01 attribution | 15–20% |
+| later | #02–#08, #10–#15, #16–#18, #20, #28, #30 | Mostly overstated wording; many cheap CPU reruns | One wording pass; #01 is done | 15–20% |
 
 Start with batch 1, then batch 2.

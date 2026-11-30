@@ -1173,6 +1173,25 @@ The graph counts, λ₂ = 0.28488, the Cheeger bounds, triangles, curvature rang
 | E414 | h = 0.2204 as the Cheeger constant; ⟨r⟩ = 0.538 “GOE 0.531!”; “550+ cross-domain bridges” | 0.2204 is an upper bound from a sweep cut; rewired graphs with the same degrees give 0.47–0.58; there are 494 listed links, 314 between constellations | Page, script, `data/` |
 | E415 | A heat-kernel pulse e⁻ᵗᴸ; “entropy growth”; a stale 5×5 tag matrix | The animation is a lazy random walk; the entropy decreases; the matrix now reflects lab 5’s removed tag | Page, script, `data/` |
 
+## Discovery audit
+
+The research discoveries, taken in order. `research/TRIAGE.md` is the earlier first pass over all 50.
+
+```bash
+python3 -B errata/discovery_checks.py
+```
+
+### Discovery 1 (Gaussian primes and persistent homology)
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E416 | A −5.9σ persistent-entropy gap of Gaussian primes against a Poisson null | −5.9σ is against the **parity** null (points with a+b odd). Against Poisson the saved value is +4.7σ | App card |
+| E417 | A D₄ + periodic-sieve ablation shows the sieve explains the gap | The primes have 8-fold symmetry; the parity null did not, which makes its spread about 3× too small. A symmetric parity null gives −2.6σ at radius 20 (−1.7σ if it keeps the primes ±1±i, as the sieve null does) and −0.7σ at radius 45, with no odd-prime sieve. At radius 20 the sieve null's candidates are 95% primes, so agreement with it is close to circular | App card, explorer, script header |
+| E418 | The moat table gives the origin component's reach for steps 4, √18 and √20 | Those rows are about 1,060, the search radius: the component was cut off. Rows up to √10 stop well inside it | Explorer, script header |
+| E419 | Only 3 birth and 6 death scales, z = −15.1σ against Poisson, shown as a property of the primes | Any set of lattice points has distances √integer. The lattice nulls also have only about 4–6 birth scales; the Poisson comparison is lattice against continuum | Explorer |
+
+**What survives.** The primes’ H₁ statistics reproduce (89 loops, total persistence 88.7, entropy 4.32), and the saved |z| ≤ 1.7 against the D₄ + sieve null is as recorded; every step with odd squared length touches ±1±i; the reaches for steps √2, 2, √8 and √10 are finite computations. The attribution is right: OpenAI's [openai/math](https://github.com/openai/math) lists “Bounded-Step Walks on Gaussian Primes” (26 September 2026) with a Lean formalization of the moat conjecture. It is a claimed proof, not checked here, and gives no explicit bound; this discovery neither uses nor tests it.
+
 ### Concept pass on labs 1–8
 
 Beyond individual claims, each of these pages now states its one idea, how to see it, and what is theorem, conjecture, construction or illustration, and says whether paired panels are linked. Changes in substance: lab 1 draws the spiral’s image under 1/z and loses a control that meant nothing; lab 2 says the GUE agreement is the Montgomery–Odlyzko conjecture; lab 6 adds a Schnorr proof joining its two panels; lab 8 gives its two unrelated models separate sliders. The links *between* labs (spine tags and the 494 bridges) have not been reviewed.

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-11-30: read ERRATA.md (E416-E419) first. The parity, sieve and Poisson nulls below lack the
+primes' 8-fold symmetry, so their z-scores are overstated; the sieve null is nearly the prime set at R = 20;
+moat rows for step^2 = 16, 18, 20 are cut off by the search radius. Code and saved data are unchanged.
+
 NeonAntigrav Discovery #01 — The Gaussian Moat as 2D Persistent Homology (#04 x #97)
 ====================================================================================
 Spawned directly from the 100-Lab Observatory's Unbuilt Hidden Bridge #4
