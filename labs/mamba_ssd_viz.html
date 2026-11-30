@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mamba / HiPPO State-Space Duality (SSD) &amp; Test-Time GRPO ⊙</title>
+  <title>HiPPO Memory, State-Space Duality (SSD), Best-of-k &amp; GRPO ⊙</title>
   <script src="../shared/tailwindcss.min.js"></script>
   <script src="../shared/lab-bridge.js"></script>
   <style>
@@ -107,16 +107,16 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(52,211,153,0.16); color: #34d399;">⊙ Lab #63 · Post-Transformer &amp; Reasoning</span>
-          <h1 class="text-base md:text-lg font-bold tracking-tight">Mamba / HiPPO State-Space Duality (SSD) &amp; Test-Time GRPO</h1>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Mamba / HiPPO State-Space Duality (SSD), Best-of-k &amp; GRPO</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Compress 300-step histories into N Legendre floats (HiPPO-LegS), verify O(L) selective SSMs equal 1-semiseparable masked attention (SSD), and train a critic-free GRPO reasoning policy live.
+          Keep a 300-step history in N Legendre floats (HiPPO-LegS), check that a gated state recurrence equals a masked attention (SSD), and, as a separate subject, compare best-of-k with voting beside a small reinforcement-learning toy.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
         <button class="tab-btn active" data-tab="hippo">HiPPO-LegS Memory</button>
         <button class="tab-btn" data-tab="ssd">Mamba-2 SSD Duality</button>
-        <button class="tab-btn" data-tab="grpo">Test-Time &amp; Live GRPO</button>
+        <button class="tab-btn" data-tab="grpo">Best-of-k &amp; Live GRPO</button>
       </div>
     </div>
 
@@ -167,12 +167,12 @@
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
-          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Why HiPPO Beats Exponential Decay</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Why not just let old inputs fade?</div>
           <p>
-            A standard RNN with fixed decay <span class="mono">a = 0.97</span> shrinks an early token at <span class="mono">t = 0.18</span> by <span class="mono">0.97²⁴⁶ ≈ 5.5e−4</span> (effectively erased!).
+            With one fixed decay <span class="mono">a = 0.97</span> per step, an input at <span class="mono">t = 0.18</span> is down to a weight of <span class="mono" id="valHippoDecay">5.7e-4</span> by the end (the shaded envelope). That is a weight, not a reconstruction: no decay-based reconstruction is computed here.
           </p>
           <p>
-            <strong>HiPPO-LegS</strong> solves <span class="mono">dc/dt = −(1/t) A c + (1/t) B u(t)</span>, continuously re-projecting the entire past <span class="mono">[0, t]</span> onto orthonormal shifted Legendre polynomials <span class="mono">P_n(2s/t − 1)</span> with uniform weight — keeping early pulses sharp without storing a growing KV cache!
+            <strong>HiPPO-LegS</strong> solves <span class="mono">dc/dt = −(1/t) A c + (1/t) B u(t)</span>, continuously re-projecting the entire past <span class="mono">[0, t]</span> onto orthonormal shifted Legendre polynomials <span class="mono">P_n(2s/t − 1)</span> with uniform weight, so early pulses count as much as late ones. Only N numbers are kept, so detail finer than these polynomials can follow is lost: slide N down and the pulses disappear.
           </p>
         </div>
       </div>
@@ -184,12 +184,13 @@
     <div id="tab-ssd" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">1-Semiseparable Masked Attention Matrix · M = L_mask ⊙ (C Bᵀ)</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">1-Semiseparable Masked Attention Matrix · M = L_mask ⊙ (C B̃ᵀ), B̃ⱼ = (1 − aⱼ) Bⱼ</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="ssdErrBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">|Y_rec − Y_attn| = 0.00e+0</span>
         </div>
         <canvas id="ssdMatCanvas" style="height: 235px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Exact Duality Proof: O(L) Linear Recurrence (Cyan Line) ≡ O(L²) Semiseparable Attention (Gold Dots)</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">The same 28 outputs two ways: O(L) recurrence (line) and O(L²) masked attention (dots)</div>
         <canvas id="ssdOutCanvas" style="height: 118px;"></canvas>
+        <p class="text-[11px] leading-snug px-1" style="color: var(--muted);">A large Δⱼ does two things. The factor (1 − aⱼ) writes token j, so its marked column is bright. The factor aⱼ shrinks everything older, so the columns to its left dim from row j down. Which two tokens get the large Δ is set by hand; nothing is learned.</p>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
@@ -197,12 +198,12 @@
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Duality Residual</div>
             <div class="mono text-lg font-bold" id="valSsdErr" style="color: var(--emerald);">1.8e-15</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">Machine-precision exact!</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">An identity, checked in floating point</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Selective Copy Recall</div>
-            <div class="mono text-lg font-bold" id="valSsdRecall" style="color: var(--gold);">2.68 / 2.75</div>
-            <div class="mono text-[10px]" id="valSsdMode" style="color: var(--emerald);">Mamba Selective Δ_t ✓</div>
+            <div class="mono text-lg font-bold" id="valSsdRecall" style="color: var(--gold);">… / 2.75</div>
+            <div class="mono text-[10px]" id="valSsdMode" style="color: var(--emerald);">Gate set by hand</div>
           </div>
         </div>
 
@@ -220,16 +221,17 @@
               <span style="color: var(--muted);">Distractor Gate Leak Δ_noise</span>
               <span class="mono font-bold" id="lblSsdNoise" style="color: var(--accent);">0.002</span>
             </div>
-            <input type="range" id="slSsdNoise" min="0.001" max="0.250" step="0.002" value="0.002" />
+            <input type="range" id="slSsdNoise" min="0.001" max="0.250" step="0.001" value="0.002" />
           </div>
         </div>
 
         <div class="subcard p-2.5 flex-1 flex flex-col">
           <div class="flex justify-between items-center mb-1">
             <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Selective Copying Memory Trace h(t) · Target = 2.75</span>
-            <span class="mono text-[10px] font-bold" id="valSsdGain" style="color: var(--emerald);">18× cleaner than LTI</span>
+            <span class="mono text-[10px] font-bold" id="valSsdGain" style="color: var(--emerald);">…</span>
           </div>
           <canvas id="ssdCopyCanvas" style="height: 145px;"></canvas>
+          <p class="text-[11px] leading-snug mt-1" style="color: var(--muted);">A separate 90-token stream. The gate is told which token is the target. With any single fixed a, a value 77 steps back keeps a weight of at most (1 − a)a⁷⁷ ≤ <span id="valSsdBound">0.0047</span>, so no fixed gate can hold it.</p>
         </div>
       </div>
     </div>
@@ -240,15 +242,16 @@
     <div id="tab-grpo" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Test-Time Compute Scaling · Small Model Pass@k vs Large Model Pass@1</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="grpoCrossBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">Beats 10× Large at k = 8</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Best of k with a perfect checker, against voting without one</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="grpoCrossBadge" style="background: rgba(52,211,153,0.14); color: var(--emerald);">Passes 65% from k = 6</span>
         </div>
         <canvas id="ttPassCanvas" style="height: 195px;"></canvas>
         <div class="flex items-center justify-between px-1">
-          <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live Critic-Free GRPO Training · Verifiable Accuracy (Emerald) &amp; Emergent CoT Length (Gold)</span>
+          <span class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Live GRPO on a five-armed toy · accuracy and mean answer length</span>
           <span class="mono text-[10px]" id="lblGrpoStep" style="color: var(--gold);">Step 0</span>
         </div>
         <canvas id="grpoCurveCanvas" style="height: 145px;"></canvas>
+        <p class="text-[11px] leading-snug px-1" style="color: var(--muted);">Top chart: exact for two chosen spreads of problem difficulty p, Beta(1,3) for the weak solver (mean 25%) and Beta(2.6,1.4) for the strong one (mean 65%); these are not measured models. Best of k then solves k/(k+3), at k times the cost, while the strong solver is given one try. A vote has no checker, so its result depends on how the wrong answers cluster: if they all agree it falls towards 12.5%, if they all differ it climbs.</p>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
@@ -259,7 +262,7 @@
             <div class="mono text-[10px]" id="valGrpoDelta" style="color: var(--muted);">Baseline π_ref: 28.8%</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Emergent CoT Length</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Mean Answer Length</div>
             <div class="mono text-lg font-bold" id="valGrpoLen" style="color: var(--gold);">65.5 tok</div>
             <div class="mono text-[10px]" id="valGrpoKl" style="color: var(--violet);">KL(π‖π_ref) = 0.000</div>
           </div>
@@ -270,6 +273,7 @@
             <button class="pill-btn primary" id="btnGrpoPlay">⏸ Pause GRPO</button>
             <button class="pill-btn" id="btnGrpoStep">+30 Steps</button>
             <button class="pill-btn" id="btnGrpoReset">↺ Reset to π_ref</button>
+            <button class="pill-btn" id="btnGrpoFlip">⇄ Make long answers worse</button>
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
@@ -289,13 +293,20 @@
         </div>
 
         <div class="subcard p-2.5 flex-1 flex flex-col">
-          <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Policy Distribution π_θ(CoT Thinking Budget) — Spontaneous "Aha!" Shift</div>
+          <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Policy π_θ over five answer lengths (length · success rate, typed by hand)</div>
           <canvas id="grpoPolicyCanvas" style="height: 145px;"></canvas>
+          <p class="text-[11px] leading-snug mt-1" style="color: var(--muted);">Nothing here reasons: each length is an arm with a fixed success probability, and the only reward is a correct answer. The policy moves to whichever arms succeed most. Longer answers get longer only because they were given the higher rates and cost nothing; swap the rates and the length falls.</p>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea (tabs 1 and 2): a model can carry its past in a state of fixed size instead of keeping every token.</strong> Tab 3 is a separate subject, about spending more at answer time and learning from a pass/fail signal. It is not computed from tabs 1 and 2.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">HiPPO memory.</strong> Mathematics: the state approximates the first N Legendre coefficients of the whole past (Gu et al., 2020). Numerics: the reconstruction R² shown is computed here. It is high for these smooth signals and low when N is small.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">SSD.</strong> An algebraic identity (Dao and Gu, 2024), checked in floating point: a recurrence with one gate per token equals attention without softmax under a special mask. It says the two compute the same thing, not that either learns well. This model does not use the HiPPO matrix of tab 1.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Best of k and GRPO.</strong> The top chart is exact arithmetic for chosen difficulty spreads, not a measurement of any model. The training is a toy: a five-armed bandit with typed success rates and a simplified update (group-normalised advantage, a pull towards the starting policy, no ratio clipping).</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -459,6 +470,8 @@
     const comp = (HIPPO_L / N).toFixed(1);
 
     document.getElementById('lblHippoN').textContent = `N = ${N}`;
+    const pulseAge = HIPPO_L - 1 - Math.round(0.18 * (HIPPO_L - 1));
+    document.getElementById('valHippoDecay').textContent = Math.pow(0.97, pulseAge).toExponential(1);
     document.getElementById('valHippoR2').textContent = r2.toFixed(4);
     document.getElementById('valHippoR2').style.color = r2 > 0.95 ? pal.emerald : r2 > 0.8 ? pal.gold : pal.rose;
     document.getElementById('valHippoEarly').textContent = `Early t∈[0,0.25]: ${earlyR2.toFixed(3)}`;
@@ -495,7 +508,7 @@
     ctx.beginPath();
     ctx.moveTo(sx(0), sy(0));
     for (let i = 0; i < HIPPO_L; i++) {
-      const env = Math.pow(0.975, HIPPO_L - 1 - i) * 1.8;
+      const env = Math.pow(0.97, HIPPO_L - 1 - i) * 1.8;
       ctx.lineTo(sx(i), sy(env));
     }
     ctx.lineTo(sx(HIPPO_L - 1), sy(0));
@@ -526,7 +539,7 @@
     ctx.fillStyle = pal.accent;
     ctx.fillText(`━━ HiPPO-LegS (N=${N})`, padL + 95 * dpr, padT + 10 * dpr);
     ctx.fillStyle = pal.rose;
-    ctx.fillText('▒ Exp-Decay Memory Window', padL + 228 * dpr, padT + 10 * dpr);
+    ctx.fillText('▒ Weight under decay 0.97', padL + 228 * dpr, padT + 10 * dpr);
 
     ctx.fillStyle = pal.axis;
     ctx.textAlign = 'left';
@@ -577,6 +590,8 @@
   const SSD_L = 28;
   const SSD_N = 8;
   let ssdSelective = true;
+  const LTI_DELTA = 0.08; // the one fixed gate, used by the matrix and by the copy trace
+  let ssdOut = {};
   let ssdSeed = 6301;
   const slSsdNoise = document.getElementById('slSsdNoise');
   const ssdMatCanvas = document.getElementById('ssdMatCanvas');
@@ -616,7 +631,7 @@
     const a = new Float64Array(SSD_L);
     for (let t = 0; t < SSD_L; t++) {
       const isSal = salient.includes(t);
-      const dt = ssdSelective ? (isSal ? 0.85 : dtNoise) : 0.14;
+      const dt = ssdSelective ? (isSal ? 0.85 : dtNoise) : LTI_DELTA;
       a[t] = Math.exp(-dt);
     }
 
@@ -624,7 +639,7 @@
     const h = new Float64Array(SSD_N);
     const yRec = new Float64Array(SSD_L);
     for (let t = 0; t < SSD_L; t++) {
-      for (let n = 0; n < SSD_N; n++) h[n] = a[t] * h[n] + B[t][n] * x[t];
+      for (let n = 0; n < SSD_N; n++) h[n] = a[t] * h[n] + (1 - a[t]) * B[t][n] * x[t];
       let s = 0;
       for (let n = 0; n < SSD_N; n++) s += C[t][n] * h[n];
       yRec[t] = s;
@@ -641,7 +656,7 @@
         for (let k = j + 1; k <= i; k++) mask *= a[k];
         let dot = 0;
         for (let n = 0; n < SSD_N; n++) dot += C[i][n] * B[j][n];
-        M[i][j] = mask * dot;
+        M[i][j] = mask * (1 - a[j]) * dot;
         if (Math.abs(M[i][j]) > maxM) maxM = Math.abs(M[i][j]);
         acc += M[i][j] * x[j];
       }
@@ -656,9 +671,9 @@
     const hSelTrace = new Float64Array(Tcopy);
     const hLtiTrace = new Float64Array(Tcopy);
     let hs = 0, hl = 0;
-    const aLti = Math.exp(-0.08), bLti = 1 - aLti;
+    const aLti = Math.exp(-LTI_DELTA), bLti = 1 - aLti;
     for (let t = 0; t < Tcopy; t++) {
-      const dt = (t === 12) ? 3.2 : (ssdSelective ? dtNoise : 0.08);
+      const dt = ssdSelective ? (t === 12 ? 3.2 : dtNoise) : LTI_DELTA;
       const as = Math.exp(-dt);
       hs = as * hs + (1 - as) * stream[t];
       hl = aLti * hl + bLti * stream[t];
@@ -674,10 +689,13 @@
     document.getElementById('ssdErrBadge').textContent = `|Y_rec − Y_attn| = ${maxErr.toExponential(1)}`;
     document.getElementById('valSsdRecall').textContent = `${selRecall.toFixed(2)} / 2.75`;
     document.getElementById('valSsdRecall').style.color = selErr < 0.35 ? pal.emerald : pal.rose;
-    document.getElementById('valSsdMode').textContent = ssdSelective ? 'Mamba Selective Δ_t ✓' : 'Fixed LTI Δ (Leaky)';
+    document.getElementById('valSsdMode').textContent = ssdSelective ? 'Gate set by hand' : `Fixed Δ = ${LTI_DELTA}`;
+    const bound = (1 / 78) * Math.pow(77 / 78, 77); // max over a of (1-a) a^77
+    document.getElementById('valSsdBound').textContent = bound.toFixed(4);
+    ssdOut = { maxErr, selRecall, ltiRecall, bound, M, salient, a };
     document.getElementById('valSsdMode').style.color = ssdSelective ? pal.emerald : pal.rose;
     document.getElementById('valSsdGain').textContent =
-      ssdSelective ? `${(ltiErr / Math.max(0.01, selErr)).toFixed(1)}× cleaner than LTI` : 'Fixed LTI baseline';
+      ssdSelective ? `error ${(ltiErr / Math.max(0.01, selErr)).toFixed(1)}× below the fixed gate's` : 'Fixed gate only';
 
     // --- Heatmap of 1-Semiseparable Matrix M ---
     const mCtx = ssdMatCanvas.getContext('2d');
@@ -714,7 +732,7 @@
     mCtx.fillStyle = pal.axis;
     mCtx.font = `600 ${8.5 * mm.dpr}px ui-monospace, monospace`;
     mCtx.textAlign = 'center';
-    mCtx.fillText('Key Token j (Gold = Salient Write Gate)', x0 + size / 2, mm.h - 5 * mm.dpr);
+    mCtx.fillText('input token j (marked: large Δ, set by hand)', x0 + size / 2, mm.h - 5 * mm.dpr);
     mCtx.restore();
 
     // --- Duality Overlay Canvas (yRec vs yAttn) ---
@@ -779,7 +797,7 @@
     cCtx.fillStyle = pal.axis;
     cCtx.font = `600 ${8 * cm.dpr}px ui-monospace, monospace`;
     cCtx.textAlign = 'left';
-    cCtx.fillText('Salient t=12', cx(12), cm.h - 5 * cm.dpr);
+    cCtx.fillText('target at t=12', cx(12), cm.h - 5 * cm.dpr);
     cCtx.textAlign = 'right';
     cCtx.fillStyle = pal.emerald;
     cCtx.fillText('━━ Selective', cL + cw - 55 * cm.dpr, cT + 9 * cm.dpr);
@@ -796,30 +814,36 @@
   // =========================================================================
   // TAB 3: TEST-TIME COMPUTE SCALING (Pass@k) & LIVE CRITIC-FREE GRPO
   // =========================================================================
-  // Precompute heterogeneous problem distribution Beta(1, 3) -> Small Pass@1 ~ 0.25 vs Large Pass@1 = 0.65
-  const TT_SAMPLES = [];
-  {
-    const rng = mulberry32(2025);
-    // Beta(1, 3) inverse CDF: 1 - (1 - U)^(1/3)
-    for (let i = 0; i < 1200; i++) TT_SAMPLES.push(1 - Math.pow(1 - rng(), 1 / 3));
-  }
-  const LARGE_PASS1 = 0.646;
+  // Problem difficulty p is Beta(1,3) for the weak solver (mean 25%) and Beta(2.6,1.4) for the strong one.
+  const LARGE_PASS1 = 2.6 / (2.6 + 1.4);
   const K_VALS = [1, 2, 4, 8, 16, 32, 64];
-  const PASS_K = K_VALS.map(k => {
-    let s = 0;
-    for (const p of TT_SAMPLES) s += 1 - Math.pow(1 - p, k);
-    return s / TT_SAMPLES.length;
-  });
-  // Majority vote (without verifier) saturates much lower because wrong answers can cluster!
-  const MAJ_K = K_VALS.map((k, idx) => {
-    const base = PASS_K[0];
-    const sat = 0.56;
-    return base + (sat - base) * (1 - Math.exp(-0.28 * (k - 1)));
-  });
+  // Best of k with a perfect checker: E[1 - (1-p)^k] = k/(k+3) exactly for Beta(1,3).
+  const PASS_K = K_VALS.map(k => k / (k + 3));
+  // Voting without a checker: average over p (density 3(1-p)^2) of the chance that the vote is right.
+  function voteAccuracy(k, allAgree) {
+    const M = 2000;
+    let total = 0;
+    for (let m = 0; m < M; m++) {
+      const p = (m + 0.5) / M;
+      let pmf = Math.pow(1 - p, k), win = 0;
+      for (let r = 0; r <= k; r++) {
+        // r right answers out of k
+        if (allAgree) win += pmf * (2 * r > k ? 1 : 2 * r === k ? 0.5 : 0);
+        else win += pmf * (r >= 2 ? 1 : r === 1 ? 1 / k : 0);
+        pmf *= (k - r) / (r + 1) * p / (1 - p);
+      }
+      total += win * 3 * (1 - p) * (1 - p) / M;
+    }
+    return total;
+  }
+  const VOTE_AGREE = K_VALS.map(k => voteAccuracy(k, true));
+  const VOTE_DIFFER = K_VALS.map(k => voteAccuracy(k, false));
+  const CROSS_K = (() => { let k = 1; while (k / (k + 3) <= LARGE_PASS1) k++; return k; })();
+  document.getElementById('grpoCrossBadge').textContent = `Passes ${Math.round(100 * LARGE_PASS1)}% from k = ${CROSS_K}`;
 
   // Live Critic-Free GRPO State
   const GRPO_LENS = [16, 48, 128, 256, 512];
-  const GRPO_PROBS = [0.12, 0.30, 0.58, 0.84, 0.96];
+  let GRPO_PROBS = [0.12, 0.30, 0.58, 0.84, 0.96]; // success rate of each length, chosen by hand
   const THETA_REF = [1.2, 0.7, -0.3, -1.1, -1.6];
 
   function softmax(arr) {
@@ -929,7 +953,7 @@
     document.getElementById('valGrpoAcc').textContent = `${(100 * m.acc).toFixed(1)}%`;
     document.getElementById('valGrpoDelta').textContent = `Baseline π_ref: ${(100 * baseM.acc).toFixed(1)}% (+${(100 * (m.acc - baseM.acc)).toFixed(1)} pp)`;
     document.getElementById('valGrpoLen').textContent = `${m.len.toFixed(1)} tok`;
-    document.getElementById('valGrpoKl').textContent = `KL(π‖π_ref) = ${m.kl.toFixed(3)} · ${(m.len / baseM.len).toFixed(1)}× CoT`;
+    document.getElementById('valGrpoKl').textContent = `KL(π‖π_ref) = ${m.kl.toFixed(3)} · ${(m.len / baseM.len).toFixed(1)}× length`;
 
     // --- Top Canvas: Pass@k Scaling ---
     const pCtx = ttPassCanvas.getContext('2d');
@@ -964,14 +988,18 @@
     pCtx.setLineDash([]);
     pCtx.fillStyle = pal.gold;
     pCtx.textAlign = 'left';
-    pCtx.fillText('Large Model Pass@1 (64.6%)', pL + 6 * pm.dpr, py(LARGE_PASS1) - 5 * pm.dpr);
+    pCtx.fillText(`Strong solver, one try (${Math.round(100 * LARGE_PASS1)}%)`, pL + 6 * pm.dpr, py(LARGE_PASS1) - 5 * pm.dpr);
 
-    // Majority Vote (no verifier)
-    pCtx.strokeStyle = pal.violet;
+    // Voting without a checker, two extreme error models
     pCtx.lineWidth = 2.0 * pm.dpr;
-    pCtx.beginPath();
-    MAJ_K.forEach((v, i) => i === 0 ? pCtx.moveTo(px(i), py(v)) : pCtx.lineTo(px(i), py(v)));
-    pCtx.stroke();
+    [[VOTE_DIFFER, pal.violet, []], [VOTE_AGREE, pal.rose, [3 * pm.dpr, 3 * pm.dpr]]].forEach(([ys, col, dash]) => {
+      pCtx.strokeStyle = col;
+      pCtx.setLineDash(dash);
+      pCtx.beginPath();
+      ys.forEach((v, i) => i === 0 ? pCtx.moveTo(px(i), py(v)) : pCtx.lineTo(px(i), py(v)));
+      pCtx.stroke();
+    });
+    pCtx.setLineDash([]);
 
     // Small Model Verifier Pass@k (RLVR)
     pCtx.strokeStyle = pal.emerald;
@@ -985,9 +1013,13 @@
     });
     pCtx.textAlign = 'right';
     pCtx.fillStyle = pal.emerald;
-    pCtx.fillText('Small + Verifier (RLVR)', pL + pw - 4 * pm.dpr, py(PASS_K[PASS_K.length - 1]) + 13 * pm.dpr);
+    pCtx.fillText('Weak solver, best of k with checker', pL + pw - 4 * pm.dpr, py(PASS_K[PASS_K.length - 1]) - 7 * pm.dpr);
     pCtx.fillStyle = pal.violet;
-    pCtx.fillText('Majority Vote (No Verifier)', pL + pw - 4 * pm.dpr, py(MAJ_K[MAJ_K.length - 1]) + 13 * pm.dpr);
+    pCtx.textAlign = 'left';
+    pCtx.fillText('Vote: wrong answers all differ', px(3) + 10 * pm.dpr, py(VOTE_DIFFER[3]) + 12 * pm.dpr);
+    pCtx.textAlign = 'right';
+    pCtx.fillStyle = pal.rose;
+    pCtx.fillText('Vote: wrong answers all agree', pL + pw - 4 * pm.dpr, py(VOTE_AGREE[VOTE_AGREE.length - 1]) - 7 * pm.dpr);
     pCtx.restore();
 
     // --- Bottom-Left Canvas: Live GRPO Curves ---
@@ -1057,7 +1089,7 @@
       bCtx.textAlign = 'center';
       bCtx.fillText(`${Math.round(m.pi[i] * 100)}%`, x + colW / 2, Math.max(bT + 8 * bm.dpr, bT + bhTot - curH - 4 * bm.dpr));
       bCtx.fillStyle = pal.axis;
-      bCtx.fillText(`${GRPO_LENS[i]}t`, x + colW / 2, bm.h - 6 * bm.dpr);
+      bCtx.fillText(`${GRPO_LENS[i]}t · ${GRPO_PROBS[i].toFixed(2)}`, x + colW / 2, bm.h - 6 * bm.dpr);
     }
     bCtx.restore();
   }
@@ -1071,6 +1103,11 @@
     drawGRPO();
   });
   document.getElementById('btnGrpoReset').addEventListener('click', resetGRPO);
+  document.getElementById('btnGrpoFlip').addEventListener('click', (e) => {
+    GRPO_PROBS = [...GRPO_PROBS].reverse();
+    e.currentTarget.textContent = GRPO_PROBS[0] > GRPO_PROBS[4] ? '⇄ Make long answers better' : '⇄ Make long answers worse';
+    resetGRPO();
+  });
   slGrpoBeta.addEventListener('input', () => {
     grpoState.beta = parseFloat(slGrpoBeta.value);
     drawGRPO();

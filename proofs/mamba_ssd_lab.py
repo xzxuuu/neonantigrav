@@ -1,37 +1,24 @@
 #!/usr/bin/env python3
 """
-Lab #63 — Mamba / HiPPO State-Space Duality (SSD) & Test-Time Compute (RLVR / GRPO)
-====================================================================================
-Numerically verifies the three pillars of post-Transformer sequence modeling &
-reasoning-time scaling:
-
-1. HiPPO-LegS Continuous Orthogonal Polynomial Memory (Gu et al. 2020):
-   Compresses an entire L = 400-step signal u(s) on [0, t] into ONLY N = 32
-   Legendre projection coefficients c(t) via the exact ODE:
-       dc/dt = -(1/t) A_HiPPO c(t) + (1/t) B_HiPPO u(t)
-   Verifies bilinear discretization recovers the full past history to R^2 > 0.995
-   using 12.5x less memory than a KV cache (32 floats vs 400 tokens), crushing an
-   exponential-decay LTI baseline.
-
-2. Mamba-2 State-Space Duality (SSD — Dao & Gu 2024):
-   Exact algebraic equivalence between:
-     - Linear-time O(L) selective recurrence: h_t = a_t h_{t-1} + B_t x_t, y_t = C_t^T h_t
-     - Quadratic 1-semiseparable masked attention: y = (L o (C B^T)) x, L_{ij} = prod_{k=j+1}^i a_k
-   Verifies |y_recurrence - y_attention| < 1e-13 across arbitrary selective gates a_t,
-   AND proves input-selective gating Delta_t outperforms fixed-Delta LTI on selective
-   signal extraction through distractor noise.
-
-3. Test-Time Compute Scaling & Critic-Free GRPO / RLVR (DeepSeek-R1 / Snell et al. 2024):
-   - Exact Pass@k = 1 - (1 - p)^k vs Majority Voting (Maj@k) across heterogeneous
-     problem difficulty (Beta distribution): verifies small model + verifier beats
-     a 4x stronger single-shot model!
-   - Real critic-free Group Relative Policy Optimization (GRPO) with group-normalized
-     advantages A_i = (r_i - mean(r)) / (std(r) + eps) + KL penalty on a multi-step
-     verifiable reasoning task: drives accuracy from ~25% -> >94% while spontaneously
-     shifting probability mass toward deeper reasoning chains ("Aha" CoT elongation).
+Lab #63 — HiPPO memory, state-space duality (SSD), best-of-k and a GRPO toy
+===========================================================================
+1. HiPPO-LegS (Gu et al. 2020): N = 32 Legendre coefficients, updated step by step, reconstruct a
+   smooth 400-step test signal (R^2 > 0.99). With N = 4 the same method fails.
+2. State-space duality (Dao & Gu 2024): a recurrence with one scalar gate per token equals attention
+   without softmax under a 1-semiseparable mask. An algebraic identity, checked in floating point.
+   The selective-copy demo is TOLD which token to keep; nothing is learned.
+3. Separate subject. Best of k with a perfect checker on a chosen Beta(1,3) difficulty spread
+   (exactly k/(k+3)); voting without a checker under two extreme error models; and a five-armed
+   bandit with typed success rates trained by group-normalised advantages (no ratio clipping).
+The page's own code is also run in node and compared.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -103,18 +90,25 @@ def verify_hippo_legs():
     r2 = 1.0 - sse / sst
     early_r2 = 1.0 - float(np.sum((u[:100] - u_hat[:100]) ** 2)) / float(np.sum((u[:100] - np.mean(u[:100])) ** 2))
 
-    # Compare vs simple exponential-decay scalar/diagonal memory (forgets early pulse!)
-    decay_state = 0.0
-    for k in range(L):
-        decay_state = 0.97 * decay_state + 0.03 * u[k]
-    early_weight_decay = 0.97 ** (L - 72)
+    # Weight that one fixed decay a = 0.97 leaves on the pulse (index 72). A weight, not a reconstruction.
+    early_weight_decay = 0.97 ** (L - 1 - 72)
+
+    # The same method with only four numbers: it must fail
+    A4, B4 = build_hippo_legs(4)
+    c4 = np.zeros(4)
+    for k in range(1, L + 1):
+        c4 = np.linalg.solve(np.eye(4) + 0.5 / k * A4, (np.eye(4) - 0.5 / k * A4) @ c4 + B4 * u[k - 1] / k)
+    uhat4 = c4 @ eval_legendre_basis(4, (np.arange(L) + 0.5) / L)
+    r2_n4 = 1.0 - float(np.sum((u - uhat4) ** 2)) / float(np.sum((u - np.mean(u)) ** 2))
 
     print(f"  Sequence length L = {L}  -->  Compressed HiPPO state dim N = {N} ({L/N:.1f}x compression!)")
     print(f"  Full-history reconstruction R^2  = {r2:.5f}")
-    print(f"  Early-quarter (t in [0, 0.25]) R^2 = {early_r2:.5f}  (exp-decay weight at t=0.18: {early_weight_decay:.2e})")
+    print(f"  Early-quarter (t in [0, 0.25]) R^2 = {early_r2:.5f}  (weight under decay 0.97 at t=0.18: {early_weight_decay:.2e})")
     assert r2 > 0.99, f"HiPPO-LegS R^2 too low: {r2}"
     assert early_r2 > 0.98, f"Early pulse forgotten: {early_r2}"
-    return {"L": L, "N": N, "r2": r2, "early_r2": early_r2}
+    print(f"  Same method with N = 4           R^2  = {r2_n4:.3f}  (too few numbers: it fails)")
+    assert r2_n4 < 0.5
+    return {"L": L, "N": N, "r2": r2, "early_r2": early_r2, "r2_n4": r2_n4}
 
 
 # =============================================================================
@@ -169,7 +163,7 @@ def verify_mamba2_ssd():
     is_salient = np.zeros(T_copy)
     is_salient[salient_pos] = 1.0
 
-    # Selective Mamba gate: Delta_t = 3.0 on salient token (write!), Delta_t = 1e-4 on noise (ignore & hold!)
+    # Gate set BY HAND from the known position of the target: large on it, tiny elsewhere
     h_sel = 0.0
     for t in range(T_copy):
         dt = 3.0 if is_salient[t] > 0.5 else 1e-4
@@ -187,116 +181,183 @@ def verify_mamba2_ssd():
     lti_err = abs(h_lti - target_val)
 
     print(f"  Selective Copying across {T_copy - salient_pos} distractor tokens (target = {target_val:.2f}):")
-    print(f"    Mamba Selective Delta_t: recalled = {h_sel:.4f} (abs error = {sel_err:.4f})")
-    print(f"    Fixed LTI Delta = 0.08 : recalled = {h_lti:.4f} (abs error = {lti_err:.4f}, {lti_err/max(1e-9,sel_err):.1f}x worse!)")
+    print(f"    Hand-set Delta_t       : recalled = {h_sel:.4f} (abs error = {sel_err:.4f})")
+    print(f"    Fixed LTI Delta = 0.08 : recalled = {h_lti:.4f} (abs error = {lti_err:.4f})")
     assert sel_err < 0.20 and lti_err > 10.0 * sel_err
+
+    # Any single fixed gate a: a value n steps back keeps weight (1-a) a^n, at most max over a
+    n = T_copy - 1 - salient_pos
+    grid = np.linspace(0.0, 1.0, 200001)
+    bound = float(np.max((1 - grid) * grid ** n))
+    print(f"    No fixed gate can keep more than {bound:.4f} of a value {n} steps back")
+    assert bound < 0.01
     return {"max_err": max_err, "sel_err": sel_err, "lti_err": lti_err}
 
 
 # =============================================================================
-# 3. TEST-TIME COMPUTE SCALING & CRITIC-FREE GRPO (RLVR / DEEPSEEK-R1)
+# 3. BEST OF k, VOTING, AND A FIVE-ARMED GRPO TOY
 # =============================================================================
+GRPO_LENS = np.array([16.0, 48.0, 128.0, 256.0, 512.0])
+GRPO_PROBS = np.array([0.12, 0.30, 0.58, 0.84, 0.96])  # chosen by hand
+THETA_REF = np.array([1.2, 0.7, -0.3, -1.1, -1.6])
+K_VALS = [1, 2, 4, 8, 16, 32, 64]
+
+
+def vote_accuracy(k, all_agree, grid=20000):
+    """Vote over k answers, p ~ Beta(1,3). Either every wrong answer is the same, or all differ."""
+    p = (np.arange(grid) + 0.5) / grid
+    weight = 3 * (1 - p) ** 2 / grid
+    if all_agree:
+        win = sum(math.comb(k, r) * p ** r * (1 - p) ** (k - r) * (1.0 if 2 * r > k else 0.5 if 2 * r == k else 0.0)
+                  for r in range(k + 1))
+    else:  # two or more right answers win; one right answer is a 1-in-k draw
+        none = (1 - p) ** k
+        one = k * p * (1 - p) ** (k - 1)
+        win = 1 - none - one + one / k
+    return float(np.sum(win * weight))
+
+
+def softmax(z):
+    e = np.exp(z - np.max(z))
+    return e / np.sum(e)
+
+
+def run_grpo(seed, probs, steps=320, group=16, beta=0.015, lr=0.22):
+    rng = np.random.default_rng(seed)
+    pi_ref = softmax(THETA_REF)
+    theta = THETA_REF.copy()
+    for _ in range(steps):
+        pi = softmax(theta)
+        actions = rng.choice(len(probs), size=group, p=pi)
+        rewards = (rng.random(group) < probs[actions]).astype(float)
+        std = float(np.std(rewards))
+        adv = (rewards - rewards.mean()) / (std + 1e-6) if std > 1e-8 else np.zeros(group)
+        grad = (np.eye(len(probs))[actions] - pi).T @ adv / group
+        log_ratio = np.log(np.maximum(1e-12, pi) / pi_ref)
+        theta = theta + lr * (grad - beta * pi * (log_ratio - np.sum(pi * log_ratio)))
+    pi = softmax(theta)
+    return float(pi @ probs), float(pi @ GRPO_LENS)
+
+
 def verify_test_time_and_grpo():
     print("\n" + "=" * 76)
-    print("[3] TEST-TIME COMPUTE SCALING (Pass@k) & CRITIC-FREE GRPO (RLVR)")
+    print("[3] BEST OF k, VOTING, AND A FIVE-ARMED GRPO TOY (separate from [1] and [2])")
     print("=" * 76)
     rng = np.random.default_rng(2025)
+    p_small = rng.beta(1.0, 3.0, size=200000)
+    strong = 2.6 / 4.0
+    pass_k = [k / (k + 3) for k in K_VALS]
+    agree = [vote_accuracy(k, True) for k in K_VALS]
+    differ = [vote_accuracy(k, False) for k in K_VALS]
+    print(f"  Strong solver, one try: {100 * strong:.0f}%   (chosen spread Beta(2.6,1.4), not a measured model)")
+    for k, pk, ag, df in zip(K_VALS, pass_k, agree, differ):
+        mc = float(np.mean(1 - (1 - p_small) ** k))
+        assert abs(mc - pk) < 0.003, (k, mc, pk)
+        print(f"    k={k:<2d} checker k/(k+3)={100 * pk:5.1f}%   vote, wrong all agree={100 * ag:5.1f}%   all differ={100 * df:5.1f}%")
+    cross = next(k for k in range(1, 100) if k / (k + 3) > strong)
+    print(f"  Best of k passes the strong single try from k = {cross}")
+    assert cross == 6
+    assert abs(vote_accuracy(1, True) - 0.25) < 1e-4 and abs(vote_accuracy(1, False) - 0.25) < 1e-4
+    assert agree[-1] < 0.14 and differ[-1] > 0.9  # voting depends on how errors cluster
 
-    # (A) Heterogeneous benchmark Pass@k vs Single-Shot Large Model
-    # Small model: mean single-shot p_small = 0.25 (Beta(1.0, 3.0))
-    # Large model (10x FLOPs/token): mean single-shot p_large = 0.65 (Beta(2.6, 1.4))
-    n_probs = 4000
-    p_small = rng.beta(1.0, 3.0, size=n_probs)
-    p_large = rng.beta(2.6, 1.4, size=n_probs)
-    large_pass1 = float(np.mean(p_large))
+    runs = [run_grpo(seed, GRPO_PROBS) for seed in range(20)]
+    accs = [r[0] for r in runs]
+    lens = [r[1] for r in runs]
+    flipped = [run_grpo(seed, GRPO_PROBS[::-1].copy()) for seed in range(20)]
+    flen = [r[1] for r in flipped]
+    init = float(softmax(THETA_REF) @ GRPO_PROBS)
+    print(f"  GRPO toy, 20 seeds, 320 steps: accuracy {100 * init:.1f}% -> {100 * min(accs):.0f}..{100 * max(accs):.0f}% "
+          f"(mean length {min(lens):.0f}..{max(lens):.0f})")
+    print(f"  Success rates swapped (longer = worse): mean length {min(flen):.0f}..{max(flen):.0f}")
+    assert min(accs) > init + 0.3
+    assert max(accs) <= GRPO_PROBS.max()
+    assert min(lens) > 200 and max(flen) < 40  # length follows the typed success rates
+    return {"cross_k": cross, "pass_k": pass_k, "agree": agree, "differ": differ,
+            "acc_range": (min(accs), max(accs))}
 
-    print(f"  Benchmark ({n_probs} verifiable problems): Large Model Pass@1 = {100*large_pass1:.1f}%")
-    crossover_k = None
-    for k in [1, 2, 4, 8, 16, 32]:
-        small_passk = float(np.mean(1.0 - (1.0 - p_small) ** k))
-        if crossover_k is None and small_passk > large_pass1:
-            crossover_k = k
-        tag = "  <-- BEATS LARGE Pass@1!" if small_passk > large_pass1 else ""
-        print(f"    Small Model Pass@{k:<2d} (verifier-guided) = {100*small_passk:5.1f}%{tag}")
-    assert crossover_k is not None and crossover_k <= 8, "Expected small+verifier crossover by k<=8!"
 
-    # (B) Real Critic-Free GRPO (Group Relative Policy Optimization)
-    # Policy pi_theta chooses a reasoning strategy / CoT depth c in {0, 1, 2, 3, 4}:
-    #   c = 0 (shallow 1-step guess):   tokens = 16,  exact verifier solve prob = 0.12
-    #   c = 1 (short 2-step CoT):       tokens = 48,  exact verifier solve prob = 0.30
-    #   c = 2 (medium CoT):             tokens = 128, exact verifier solve prob = 0.58
-    #   c = 3 (deep verification CoT):  tokens = 256, exact verifier solve prob = 0.84
-    #   c = 4 (full backtrack "Aha!"):  tokens = 512, exact verifier solve prob = 0.96
-    # Reference policy pi_ref starts biased toward fast shallow answers (expected acc ~ 24%, avg len ~ 46 tok).
-    tok_lens = np.array([16.0, 48.0, 128.0, 256.0, 512.0])
-    solve_probs = np.array([0.12, 0.30, 0.58, 0.84, 0.96])
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['makeSignal', 'runHiPPO', 'calcR2', 'drawSSD', 'ssdOut', 'ssdSelective', 'PASS_K', 'VOTE_AGREE', 'VOTE_DIFFER', 'CROSS_K', 'grpoState', 'grpoOneStep', 'GRPO_PROBS', 'grpoMetrics', 'resetGRPO'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = {};
+const hip = (type, N) => { const u = x.makeSignal(type); const r = x.runHiPPO(u, N); return x.calcR2(u, r.uHat, 0, u.length); };
+out.hippo32 = hip('chirp', 32); out.hippo4 = hip('chirp', 4);
+el('slSsdNoise').value = '0.002';
+x.drawSSD();
+const s = x.ssdOut;
+out.sel = { err: s.maxErr, recall: s.selRecall, lti: s.ltiRecall, bound: s.bound };
+// marked column j=15 against its unmarked neighbours, read on the diagonal after dividing out C.B
+out.writeWeight = [1 - s.a[15], 1 - s.a[14]];
+x.ssdSelective = false; x.drawSSD();
+out.fixed = { err: x.ssdOut.maxErr, recall: x.ssdOut.selRecall, lti: x.ssdOut.ltiRecall };
+out.passK = x.PASS_K; out.agree = x.VOTE_AGREE; out.differ = x.VOTE_DIFFER; out.cross = x.CROSS_K;
+const train = () => { x.resetGRPO(); for (let i = 0; i < 340; i++) x.grpoOneStep(); const m = x.grpoMetrics(x.grpoState.theta); return [m.acc, m.len]; };
+out.grpo = []; for (let i = 0; i < 12; i++) out.grpo.push(train());
+x.GRPO_PROBS = [...x.GRPO_PROBS].reverse();
+out.flipped = []; for (let i = 0; i < 12; i++) out.flipped.push(train());
+console.log(JSON.stringify(out));
+"""
 
-    theta_ref = np.array([1.2, 0.7, -0.3, -1.1, -1.6], dtype=float)
-    def softmax(z):
-        e = np.exp(z - np.max(z))
-        return e / np.sum(e)
 
-    pi_ref = softmax(theta_ref)
-    theta = theta_ref.copy()
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
 
-    init_acc = float(pi_ref @ solve_probs)
-    init_len = float(pi_ref @ tok_lens)
 
-    G = 16           # GRPO group size (no critic!)
-    beta_kl = 0.015  # KL regularization toward pi_ref
-    lr = 0.22
-    steps = 320
-
-    for step in range(steps):
-        pi = softmax(theta)
-        # Sample a group of G trajectories & verifiable binary rewards r_i in {0, 1}
-        actions = rng.choice(len(tok_lens), size=G, p=pi)
-        rewards = (rng.random(G) < solve_probs[actions]).astype(float)
-
-        # Exact GRPO Group-Relative Advantage (ZERO critic / value network!)
-        std_r = float(np.std(rewards))
-        if std_r > 1e-8:
-            adv = (rewards - float(np.mean(rewards))) / (std_r + 1e-6)
-        else:
-            adv = np.zeros(G)
-
-        # Policy gradient of E[adv * log pi(a)] - beta_kl * KL(pi || pi_ref)
-        grad_pg = np.zeros_like(theta)
-        for a_i, A_i in zip(actions, adv):
-            one_hot = np.zeros_like(theta)
-            one_hot[a_i] = 1.0
-            grad_pg += A_i * (one_hot - pi)
-        grad_pg /= G
-
-        # Exact analytical gradient of KL(pi || pi_ref) w.r.t. logits theta:
-        # d/dtheta_k sum_j pi_j log(pi_j / pi_ref_j) = pi_k * (log(pi_k/pi_ref_k) - KL)
-        log_ratio = np.log(np.maximum(1e-12, pi) / np.maximum(1e-12, pi_ref))
-        kl_val = float(np.sum(pi * log_ratio))
-        grad_kl = pi * (log_ratio - kl_val)
-
-        theta = theta + lr * (grad_pg - beta_kl * grad_kl)
-
-    pi_final = softmax(theta)
-    final_acc = float(pi_final @ solve_probs)
-    final_len = float(pi_final @ tok_lens)
-    final_kl = float(np.sum(pi_final * np.log(np.maximum(1e-12, pi_final) / np.maximum(1e-12, pi_ref))))
-
-    print(f"\n  Critic-Free GRPO Training (G = {G} group rollouts, beta_KL = {beta_kl}, {steps} steps):")
-    print(f"    Verifiable Accuracy : {100*init_acc:5.1f}%  -->  {100*final_acc:5.1f}%  (+{100*(final_acc-init_acc):.1f} pp!)")
-    print(f"    Emergent CoT Length : {init_len:5.1f} tok --> {final_len:5.1f} tok  ({final_len/init_len:.2f}x test-time thinking!)")
-    print(f"    Final KL(pi||pi_ref): {final_kl:.3f} nats (bounded policy drift)")
-    assert final_acc > 0.88, f"GRPO failed to reach high verifiable accuracy: {final_acc}"
-    assert final_len > 4.0 * init_len, f"Expected emergent CoT elongation: {init_len} -> {final_len}"
-    return {
-        "crossover_k": crossover_k, "init_acc": init_acc, "final_acc": final_acc,
-        "init_len": init_len, "final_len": final_len, "final_kl": final_kl
-    }
+def verify_page(res):
+    print("\n" + "=" * 76)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 76)
+    html, page = run_page("mamba_ssd_viz.html")
+    for gone in ["18×", "10× Large", "Aha", "Exact Duality Proof", "MAJ_K", "Write Gate"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    assert page["hippo32"] > 0.99 and page["hippo4"] < 0.5
+    sel, fixed = page["sel"], page["fixed"]
+    assert sel["err"] < 1e-12 and fixed["err"] < 1e-12
+    assert sel["recall"] > 2.0 and abs(sel["lti"]) < 1.0 and sel["bound"] < 0.005
+    assert abs(fixed["recall"] - fixed["lti"]) < 1e-12  # "fixed" mode really uses one fixed gate
+    assert page["writeWeight"][0] > 100 * page["writeWeight"][1]  # the marked column is the one written
+    for name, key in [("passK", "pass_k"), ("agree", "agree"), ("differ", "differ")]:
+        assert max(abs(x - y) for x, y in zip(page[name], res[key])) < 2e-3, name
+    assert page["cross"] == res["cross_k"]
+    accs = [a for a, _ in page["grpo"]]
+    assert min(accs) > 0.75 and max(n for _, n in page["flipped"]) < 45 and min(n for _, n in page["grpo"]) > 180
+    print(f"  HiPPO R^2 {page['hippo32']:.4f} (N=32), {page['hippo4']:.2f} (N=4); copy recall {sel['recall']:.2f} hand-set, "
+          f"{sel['lti']:.2f} fixed")
+    print(f"  GRPO on the page, 12 resets: accuracy {100 * min(accs):.1f}..{100 * max(accs):.1f}%")
 
 
 def main():
     verify_hippo_legs()
     verify_mamba2_ssd()
-    verify_test_time_and_grpo()
+    res = verify_test_time_and_grpo()
+    verify_page(res)
     print("\n" + "=" * 76)
     print("ALL LAB #63 HiPPO, MAMBA-2 SSD & TEST-TIME GRPO VERIFICATION CHECKS PASSED")
     print("=" * 76)

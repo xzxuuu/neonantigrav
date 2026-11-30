@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61 and 62 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62 and 63 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -732,6 +732,17 @@ The optimum of the fitted Chinchilla formula, the double-descent risk curves and
 | E241 | Sharpness “rides right along the wall”; badge “climbing to 2/η” | True at η = 0.2; at 0.125 and 0.1 it later sits at 0.87 and 0.81 of the line. The badge now reads the recent curve. Not every seed behaves alike | Page, script, `data/` |
 | E242 | “21.4× ridge suppression” at γ = 0.98; “1.50% error” | The figure came from γ = 1.02; theory gives 18× at 0.98; the average leaves out the points next to γ = 1 | Script, `data/` |
 | E243 | “SVD Monte Carlo”; “Llama-3 Overtrain”; “Exact KKT” | No SVD is used, and points above the chart were not drawn; no Llama-3 allocation is modelled; the optimum is exact only for the fitted formula | Page |
+
+### Lab 63 (HiPPO memory, state-space duality, best-of-k and GRPO)
+
+The HiPPO-LegS reconstruction (R² = 0.9994 from 32 numbers on a smooth signal), the equality of the gated recurrence with 1-semiseparable masked attention (6.66e-15) and the best-of-k values with a checker are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E244 | A “Majority Vote (No Verifier)” curve | It was a typed exponential. A vote depends on how wrong answers cluster: with all alike it falls from 25% to 13% at k = 64, with all different it rises to 91%. Both are now computed. Best of k is exactly k/(k+3) | Page, script |
+| E245 | Gold columns are the “Salient Write Gate” | A token’s own gate never reached its column, so a large Δ only erased older columns. The input is now weighted by (1 − a), as the copy demo already did, so a marked token is written and older ones erased. The “fixed gate” mode also used a large gate on the target, and two different fixed values | Page, script |
+| E246 | “18.5×” (page 18×) cleaner selective copy; “vs exponential decay” | The gate was set by hand from the target’s position. No single fixed gate can keep more than 0.005 of a value 77 steps back. No decay-based reconstruction is computed; the shaded envelope used 0.975 against 0.97 in the text | Page, script, `data/` |
+| E247 | “Beats 10× Large”; GRPO lifts accuracy “to >90%” with “emergent” CoT elongation and an “Aha” shift | Two chosen difficulty spreads, no model or size; the crossing is at k = 6. The training is a five-armed bandit (83–95% over seeds). Length grows only because longer arms were given higher success rates; with the rates swapped it falls to about 17 tokens, which a new button shows | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 
