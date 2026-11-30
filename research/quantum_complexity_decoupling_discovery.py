@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 """
 NeonAntigrav Research Discovery #11 (Labs #02 × #08 × #27 × #52 × #54 × #80):
-Decoupling Quantum Complexity: Magic (M₂), Page Entanglement, Krylov Spread
-Complexity & Random-Matrix Chaos Across Doped Clifford Circuits and MBL.
+Magic (M₂), Page Entanglement, Krylov Spread and Spectral Statistics in Doped
+Clifford Circuits and a Disordered Ising Chain.
+
+CORRECTION 2026-11-30 (ERRATA.md E489–E495). Nothing here is proved.
+  * Magic of doped Clifford circuits follows a known average formula (linear in
+    N); the 85% target and the <r> = 0.56 threshold were chosen by hand.
+  * "Chaos" below means eigenvalue statistics only. <r> settles after about
+    4 T gates, the spectral form factor after about 4–8.
+  * The Krylov curve of the uniform state depends only on the spectrum. "Peak
+    below 1" at strong disorder is the time window, not a vanished peak.
+  * Magic deep in the disordered chain is close to that of an unentangled
+    product state; the π/8 figure is set mostly by the chosen axis.
+  * The N = 10 Néel plateau is computed with max_dim=200 of 1024 (understated).
+  * r_rmt of three "corner" states is typed in, not computed.
+  The computations are left as they were so that the saved JSON reproduces.
 
 Modules:
-  1. Exact FWHT Stabilizer Rényi-2 Magic M₂ (O(N·4^N) exact over all 65,536
-     Pauli strings for N=8) & The 4 Extremal Corners of Quantum Complexity.
-  2. Multi-Size Doped Clifford Circuits (N = 5, 6, 7, 8; n_T = 0..24):
-     Proving the Three-Tier Complexity Hierarchy:
-       n_T^Page = 0  <<  n_T^RMT = O(1)  <<  n_T^Magic = Θ(N)
-     plus Spectral Form Factor (SFF) wormhole ramp & Pauli-spectrum bulk emergence.
-  3. Disordered Mixed-Field Ising MBL Transition (N = 6, 8, 10; W ∈ [0.1, 9.0]):
-     Simultaneous tracking of RMT <r>, Entanglement S_vN, SFF ramp, and
-     Mid-Spectrum Magic M₂ under Standard Z-disorder vs Magic-Axis (π/8) disorder.
-  4. Exact Full-Reorthogonalized Lanczos Krylov Spread Complexity C_K(t) &
-     Holographic Peak Overshoot P_K = C_K^max / C_K^∞ across both the
-     Clifford+T transition (via H_eff = i log U) and the Ergodic-to-MBL transition.
+  1. Exact Stabilizer Rényi-2 magic M₂ over all Pauli strings, 4 reference states.
+  2. Doped Clifford circuits (N = 5, 6, 7, 8; n_T = 0..24).
+  3. Disordered mixed-field Ising chain (N = 8, 10; W ∈ [0.1, 10]):
+     <r>, entanglement, form factor, mid-spectrum magic (Z and π/8 disorder).
+  4. Full-reorthogonalized Lanczos Krylov spread.
 
 Exports: research/quantum_complexity_decoupling_data.json
 """
@@ -207,7 +213,7 @@ def lanczos_krylov_spread(evals: np.ndarray, evecs: np.ndarray, psi0: np.ndarray
     starting from |psi0⟩, computing:
       - Lanczos coefficients a_n, b_n
       - Exact Krylov Spread Complexity C_K(t) = sum_n n |⟨K_n | e^{-iHt} | psi0⟩|²
-      - Holographic Krylov Peak Overshoot Ratio P_K = C_K^max / C_K^late
+      - Window maximum over plateau, P_K = C_K^max (within t_grid) / C_K^inf
     """
     D = len(evals)
     K_dim = D if max_dim is None else min(D, max_dim)
@@ -280,7 +286,7 @@ def lanczos_krylov_spread(evals: np.ndarray, evecs: np.ndarray, psi0: np.ndarray
 # Module 1: Exact 4 Corners of Quantum Complexity (N = 8, 65,536 Paulis)
 # ---------------------------------------------------------------------------
 def run_module1():
-    print("\n=== MODULE 1: Exact 4 Corners of Quantum Complexity (N = 8, 65,536 Paulis) ===")
+    print("\n=== MODULE 1: Four reference states (N = 8, 65,536 Paulis) ===")
     rng = np.random.default_rng(42)
     N = 8
     D = 1 << N
@@ -490,7 +496,7 @@ def run_module2():
         results_by_N[str(N)] = rows
         print(f"  N={N} (D={D:3d}, {time.time()-t0:4.1f}s): nT_Page=0.0 | nT_RMT(<r>=0.56)={nt_rmt:4.2f} (Magic only {thresholds[-1]['magic_at_nT_rmt_pct']:4.1f}%!) | nT_Magic(85%)={nt_magic85:5.2f}")
 
-    print("  Krylov Peak vs Doped Clifford (N=6):")
+    print("  Krylov window max / plateau, doped Clifford (N=6; nT=0 is degenerate and uninformative):")
     for row in krylov_doped_n6:
         print(f"    nT={row['nT']:2d} | <r>={row['r_mean']:.4f} | M2/Haar={row['m2_norm_haar']:.3f} | Krylov Peak P_K={row['krylov_peak_ratio']:.4f}")
 
@@ -544,7 +550,7 @@ def build_ising_mbl_hamiltonian(N: int, W: float, rng: np.random.Generator, magi
 
 
 def run_module3_and_4():
-    print("\n=== MODULE 3 & 4: Ergodic-to-MBL Transition (N = 6, 8, 10) + Krylov Spread Complexity ===")
+    print("\n=== MODULE 3 & 4: Disordered Ising chain (N = 8, 10) + Krylov spread ===")
     rng = np.random.default_rng(2026)
     W_grid = [0.1, 0.5, 1.0, 1.6, 2.4, 3.5, 5.0, 7.5, 10.0]
 
@@ -682,7 +688,7 @@ def run_module3_and_4():
 
 def main():
     t0 = time.time()
-    print("Discovery #11 — Decoupling Quantum Complexity: Magic, Entanglement, Krylov & RMT Chaos")
+    print("Discovery #11 — Magic, entanglement, Krylov spread and spectral statistics")
     m1 = run_module1()
     m2 = run_module2()
     m34 = run_module3_and_4()
@@ -699,6 +705,8 @@ def main():
         "module3_4_mbl_and_krylov": m34,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2))
+    print("\nNote (ERRATA.md E489-E495): thresholds are hand-chosen; P_K < 1 reflects the time window; "
+          "deep-disorder magic is close to a product state; N=10 Neel plateau uses a truncated Krylov space.")
     print(f"\nDONE in {time.time()-t0:.1f}s -> wrote {OUT_JSON} ({OUT_JSON.stat().st_size:,} bytes)")
 
 

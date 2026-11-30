@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s)
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -942,6 +942,128 @@ def d10_e8_paradox_and_equal_rate():
           "mixing total above PPM alone once weights are counted")
 
 
+def d11_complexity_saturation_and_controls():
+    """E489-E495: the doped-circuit saturation holds and has known explanations; the localisation headlines do not survive their controls."""
+    import quantum_complexity_decoupling_discovery as q
+
+    d = json.loads((ROOT / "research/quantum_complexity_decoupling_data.json").read_text())
+    m2d, mbl = d["module2_doped_clifford"], d["module3_4_mbl_and_krylov"]
+
+    def haar_unitary(D, rng):
+        Q, R = np.linalg.qr(rng.standard_normal((D, D)) + 1j * rng.standard_normal((D, D)))
+        diag = np.diag(R)
+        return Q * (diag / np.abs(diag))
+
+    def krylov(levels, t_max, points):
+        D = len(levels)
+        return q.lanczos_krylov_spread(levels, np.eye(D), np.ones(D) / D ** 0.5, np.linspace(0, t_max, points), max_dim=D)
+
+    # E489: the magic curve is an average formula, so its linear growth with N is not an extrapolation from N = 5..8.
+    def magic(N, k):
+        D = 2 ** N
+        haar, f = 4 / (D + 3), (3 * D * D - 3 * D - 4) / (4 * (D * D - 1))
+        return -math.log2(haar + (1 - haar) * f ** k) / math.log2((D + 3) / 4)
+
+    def k_at(N, target):
+        k = 0
+        while magic(N, k + 1) < target:
+            k += 1
+        return k + (target - magic(N, k)) / (magic(N, k + 1) - magic(N, k))
+
+    worst = max(abs(r["m2_norm_haar"] - magic(int(N), r["nT"])) for N, rows in m2d["by_N"].items() for r in rows)
+    slope85, slope50 = ((k_at(128, t) - k_at(64, t)) / 64 for t in (0.85, 0.5))
+    print(f"\n[E489] #11 magic: saved curves within {worst:.3f} of the formula; T gates per qubit at large N: "
+          f"{slope85:.2f} for 85% of Haar, {slope50:.2f} for 50%")
+    assert worst < 0.04 and 2.0 < slope85 < 2.1 and 1.15 < slope50 < 1.3
+
+    # E490: spacing ratio at fixed T count does not depend on N; the form factor needs a few more T gates than 2.
+    r_by_N, sff = {}, {}
+    for N, trials, d0, dm in ((5, 150, 70, 28), (6, 120, 95, 36), (7, 100, 125, 45)):
+        rng, D = np.random.default_rng(50 + N), 2 ** N
+        ts = np.arange(5, 17, dtype=float)
+        acc = {k: [] for k in (1, 2, 4, 8)}
+        for _ in range(trials):
+            U = q.clifford_scramble(np.eye(D, dtype=complex), N, d0, rng)
+            for k in range(1, 9):
+                U = q.clifford_scramble(q.apply_1q(U, q.T_GATE, int(rng.integers(N)), N), N, dm, rng)
+                if k in acc:
+                    ev = np.linalg.eigvals(U)
+                    acc[k].append((q.r_ratio_angles(ev), np.mean(q.sff_unitary(ev, ts) * D / ts)))
+        r_by_N[N] = {k: float(np.mean([a[0] for a in v])) for k, v in acc.items()}
+        sff[N] = {k: float(np.mean([a[1] for a in v])) for k, v in acc.items()}
+        print(f"[E490] N={N}: <r> " + " ".join(f"{k}T {r_by_N[N][k]:.3f}" for k in acc)
+              + " | SFF/random-unitary, t=5..16: " + " ".join(f"{k}T {sff[N][k]:.2f}" for k in acc))
+    assert all(v[1] < 0.52 and v[4] > 0.57 and abs(v[8] - 0.5996) < 0.015 for v in r_by_N.values())
+    assert all(v[2] > 1.25 and abs(v[8] - 1) < 0.12 for v in sff.values())
+    at8 = m2d["hierarchy_thresholds"][3]
+    assert at8["magic_at_nT_rmt_pct"] == 13.6 and at8["nT_rmt_056"] < 2, "13.6% is read where <r> first reaches 0.56"
+
+    # E491: with uniform eigenstate weights the Krylov curve sees only the spectrum, so random unitaries are the control.
+    rng = np.random.default_rng(1)
+    cue = np.mean([krylov(np.angle(np.linalg.eigvals(haar_unitary(64, rng))), 120, 260)["peak_ratio"] for _ in range(20)])
+    iid = np.mean([krylov(rng.uniform(-math.pi, math.pi, 64), 120, 260)["peak_ratio"] for _ in range(20)])
+    doped = {r["nT"]: r for r in m2d["krylov_doped_n6"]}
+    print(f"[E491] Krylov peak ratio: 24 T {doped[24]['krylov_peak_ratio']:.3f}, random unitary {cue:.3f}, "
+          f"independent phases {iid:.3f}; zero T {doped[0]['krylov_peak_ratio']:.2f} +- {doped[0]['krylov_peak_std']:.2f}")
+    assert abs(doped[24]["krylov_peak_ratio"] - cue) < 0.03 and cue - iid > 0.15 and doped[0]["krylov_peak_std"] > 1.5
+
+    # E492: "peak below 1 at W = 2.4" is the time window. Control: independent levels with the same density of states.
+    for W in (2.4, 7.5):
+        rng = np.random.default_rng(11)
+        E = [np.linalg.eigvalsh(q.build_ising_mbl_hamiltonian(8, W, rng)) for _ in range(6)]
+        E = [(e - e.mean()) / e.std() for e in E]
+        pool = np.concatenate(E)
+        control = [np.sort(rng.choice(pool, 256, replace=False)) for _ in E]
+        res = {(name, T): float(np.mean([krylov(e, T, n)["peak_ratio"] for e in levels]))
+               for name, levels in (("model", E), ("iid", control)) for T, n in ((250, 280), (2000, 2240))}
+        print(f"[E492] W={W}: peak ratio to t=250 {res['model', 250]:.3f}, to t=2000 {res['model', 2000]:.3f} "
+              f"(independent levels {res['iid', 2000]:.3f})")
+        assert res["model", 250] < 1.01 and res["model", 2000] > 1.025 and abs(res["model", 2000] - res["iid", 2000]) < 0.03
+
+    # E493: deep-disorder magic is what an unentangled product state in the same local fields already has.
+    idx, h8 = np.arange(256), q.haar_magic_m2(8)
+
+    def qubit_magic(hx, hz):
+        th = math.atan2(hx, hz)
+        return -math.log2((1 + math.cos(th) ** 4 + math.sin(th) ** 4) / 2)
+
+    for axis, name in ((False, "Z"), (True, "pi/8")):
+        for W in (10.0, 50.0):
+            rng, eig, product = np.random.default_rng(3), [], []
+            c, s = (math.cos(math.pi / 8), math.sin(math.pi / 8)) if axis else (1.0, 0.0)
+            for _ in range(10):
+                replay = np.random.default_rng()
+                replay.bit_generator.state = rng.bit_generator.state
+                H = q.build_ising_mbl_hamiltonian(8, W, rng, magic_axis=axis)
+                w = replay.uniform(-W, W, size=8)
+                _, U = np.linalg.eigh(H)
+                for mi in range(126, 130):
+                    psi = U[:, mi]
+                    eig.append(q.exact_magic_m2(psi.astype(complex))[0])
+                    z = [np.where((idx >> i) & 1, -1.0, 1.0) for i in range(8)]  # bit i, as in the Hamiltonian
+                    product.append(sum(qubit_magic(0.9045 + w[i] * s, 0.8090 + w[i] * c + sum(
+                        float(psi ** 2 @ z[j]) for j in (i - 1, i + 1) if 0 <= j < 8)) for i in range(8)))
+            a, b = float(np.mean(eig)) / h8, float(np.mean(product)) / h8
+            print(f"[E493] {name}-axis disorder W={W:.0f}: eigenstate magic {a:.3f} of Haar, product state {b:.3f}")
+            assert abs(a - b) < 0.04
+    fixed = 8 * qubit_magic(math.sin(math.pi / 8), math.cos(math.pi / 8)) / h8
+    assert abs(fixed - 0.256) < 0.001 and mbl["mbl_magic_axis_n8"][-1]["m2_norm_haar"] == 0.2911
+
+    # E494: the N = 10 Neel plateau was computed in a Krylov space cut at 200 of 1024.
+    H = q.build_ising_mbl_hamiltonian(10, 0.1, np.random.default_rng(9))
+    ev, U = np.linalg.eigh(H)
+    neel = np.zeros(1024, complex)
+    neel[0b1010101010] = 1.0
+    full, cut = (q.lanczos_krylov_spread((ev - ev.mean()) / ev.std(), U.astype(complex), neel, np.array([0.0]),
+                                         max_dim=m)["ck_inf"] for m in (1024, 200))
+    print(f"[E494] N=10, W=0.1 Neel plateau: full Krylov space {full:.0f}, cut at 200 {cut:.0f}")
+    assert full > 2 * cut and mbl["mbl_z_n10"][0]["neel_krylov_plateau"] < 40
+
+    # E495: three of the four "corner" spacing ratios are typed constants.
+    corners = d["module1_four_corners"]["corners"]
+    assert [c["r_rmt"] for c in corners] == [0.0, 0.312, 0.386, 0.6]
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -955,4 +1077,5 @@ if __name__ == "__main__":
     d08_lattice_energy_and_cliff()
     d09_toric_threshold_and_winding()
     d10_e8_paradox_and_equal_rate()
+    d11_complexity_saturation_and_controls()
     print("\nAll discovery checks hold.")
