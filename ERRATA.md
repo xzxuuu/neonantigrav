@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98 and 99 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99 and 100 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1159,6 +1159,19 @@ The closed-form velocity and continuity equation, the 69.2% lower transport cost
 | E407 | “6.3× sharper at NFE=4” than VP-diffusion | That was each method’s error against its own endpoint; to the modes it is 0.62 against 0.73, and 1-rectified gets 0.33 | Page, script, `data/` |
 | E408 | “25.9× lower energy drift” as the figure | One data draw; ten others give 3.6× to 47× | Page, script, `data/` |
 | E409 | “Symplectic world models internalize exact energy conservation”; “✓” on any value | A Hamiltonian model keeps its learned energy, not the true one; the marks are removed and the three named flow fields are called hand-written | Page |
+
+### Lab 100 (the atlas of the 100 labs)
+
+The graph counts, λ₂ = 0.28488, the Cheeger bounds, triangles, curvature range, path lengths, spectral dimension, PageRank and heat-kernel figures and the sealed hashes of the original files are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E410 | “102/102 proofs verified”, “self-audit passed”, “verified proof inspector” | The atlas checks that files exist and hashes them; it runs none. Card text is shown as the lab’s own summary | Page, script, `data/`, app |
+| E411 | A button that “re-runs the live self-referential audit”; a “proof compiler” | It reprinted stored text. It now recomputes edges, triangles, λ₂ and PageRank in the browser and says whether they agree | Page, script |
+| E412 | “+90.5% vs 50-lab” and a typed λ₂ history from 50 to 100 labs | The values cannot be rebuilt. The chart now shows λ₂ of today’s graph kept to labs 1..N (0.176 at 50), which is not a history | Page, script, `data/`, app |
+| E413 | The seal shown as matching today’s files | The files have changed since sealing. The sealed value is kept and today’s hash is shown beside it | Page, script, `data/` |
+| E414 | h = 0.2204 as the Cheeger constant; ⟨r⟩ = 0.538 “GOE 0.531!”; “550+ cross-domain bridges” | 0.2204 is an upper bound from a sweep cut; rewired graphs with the same degrees give 0.47–0.58; there are 494 listed links, 314 between constellations | Page, script, `data/` |
+| E415 | A heat-kernel pulse e⁻ᵗᴸ; “entropy growth”; a stale 5×5 tag matrix | The animation is a lazy random walk; the entropy decreases; the matrix now reflects lab 5’s removed tag | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

@@ -687,8 +687,8 @@
     populateColliderSelects();
     if (state.synthesis && state.synthesis.metrics) {
       const m = state.synthesis.metrics;
-      const gain = m.fiedlerGainPct !== undefined ? `+${m.fiedlerGainPct}% Fiedler λ₂` : `λ₂ = ${m.fiedlerLambda2.toFixed(4)}`;
-      const beforeTxt = m.fiedlerBefore !== undefined ? `was ${m.fiedlerBefore.toFixed(3)}` : 'Normalized L_sym';
+      const gain = `λ₂ = ${m.fiedlerLambda2.toFixed(4)}`;
+      const beforeTxt = 'Normalized L_sym';
       const crossCnt = m.crossBridges !== undefined ? m.crossBridges : (state.manifest && state.manifest.stats ? state.manifest.stats.crossBridgeCount : '—');
       el.synUpgradePill.textContent = gain;
       el.synMetricsRow.innerHTML = `
