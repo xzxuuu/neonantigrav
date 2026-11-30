@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66 and 67 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67 and 68 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -788,6 +788,17 @@ The orthogonal Procrustes fit (8/8 held-out points, ‖WᵀW−I‖ ≤ 4.2e-15)
 | E262 | Attention collapses entropy “>98%” | 94.4%. Nothing is learned and the context words are not read: the added vectors are placed at the chosen sense. An empty context now leaves the senses equal | Page, script, `data/` |
 | E263 | “Analogy Cosine = 0.991” | Static text, and the arrows are drawn parallel by hand. In the script the offset is added by construction | Page, script |
 | E264 | Zipf’s law “sets” and “directly generates” the Chinchilla exponent; “exact … theorem” | The series result needs the assumption that excess loss is the uncovered frequency, and α = 1.35 was chosen to give 0.35 | Page, script, `data/` |
+
+### Lab 68 (Hodgkin–Huxley, FitzHugh–Nagumo and the cable)
+
+The 1952 equations and the threshold (−59.9 vs +37.2 mV), the 5 ms refractory block, FitzHugh–Nagumo’s first Hopf point (0.3313), the 12.26 m/s cable speed at 6.3 °C, its √diameter scaling and head-on annihilation are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E265 | “68.3 Hz Type-II Hopf onset” | 68.3 Hz is the rate at I = 10. A held step first gives repeated firing near I = 6.3, at about 51 Hz; rest becomes unstable near 9.8 | Page, script, `data/` |
+| E266 | “Depol. Block (1.15)” | At 1.15 the model oscillates; block starts at I = 1.419, which was above the slider. The slider now reaches 1.6 and the preset is 1.50 | Page, script |
+| E267 | Conduction speed 122.2 m/s after Clear then Collision; a typed 12.3 shown before any spike; clicks on the phase plane started elsewhere | Two different spikes were timed as one. Speed is now shown only for a single spike launched into a resting axon, and the click position allows for the plot margins | Page, script |
+| E268 | TTX gives “passive” decay; “Exact RK4” | The K⁺ channels still respond to voltage; the integration is numerical. The 18.5 °C speed in the script is now computed (18.6 m/s) rather than printed | Page, script |
 
 ### Concept pass on labs 1–8
 

@@ -115,7 +115,7 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Hodgkin–Huxley Action Potentials &amp; Axonal Cable Spikes</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Simulate the exact 1952 4-ODE squid giant axon (V, m, h, n), explore the FitzHugh–Nagumo Hopf bifurcation phase plane, and collide traveling action potentials along a live 1D axonal cable PDE.
+          Integrate the 1952 squid-axon equations (V, m, h, n), see the same kind of threshold in the simpler FitzHugh–Nagumo model, and collide travelling action potentials on a 1D cable.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
@@ -131,7 +131,7 @@
     <div id="tab-hh" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Membrane Potential V(t) · Exact RK4 Integration (dt = 0.02 ms)</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Membrane Potential V(t) · RK4 integration (dt = 0.02 ms)</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="hhStateBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">ACTION POTENTIAL (+37.2 mV)</span>
         </div>
         <canvas id="hhVoltCanvas" style="height: 215px;"></canvas>
@@ -186,12 +186,13 @@
             <button class="pill-btn" id="btnPreSub">Sub-Threshold (6.0)</button>
             <button class="pill-btn" id="btnPreFire">All-or-None (7.5)</button>
             <button class="pill-btn" id="btnPreRef">Refractory Block (5ms)</button>
-            <button class="pill-btn" id="btnPreTonic">Tonic 68 Hz (DC 10)</button>
+            <button class="pill-btn" id="btnPreTonic">Repeated Firing (DC 10)</button>
           </div>
         </div>
 
         <div class="subcard p-3 flex-1 space-y-1.5 text-[11.5px] leading-relaxed" style="color: var(--muted);">
-          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Biophysical Channel Choreography</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">What the channels do</div>
+        <p><strong>Where repeated firing starts:</strong> with a current switched on and held, firing repeats from about 6.3 μA/cm², already near 52 Hz, not from zero rate (“type II”). The resting state itself only becomes unstable near 9.8 μA/cm² (a Hopf point).</p>
           <p>
             Fast <strong style="color:var(--accent)">Na⁺ activation (m³)</strong> triggers explosive depolarization toward <span class="mono">E_Na = +50 mV</span>; then <strong style="color:var(--rose)">Na⁺ inactivation (h)</strong> slams shut while delayed <strong style="color:var(--emerald)">K⁺ (n⁴)</strong> repolarizes the axon below rest (<span class="mono">−76 mV</span>), enforcing the refractory period!
           </p>
@@ -224,7 +225,7 @@
             <div class="mono text-[10px]" id="valFhnStab" style="color: var(--rose);">Unstable → Limit Cycle</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Exact Hopf Threshold</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">First Hopf Point</div>
             <div class="mono text-lg font-bold" style="color: var(--gold);">I_H = 0.331</div>
             <div class="mono text-[10px]" id="valFhnFp" style="color: var(--muted);">v* = −0.699 · w* = 0.001</div>
           </div>
@@ -236,13 +237,14 @@
               <span style="color: var(--muted);">External Drive Current I</span>
               <span class="mono font-bold" id="lblFhnI" style="color: var(--gold);">I = 0.50</span>
             </div>
-            <input type="range" id="slFhnI" min="0.00" max="1.25" step="0.01" value="0.50" />
+            <input type="range" id="slFhnI" min="0.00" max="1.60" step="0.01" value="0.50" />
+          <p class="text-[10.5px] leading-snug mt-1" style="color: var(--muted);">Oscillation between I = 0.331 and I = 1.419; above that the model settles at a raised voltage. These are FitzHugh–Nagumo units, not the μA/cm² of tab 1.</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button class="pill-btn" data-fi="0.00">Excitable Rest (0.00)</button>
             <button class="pill-btn" data-fi="0.25">Sub-Hopf Spiral (0.25)</button>
             <button class="pill-btn active" data-fi="0.50">Hopf Limit Cycle (0.50)</button>
-            <button class="pill-btn" data-fi="1.15">Depol. Block (1.15)</button>
+            <button class="pill-btn" data-fi="1.50">Depol. Block (1.50)</button>
           </div>
         </div>
 
@@ -260,7 +262,7 @@
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">1D Active HH Axonal Cable · ∂V/∂t = D ∂²V/∂x² − I_ion/C_m</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="cableBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Active Squid Axon · ~12.3 m/s</span>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="cableBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">…</span>
         </div>
         <canvas id="cableWaveCanvas" style="height: 185px;"></canvas>
         <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Space–Time Kymograph (x Horizontal vs Time Scrolling Down · Watch Head-On Annihilation!)</div>
@@ -271,7 +273,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Conduction Speed</div>
-            <div class="mono text-lg font-bold" id="valCableVel" style="color: var(--emerald);">12.3 m/s</div>
+            <div class="mono text-lg font-bold" id="valCableVel" style="color: var(--emerald);">…</div>
             <div class="mono text-[10px]" style="color: var(--muted);">v ∝ √(axon diameter)</div>
           </div>
           <div class="subcard p-2.5">
@@ -307,13 +309,18 @@
             Click <strong>💥 Head-On Collision!</strong> — unlike light waves or KdV solitons (Lab #31) that pass right through each other, colliding neural spikes <strong>mutually annihilate</strong> because each runs headlong into the other's Na⁺-inactivated refractory wake!
           </p>
           <p>
-            Toggle <strong>🧪 TTX Na⁺ Block</strong> (pufferfish tetrodotoxin) to watch passive cable diffusion die out exponentially without regenerative spiking!
+            Toggle <strong>🧪 TTX Na⁺ Block</strong> (pufferfish tetrodotoxin): with no Na⁺ current nothing regenerates the pulse and it dies out as it spreads. The K⁺ channels still respond to voltage, so the axon is not purely passive.
           </p>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: a nerve impulse is a threshold event.</strong> Below a certain push nothing much happens; above it a pulse of full size appears, and on a fibre it keeps rebuilding itself as it travels.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Patch and cable.</strong> The Hodgkin–Huxley equations (1952) are a model whose rate functions were fitted to measurements on squid axon. Everything shown is a numerical solution at 6.3 °C. The cable tab runs the same equations along a line.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Phase plane.</strong> FitzHugh–Nagumo is a different, two-variable caricature. Its Hopf points are exact for it, but its numbers do not translate into those of the other two tabs.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -558,7 +565,7 @@
     const gx = t => gL + (t / sim.T) * gw;
 
     if (hhBottomMode === 'gates') {
-      document.getElementById('hhGateTitle').textContent = 'Ion Channel Gates · m (Na⁺ Open, cyan), h (Na⁺ Inact, rose), n (K⁺ Open, emerald)';
+      document.getElementById('hhGateTitle').textContent = 'Ion Channel Gates · m (Na⁺ Open), h (Na⁺ Inact), n (K⁺ Open)';
       const gy = val => gT + gh - val * gh;
       gCtx.strokeStyle = pal.grid;
       for (const lv of [0, 0.5, 1]) {
@@ -577,7 +584,7 @@
       gCtx.fillText('1.0', gL - 5 * gm.dpr, gT + 6 * gm.dpr);
       gCtx.fillText('0.0', gL - 5 * gm.dpr, gT + gh);
     } else {
-      document.getElementById('hhGateTitle').textContent = 'Membrane Conductances · g_Na(t) (cyan) vs g_K(t) (emerald) in mS/cm²';
+      document.getElementById('hhGateTitle').textContent = 'Membrane Conductances · g_Na(t) and g_K(t) in mS/cm²';
       const maxG = Math.max(35, gNaMax * 1.1);
       const gy = val => gT + gh - (val / maxG) * gh;
       for (const [arr, col] of [[sim.gNas, pal.accent], [sim.gKs, pal.emerald]]) {
@@ -634,6 +641,13 @@
   const fhnTimeCanvas = document.getElementById('fhnTimeCanvas');
   let fhnStart = [-1.1, -0.4];
 
+  // Invert the plot's padding (40, 16, 16, 26 CSS pixels) so a click starts the orbit where it lands
+  function fhnPointFromClick(x, y, width, height) {
+    const fx = Math.min(1, Math.max(0, (x - 40) / (width - 56)));
+    const fy = Math.min(1, Math.max(0, (y - 16) / (height - 42)));
+    return [-2.4 + fx * 4.8, 2.5 - fy * 3.7];
+  }
+
   function fhnFixedPoint(I) {
     // Solve v - v^3/3 - (v + a)/b + I = 0 via Newton
     let v = -0.8;
@@ -655,10 +669,11 @@
     document.getElementById('lblFhnI').textContent = `I = ${I.toFixed(2)}`;
     document.getElementById('valFhnTr').textContent = `${trJ >= 0 ? '+' : ''}${trJ.toFixed(3)}`;
     document.getElementById('valFhnTr').style.color = unstable ? pal.rose : pal.emerald;
-    document.getElementById('valFhnStab').textContent = unstable ? 'Unstable → Limit Cycle' : 'Stable Fixed Point';
+    const blocked = !unstable && vs > 0;
+    document.getElementById('valFhnStab').textContent = unstable ? 'Unstable → Limit Cycle' : blocked ? 'Stable, voltage held high' : 'Stable Fixed Point';
     document.getElementById('valFhnStab').style.color = unstable ? pal.rose : pal.emerald;
     document.getElementById('valFhnFp').textContent = `v* = ${vs.toFixed(3)} · w* = ${ws.toFixed(3)}`;
-    document.getElementById('fhnBadge').textContent = unstable ? 'HOPF LIMIT CYCLE (tr J > 0)' : 'STABLE EXCITABLE EQUILIBRIUM (tr J < 0)';
+    document.getElementById('fhnBadge').textContent = unstable ? 'OSCILLATION (tr J > 0)' : blocked ? 'DEPOLARISATION BLOCK (tr J < 0)' : 'STABLE EXCITABLE REST (tr J < 0)';
     document.getElementById('fhnBadge').style.color = unstable ? pal.rose : pal.emerald;
     document.getElementById('fhnBadge').style.background = unstable ? 'rgba(251,113,133,0.16)' : 'rgba(52,211,153,0.16)';
     document.querySelectorAll('#tab-fhn [data-fi]').forEach(b => {
@@ -685,7 +700,7 @@
     ctx.fillRect(0, 0, cw, ch);
     const padL = 40 * dpr, padR = 16 * dpr, padT = 16 * dpr, padB = 26 * dpr;
     const pw = cw - padL - padR, ph = ch - padT - padB;
-    const minV = -2.4, maxV = 2.4, minW = -1.2, maxW = 2.2;
+    const minV = -2.4, maxV = 2.4, minW = -1.2, maxW = 2.5;
     const px = vv => padL + ((vv - minV) / (maxV - minV)) * pw;
     const py = ww => padT + ph - ((ww - minW) / (maxW - minW)) * ph;
 
@@ -776,9 +791,7 @@
 
   fhnPhaseCanvas.addEventListener('click', (e) => {
     const rect = fhnPhaseCanvas.getBoundingClientRect();
-    const rx = (e.clientX - rect.left) / rect.width;
-    const ry = (e.clientY - rect.top) / rect.height;
-    fhnStart = [-2.4 + rx * 4.8, 2.2 - ry * 3.4];
+    fhnStart = fhnPointFromClick(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
     drawFHN();
   });
   slFhnI.addEventListener('input', drawFHN);
@@ -804,7 +817,8 @@
   let stimTimerL = 0, stimTimerR = 0;
   let kymoRows = [];
   let cableTime = 0;
-  let pass25 = -1, pass70 = -1, measuredVel = 12.3;
+  let pass25 = -1, pass70 = -1, measuredVel = null;
+  let travel = null; // [first, second] checkpoint of the one spike being timed, or null
 
   function resetCable() {
     const ss = hhSteady(-65);
@@ -812,14 +826,17 @@
     stimTimerL = 0; stimTimerR = 0;
     kymoRows = [];
     cableTime = 0;
-    pass25 = -1; pass70 = -1;
+    pass25 = -1; pass70 = -1; measuredVel = null; travel = null;
     drawCable();
   }
 
   function fireCable(left, right) {
     if (left) stimTimerL = 0.9;
     if (right) stimTimerR = 0.9;
-    if (left && !right) { pass25 = -1; pass70 = -1; }
+    // Speed is timed only for a single spike launched into a resting axon
+    const quiet = cabV.every(v => v < -55) && !(left && right) && (left ? stimTimerR : stimTimerL) === 0;
+    travel = quiet ? (left ? [25, 70] : [70, 25]) : null;
+    pass25 = -1; pass70 = -1; measuredVel = null;
   }
 
   function stepCable(substeps = 18) {
@@ -846,10 +863,12 @@
       if (stimTimerL > 0) stimTimerL = Math.max(0, stimTimerL - CAB_DT);
       if (stimTimerR > 0) stimTimerR = Math.max(0, stimTimerR - CAB_DT);
 
-      if (pass25 < 0 && cabV[25] > 0) pass25 = cableTime;
-      if (pass25 >= 0 && pass70 < 0 && cabV[70] > 0 && cableTime > pass25 + 0.2) {
-        pass70 = cableTime;
-        measuredVel = ((70 - 25) * CAB_DX / (pass70 - pass25)) * 10.0;
+      if (travel) {
+        if (pass25 < 0 && cabV[travel[0]] > 0) pass25 = cableTime;
+        if (pass25 >= 0 && pass70 < 0 && cabV[travel[1]] > 0 && cableTime > pass25 + 0.2) {
+          pass70 = cableTime;
+          measuredVel = ((70 - 25) * CAB_DX / (pass70 - pass25)) * 10.0;
+        }
       }
     }
     kymoRows.push(Float32Array.from(cabV));
@@ -865,11 +884,12 @@
     let vMax = -100;
     for (let i = 0; i < CAB_N; i++) if (cabV[i] > vMax) vMax = cabV[i];
     document.getElementById('lblCableD').textContent = `D = ${cableD.toFixed(2)} cm²/ms`;
-    document.getElementById('valCableVel').textContent = ttxBlocked ? '0.0 m/s (Blocked)' : `${measuredVel.toFixed(1)} m/s`;
+    const velTxt = measuredVel === null ? '—' : `${measuredVel.toFixed(1)} m/s`;
+    document.getElementById('valCableVel').textContent = ttxBlocked ? 'no spike' : velTxt;
     document.getElementById('valCableMax').textContent = `${vMax >= 0 ? '+' : ''}${vMax.toFixed(1)} mV`;
-    document.getElementById('valCableMode').textContent = ttxBlocked ? 'TTX Na⁺ BLOCKED (Passive RC)' : 'Na⁺ Channels Active ✓';
+    document.getElementById('valCableMode').textContent = ttxBlocked ? 'TTX: Na⁺ current off' : 'Na⁺ Channels Active ✓';
     document.getElementById('valCableMode').style.color = ttxBlocked ? pal.rose : pal.emerald;
-    document.getElementById('cableBadge').textContent = ttxBlocked ? 'TTX BLOCKED · Passive Exponential Decay' : `Active Squid Axon · ${measuredVel.toFixed(1)} m/s`;
+    document.getElementById('cableBadge').textContent = ttxBlocked ? 'TTX · no regeneration' : `Active Squid Axon · ${velTxt === '—' ? 'speed: fire one spike' : velTxt}`;
 
     // --- Top Wave Canvas ---
     const wCtx = cableWaveCanvas.getContext('2d');
@@ -945,11 +965,12 @@
   document.getElementById('btnResetCable').addEventListener('click', resetCable);
   document.getElementById('btnToggleTTX').addEventListener('click', (e) => {
     ttxBlocked = !ttxBlocked;
+    travel = null; measuredVel = null;
     e.currentTarget.textContent = ttxBlocked ? '🧪 TTX Na⁺ Block: ON (Blocked!)' : '🧪 TTX Na⁺ Block: OFF';
     e.currentTarget.classList.toggle('warn', ttxBlocked);
     drawCable();
   });
-  slCableD.addEventListener('input', () => { cableD = parseFloat(slCableD.value); drawCable(); });
+  slCableD.addEventListener('input', () => { cableD = parseFloat(slCableD.value); travel = null; measuredVel = null; drawCable(); });
 
   function animate() {
     if (activeTab === 'cable') {

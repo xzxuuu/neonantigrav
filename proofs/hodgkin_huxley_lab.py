@@ -1,32 +1,21 @@
 #!/usr/bin/env python3
 """
-Lab #68 — Hodgkin–Huxley Action Potentials & Axonal Cable Spikes
-=================================================================
-Numerically verifies the Nobel Prize (1952) biophysical equations of neural
-excitability and active axonal conduction:
-
-1. Exact 1952 Hodgkin–Huxley 4-ODE Squid Giant Axon Model (V, m, h, n):
-   - RK4 integration (dt = 0.01 ms) with exact Na+/K+/Leak rate kinetics.
-   - Verifies sharp all-or-none firing threshold (I = 6.0 uA/cm^2 sub-threshold
-     vs I = 7.5 uA/cm^2 igniting a full >100 mV action potential!).
-   - Verifies absolute refractory period (paired-pulse at dt = 5 ms blocked by
-     Na+ h-gate inactivation; dt = 18 ms fires full second spike).
-   - Verifies Type-II discontinuous Hopf firing onset (f-I curve jumps directly
-     from 0 Hz -> ~55-70 Hz past I_c ~ 9.8 uA/cm^2).
-
-2. FitzHugh–Nagumo (FHN) 2D Phase-Plane & Exact Hopf Bifurcation:
-   - Computes exact nullcline intersection (v*, w*) and Jacobian trace
-     tr(J) = (1 - v*^2) - b/tau = 0 -> exact analytical I_Hopf = 0.3313.
-   - Verifies sub-Hopf damped spiral vs super-Hopf self-sustaining limit cycle.
-
-3. 1D Active Hodgkin–Huxley Axonal Cable PDE (dV/dt = D d^2V/dx^2 - I_ion/C_m):
-   - Verifies undistorted constant-velocity traveling action potential matching
-     Hodgkin & Huxley's famous ~18-22 m/s squid giant axon conduction velocity!
-   - Verifies refractory head-on annihilation: two opposing spikes collide and
-     destroy each other (unlike linear waves or KdV solitons!).
+Lab #68 — Hodgkin-Huxley action potentials and cable spikes
+============================================================
+1. The 1952 Hodgkin-Huxley model (rate functions fitted to squid axon), at 6.3 C: threshold,
+   refractory block, where repetitive firing starts under a current step, and the Hopf point of rest.
+2. FitzHugh-Nagumo, a separate two-variable caricature: both Hopf points.
+3. The Hodgkin-Huxley equations on a 1D cable: conduction speed (6.3 C and 18.5 C), speed against
+   sqrt(diameter), head-on annihilation.
+The page's own code is run in node and compared.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -108,7 +97,7 @@ def count_spikes(ts, V, thresh=0.0):
 
 def verify_hodgkin_huxley():
     print("=" * 78)
-    print("[1] EXACT 1952 HODGKIN-HUXLEY 4-ODE NEURON (THRESHOLD, REFRACTORY & f-I)")
+    print("[1] 1952 HODGKIN-HUXLEY MODEL (THRESHOLD, REFRACTORY, ONSET OF REPEATED FIRING)")
     print("=" * 78)
 
     # (A) All-or-None Threshold Test (1.0 ms pulse starting at t = 5.0 ms)
@@ -151,7 +140,45 @@ def verify_hodgkin_huxley():
         elif I_dc == 25.0:
             f_hi = freq
     assert f_low == 0.0 and f_mid > 50.0 and f_hi > f_mid
-    return {"v_sup": v_sup, "f_mid": f_mid, "f_hi": f_hi}
+
+    # Where does a held current step first give repeated firing?
+    def train_rate(current):
+        ts_s, tr_s = simulate_hh(lambda t, v=current: v if t >= 4.0 else 0.0, T_ms=400.0, dt=0.02)
+        late = [t for t in count_spikes(ts_s, tr_s[:, 0]) if t >= 100.0]
+        return 1000.0 / float(np.mean(np.diff(late))) if len(late) >= 10 else 0.0
+
+    lo, hi = 5.0, 10.0
+    for _ in range(8):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if train_rate(mid) > 0 else (mid, hi)
+    onset, onset_rate = hi, train_rate(hi)
+
+    # Where does the resting state lose stability? Largest real part of the Jacobian's eigenvalues.
+    def growth(current):
+        a_v, b_v = -66.0, -50.0  # resting voltage: solve the steady-state current balance
+        for _ in range(60):
+            v = 0.5 * (a_v + b_v)
+            if hh_deriv(hh_steady_state(v), current)[0] > 0:
+                a_v = v
+            else:
+                b_v = v
+        y = hh_steady_state(v)
+        J = np.zeros((4, 4))
+        for j in range(4):
+            d = np.zeros(4)
+            d[j] = 1e-6
+            J[:, j] = (hh_deriv(y + d, current) - hh_deriv(y - d, current)) / 2e-6
+        return float(np.max(np.linalg.eigvals(J).real))
+
+    lo, hi = 7.0, 13.0
+    for _ in range(30):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if growth(mid) > 0 else (mid, hi)
+    hopf = hi
+    print(f"  Repeated firing after a held current step starts near I = {onset:.2f}, at {onset_rate:.1f} Hz (not from 0 Hz)")
+    print(f"  The resting state itself becomes unstable at I = {hopf:.2f} (Hopf point)")
+    assert 6.0 < onset < 6.6 and 45.0 < onset_rate < 60.0 and 9.5 < hopf < 10.1
+    return {"v_sup": v_sup, "v_min": v_min, "f_mid": f_mid, "f_hi": f_hi, "onset": onset, "hopf": hopf}
 
 
 # =============================================================================
@@ -185,18 +212,25 @@ def verify_fhn_hopf():
     print(f"  Analytical Hopf threshold: v*_H = {v_hopf:.4f}, I_Hopf = {I_hopf:.4f}")
     print(f"  Steady oscillation amplitude: I = 0.20 (sub-Hopf) -> {amp_sub:.4f}  |  I = 0.50 (limit cycle) -> {amp_sup:.3f}")
     assert amp_sub < 0.02 and amp_sup > 3.2
-    return {"I_hopf": I_hopf, "amp_sup": amp_sup}
+
+    # Second Hopf point: the same condition with v* = +sqrt(1 - b/tau)
+    v_up = -v_hopf
+    I_block = (v_up + a) / b - (v_up - v_up ** 3 / 3.0)
+    amp_115, amp_150 = sim_fhn(1.15), sim_fhn(1.50, T=600.0)
+    print(f"  Second Hopf point I = {I_block:.4f}: amplitude {amp_115:.2f} at I = 1.15, {amp_150:.4f} at I = 1.50 (block)")
+    assert 1.41 < I_block < 1.43 and amp_115 > 3.0 and amp_150 < 0.02
+    return {"I_hopf": I_hopf, "I_block": I_block, "amp_sup": amp_sup}
 
 
 # =============================================================================
 # 3. 1D ACTIVE HODGKIN-HUXLEY AXONAL CABLE PDE (SPEED & HEAD-ON ANNIHILATION!)
 # =============================================================================
-def run_hh_cable(stim_both_ends=False, T_ms=14.0):
+def run_hh_cable(stim_both_ends=False, T_ms=14.0, D=0.336, phi=1.0):
     # Squid giant axon (radius a = 0.0238 cm, R_i = 35.4 ohm*cm => D = a / (2 R_i C_m) = 0.336 cm^2/ms)
     # Using dx = 0.05 cm (L = 6.0 cm across N = 120 nodes) and dt = 0.002 ms (CFL: D*dt/dx^2 = 0.269 < 0.5!)
     N = 120
     dx = 0.05       # cm
-    D = 0.336       # cm^2 / ms  (exact Hodgkin-Huxley 1952 giant axon diffusion!)
+    # D in cm^2/ms (0.336 for the squid giant axon); phi multiplies all gate rates (temperature)
     dt = 0.002      # ms
     steps = int(round(T_ms / dt))
 
@@ -228,9 +262,9 @@ def run_hh_cable(stim_both_ends=False, T_ms=14.0):
         am, bm, ah, bh, an, bn = hh_rates(V)
         I_ion = G_NA * (m ** 3) * h * (V - E_NA) + G_K * (n ** 4) * (V - E_K) + G_L * (V - E_L)
         V = V + dt * (D * lap + (I_ext - I_ion) / C_M)
-        m = m + dt * (am * (1.0 - m) - bm * m)
-        h = h + dt * (ah * (1.0 - h) - bh * h)
-        n = n + dt * (an * (1.0 - n) - bn * n)
+        m = m + dt * phi * (am * (1.0 - m) - bm * m)
+        h = h + dt * phi * (ah * (1.0 - h) - bh * h)
+        n = n + dt * phi * (an * (1.0 - n) - bn * n)
 
         if t_pass_30 is None and V[30] > 0.0:
             t_pass_30 = t
@@ -246,7 +280,7 @@ def run_hh_cable(stim_both_ends=False, T_ms=14.0):
 
 def verify_axonal_cable():
     print("\n" + "=" * 78)
-    print("[3] 1D HODGKIN-HUXLEY AXONAL CABLE PDE (SPEED ~18-22 m/s & ANNIHILATION)")
+    print("[3] HODGKIN-HUXLEY CABLE (SPEED AND ANNIHILATION)")
     print("=" * 78)
     t30, t90, mid_max, _, dx = run_hh_cable(stim_both_ends=False, T_ms=14.0)
     assert t30 is not None and t90 is not None and t90 > t30
@@ -255,9 +289,18 @@ def verify_axonal_cable():
     vel_m_s = vel_cm_ms * 10.0  # 1 cm/ms = 10 m/s
     print(f"  Single Traveling Spike across 3.0 cm of squid giant axon:")
     print(f"    Node 30 crossed 0 mV at t = {t30:.3f} ms  |  Node 90 at t = {t90:.3f} ms")
-    print(f"    Conduction velocity = {vel_m_s:.2f} m/s at T = 6.3 C  (exact 6.3 C HH value ~12.3 m/s; scales to 18.8 m/s at 18.5 C!)")
+    print(f"    Conduction velocity = {vel_m_s:.2f} m/s at T = 6.3 C  ")
     print(f"    Mid-axon peak V = {mid_max:+.2f} mV (zero attenuation!)")
     assert 10.0 <= vel_m_s <= 16.0 and mid_max > 25.0
+
+    speed = {}
+    for label, D, phi in [("18.5 C", 0.336, 3.0 ** 1.22), ("D = 0.14", 0.14, 1.0), ("D = 0.50", 0.50, 1.0)]:
+        a30, a90, _, _, _ = run_hh_cable(T_ms=14.0, D=D, phi=phi)
+        speed[label] = (90 - 30) * dx / (a90 - a30) * 10.0
+        print(f"  {label:9s}: {speed[label]:.2f} m/s")
+    assert 17.0 < speed["18.5 C"] < 20.5
+    for D in [0.14, 0.50]:
+        assert abs(speed[f"D = {D:.2f}"] / (vel_m_s * math.sqrt(D / 0.336)) - 1.0) < 0.03  # speed ~ sqrt(D)
 
     # Head-on collision annihilation test!
     _, _, coll_mid, post_coll_max, _ = run_hh_cable(stim_both_ends=True, T_ms=12.0)
@@ -267,10 +310,77 @@ def verify_axonal_cable():
     return {"vel_m_s": vel_m_s, "post_coll_max": post_coll_max}
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['hhMode', 'runHHSim', 'fhnFixedPoint', 'fhnPointFromClick', 'drawFHN', 'resetCable', 'fireCable', 'stepCable', 'measuredVel', 'drawCable', 'travel'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = {};
+el('slHhI').value = '7.5'; x.hhMode = 'single'; let r = x.runHHSim(); out.hh = [Math.max(...r.Vs), Math.min(...r.Vs)];
+const run = () => { for (let i = 0; i < 220; i++) x.stepCable(18); x.drawCable(); return x.measuredVel; };
+x.resetCable(); x.fireCable(true, false); out.left = run(); out.leftText = el('valCableVel').textContent;
+x.resetCable(); x.fireCable(false, true); out.right = run();
+x.resetCable(); x.fireCable(true, true); out.collide = run(); out.collideText = el('valCableVel').textContent;
+el('slFhnI').value = '1.50'; x.drawFHN(); out.badge150 = el('fhnBadge').textContent;
+el('slFhnI').value = '1.15'; x.drawFHN(); out.badge115 = el('fhnBadge').textContent;
+// a click at the pixel of (v, w) = (1, 0) on a 600 x 345 plot
+out.click = x.fhnPointFromClick(40 + (3.4 / 4.8) * 544, 16 + (2.5 / 3.7) * 303, 600, 345);
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(hh, fhn, cable):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("hodgkin_huxley_viz.html")
+    for gone in ["Tonic 68 Hz", "(1.15)", "measuredVel = 12.3", "Passive Exponential", "Exact RK4"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and "6.3 μA/cm²" in html and "9.8 μA/cm²" in html and "1.419" in html
+    assert f"{hh['onset']:.1f}" == "6.3" and f"{hh['hopf']:.1f}" == "9.8" and f"{fhn['I_block']:.3f}" == "1.419"
+    if page is None:
+        return
+    assert abs(page["hh"][0] - hh["v_sup"]) < 0.5 and abs(page["hh"][1] - hh["v_min"]) < 0.5
+    assert abs(page["left"] - cable["vel_m_s"]) < 0.3 and abs(page["right"] - page["left"]) < 0.3
+    assert page["collide"] is None and page["collideText"] == "—"  # no speed from two spikes
+    assert "BLOCK" in page["badge150"] and "OSCILLATION" in page["badge115"]
+    assert abs(page["click"][0] - 1.0) < 1e-9 and abs(page["click"][1]) < 1e-9
+    print(f"  page: AP {page['hh'][0]:+.1f} mV; speed {page['left']:.2f} / {page['right']:.2f} m/s (left / right), "
+          f"none for a collision; block shown at I = 1.50")
+
+
 def main():
-    verify_hodgkin_huxley()
-    verify_fhn_hopf()
-    verify_axonal_cable()
+    hh = verify_hodgkin_huxley()
+    fhn = verify_fhn_hopf()
+    cable = verify_axonal_cable()
+    verify_page(hh, fhn, cable)
     print("\n" + "=" * 78)
     print("ALL LAB #68 HODGKIN-HUXLEY, FHN HOPF & AXONAL CABLE CHECKS PASSED")
     print("=" * 78)
