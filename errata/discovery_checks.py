@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s)
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -866,6 +866,82 @@ def d09_toric_threshold_and_winding():
     print("[E471-E479] #09 tie, radius, burst-rate and correlation checks hold")
 
 
+def d10_e8_paradox_and_equal_rate():
+    """E480-E485: both rotation effects are real on one synthetic source; the compression headlines are not what they were called."""
+    import hutter_e8_mdl_discovery as h
+
+    # The theta series, counted directly: doubled coordinates y, all of one parity, sum(y) = 0 mod 4, |y|^2 = 8m.
+    top = 8
+    count = [0] * (top + 1)
+    for parity in (0, 1):
+        states = {(0, 0): 1}  # (|y|^2, sum y mod 4) -> number of vectors
+        for _ in range(8):
+            new = {}
+            for (n2, s), c in states.items():
+                for y in range(-16, 17):
+                    if y % 2 == parity and n2 + y * y <= 8 * top:
+                        k = (n2 + y * y, (s + y) % 4)
+                        new[k] = new.get(k, 0) + c
+            states = new
+        for m in range(1, top + 1):
+            count[m] += states.get((8 * m, 0), 0)
+    assert count[1:] == [h.e8_shell_count(m) for m in range(1, top + 1)] and count[1] == 240
+
+    # One synthetic source (Gaussian with 1.5% entries ten times larger), compared at EQUAL rate.
+    penalty, gain = [], []
+    for seed in range(3):
+        rng = np.random.default_rng(seed)
+        x = rng.standard_normal((4000, 64))
+        x[rng.random(x.shape) < 0.015] *= 10.0
+        x /= np.std(x)
+        snr = {}
+        for mode in ("e8_raw", "e8_fwht"):
+            pts = [h.quantize_tensor_np(x, mode, s) for s in (0.55, 0.75, 1.0, 1.35, 1.8, 2.4)]
+            snr[mode] = float(np.interp(2.0, [p[1] / x.size for p in pts], [p[3] for p in pts]))
+        penalty.append(snr["e8_fwht"] - snr["e8_raw"])
+        best = [max(h.quantize_e8_fixed_shell(x[:2000], s, use_fwht=u, max_m=4) for s in (0.55, 0.75, 1.0))
+                for u in (False, True)]
+        gain.append(best[1] - best[0])
+    print(f"\n[E480] #10 synthetic source: rotation at equal rate {min(penalty):+.2f}..{max(penalty):+.2f} dB, "
+          f"with the m<=4 codebook {min(gain):+.2f}..{max(gain):+.2f} dB (3 seeds)")
+    assert max(penalty) < -1.4 and min(gain) > 2.8
+
+    d = json.loads((ROOT / "research/hutter_e8_mdl_data.json").read_text())
+    par = d["module1_e8_theory"]["outlier_paradox"]
+    fixed, var = par["fixed_rate_bounded_m4"][1], par["variable_rate_mdl"][2]
+    assert (fixed["scale"], var["scale"]) == (0.75, 1.0), "the two halves of 4.74 dB are at different scales"
+    assert abs(fixed["fwht_fixed_gain_db"] - var["fwht_mdl_penalty_db"] - 4.74) < 0.01
+
+    # The "-1.26 bpb win": both codes cost more than 7.5 bits per byte, against 2.29 for lzma.
+    m = d["module2_enwik_mdl"]
+    low = {k: v[0] for k, v in m["m_med_ptq_sweep_400k"].items()}
+    assert abs(low["scalar"]["total_mdl_bpb"] - low["e8_fwht"]["total_mdl_bpb"] - 1.26) < 0.01
+    assert min(p["total_mdl_bpb"] for p in low.values()) > 7.5 and d["baselines"]["lzma9_bpb"] < 2.3
+    assert all(v[0]["mean_kurt_raw"] < 3.5 for v in m["m_med_ptq_sweep_400k"].values()), "trained weights are not heavy-tailed"
+    # At each method's best point scalar wins. E8 spends more bits at the same scale for the same data cost.
+    best = m["exact_full_2mb_results"]
+    assert best["med_scalar"]["total_mdl_bpb"] < best["med_e8_fwht"]["total_mdl_bpb"] < best["med_e8_raw"]["total_mdl_bpb"]
+    assert abs(best["med_scalar"]["data_bpb"] - best["med_e8_raw"]["data_bpb"]) < 0.002
+    assert best["med_e8_raw"]["avg_bpw"] - best["med_scalar"]["avg_bpw"] > 0.15
+    # The fine-tune observation that holds: scalar ahead of E8 afterwards, behind it before.
+    sweep = m["m_med_ptq_sweep_400k"]
+    assert sweep["e8_raw"][2]["total_mdl_bpb"] < sweep["scalar"][2]["total_mdl_bpb"]
+    assert best["med_scalar_qat"]["total_mdl_bpb"] < best["med_e8_qat"]["total_mdl_bpb"]
+
+    # "PPM-4 + NN: 1.911 bpb": a scalar-quantised network, weights not counted, scored on bytes it was trained on.
+    mix = d["module4_minicmix_and_scaling"]["ppm_context_mix"]
+    top_mix = mix["models"]["scalar_ptq"]
+    assert top_mix["ppm_mixed_bpb"] == 1.9109 == min(v["ppm_mixed_bpb"] for v in mix["models"].values())
+    assert min(v["total_mixed_mdl_2m_bpb"] for v in mix["models"].values()) > mix["ppm4_bpb"]
+    assert 400_000 + mix["eval_bytes"] <= d["baselines"]["corpus_bytes"], "the scored slice is inside the training data"
+
+    # The "-49% MACs" point and the 73.9% effective-rank figure belong to different, much worse, settings.
+    rs = d["module3_ricci_schatten"]["rank_pareto_2mb"]
+    assert rs[0]["mac_reduction_pct"] == 0.0 and rs[-1]["mac_reduction_pct"] == 49.4 and rs[-1]["data_bpb"] > 4.7
+    print("[E481-E485] #10 saved results: 1.72 bpw codes above 7.5 bpb; scalar best at the best settings; "
+          "mixing total above PPM alone once weights are counted")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -878,4 +954,5 @@ if __name__ == "__main__":
     d07_entropy_a5_transformer()
     d08_lattice_energy_and_cliff()
     d09_toric_threshold_and_winding()
+    d10_e8_paradox_and_equal_rate()
     print("\nAll discovery checks hold.")

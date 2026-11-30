@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
 NeonAntigrav Research Discovery #10 (Labs #03 × #42 × #61 × #71 × #89 × #98):
-The Hutter–Kolmogorov MDL Frontier: E₈ Lattice Vector Quantization &
-Ricci–Schatten Compression of Neural Language Models on Official enwik8.
+E₈ lattice and scalar quantisation of small byte Transformers on enwik8[:2M].
 
 Modules:
-  1. Exact Conway–Sloane O(8) E₈ Decoder, Eisenstein E₄(τ) Shell Code
-     N_{E8}(2m) = 240 σ₃(m), and the Incoherence–Entropy Paradox
-     (Fixed-Rate Bounded-Shell vs Variable-Rate MDL Entropy Coding).
-  2. Real enwik8[:2M] (2,000,000 bytes of official Hutter Prize Wikipedia XML)
-     Hutter–Kolmogorov MDL Frontier: L_code(θ̂) + L_data(x | θ̂) across
-     Small/Medium Causal Transformers, Scalar vs Raw E₈ vs FWHT+E₈ PTQ & STE-QAT.
-  3. Ricci–Schatten (d=2) Spectral Factorization vs Dense Transformer:
-     3-Way Pareto over Weight Bits, Data Bits, and Single-Core CPU MACs/Speed.
-  4. Honest mini-cmix Context-Mixing Test (Order-4 PPM + Quantized Transformer
-     + Zero-Weight Online Rank-4 Adapter) & enwik9 (1 GB) Hutter Scaling Law.
+  1. E₈ nearest-point decoder, theta series N(2m) = 240 σ₃(m), and a Walsh-Hadamard rotation
+     on ONE SYNTHETIC source (rare large entries): entropy coded against a fixed codebook.
+  2. Weight bits + data bits for small byte Transformers, TRAINED AND SCORED on the same
+     2,000,000 bytes (a two-part code with ideal bit lengths; no arithmetic coder).
+  3. A factored model trained with different lr, weight decay and an entropy penalty (one seed).
+  4. Log-linear mixing with order-4 PPM on bytes 400K-600K (inside the training data).
+
+Corrections of 2026-11-30 (ERRATA.md E480-E488): no "4.74 dB paradox" is proved; the 1.7 bit/weight
+"win" is between codes above 7.5 bits per byte; the mixing figures leave out the weights and use
+training bytes; no coset-jump mechanism or natural-language rank floor was shown; the enwik9
+numbers are arithmetic on assumptions. Printed labels were changed; the computation was not,
+so research/hutter_e8_mdl_data.json is the original 2026 run.
 
 Exports: research/hutter_e8_mdl_data.json
 """
@@ -244,10 +245,10 @@ def quantize_e8_fixed_shell(X_2d: np.ndarray, scale: float, use_fwht: bool, max_
 
 
 # ---------------------------------------------------------------------------
-# 2. Module 1: Exact E₈ Invariants & Incoherence–Entropy Paradox
+# 2. Module 1: E₈ invariants and the rotation on a synthetic source
 # ---------------------------------------------------------------------------
 def run_module1():
-    print("\n=== MODULE 1: Conway–Sloane E₈ Algebra & Incoherence–Entropy Paradox ===")
+    print("\n=== MODULE 1: E₈ algebra and a rotation on one synthetic source ===")
     rng = np.random.default_rng(42)
 
     # Algebraic invariants
@@ -290,7 +291,7 @@ def run_module1():
         })
     print(f"  Gaussian R(D): low-rate E8 gain = +{gauss_rd[1]['e8_gain_db']:.2f} dB, high-rate = +{gauss_rd[-1]['e8_gain_db']:.2f} dB (theory +0.654 dB)")
 
-    # Heavy-Tailed Outlier Distribution (Incoherence–Entropy Paradox!)
+    # Synthetic heavy-tailed source (the two figures below use different codes and scales)
     X_out = rng.standard_normal((4000, 64))
     X_out[rng.random(X_out.shape) < 0.015] *= 10.0
     X_out /= np.std(X_out)
@@ -323,9 +324,9 @@ def run_module1():
             "fwht_fixed_gain_db": round(s_fix_fwht - s_fix_raw, 3),
         })
 
-    print(f"  Outlier Paradox (kurt {kurt_raw:.1f} -> {kurt_fwht:.2f}):")
+    print(f"  Synthetic outlier source (kurt {kurt_raw:.1f} -> {kurt_fwht:.2f}):")
     print(f"    Fixed-Rate Bounded-Shell (m<=4): FWHT gain = +{paradox_fixed[1]['fwht_fixed_gain_db']:.2f} dB")
-    print(f"    Variable-Rate MDL (E4 shell):    FWHT penalty = {paradox_mdl[2]['fwht_mdl_penalty_db']:.2f} dB (Raw E8 WINS!)")
+    print(f"    Variable-Rate MDL (E4 shell):    FWHT penalty = {paradox_mdl[2]['fwht_mdl_penalty_db']:.2f} dB (unequal rates; see ERRATA.md E480)")
 
     return {
         "invariants": {
@@ -703,7 +704,7 @@ def quantize_and_eval_factored_model(m_rs: CausalByteLM, rank_frac: float, arr_t
 
 def ste_qat(model: CausalByteLM, arr_t: torch.Tensor, mode: str = "e8_raw",
             scale: float = 1.60, steps: int = 350, bs: int = 96):
-    """Straight-Through Estimator QAT (per-row scaled) for fair Scalar vs E₈ comparison."""
+    """Straight-through-estimator fine-tune (per-row scaled), scalar or E₈."""
     device = arr_t.device
     N = arr_t.shape[0]
     T = model.T
@@ -800,7 +801,7 @@ def run_ppm4_and_mixer(raw_bytes: bytes, eval_start: int, eval_len: int,
     ctx_tables = [{} for _ in range(5)]
     ctx_totals = [{} for _ in range(5)]
 
-    # Warm-start PPM online over prefix (so PPM has exact same history as Transformer!)
+    # Warm-start PPM on the preceding 200K only. The networks were trained on all 2M, including the scored slice.
     warmup_start = max(0, eval_start - 200_000)
     for i in range(warmup_start, eval_start):
         b = raw_bytes[i]
@@ -931,12 +932,12 @@ def run_ppm4_and_mixer(raw_bytes: bytes, eval_start: int, eval_len: int,
 def main():
     t_start = time.time()
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
-    print(f"Discovery #10 Hutter–Kolmogorov MDL Suite (device={device})")
+    print(f"Discovery #10: E8 and scalar quantisation on enwik8 (device={device})")
 
     # Load official 2 MB enwik8 prefix (or deterministic fallback)
     if SCRATCH_ENWIK.exists():
         raw_bytes = SCRATCH_ENWIK.read_bytes()
-        corpus_name = "enwik8[:2,000,000] (Official Hutter Prize Wikipedia XML Prefix)"
+        corpus_name = "enwik8[:2,000,000] (first 2M bytes; trained and scored on the same bytes)"
     else:
         raw_bytes = (ROOT / "data" / "labs.json").read_bytes()
         corpus_name = "NeonAntigrav labs.json fallback"
@@ -967,7 +968,7 @@ def main():
     # -----------------------------------------------------------------------
     # Module 2: Train Small Dense, Medium Dense, and Ricci–Schatten (d=2)
     # -----------------------------------------------------------------------
-    print("\n=== MODULE 2: Real enwik8[:2M] Causal Transformers & Hutter MDL Frontier ===")
+    print("\n=== MODULE 2: byte Transformers on enwik8[:2M]: weight bits + data bits (training data) ===")
     print("  [1/3] Training M_small (d=64, nl=2, ff=192)...")
     m_small = CausalByteLM(d=64, nh=4, nl=2, ff=192, T=128, factored=False).to(device)
     small_params = sum(p.numel() for p in m_small.parameters())
@@ -991,7 +992,7 @@ def main():
             r = quantize_and_eval_dense_model(m_med, arr_t, mode, sc, N_corpus=N, n_eval=400_000)
             med_ptq[mode].append(r)
 
-    # Exact full 2,000,000-byte verification of best PTQ operating point for each mode + M_small
+    # Full 2,000,000-byte evaluation of best PTQ operating point for each mode + M_small
     best_full = {}
     for mode in ["scalar", "e8_raw", "e8_fwht"]:
         best_pt = min(med_ptq[mode], key=lambda d: d["total_mdl_bpb"])
@@ -1023,7 +1024,7 @@ def main():
     best_full["med_e8_qat"] = qat_exact
     print(f"    M_med STE-E8     QAT (sc={qat_scale:.2f}): avg={qat_exact['avg_bpw']:.2f}bpw | data={qat_exact['data_bpb']:.4f} + wt={qat_exact['weight_bpb']:.4f} = MDL {qat_exact['total_mdl_bpb']:.4f} bpb ({qat_exact['total_mdl_bytes']:,} B)")
 
-    # Verify exact CPU determinism on quantized model
+    # Same-process repeatability and a multi-threaded CPU timing (no thread limit is set)
     m_cpu = CausalByteLM(d=96, nh=4, nl=3, ff=256, T=128, factored=False)
     m_cpu.load_state_dict({k: v.detach().cpu().clone() for k, v in m_med_qat.state_dict().items()})
     with torch.no_grad():
@@ -1041,7 +1042,7 @@ def main():
         for _ in range(10):
             _ = m_cpu(x_det)
     cpu_ms_per_kb_dense = (time.time() - t_cpu) * 1000.0 / (10 * 0.5)
-    print(f"    CPU Determinism max_diff={cpu_det_err:.1e} | Dense 1-core speed={cpu_ms_per_kb_dense:.1f} ms/KB")
+    print(f"    CPU Determinism max_diff={cpu_det_err:.1e} | Dense CPU forward (all threads)={cpu_ms_per_kb_dense:.1f} ms/KB")
 
     # -----------------------------------------------------------------------
     # Module 3: Ricci–Schatten (d=2) Spectral Factorization
@@ -1072,12 +1073,12 @@ def main():
 
     mean_er_dense = round(float(np.mean([x["eff_rank"] for x in dense_eff_ranks])), 2)
     mean_er_rs = round(float(np.mean([x["eff_rank"] for x in rs_pareto[0]["svd_stats"]])), 2)
-    print(f"  Mean Effective Rank: Dense M_med = {mean_er_dense} -> Ricci–Schatten M_rs = {mean_er_rs} ({(1 - mean_er_rs/mean_er_dense)*100:.1f}% spectral collapse!)")
+    print(f"  Mean Effective Rank: Dense M_med = {mean_er_dense} -> Ricci–Schatten M_rs = {mean_er_rs} ({(1 - mean_er_rs/mean_er_dense)*100:.1f}% lower; lr, weight decay and penalty also differ)")
 
     # -----------------------------------------------------------------------
-    # Module 4: Honest mini-cmix Context-Mixing Test (Order-4 PPM + NN + Adapter)
+    # Module 4: order-4 PPM + network mixing on a slice of the training data
     # -----------------------------------------------------------------------
-    print("\n=== MODULE 4: Honest mini-cmix Context-Mixing (PPM-4 + Quantized NN + Online Adapter) ===")
+    print("\n=== MODULE 4: PPM-4 mixing on bytes 400K-600K (training data; weights not counted) ===")
     eval_start = 400_000
     eval_len = 200_000
 
@@ -1120,8 +1121,9 @@ def main():
         v["weight_bpb_on_2m"] = wt_map[k]
         v["total_mixed_mdl_2m_bpb"] = round(v["ppm_mixed_bpb"] + wt_map[k], 4)
     oa["total_mixed_mdl_2m_bpb"] = round(oa["mix_adapted_bpb"] + wt_map["e8_qat"], 4)
-    print(f"  TOTAL HYBRID HUTTER MDL ON 2MB (PPM-4 + STE-E8 QAT + Online Adapter + E8 Weights): {oa['total_mixed_mdl_2m_bpb']:.4f} bpb (vs lzma-9={baselines['lzma9_bpb']}, bz2-9={baselines['bz2_bpb']}, zlib-9={baselines['zlib9_bpb']})!")
+    print(f"  Slice data bpb + 2MB weight bpb (mixed bases) (PPM-4 + STE-E8 QAT + Online Adapter + E8 Weights): {oa['total_mixed_mdl_2m_bpb']:.4f} bpb (vs lzma-9={baselines['lzma9_bpb']}, bz2-9={baselines['bz2_bpb']}, zlib-9={baselines['zlib9_bpb']})!")
 
+    # Arithmetic only: assumes data bpb measured at 2 MB holds at every corpus size (E486).
     corpus_sizes = [262_144, 524_288, 1_000_000, 2_000_000, 10_000_000, 100_000_000, 1_000_000_000]
     scaling_law = []
     for n_b in corpus_sizes:
@@ -1137,6 +1139,7 @@ def main():
             "ppm_e8_adapt_mdl_bpb": round(mix_e8, 4),
         })
 
+    # Not a projection: typed record figures and a 4.0 vs 2.59 bit comparison at unequal quality (E486).
     enwik9_projection = {
         "current_record_bytes": 100_424_672,
         "next_prize_threshold_bytes": 99_420_425,
@@ -1151,7 +1154,7 @@ def main():
 
     payload = {
         "meta": {
-            "discovery": "Discovery #10 — Hutter–Kolmogorov MDL Frontier: E8 Lattice VQ & Ricci–Schatten Compression",
+            "discovery": "Discovery #10 — E8 Lattice Quantisation of Small Byte Transformers on enwik8",
             "labs": ["#03", "#42", "#61", "#71", "#89", "#98"],
             "device": str(device),
             "runtime_sec": round(time.time() - t_start, 1),
