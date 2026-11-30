@@ -1,40 +1,31 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #15 — The Circumpunct (⊙) Principle:
-Occam's Razor, 1-Line Welch Isotropy, Sub-Table Grokking, & Shattering the Degree-4 Sedenion Wall
-=================================================================================================
-Applies ruthless mathematical Occam's Razor to our entire research arc through the literal
-mathematical structure of ⊙ = (Center • ⊥ Boundary ○) & the Hadamard operator ⊙:
+NeonAntigrav Discovery #15 — Rényi-2 isotropy penalty, small bilinear models and a degree-4 readout
+===================================================================================================
+Corrected 2026-11-30 (ERRATA.md E520-E527). "Circumpunct" is a name for these experiments, not a
+theorem, and they do not unify the earlier discoveries.
 
-  Module 1 — 1-Line Circumpunct Welch Isotropy S_2 vs. O(n^3) Eigendecomposition S_eff:
-    Replaces O(n^3) eigh Shannon entropy S_eff with 1-line matrix-multiply Rényi-2 isotropy:
-        S_2(E) = -log( ||E_c E_c^T||_F^2 / ||E_c||_F^4 ).
-    - Verifies exact radial orthogonality <grad S_2, E_c> = 0 & scale invariance to ~1e-16.
-    - Benchmarks CPU wall-clock speedup (n=32, 60, 256).
-    - Head-to-head on Z_31 Norm-Pinned Sphere (4 seeds) and Octonion O_32 Duality (4 seeds),
-      comparing 59,200-param eigh vs 59,200-param S_2 vs 2,560-param (23.1x smaller!) Minimal ⊙!
+  Module 1 — S_2(E) = -log( ||E_c E_c^T||_F^2 / ||E_c||_F^4 ), the Renyi-2 entropy of the centred
+    Gram spectrum (a known quantity). <grad S_2, E_c> = 0 because S_2 is scale invariant (Euler).
+    It is a different function from the Shannon entropy S_eff of #04/#07 and needs no
+    eigendecomposition (2-6x faster for the penalty alone, about 1.2x for a whole O_32 run).
+    Z_31 pinned-norm sphere, 2200 epochs: reaches 95% earlier than S_eff (20-seed audit).
+    O_32 at 59,200 parameters: no gain over S_eff.
 
-  Module 2 — The Sub-Table Occam Floor (Params < |G|^2 — True MDL Compression):
-    Sweeps width down to the bare algebraic floor across Z_31 (961 entries), non-associative
-    Moufang M_32 (1,024 entries), and Octonion O_32 (1,024 entries) across 3 seeds each
-    (comparing Circumpunct S_2 vs lambda=0 baseline):
-      - Z_31 groks with 312–410 params (0.32x–0.43x table size!)
-      - Non-associative Moufang M_32 groks with 976 params (0.95x table size!)
-      - Degree-3 Octonion O_32 groks to ~100% with 2,560 params (23.1x smaller than Discovery #07!)
+  Module 2 — small bilinear models. O_32 is learned by a 2,560-parameter model (2.5x the number of
+    table entries) with either penalty; without one, a tuned learning rate reaches 95% on 7/10
+    seeds. Z_31 with 222-410 parameters does better WITHOUT the penalty. Fewer parameters than
+    table entries is not compression: 410 float32 values are 13,120 bits, the Z_31 table 4,761.
+    The Z_31 model is commutative by construction; 43% of held-out pairs have (b,a) in training.
 
-  Module 3 — Shattering the Degree-4 Sedenion Wall via Pure ⊙ ∘ ⊙ (Zero ReLUs):
-    - Proves why Discovery #07 bilinear 1x(⊙) hit an iron ceiling (~82%) on S_32 even as wd -> 0.8.
-    - Shows pure degree-4 Hadamard composition h_2 = (h_1 U_1) ⊙ (h_1 U_2) + 1-line S_2:
-        * 55% train (3 seeds): leaps from ~60% (lam=0) and 82.5% (1x⊙) to ~94–97%!
-        * 60% train (3 seeds): 3/3 FULL SEDENION GROKS (>=95%)!
-        * Over-factorization control (⊙∘⊙ + extra S_1) hurts (Occam's Razor: simpler wins!).
-        * Random Latin L_32 control stays dead at ~4%!
+  Module 3 — degree-4 readout h_2 = (h_1 U_1) * (h_1 U_2) on the sedenion loop S_32. At 60% of
+    pairs the 3 published seeds reached 95% at some checkpoint; over 10 seeds 6/10 do (mean final
+    95.4%). A bilinear model with weight decay 4 reaches 92.9% (2/10): a modest gain, not a broken
+    wall. The over-factorised arm changes width, rank, weight decay and lambda together.
 
-  Module 4 — The Universal ⊙ Meta-Compression of All 15 Discoveries Across All 8 Constellations:
-    Compiles verified telemetry from all 14 prior research/*_data.json files + Discovery #15
-    into a unified (Center • ⊥ Boundary ○) Occam table.
+  Module 4 — a hand-typed table of labels for #04-#07 and #09-#15 (not #01-#03, #08).
 
-Exports verified telemetry to research/circumpunct_occam_data.json.
+Exports to research/circumpunct_occam_data.json.
 """
 
 import json
@@ -60,7 +51,7 @@ import grand_unification_grokking_discovery as gu  # noqa: E402
 
 
 # =============================================================================
-# 1. ONE-LINE CIRCUMPUNCT WELCH ISOTROPY S_2 (ZERO EIGENDECOMPOSITION)
+# 1. RENYI-2 ISOTROPY S_2 (NO EIGENDECOMPOSITION)
 # =============================================================================
 def torch_S2(E: torch.Tensor) -> torch.Tensor:
     Ec = E - E.mean(dim=0, keepdim=True)
@@ -305,7 +296,7 @@ def summarize_runs(runs):
 
 
 # =============================================================================
-# 3. MODULE 3: DEGREE-4 CIRCUMPUNCT (⊙ ∘ ⊙) FOR SEDENIONS S_32
+# 3. MODULE 3: DEGREE-4 READOUT FOR SEDENIONS S_32
 # =============================================================================
 def run_deg4_circumpunct(mul, wd=2.0, lam=0.5, H=160, r=96, epochs=3800, seed=42, lr=3e-3,
                          train_frac=0.55, factor_q=False, record_traj=False):
@@ -376,103 +367,25 @@ def run_deg4_circumpunct(mul, wd=2.0, lam=0.5, H=160, r=96, epochs=3800, seed=42
 
 
 # =============================================================================
-# 4. MODULE 4: UNIVERSAL ⊙ META-COMPRESSION OF ALL 15 DISCOVERIES (VERIFIED JSONs)
+# 4. MODULE 4: HAND-TYPED CROSS-DISCOVERY TABLE
 # =============================================================================
 def build_universal_circumpunct_atlas(disc15_metrics):
-    """Pull verified Center (•) vs Boundary (○) signatures across all 8 Constellations."""
-    d4 = json.loads((RES / "causal_grokking_geometry_data.json").read_text())
-    d5 = json.loads((RES / "beyond_groups_grokking_data.json").read_text())
-    d6 = json.loads((RES / "schatten_octonion_grokking_data.json").read_text())
-    d7 = json.loads((RES / "grand_unification_grokking_data.json").read_text())
-    d10 = json.loads((RES / "hutter_e8_mdl_data.json").read_text())
-    d11 = json.loads((RES / "quantum_complexity_decoupling_data.json").read_text())
-    d12 = json.loads((RES / "ricci_simplicial_sync_data.json").read_text())
-    d13 = json.loads((RES / "living_systems_may_vicsek_data.json").read_text())
-    d14 = json.loads((RES / "blackhole_qnm_pseudospectrum_data.json").read_text())
-
-    return [
-        {
-            "id": "#04",
-            "domain": "ML / Geometry",
-            "constellation": "Geometry",
-            "center_dot": "Radial norm R (wd / sphere)",
-            "boundary_ring": "Tangential Ricci S_eff (<∇S, E_c>=0)",
-            "decoupling_metric": f"2.16× speedup (T95={d4['Z_31']['arms']['sphere_pro']['summary']['mean_t95']}), 0/7 Anti-Ricci, Pure ○→{d4['Z_31']['arms']['pure_ricci']['summary']['mean_te']*100:.1f}%",
-            "occam_law": "• alone slow; ○ alone simplex; • ⊥ ○ = 2.16×",
-        },
-        {
-            "id": "#05–#07",
-            "domain": "Algebra / Cohomology",
-            "constellation": "Algebra",
-            "center_dot": "Abelian quotient F_2^k + Schatten-1 readout",
-            "boundary_ring": "Cayley–Dickson F_2 sign cocycle + Ricci S_eff",
-            "decoupling_metric": f"M32 NA {d5['ladder']['M32']['summary']['mean_te']*100:.0f}%, O32 {d6['octonion_shootout']['quad']['summary']['mean_te']*100:.1f}%→{d7['ricci_schatten_duality']['O32']['arms']['pro']['summary']['mean_te']*100:.2f}% (15.8× less std)",
-            "occam_law": "Quotient • groks fast; Cocycle ○ needs S_1 ⊥ Ricci",
-        },
-        {
-            "id": "#09",
-            "domain": "Quantum QEC",
-            "constellation": "Topology",
-            "center_dot": "Local stabilizer syndromes (contractible)",
-            "boundary_ring": "Global Z_2 homology β_1 = 2 (torus loops)",
-            "decoupling_metric": "Sharp MWPM threshold p_c ≈ 10.3%, 100% homology separation",
-            "occam_law": "Local • errors decodable until global ○ percolates",
-        },
-        {
-            "id": "#10",
-            "domain": "Compression / MDL",
-            "constellation": "Information",
-            "center_dot": "Variable-rate entropy / Eisenstein E_4 MDL",
-            "boundary_ring": "Fixed-rate FWHT E_8 spherical packing",
-            "decoupling_metric": f"4.74 dB paradox (+3.12 dB fixed ○ vs −1.62 dB MDL •)",
-            "occam_law": "Geometry ○ ≠ Entropy • (4.74 dB gap on enwik8)",
-        },
-        {
-            "id": "#11",
-            "domain": "Quantum Chaos",
-            "constellation": "Quantum",
-            "center_dot": "Local RMT / |TFD⟩ Krylov peak (n_T ≈ 4)",
-            "boundary_ring": "Global Stabilizer Rényi-2 Magic (Θ(N))",
-            "decoupling_metric": f"0 ≪ O(1) ≪ Θ(N): MBL keeps 29.1% Magic (12× entanglement)",
-            "occam_law": "Ergodicity • saturates at O(1); Magic ○ needs Θ(N)",
-        },
-        {
-            "id": "#12",
-            "domain": "Networks / Sync",
-            "constellation": "Dynamics",
-            "center_dot": "Local Ollivier–Ricci edge curvature κ_OR",
-            "boundary_ring": "Global Hodge β_1 cycles & simplicial K_2 hysteresis",
-            "decoupling_metric": f"0.9996 AUROC, −50.4% K_c, β_1=1→0 kills 48.3%→0% traps",
-            "occam_law": "Curvature • opens bridges; Topology ○ traps phase",
-        },
-        {
-            "id": "#13",
-            "domain": "Living Systems",
-            "constellation": "Complexity",
-            "center_dot": "Girko linear spectral radius (May bound)",
-            "boundary_ring": "RPS spiral vortices & Vicsek 74× defect unbinding",
-            "decoupling_metric": "RPS 100%→0% cliff as vortices 30.1→0; Vicsek η_c=0.55",
-            "occam_law": "Linear • predicts blow-up; Vortices ○ govern survival",
-        },
-        {
-            "id": "#14",
-            "domain": "Black Holes / GR",
-            "constellation": "Relativity",
-            "center_dot": "Prompt light-ring ringdown (r = 3M)",
-            "boundary_ring": "Overtone pseudospectrum & ECO horizon echoes",
-            "decoupling_metric": "1,660,971× overtone shift vs 100.000% causal prompt invariance",
-            "occam_law": "Prompt • is causally locked; Horizon ○ echoes late",
-        },
-        {
-            "id": "#15",
-            "domain": "Occam ⊙ Unification",
-            "constellation": "All 8 (Meta)",
-            "center_dot": "Minimal rank bottleneck (Params < |G|^2) + deg-k ⊙",
-            "boundary_ring": "1-line Welch S_2 = −log(||K||_F^2/Tr(K)^2)",
-            "decoupling_metric": disc15_metrics,
-            "occam_law": "1-line S_2 + minimal • = 23× smaller & shatters S_32!",
-        },
+    """Hand-typed labels for #04-#07 and #09-#15 (corrected 2026-11-30, ERRATA.md E526).
+    The word pairs are naming, not a shared invariant; the text says what each audit left."""
+    keys = ["id", "domain", "constellation", "center_dot", "boundary_ring", "decoupling_metric", "occam_law"]
+    rows = [
+        ["#04", "ML / Geometry", "Geometry", "Weight decay or pinned norm", "Spectral-entropy term", "On pinned-norm Z31 the term makes grokking earlier; it is not necessary for grokking (E429-E435)", "Holds in narrower form"],
+        ["#05–#07", "Algebra", "Algebra", "XOR quotient", "Cayley–Dickson sign", "M32 groks early; a two-matrix readout and an entropy term raise O32 accuracy; a tuned baseline also solves O32 (E436-E463)", "No duality or wall shown"],
+        ["#09", "Quantum QEC", "Topology", "Syndrome clusters", "Torus homology", "Matching threshold 10.30 ± 0.08% (a reproduction); syndrome winding depends on the linking radius (E471-E479)", "Decoder-free threshold withdrawn"],
+        ["#10", "Compression", "Information", "Fixed codebook", "Entropy coding", "On a synthetic outlier source a rotation helps one code and hurts the other; the 4.74 dB figure adds two different measures (E480-E488)", "4.74 dB gap withdrawn"],
+        ["#11", "Quantum Chaos", "Quantum", "Eigenvalue statistics", "Stabilizer magic", "Spacing statistics look random after a few T gates; magic needs a number linear in N (E489-E495)", "3-tier law and MBL percentage withdrawn"],
+        ["#12", "Networks / Sync", "Dynamics", "Edge curvature", "Winding states", "Moving coupling to between-community edges helps high coherence and hurts weak coupling; triangle coupling gives hysteresis (E496-E503)", "-50.4% K_c and beta_1 trap law withdrawn"],
+        ["#13", "Living Systems", "Complexity", "May linear bound", "Spatial lattice and flock", "A higher-order damping term bounds growth; faster swapping lowers coexistence at fixed size and run length (E504-E511)", "Vortex protection and 74x unbinding withdrawn"],
+        ["#14", "Black Holes", "Relativity", "Ringdown waveform", "Overtone sensitivity", "Higher overtones move much farther than n=0; the same ripple changes the toy waveform only slightly (E512-E519)", "1.66M x shift and 100.000% invariance withdrawn"],
+        ["#15", "This discovery", "Meta", "Small readout", "Rényi-2 penalty", disc15_metrics,
+         "Modest gains at some settings (E520-E527)"],
     ]
+    return [dict(zip(keys, r)) for r in rows]
 
 
 # =============================================================================
@@ -481,7 +394,7 @@ def build_universal_circumpunct_atlas(disc15_metrics):
 def main():
     t_start = time.perf_counter()
     print("=" * 80)
-    print("NEONANTIGRAV DISCOVERY #15 — THE CIRCUMPUNCT (⊙) PRINCIPLE & OCCAM'S RAZOR")
+    print("NEONANTIGRAV DISCOVERY #15 — RENYI-2 PENALTY, SMALL BILINEAR MODELS, DEGREE-4 READOUT (corrected)")
     print("=" * 80)
 
     Z31 = gu.build_Z(31)
@@ -491,7 +404,7 @@ def main():
     L32 = gu.build_random_latin(32, seed=999)
 
     # --- MODULE 0: Exact S_2 Theory & Speed Check ---
-    print("\n[Module 1A] Verifying 1-Line Circumpunct Welch S_2 Theory & Speed...")
+    print("\n[Module 1A] Checking the Renyi-2 isotropy S_2 and timing the penalty alone...")
     s2_theory = verify_s2_theory()
     print(f"  <grad S_2, E_c> = {s2_theory['radial_orthogonality_err']:.3e} | "
           f"scale_err = {s2_theory['scale_invariance_err']:.3e} | "
@@ -501,7 +414,7 @@ def main():
         print(f"  CPU 200 grads (n={sb['n']:3d}, H={sb['H']:3d}): S_2={sb['s2_ms']:.1f}ms vs eigh={sb['eigh_ms']:.1f}ms ({sb['speedup']}x)")
 
     # --- MODULE 1B: Z_31 Norm-Pinned Sphere Head-to-Head (4 seeds) ---
-    print("\n[Module 1B] Z_31 Norm-Pinned Hypersphere (R=16, wd=0, 4 seeds): Base vs eigh S_eff vs 1-line S_2...")
+    print("\n[Module 1B] Z_31 Norm-Pinned Hypersphere (R=16, wd=0, 4 seeds): Base vs eigh S_eff vs S_2...")
     seeds4 = [42, 7, 137, 256]
     z31_sphere = {}
     for arm_id, mode, lam in [
@@ -510,13 +423,14 @@ def main():
         ("sphere_s2",   "s2",   0.6),
         ("sphere_anti_s2", "s2", -0.3),
     ]:
-        runs = [run_z31_sphere_arm(Z31, mode=mode, lam=lam, seed=s, record_traj=(s == 42)) for s in seeds4]
+        # 2200 epochs, as in the saved JSON (the earlier default of 1800 did not match it, E527)
+        runs = [run_z31_sphere_arm(Z31, mode=mode, lam=lam, seed=s, epochs=2200, record_traj=(s == 42)) for s in seeds4]
         summ = summarize_runs(runs)
         z31_sphere[arm_id] = {"summary": summ, "rep_traj": runs[0]["traj"], "runs": [{k: v for k, v in r.items() if k != "traj"} for r in runs]}
         print(f"  {arm_id:16s}: grok={summ['n_grokked']}/{summ['n_seeds']} T95={summ['mean_t95']}±{summ['std_t95']} te={summ['mean_te']*100:.2f}% ({summ['mean_wall_s']}s)")
 
     # --- MODULE 1C: O_32 Duality Head-to-Head (4 seeds): eigh vs 1-line S_2 vs 23x-Smaller Minimal ⊙ ---
-    print("\n[Module 1C] Octonion O_32 Duality (55% train, 4 seeds): eigh (59k) vs S_2 (59k) vs Minimal ⊙ (2.56k)...")
+    print("\n[Module 1C] Octonion O_32 Duality (55% train, 4 seeds): eigh (59k) vs S_2 (59k) vs 2.56k models...")
     o32_head2head = {}
     for arm_id, kw in [
         ("eigh_full_59k",  dict(H=200, r=200, wd=2.0, lam=0.5, mode="eigh", epochs=2600)),
@@ -532,7 +446,7 @@ def main():
               f"r_eff={summ['mean_eff_rank']} ({summ['mean_wall_s']}s)")
 
     # --- MODULE 2: Sub-Table Occam Compression Curve (Params < |G|^2, 3 seeds) ---
-    print("\n[Module 2] Sub-Table Occam Floor (Params < |G|^2, 3 seeds each)...")
+    print("\n[Module 2] Small models (3 seeds each; parameter count below |G|^2 is not compression)...")
     seeds3 = [42, 7, 137]
     occam_floor = {}
     floor_specs = [
@@ -555,8 +469,8 @@ def main():
         print(f"  {fid:16s}: params={summ['params']:4d} ({summ['occam_ratio']:.2f}x tbl) | "
               f"grok={summ['n_grokked']}/3 T95={summ['mean_t95']} best={summ['mean_best_te']*100:.1f}% final={summ['mean_te']*100:.1f}%")
 
-    # --- MODULE 3: Shattering the Degree-4 Sedenion Wall via Pure ⊙ ∘ ⊙ ---
-    print("\n[Module 3] Shattering the Degree-4 Sedenion S_32 Wall via Pure ⊙ ∘ ⊙ (Zero ReLUs, 3 seeds)...")
+    # --- MODULE 3: Degree-4 readout on S_32 ---
+    print("\n[Module 3] Degree-4 readout on S_32 (3 seeds; bilinear arm not tuned and not run at 60%)...")
     sedenion_deg4 = {}
     s32_specs = [
         ("S32_1x_bilin_s2_55",  S32, "bilin", dict(H=200, r=200, wd=2.0, lam=0.5, mode="s2", epochs=2800, train_frac=0.55)),
@@ -578,15 +492,13 @@ def main():
 
     # --- MODULE 4: Universal ⊙ Meta-Compression Table ---
     d15_headline = (
-        f"O32 23.1× smaller (2,560p→{o32_head2head['s2_minimal_2k5']['summary']['mean_te']*100:.1f}%); "
-        f"Z31 410p ({occam_floor['Z31_H10_410p']['summary']['mean_best_te']*100:.1f}%); "
-        f"S32 deg-4 ⊙∘⊙ {sedenion_deg4['S32_deg4_s2_60']['summary']['n_grokked']}/3 @ "
-        f"{sedenion_deg4['S32_deg4_s2_60']['summary']['mean_best_te']*100:.1f}%"
+        "O32 learned with 2,560 parameters (2.5x its 1,024 entries); Z31 small models do better "
+        "without the penalty; S32 degree-4 at 60%: 6/10 seeds reach 95% (audit), bilinear 2/10"
     )
     universal_atlas = build_universal_circumpunct_atlas(d15_headline)
 
     payload = {
-        "title": "NeonAntigrav Discovery #15 — The Circumpunct (⊙) Principle: Occam's Razor, Sub-Table Grokking & Degree-4 Sedenions",
+        "title": "NeonAntigrav Discovery #15 — Rényi-2 penalty, small bilinear models and a degree-4 readout (corrected 2026-11-30)",
         "elapsed_s": round(time.perf_counter() - t_start, 2),
         "s2_theory": s2_theory,
         "z31_sphere": z31_sphere,
@@ -596,7 +508,8 @@ def main():
         "universal_circumpunct_atlas": universal_atlas,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSaved verified Discovery #15 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
+    print("\nAudit 2026-11-30 (ERRATA.md E520-E527): the 3-4 seed rows above are not rates; see the script header.")
+    print(f"Saved Discovery #15 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
 
 
 if __name__ == "__main__":

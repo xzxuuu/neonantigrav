@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1589,6 +1589,64 @@ def d14_roundoff_convergence_and_causality():
     assert abs(onset[-24] - onset[-16] - 32) < 1 and 4e-3 < rel[0.0] < 6e-3
 
 
+def d15_penalty_small_models_and_degree4():
+    """E520-E527: S_2 is a Renyi-2 entropy, the small-model result is not S_2's, and the sedenion wall stands as a gap."""
+    import torch
+    import circumpunct_occam_discovery as c
+
+    torch.set_num_threads(4)
+    d = json.loads((ROOT / "research/circumpunct_occam_data.json").read_text())
+
+    # The radial identity holds for S_2 and equally for any other scale-invariant function; S_2 <= S_eff.
+    torch.manual_seed(1)
+    E = torch.randn(32, 40, dtype=torch.float64, requires_grad=True)
+    Ec = (E - E.mean(0)).detach()
+    for fn in (c.torch_S2, lambda M: (M - M.mean(0)).abs().sum() / torch.linalg.norm(M - M.mean(0))):
+        g, = torch.autograd.grad(fn(E), E)
+        assert abs(float((g * Ec).sum())) < 1e-9
+    assert float(c.torch_S2(E.detach())) < float(c.gu.torch_S_eff(E.detach()))
+
+    # Saved data: the 410-parameter Z31 figure of 99.3% is the arm without the penalty; bits exceed the table.
+    floor = d["occam_floor"]
+    assert floor["Z31_H10_noS2"]["summary"]["mean_te"] > 0.99 > 0.9 > floor["Z31_H10_410p"]["summary"]["mean_te"]
+    assert 410 * 32 > 961 * np.log2(31) and 976 * 32 > 1024 * 5
+
+    # The Z31 model is commutative; many held-out pairs have their mirror in training.
+    mirror = []
+    for seed in range(20):
+        pairs = [(a, b) for a in range(31) for b in range(31)]
+        np.random.default_rng(seed).shuffle(pairs)
+        train = set(pairs[:int(961 * 0.45)])
+        mirror.append(np.mean([(b, a) in train for a, b in pairs[int(961 * 0.45):]]))
+    assert 0.40 < np.mean(mirror) < 0.47
+
+    Z31 = c.gu.build_Z(31)
+    kw = dict(H=10, r=10, wd=0.5, lr=6e-3, train_frac=0.45, tied_in=True, tied_out=True, epochs=2600)
+    acc = {lam: np.mean([c.run_bilinear_s2(Z31, lam=lam, seed=s, **kw)["te_final"] for s in range(6)])
+           for lam in (0.0, 0.4)}
+    print(f"[E523] #15 Z31 410 parameters, seeds 0-5: no penalty {acc[0.0]:.3f}, with S_2 {acc[0.4]:.3f}")
+    assert acc[0.0] > acc[0.4] + 0.05
+
+    # The small O32 model does not need S_2: the Shannon penalty of #07 works too.
+    O32 = c.gu.direct_prod(c.gu.build_cd_loop(8), c.gu.build_Z(2))
+    small = [c.run_bilinear_s2(O32, H=32, r=8, wd=1.0, lam=0.5, mode="eigh", epochs=2600, seed=s)["te_final"]
+             for s in (0, 1)]
+    print(f"[E522] #15 O32, 2,560 parameters with S_eff, seeds 0-1: {small}")
+    assert min(small) > 0.97
+
+    # S32 at 60%: a bilinear model at weight decay 4 can reach 95%, and beats degree 4 on some seeds.
+    S32 = c.gu.build_cd_loop(16)
+    bil = c.run_bilinear_s2(S32, H=200, r=200, wd=4.0, lam=0.5, epochs=3800, seed=0, train_frac=0.60)
+    deg = c.run_deg4_circumpunct(S32, H=160, r=96, wd=2.0, lam=0.5, epochs=3800, seed=2, train_frac=0.60)
+    print(f"[E525] #15 S32 60%: bilinear wd=4 seed 0 {bil['te_final']}, degree-4 seed 2 {deg['te_final']}")
+    assert bil["best_te"] >= 0.95 and deg["best_te"] < 0.95
+
+    # The cross-discovery table no longer carries the withdrawn figures.
+    atlas = json.dumps(d["universal_circumpunct_atlas"], ensure_ascii=False)
+    for gone in ("1,660,971", "74×", "29.1%", "48.3%", "shatters", "Vortices ○ govern"):
+        assert gone not in atlas, gone
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1606,4 +1664,5 @@ if __name__ == "__main__":
     d12_ricci_surgery_hysteresis_and_traps()
     d13_damping_mixing_and_vortex_baselines()
     d14_roundoff_convergence_and_causality()
+    d15_penalty_small_models_and_degree4()
     print("\nAll discovery checks hold.")

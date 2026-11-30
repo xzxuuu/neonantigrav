@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Discovery #15 · The Circumpunct (⊙) Principle &amp; Occam's Razor</title>
+<title>Discovery #15 · Rényi-2 Penalty &amp; Small Bilinear Models</title>
 <style>
   :root {
     --bg: #07090f;
@@ -128,8 +128,8 @@
     <div class="brand">
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
-        <h1>Discovery #15 · The Circumpunct (⊙) Principle &amp; Occam's Razor</h1>
-        <div class="sub">1-Line Welch Isotropy S₂ · Sub-Table Grokking (Params &lt; |G|²) · Shattering the Degree-4 Sedenion Wall (⊙ ∘ ⊙) · All 8 Constellations</div>
+        <h1>Discovery #15 · Rényi-2 Penalty, Small Bilinear Models &amp; a Degree-4 Readout</h1>
+        <div class="sub">Small CPU experiments · corrected 2026-11-30</div>
       </div>
     </div>
     <div class="actions">
@@ -138,12 +138,16 @@
     </div>
   </header>
 
+  <section class="card">
+    <p class="desc"><b>Correction 2026-11-30 (ERRATA.md E520–E527).</b> S₂ is the Rényi-2 entropy of the centred Gram spectrum, a known quantity, and a different function from the Shannon entropy it replaced. Most rows here are 3 or 4 seeds. Reruns on more seeds: the 2,560-parameter O₃₂ model works with either penalty (10/10 seeds), and without a penalty a tuned learning rate reaches 95% on 7/10. On the small ℤ₃₁ models the penalty hurts. Parameter counts below the number of table entries are not compression (410 float32 values are 13,120 bits; the ℤ₃₁ table is 4,761). On S₃₂ at 60% of pairs the degree-4 readout reaches 95% on 6/10 seeds and a bilinear model with weight decay 4 on 2/10. The table at the bottom is a list of labels, not a unification.</p>
+  </section>
+
   <div class="eq-banner">
     <div>
-      <div class="eq-main">⊙ Law: &nbsp; S₂(E) = −log( ‖E_c E_cᵀ‖_F² / ‖E_c‖_F⁴ ) &nbsp; ⊥ &nbsp; Minimal Core (•) &nbsp; + &nbsp; Degree-k Hadamard (⊙ᵏ)</div>
-      <div class="eq-meta" id="eqMeta">Loading exact machine-precision verification telemetry...</div>
+      <div class="eq-main">S₂(E) = −log( ‖E_c E_cᵀ‖_F² / ‖E_c‖_F⁴ )</div>
+      <div class="eq-meta" id="eqMeta">Loading data...</div>
     </div>
-    <div class="tag" id="elapsedBadge">Verified JSON</div>
+    <div class="tag" id="elapsedBadge">Saved JSON</div>
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -151,24 +155,24 @@
   <div class="grid2">
     <section class="card">
       <div class="card-hd">
-        <h2>1. 1-Line S₂ vs. O(n³) eigh &amp; 23.1× Compression (O₃₂)</h2>
-        <span class="tag">0 eigendecomp · 4/4 @ 99.84%</span>
+        <h2>1. S₂ vs. S_eff, and a Small O₃₂ Model</h2>
+        <span class="tag">4 seeds, saved run</span>
       </div>
-      <p class="desc">Replacing O(n³) eigendecomposition Shannon entropy with 1-line Welch S₂ and shrinking the readout 23.1× (59,200 → 2,560 params, rank r=8) beats the full model in accuracy, variance, and speed.</p>
+      <p class="desc">The 2,560-parameter model is more accurate than the 59,200-parameter one, which is far wider than needed. It is not faster in epochs, and its weight decay differs. The shrink does not depend on S₂: with S_eff it also reaches 95% on 10/10 seeds (99.9%).</p>
       <div class="ctrl-row" id="m1Controls">
         <button class="pill active" data-view="o32">O₃₂ Duality Trajectories (4 Seeds)</button>
         <button class="pill" data-view="z31">ℤ₃₁ Pinned Sphere (S₂ vs eigh)</button>
-        <button class="pill" data-view="speed">Wall-Clock Speedup (up to 6.16×)</button>
+        <button class="pill" data-view="speed">Penalty-only Timing (not training time)</button>
       </div>
       <canvas id="c1"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Sub-Table Occam Floor (Params &lt; |G|²)</h2>
-        <span class="tag">True MDL Compression</span>
+        <h2>2. Small Models</h2>
+        <span class="tag">Parameter counts, not bits</span>
       </div>
-      <p class="desc">Best test accuracy vs. Occam Ratio (Parameters / Table Entries). Both ℤ₃₁ (410 params = 0.43× table) and non-associative Moufang M₃₂ (976 params = 0.95× table) grok with strictly fewer weights than table entries.</p>
+      <p class="desc">Test accuracy against parameters / table entries (3 seeds each). The ℤ₃₁ 410 point is the run <i>without</i> the penalty (99.3% final); with it the same model ended at 85.3%. Over 20 seeds: without the penalty 20/20 reach 95% at some checkpoint, with it 8/20. The ℤ₃₁ model is commutative by construction, and 43% of its test pairs have the mirrored pair in training.</p>
       <div class="ctrl-row" id="m2Controls">
         <button class="pill active" data-metric="best">Best Test Acc (%)</button>
         <button class="pill" data-metric="final">Final Test Acc (%)</button>
@@ -178,10 +182,10 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. Shattering the Degree-4 Sedenion Wall (⊙ ∘ ⊙)</h2>
-        <span class="tag">3/3 S₃₂ Groks · 0 ReLUs</span>
+        <h2>3. Degree-4 Readout on S₃₂</h2>
+        <span class="tag">3 seeds, saved run</span>
       </div>
-      <p class="desc">Pure degree-4 Hadamard composition h₂ = (h₁U₁) ⊙ (h₁U₂) with 1-line S₂ breaks the 82.4% bilinear iron ceiling on S₃₂, hitting 94.2% (55% train) and 3/3 full groks (95.8% final / 96.2% best at 60% train), while over-factorization hurts and Latin L₃₂ stays at 5.9%.</p>
+      <p class="desc">The saved bilinear bar (82.4%) is at weight decay 2, 55% of pairs. Over 10 seeds at weight decay 4 a bilinear model reaches 90.2% at 55% and 92.9% at 60%; the degree-4 readout 91.9% and 95.4%. The 60% bar is the mean best checkpoint (96.2%; final 95.8%). The #05 bar is a typed value from another setting. The over-factorised arm changes several settings at once.</p>
       <div class="ctrl-row" id="m3Controls">
         <button class="pill active" data-view="bars">Architecture Ablation Ladder</button>
         <button class="pill" data-view="traj">Training Trajectories (Seed 42)</button>
@@ -191,12 +195,12 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Live ⊙ Welch Hypersphere Simulator (○)</h2>
-        <span class="tag">Interactive Tangential Flow</span>
+        <h2>4. Points on a Circle (illustration only)</h2>
+        <span class="tag">Not the S₂ gradient</span>
       </div>
-      <p class="desc">Watch n points on the unit circle evolve under pure tangential Circumpunct flow ∇S₂ (zero radial change, ⟨∇S₂, E_c⟩ = 0). Drag λ from Pro-⊙ (+1) to Anti-⊙ (−1) to see isotropic ETF emergence vs. collapse.</p>
+      <p class="desc">Points confined to a circle move under a hand-chosen pairwise rule, repelling for λ &gt; 0 and clustering for λ &lt; 0. This rule is not the gradient of S₂. The number shown is S₂ of the current points.</p>
       <div class="ctrl-row">
-        <label>λ (Tangential Flow): <strong class="mono" id="lamVal">+0.80</strong></label>
+        <label>λ (rule strength): <strong class="mono" id="lamVal">+0.80</strong></label>
         <input id="lamSlider" type="range" min="-1" max="1" step="0.05" value="0.8" />
         <button class="pill" id="resetSimBtn" type="button">Randomize Points</button>
       </div>
@@ -206,10 +210,10 @@
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Universal ⊙ Occam Compression Across All 15 Discoveries &amp; All 8 Constellations</h2>
-      <span class="tag">Click Any Row to Inspect • ⊥ ○</span>
+      <h2>5. Labels for Discoveries #04–#07 and #09–#15</h2>
+      <span class="tag">Hand-typed · click a row</span>
     </div>
-    <p class="desc">Every major breakthrough across the 100-Lab Observatory compresses to one invariant duality: an interior/local/radial core (•) strictly decoupled from a boundary/global/topological ring (○).</p>
+    <p class="desc">Two words are picked for each discovery. No common invariant or decoupling was shown, and #01–#03 and #08 are absent. The text states what each audit left.</p>
     <div class="inspector" id="atlasInspector"></div>
     <div style="overflow-x:auto;">
       <table>
@@ -217,10 +221,10 @@
           <tr>
             <th>Discovery</th>
             <th>Constellation</th>
-            <th>Center (•) · Radial / Local</th>
-            <th>Boundary (○) · Tangential / Global</th>
-            <th>Verified Metric</th>
-            <th>1-Line Occam Law</th>
+            <th>Label A (•)</th>
+            <th>Label B (○)</th>
+            <th>What its audit left</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody id="atlasBody"></tbody>
@@ -272,28 +276,28 @@
     const sp = DATA.s2_theory.speed_benchmark[2];
     const items = [
       {
-        lbl: "Octonion O₃₂ Occam Win",
+        lbl: "O₃₂, 2,560 params (4 seeds)",
         val: `${(o.s2_minimal_2k5.summary.mean_te*100).toFixed(2)}%`,
         cls: "ok",
-        note: `4/4 groks @ 2,560 params (23.1× smaller than 59.2k eigh 98.59%)`
+        note: `4/4 reach 95%; 59.2k model 98.59%. Not specific to S₂`
       },
       {
-        lbl: "Sub-Table Floor (Params < |G|²)",
+        lbl: "Fewer params than entries",
         val: `${f.Z31_H10_noS2.summary.params}p / ${f.M32_H10_976p.summary.params}p`,
         cls: "ok",
-        note: `ℤ₃₁ (0.43× table, 99.3%) & NA Moufang M₃₂ (0.95× table, 99.2%)`
+        note: `ℤ₃₁ 99.3% without the penalty; M₃₂ 99.2% with it, 99.1% without. Not compression`
       },
       {
-        lbl: "Degree-4 Sedenion S₃₂ (⊙∘⊙)",
-        val: `${(s.S32_deg4_s2_60.summary.mean_best_te*100).toFixed(1)}% (3/3)`,
-        cls: "ok",
-        note: `Shatters 82.4% 1×⊙ wall (55%: 94.2%, max 97.3%; Latin L₃₂: 5.9%)`
-      },
-      {
-        lbl: "1-Line S₂ Welch Potential",
-        val: `${sp.speedup}× Faster`,
+        lbl: "Degree-4 on S₃₂, 60%",
+        val: `${(s.S32_deg4_s2_60.summary.mean_te*100).toFixed(1)}% (3 seeds)`,
         cls: "warn",
-        note: `0 eigendecomp · ⟨∇S₂, E_c⟩ = ${DATA.s2_theory.radial_orthogonality_err.toExponential(2)}`
+        note: `10 seeds: 6/10 reach 95% (bilinear, wd 4: 2/10). Latin L₃₂: 5.9%`
+      },
+      {
+        lbl: "Penalty-only timing, n=256",
+        val: `${sp.speedup}×`,
+        cls: "warn",
+        note: `n=256 is used by no training run; whole runs gain about 1.2×`
       }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(it => `
@@ -306,7 +310,7 @@
       `⟨∇S₂, E_c⟩ = ${DATA.s2_theory.radial_orthogonality_err.toExponential(2)} | ` +
       `scale_err = ${DATA.s2_theory.scale_invariance_err.toExponential(2)} | ` +
       `closed-form grad err = ${DATA.s2_theory.closed_form_grad_err.toExponential(2)} | ETF err = 0.00`;
-    document.getElementById("elapsedBadge").textContent = `Verified · ${DATA.elapsed_s}s run`;
+    document.getElementById("elapsedBadge").textContent = `Saved run · ${DATA.elapsed_s}s`;
   }
 
   function drawAxes(ctx, pad, w, h, xLbl, yLbl){
@@ -360,13 +364,13 @@
     }
 
     const curves = m1View === "o32" ? [
-      { key: "s2_minimal_2k5", label: "Minimal ⊙ S₂ (2.56k, 99.8%)", col: cssVar("--teal"), dash: [] },
+      { key: "s2_minimal_2k5", label: "Small S₂ (2.56k, 99.8%)", col: cssVar("--teal"), dash: [] },
       { key: "eigh_full_59k",  label: "eigh S_eff (59.2k, 98.6%)",    col: cssVar("--accent"), dash: [] },
-      { key: "s2_full_59k",    label: "1-Line S₂ (59.2k, 97.9%)",     col: cssVar("--gold"), dash: [5,3] },
-      { key: "base_minimal_2k5", label: "Minimal λ=0 (2.56k, 75.2%)", col: cssVar("--rose"), dash: [4,4] }
+      { key: "s2_full_59k",    label: "S₂ (59.2k, 97.9%)",     col: cssVar("--gold"), dash: [5,3] },
+      { key: "base_minimal_2k5", label: "Small λ=0 (2.56k, 75.2%)", col: cssVar("--rose"), dash: [4,4] }
     ] : [
-      { key: "sphere_s2",      label: "1-Line S₂ (T95=520, 93.2%)",   col: cssVar("--teal"), dash: [] },
-      { key: "sphere_eigh",    label: "eigh S_eff (T95=800, 92.6%)",  col: cssVar("--accent"), dash: [5,3] },
+      { key: "sphere_s2",      label: "S₂ (2/4 reach 95%, 93.2%)",   col: cssVar("--teal"), dash: [] },
+      { key: "sphere_eigh",    label: "eigh S_eff (2/4, 92.6%)",  col: cssVar("--accent"), dash: [5,3] },
       { key: "sphere_base",    label: "Sphere Base λ=0 (76.8%)",      col: "#64748b", dash: [3,3] },
       { key: "sphere_anti_s2", label: "Anti-S₂ λ<0 (7.7%)",           col: cssVar("--rose"), dash: [4,4] }
     ];
@@ -422,7 +426,7 @@
 
     const pts = [
       { id: "Z31_H6_222p",   lbl: "ℤ₃₁ 222p",   col: cssVar("--accent"), grp: "Z" },
-      { id: "Z31_H10_noS2",  lbl: "ℤ₃₁ 410p",   col: cssVar("--accent"), grp: "Z" },
+      { id: "Z31_H10_noS2",  lbl: "ℤ₃₁ 410p no S₂",   col: cssVar("--accent"), grp: "Z" },
       { id: "M32_H10_976p",  lbl: "M₃₂ 976p",   col: cssVar("--teal"),   grp: "M" },
       { id: "M32_H12_1296p", lbl: "M₃₂ 1.3k",   col: cssVar("--teal"),   grp: "M" },
       { id: "O32_H16_1408p", lbl: "O₃₂ 1.4k",   col: cssVar("--gold"),   grp: "O" },
@@ -497,9 +501,9 @@
     if (m3View === "traj") {
       drawAxes(ctx, pad, w, h, "Training Epoch", "Sedenion S₃₂ Test Accuracy (%)");
       const lines = [
-        { k: "S32_deg4_s2_60",      l: "⊙∘⊙ + S₂ (60% · 3/3 Groks)", col: cssVar("--teal"), dash: [] },
-        { k: "S32_deg4_s2_55",      l: "⊙∘⊙ + S₂ (55% · 94.2%)",      col: cssVar("--accent"), dash: [] },
-        { k: "S32_1x_bilin_s2_55",  l: "1×⊙ Bilinear (82.4% wall)",   col: cssVar("--gold"), dash: [5,3] },
+        { k: "S32_deg4_s2_60",      l: "⊙∘⊙ + S₂ (60%, seed 42)", col: cssVar("--teal"), dash: [] },
+        { k: "S32_deg4_s2_55",      l: "⊙∘⊙ + S₂ (55%, seed 42)",      col: cssVar("--accent"), dash: [] },
+        { k: "S32_1x_bilin_s2_55",  l: "Bilinear, wd 2 (55%)",   col: cssVar("--gold"), dash: [5,3] },
         { k: "S32_deg4_noS2_55",    l: "⊙∘⊙ No S₂ (66.7%)",           col: cssVar("--rose"), dash: [4,4] },
         { k: "L32_deg4_ctrl_60",    l: "Latin L₃₂ Control (5.9%)",    col: "#64748b", dash: [2,3] },
       ];
@@ -542,7 +546,7 @@
       { lbl: "⊙∘⊙+S₁\nOver",  v: s.S32_deg4_overfac_55.summary.mean_te * 100, col: cssVar("--rose") },
       { lbl: "1×⊙\nBilin",    v: s.S32_1x_bilin_s2_55.summary.mean_te * 100, col: cssVar("--gold") },
       { lbl: "⊙∘⊙+S₂\n55%",   v: s.S32_deg4_s2_55.summary.mean_te * 100, col: cssVar("--accent") },
-      { lbl: "⊙∘⊙+S₂\n60% 3/3", v: s.S32_deg4_s2_60.summary.mean_best_te * 100, col: cssVar("--teal") },
+      { lbl: "⊙∘⊙+S₂\n60% best", v: s.S32_deg4_s2_60.summary.mean_best_te * 100, col: cssVar("--teal") },
       { lbl: "Latin\nL₃₂",    v: s.L32_deg4_ctrl_60.summary.mean_te * 100, col: "#475569" }
     ];
     const y95 = pad.t + ph * (1 - 95/108);
@@ -571,14 +575,13 @@
     const xs = simPts.map(Math.cos), ys = simPts.map(Math.sin);
     const mx = xs.reduce((a,b)=>a+b,0)/n, my = ys.reduce((a,b)=>a+b,0)/n;
     const cx = xs.map(x=>x-mx), cy = ys.map(y=>y-my);
-    // Pairwise angular repulsion/attraction matching tangential S2 flow on S^1
+    // Hand-chosen pairwise repulsion/attraction (NOT the S2 gradient; ERRATA E527)
     const dth = new Array(n).fill(0);
     for (let i = 0; i < n; i++) {
       let f = 0;
       for (let j = 0; j < n; j++) {
         if (i === j) continue;
         const diff = simPts[i] - simPts[j];
-        // Pairwise cosine-squared Welch potential derivative: d/dtheta_i [cos^2(diff)] = -sin(2*diff) + center term
         f += Math.sin(diff) * (1.2 + Math.cos(diff));
       }
       dth[i] = simLam * (f / n) * 0.08;
@@ -618,7 +621,7 @@
     // Live telemetry box
     const bx = w * 0.72, by = 36;
     ctx.fillStyle = fg; ctx.font = "bold 12px monospace"; ctx.textAlign = "left";
-    ctx.fillText("LIVE ⊙ METRICS", bx, by);
+    ctx.fillText("CURRENT POINTS", bx, by);
     ctx.font = "11px monospace"; ctx.fillStyle = muted;
     ctx.fillText(`S₂ (max 0.693):`, bx, by + 24);
     ctx.fillStyle = s2 > 0.65 ? teal : cssVar("--gold");
@@ -628,11 +631,11 @@
     ctx.fillStyle = Math.hypot(mx, my) < 0.08 ? teal : rose;
     ctx.fillText(Math.hypot(mx, my).toFixed(4), bx, by + 80);
     ctx.fillStyle = muted;
-    ctx.fillText(`Radial ΔR:`, bx, by + 104);
+    ctx.fillText(`Radius:`, bx, by + 104);
     ctx.fillStyle = accent;
-    ctx.fillText("0.000000 (⊥)", bx, by + 120);
+    ctx.fillText("fixed (circle)", bx, by + 120);
     ctx.fillStyle = muted;
-    ctx.fillText(simLam >= 0 ? "State: Pro-⊙ ETF" : "State: Anti-⊙ Collapse", bx, by + 148);
+    ctx.fillText(simLam >= 0 ? "Rule: repel" : "Rule: cluster", bx, by + 148);
   }
 
   function renderAtlas(){
@@ -656,9 +659,9 @@
     const cur = rows[selectedAtlasIdx];
     document.getElementById("atlasInspector").innerHTML = `
       <div><span class="tag">${cur.id} · ${cur.constellation}</span><div style="margin-top:6px;"><strong>${cur.occam_law}</strong></div></div>
-      <div><div class="sub">CENTER (•) · Interior / Radial</div><div>${cur.center_dot}</div></div>
-      <div><div class="sub">BOUNDARY (○) · Tangential / Topological</div><div>${cur.boundary_ring}</div></div>
-      <div><div class="sub">VERIFIED TELEMETRY</div><div class="mono">${cur.decoupling_metric}</div></div>
+      <div><div class="sub">LABEL A (•)</div><div>${cur.center_dot}</div></div>
+      <div><div class="sub">LABEL B (○)</div><div>${cur.boundary_ring}</div></div>
+      <div><div class="sub">WHAT ITS AUDIT LEFT</div><div class="mono">${cur.decoupling_metric}</div></div>
     `;
   }
 
