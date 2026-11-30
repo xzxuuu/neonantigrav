@@ -3,25 +3,27 @@
 ============================================================================
 LAB #88 — EPIDEMIC PERCOLATION, R_0 THRESHOLDS & CONTACT-NETWORK SPECTRA ⊙
 ============================================================================
-Verifies continuous SIR dynamics, spectral thresholds & small-world geometry:
+Checks what the lab page and its card state:
 
-  [1] Kermack–McKendrick (1927) SIR Exact First Integral & Herd Immunity:
-      - Invariant I + S - (1/R0) ln(S) conserved to < 1e-11 along RK4 orbit
-      - Simulated final size R_inf matches transcendental root R = 1 - S0 exp(-R0 R)
-        to < 1e-5 (R0=2.5 -> R_inf = 89.26%, herd immunity threshold p_c = 60.0%!)
-  [2] Contact-Network Spectra & Vanishing Scale-Free Threshold:
-      - Equal-mean-degree (<k> ≈ 6, N = 120) comparison across Watts–Strogatz,
-        Erdős–Rényi, and Barabási–Albert scale-free networks:
-        λ_max(BA) >> λ_max(ER) > λ_max(WS) => τ_c = 1/λ_max vanishes on hubs!
-      - Targeted 15% Hub Vaccination slashes λ_max(BA) by >50% (>2.5x stronger
-        than 15% Random Vaccination!)
-  [3] Watts–Strogatz (1998) Small-World Transition:
-      - Rewiring just 5% of ring edges collapses mean shortest path L(p) by >55%
-        while preserving >80% of local clustering coefficient C(p)!
+  [1] Well-mixed SIR: I + S - ln(S)/R0 is constant (RK4 drift < 1e-11), the run
+      ends at the root of R = 1 - S0 exp(-R0 R); R0 = 2.5 gives about 89.3%.
+  [2] One seeded N=120 trio of graphs: λ_max(BA) > ER > WS, and removing the top
+      15% by degree cuts λ_max(BA) far more than removing 15% at random.
+  [3] One seeded Watts-Strogatz graph at 5% rewiring (the page averages 20 graphs:
+      path about 49% of the ring's, clustering about 87%).
+  [4] The page's own code: its λ_max, path length and clustering against numpy and
+      BFS on the same graphs; its outbreak test; its 20-graph means; its SIR drift.
+
+1/λ_max as an epidemic threshold is a mean-field approximation and is not proved
+or tested as a threshold here.  Nothing here is fitted to real epidemics.
 """
 
 import collections
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -251,6 +253,88 @@ def verify_small_world():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['seeded', 'wsGraph', 'baGraph', 'erGraph', 'lambdaMax', 'pathAndClustering', 'ntTopo', 'buildNetwork', 'ntLamOrig', 'ntLamMax', 'ntAdj', 'runTrials', 'vaccinateTopHubs', 'ntBeta', 'ntGam', 'smallWorldData', 'srR0', 'srPvPct', 'drawSIR', 'srLast', 'solveFinalSize'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const edges = g => g.flatMap((s, i) => [...s].filter(j => j > i).map(j => [i, j]));
+const samples = [x.wsGraph(100, 0.05, x.seeded(11)), x.baGraph(120, x.seeded(12)), x.erGraph(120, x.seeded(13))]
+  .map(g => ({ n: g.length, edges: edges(g), lam: x.lambdaMax(g), path: x.pathAndClustering(g) }));
+const outbreaks = {};
+for (const tp of ['ba', 'er']) {
+  x.ntTopo = tp; x.buildNetwork(tp);
+  const orig = x.ntLamOrig, adj = x.ntAdj.flatMap((s, i) => s.filter(j => j > i).map(j => [i, j]));
+  const t = x.runTrials(600);
+  x.vaccinateTopHubs();
+  outbreaks[tp] = { orig, adj, after: x.ntLamMax, est: x.ntBeta / (x.ntGam * 0.25) * x.ntLamMax, ...t };
+}
+x.srR0 = 2.5; x.srPvPct = 0; x.drawSIR();
+console.log(JSON.stringify({ samples, outbreaks, sw: x.smallWorldData(), sir: x.srLast, final: x.solveFinalSize(2.5, 1) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, got = run_page("epidemic_network_spectra_viz.html")
+    for old in ("3.10e", "OR INFECT", "dropping R_eff below", "Verified", "val: 9.49", "L: 0.421"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html
+    if got is None:
+        return None
+    for g in got["samples"]:
+        A = np.zeros((g["n"], g["n"]))
+        for u, v in g["edges"]:
+            A[u, v] = A[v, u] = 1.0
+        assert abs(spectral_radius(A) - g["lam"]) < 1e-6, (spectral_radius(A), g["lam"])
+        L, C = avg_path_and_clustering(A)
+        assert abs(L - g["path"]["L"]) < 1e-9 and abs(C - g["path"]["C"]) < 1e-9
+    for name, o in got["outbreaks"].items():
+        A = np.zeros((60, 60))
+        for u, v in o["adj"]:
+            A[u, v] = A[v, u] = 1.0
+        assert abs(spectral_radius(A) - o["orig"]) < 1e-6, (name, spectral_radius(A), o["orig"])
+        assert o["hubs"] < o["random"] < o["none"], (name, o)
+    ba, er = got["outbreaks"]["ba"], got["outbreaks"]["er"]
+    # hub targeting matters much more where there are hubs
+    assert ba["random"] - ba["hubs"] > 2 * (er["random"] - er["hubs"]), (ba, er)
+    # and at the starting sliders the estimate stays above 1 even after hub vaccination
+    assert ba["est"] > 1, ba["est"]
+    lam = got["sw"]["lam"]
+    assert lam["ba"] > lam["er"] > lam["ws"]
+    hub, rand = 1 - lam["baHub"] / lam["ba"], 1 - lam["baRand"] / lam["ba"]
+    assert 0.6 < hub < 0.72 and 0.1 < rand < 0.22, (hub, rand)
+    at5 = got["sw"]["curve"][3]
+    assert at5["p"] == 0.05 and 0.45 < at5["L"] < 0.55 and 0.82 < at5["C"] < 0.92, at5
+    assert got["sir"]["drift"] < 1e-8 and abs(got["final"] - 0.8926) < 1e-3
+    got["hub"], got["rand"] = hub, rand
+    return got
+
+
 def main():
     print("=" * 78)
     print("LAB #88 — EPIDEMIC PERCOLATION, R_0 THRESHOLDS & NETWORK SPECTRA ⊙")
@@ -258,22 +342,31 @@ def main():
 
     sr = verify_sir_exact()
     print("\n[1] Kermack–McKendrick SIR Exact First Integral & Herd Immunity:")
-    print(f"    First Integral Drift        = {sr['max_inv_err']:.2e} (exact conservation!)")
+    print(f"    First Integral Drift        = {sr['max_inv_err']:.2e} ")
     print(f"    Final Size R_∞ (R₀=2.5)     = {100*sr['r_inf']:.2f}% (RK4 err {sr['final_err']:.2e}) | Herd p_c = {100*sr['p_herd']:.1f}% ✓")
 
     ns = verify_network_spectra_and_vaccination()
     print("\n[2] Contact-Network Spectra (N=120, <k>≈6) & Targeted Hub Vaccination:")
     print(f"    Spectral Radius λ_max(A)    = WS {ns['l_ws']:.2f} < ER {ns['l_er']:.2f} << BA Scale-Free {ns['l_ba']:.2f} (max deg {ns['max_deg_ba']})")
-    print(f"    SIS Threshold τ_c = 1/λ_max = WS {1/ns['l_ws']:.3f} > ER {1/ns['l_er']:.3f} >> BA {1/ns['l_ba']:.3f} (vanishing!) ✓")
+    print(f"    SIS Threshold τ_c = 1/λ_max = WS {1/ns['l_ws']:.3f} > ER {1/ns['l_er']:.3f} >> BA {1/ns['l_ba']:.3f} (one finite graph each) ✓")
     print(f"    Bond Percolation T_c        = WS {ns['tc_ws']:.3f} > ER {ns['tc_er']:.3f} >> BA {ns['tc_ba']:.3f} ✓")
-    print(f"    15% Vaccination λ_max Drop  = Targeted Hubs −{ns['hub_drop_pct']:.1f}% vs Random −{ns['rand_drop_pct']:.1f}% ({ns['hub_drop_pct']/ns['rand_drop_pct']:.1f}× stronger!) ✓")
+    print(f"    15% Vaccination λ_max Drop  = Targeted Hubs −{ns['hub_drop_pct']:.1f}% vs Random −{ns['rand_drop_pct']:.1f}% (one graph) ✓")
 
     sw = verify_small_world()
     print("\n[3] Watts–Strogatz (1998) Small-World Phase Transition (N=100, k=6):")
     print(f"    Ring (p=0.00) -> 5% Rewire  = L: {sw['L0']:.2f} -> {sw['L05']:.2f} ({100*sw['l_ratio_05']:.1f}%) | C: {sw['C0']:.3f} -> {sw['C05']:.3f} ({100*sw['c_ratio_05']:.1f}%!) ✓")
-    print(f"    Random Graph (p=1.00)       = L: {sw['L1']:.2f} | C: {sw['C1']:.3f} (clustering destroyed!) ✓")
+    print(f"    Random Graph (p=1.00)       = L: {sw['L1']:.2f} | C: {sw['C1']:.3f} ✓")
 
-    print("\nALL LAB #88 EPIDEMIC PERCOLATION, SPECTRAL R_0 & SMALL-WORLD CHECKS PASSED ✓")
+    pg = verify_page()
+    if pg:
+        b, e = pg["outbreaks"]["ba"], pg["outbreaks"]["er"]
+        print("\n[4] Page code:")
+        print(f"    20-graph λ_max              = {({k: round(v, 2) for k, v in pg['sw']['lam'].items()})}")
+        print(f"    hub / random removal        = -{100*pg['hub']:.0f}% / -{100*pg['rand']:.0f}%")
+        print(f"    outbreaks BA none/rand/hub  = {b['none']:.2f} / {b['random']:.2f} / {b['hubs']:.2f}   (estimate after hubs {b['est']:.2f})")
+        print(f"    outbreaks ER none/rand/hub  = {e['none']:.2f} / {e['random']:.2f} / {e['hubs']:.2f}")
+
+    print("\nALL LAB #88 CHECKS PASSED ✓")
 
 
 if __name__ == "__main__":

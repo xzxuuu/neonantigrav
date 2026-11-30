@@ -101,21 +101,21 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <span class="badge" style="color:var(--emerald); border-color:rgba(52,211,153,0.45)">⊙ PHASE III · WAVE 8 FINALE · LAB #88 · RANDOMNESS &amp; NETWORK SPECTRA</span>
-          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Epidemic Percolation, R₀ Thresholds &amp; Contact-Network Spectra</h1>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Epidemics on Contact Networks: Who You Vaccinate Matters</h1>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="badge" style="color:var(--gold)">τ_c = 1 / λ_max(A)</span>
-          <span class="badge" style="color:var(--emerald)">Hub Vacc: −61.2% λ_max</span>
-          <span class="badge" style="color:var(--accent)">Herd p_c = 1 − 1/R₀</span>
+          <span class="badge" style="color:var(--gold)">mean field: τ_c ≈ 1/λ_max(A)</span>
+          <span class="badge" style="color:var(--emerald)">Hubs matter</span>
+          <span class="badge" style="color:var(--accent)">Well mixed: herd p_c = 1 − 1/R₀</span>
         </div>
       </div>
       <p class="text-xs md:text-sm leading-relaxed" style="color:var(--muted)">
-        Whether a contagion explodes or dies is governed by the largest eigenvalue <strong style="color:var(--gold)">λ_max(A)</strong> of the contact network: watch scale-free hubs slash the epidemic threshold <strong style="color:var(--rose)">τ_c = 1/λ_max(A)</strong>, test why <strong style="color:var(--emerald)">vaccinating just 15% of top hubs is 4.1× stronger</strong> than random vaccination, and explore <strong style="color:var(--text)">Kermack–McKendrick SIR</strong> &amp; <strong style="color:var(--accent)">Watts–Strogatz Small-World</strong> transitions!
+        A contagion spreads along who-meets-whom. The largest eigenvalue <strong style="color:var(--gold)">λ_max</strong> of the contact network gives an estimate of when it can spread, and vaccinating the best-connected <strong style="color:var(--emerald)">15%</strong> lowers that number far more than vaccinating a random 15%. Test it by running outbreaks on the network.
       </p>
       <nav class="flex flex-wrap gap-2 pt-1" id="tabNav">
         <button class="tab-btn active" data-tab="net">Network Epidemic &amp; Hub Vacc ⊙</button>
-        <button class="tab-btn" data-tab="sir">SIR Exact Final Size &amp; Herd p_c</button>
-        <button class="tab-btn" data-tab="sw">Small-World &amp; Spectral Showdown</button>
+        <button class="tab-btn" data-tab="sir">Well-Mixed SIR &amp; Herd Immunity</button>
+        <button class="tab-btn" data-tab="sw">Small World &amp; λ_max</button>
       </nav>
     </header>
 
@@ -125,8 +125,8 @@
     <section id="tab-net" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">60-NODE CONTACT NETWORK SIR · CLICK ANY NODE TO VACCINATE OR INFECT!</span>
-          <span class="badge" id="ntBadge" style="color:var(--rose)">SCALE-FREE BA · λ_max = 8.4 · R_eff = 1.68 (OUTBREAK!)</span>
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--emerald)">60-NODE RANDOM OUTBREAK · CLICK A NODE TO VACCINATE OR UNVACCINATE</span>
+          <span class="badge" id="ntBadge" style="color:var(--rose)">…</span>
         </div>
         <canvas id="netCanvas" height="440" style="height:440px; cursor:pointer"></canvas>
         <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="ntBottom"></div>
@@ -144,15 +144,15 @@
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1">
               <div class="flex justify-between text-xs font-mono">
-                <span style="color:var(--muted)">Transmit β</span>
+                <span style="color:var(--muted)">Transmit β / step</span>
                 <span class="font-bold" style="color:var(--rose)" id="lblNtBeta">0.085</span>
               </div>
               <input type="range" id="slNtBeta" min="0.02" max="0.22" step="0.005" value="0.085" />
             </div>
             <div class="space-y-1">
               <div class="flex justify-between text-xs font-mono">
-                <span style="color:var(--muted)">Recover γ</span>
-                <span class="font-bold" style="color:var(--emerald)" id="lblNtGam">0.35</span>
+                <span style="color:var(--muted)">Recovery / step</span>
+                <span class="font-bold" style="color:var(--emerald)" id="lblNtGam">0.088</span>
               </div>
               <input type="range" id="slNtGam" min="0.15" max="0.60" step="0.05" value="0.35" />
             </div>
@@ -164,10 +164,12 @@
             <button class="pill-btn" id="btnIgnite" style="color:var(--rose)">↻ Clear &amp; Ignite</button>
             <button class="pill-btn" id="btnNewGraph">↻ New Graph</button>
           </div>
+          <button class="pill-btn w-full" id="btnTrials">Run 300 outbreaks per strategy (this network, these sliders)</button>
+          <div class="subcard p-2.5 text-xs font-mono" id="ntTrials" style="color:var(--muted)">Not run yet.</div>
         </div>
 
         <div class="panel p-4 space-y-2.5">
-          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Spectral Threshold Telemetry (Wang–Chakrabarti)</div>
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">This network: λ_max and an estimate</div>
           <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="ntMetrics"></div>
           <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="ntExplain"></div>
         </div>
@@ -180,8 +182,8 @@
     <section id="tab-sir" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">EXACT KERMACK–MCKENDRICK SIR ODE &amp; TRANSCENDENTAL FINAL SIZE R_∞(R₀)</span>
-          <span class="badge" id="srBadge" style="color:var(--gold)">R₀ = 2.50 · Herd p_c = 60.0% · R_∞ = 89.3%</span>
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--accent)">WELL-MIXED SIR EQUATIONS (NO NETWORK) · FINAL SIZE AGAINST R₀</span>
+          <span class="badge" id="srBadge" style="color:var(--gold)">…</span>
         </div>
         <canvas id="sirCanvas" height="440" style="height:440px"></canvas>
         <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="srBottom"></div>
@@ -212,7 +214,7 @@
         </div>
 
         <div class="panel p-4 space-y-2.5">
-          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Exact Conservation &amp; Final Size</div>
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Conserved quantity &amp; final size</div>
           <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="srMetrics"></div>
           <div class="subcard p-2.5 text-xs leading-relaxed" style="color:var(--muted)" id="srExplain"></div>
         </div>
@@ -225,8 +227,8 @@
     <section id="tab-sw" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-8 panel p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--gold)">WATTS–STROGATZ SMALL-WORLD TRANSITION &amp; N=120 SPECTRAL SHOWDOWN</span>
-          <span class="badge" id="swBadge" style="color:var(--emerald)">5% Rewire: Path −58% · Clustering Retained 77% ✓</span>
+          <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--gold)">SMALL-WORLD REWIRING (N=100) · λ_max OF THREE NETWORKS (N=120)</span>
+          <span class="badge" id="swBadge" style="color:var(--emerald)">…</span>
         </div>
         <canvas id="swCanvas" height="440" style="height:440px"></canvas>
         <div class="subcard p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono" id="swBottom"></div>
@@ -234,7 +236,7 @@
 
       <div class="lg:col-span-4 flex flex-col gap-3">
         <div class="panel p-4 space-y-2.5">
-          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Verified N=120 Spectral Proof Summary</div>
+          <div class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--muted)">Averages of 20 random graphs, computed here</div>
           <div class="grid grid-cols-2 gap-2 text-xs font-mono" id="swMetrics"></div>
           <div class="subcard p-2.5 text-xs leading-relaxed space-y-1.5" style="color:var(--muted)" id="swExplain"></div>
         </div>
@@ -242,7 +244,14 @@
     </section>
   </div>
 
-<script>
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: the same number of vaccines does more when given to the best-connected people. Press “Run 300 outbreaks” and compare; on a network without strong hubs the gap should shrink.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Estimate, not theorem.</strong> λ_max is an exact property of the graph. “Spreads when β·λ_max exceeds recovery” is a mean-field approximation. The outbreak shares are random simulations on one 60-node graph.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Toy, not epidemiology.</strong> Real contact networks, immunity and behaviour are not modelled; vaccinated nodes are simply removed.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs.</strong> The second tab has no network: it is the classical well-mixed model, where the final size and herd threshold are exact. The third compares graph shapes; the rewiring curves are about path length and clustering, not about any epidemic run.</p>
+  </section>
+
+  <script>
 (() => {
   // =========================================================================
   // THEME & CANVAS HELPERS
@@ -307,7 +316,7 @@
     for (let i = 0; i < NT_N; i++) if (ntState[i] !== 3) { v[i] = 1; activeCnt++; }
     if (activeCnt === 0) return 0;
     let lam = 0;
-    for (let it = 0; it < 35; it++) {
+    for (let it = 0; it < 300; it++) {
       const w = new Float64Array(NT_N);
       for (let i = 0; i < NT_N; i++) {
         if (ntState[i] === 3) continue;
@@ -338,21 +347,20 @@
     if (topo === 'ws') {
       for (let i = 0; i < NT_N; i++)
         for (let d = 1; d <= 3; d++) addEdge(i, (i + d) % NT_N);
-      // Rewire 8% of edges
-      for (let i = 0; i < NT_N; i++) {
-        for (let k = 0; k < ntAdj[i].length; k++) {
-          if (Math.random() < 0.08) {
-            const j = ntAdj[i][k];
-            const cand = Math.floor(Math.random() * NT_N);
-            if (cand !== i && !ntAdj[i].includes(cand)) {
-              ntAdj[i].splice(k, 1);
-              ntAdj[j] = ntAdj[j].filter(x => x !== i);
-              addEdge(i, cand);
+      // Rewire each lattice edge once with probability 0.08, keeping its near end
+        for (let d = 1; d <= 3; d++)
+          for (let i = 0; i < NT_N; i++) {
+            const j = (i + d) % NT_N;
+            if (Math.random() < 0.08 && ntAdj[i].includes(j)) {
+              const cand = Math.floor(Math.random() * NT_N);
+              if (cand !== i && !ntAdj[i].includes(cand)) {
+                ntAdj[i] = ntAdj[i].filter(x => x !== j);
+                ntAdj[j] = ntAdj[j].filter(x => x !== i);
+                addEdge(i, cand);
+              }
             }
           }
-        }
-      }
-    } else if (topo === 'er') {
+      } else if (topo === 'er') {
       const p = 6.0 / (NT_N - 1);
       for (let i = 0; i < NT_N; i++)
         for (let j = i + 1; j < NT_N; j++)
@@ -439,6 +447,46 @@
     }
   }
 
+  // one outbreak on the current network: 2 random starts, run until nobody is infected;
+  // returns the share of all 60 nodes that were ever infected
+  function outbreakShare(vacc) {
+    const st = new Uint8Array(NT_N);
+    vacc.forEach(i => { st[i] = 3; });
+    const free = [];
+    for (let i = 0; i < NT_N; i++) if (st[i] === 0) free.push(i);
+    let infected = [];
+    while (infected.length < 2) {
+      const i = free[Math.floor(Math.random() * free.length)];
+      if (st[i] === 0) { st[i] = 1; infected.push(i); }
+    }
+    let ever = 2;
+    const rec = ntGam * 0.25;
+    while (infected.length) {
+      const next = [];
+      for (const i of infected) {
+        for (const j of ntAdj[i]) if (st[j] === 0 && Math.random() < ntBeta) { st[j] = 1; next.push(j); ever++; }
+      }
+      for (const i of infected) {
+        if (Math.random() < rec) st[i] = 2; else next.push(i);
+      }
+      infected = next;
+    }
+    return ever / NT_N;
+  }
+  function runTrials(runs) {
+    const k = Math.round(0.15 * NT_N);
+    const hubs = Array.from({ length: NT_N }, (_, i) => i).sort((a, b) => ntDeg[b] - ntDeg[a]).slice(0, k);
+    const sum = { none: 0, random: 0, hubs: 0 };
+    for (let t = 0; t < runs; t++) {
+      const pool = Array.from({ length: NT_N }, (_, i) => i);
+      for (let i = 0; i < k; i++) { const j = i + Math.floor(Math.random() * (NT_N - i)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      sum.none += outbreakShare([]);
+      sum.random += outbreakShare(pool.slice(0, k));
+      sum.hubs += outbreakShare(hubs);
+    }
+    return { none: sum.none / runs, random: sum.random / runs, hubs: sum.hubs / runs };
+  }
+
   function vaccinateTopHubs() {
     ntState.fill(0);
     const order = Array.from({ length: NT_N }, (_, i) => i).sort((a, b) => ntDeg[b] - ntDeg[a]);
@@ -506,7 +554,7 @@
     ctx.strokeRect(rx0, p1Y, rw, p1H);
     ctx.fillStyle = pal.accent; ctx.font = `700 ${8.4 * dpr}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('Live Network S(t) [Blue], I(t) [Red], R(t) [Green]', rx0 + rw / 2, 14 * dpr);
+    ctx.fillText('Shares S, I, R over time', rx0 + rw / 2, 14 * dpr);
 
     if (ntHist.length > 1) {
       [['s', pal.accent], ['i', pal.rose], ['r', pal.emerald]].forEach(([k, col]) => {
@@ -526,7 +574,7 @@
     ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
     ctx.strokeRect(rx0, p2Y, rw, p2H);
     ctx.fillStyle = pal.gold;
-    ctx.fillText('Spectral Threshold: λ_max(A) vs Critical Wall', rx0 + rw / 2, p2Y - 11 * dpr);
+    ctx.fillText('λ_max against the estimate’s line', rx0 + rw / 2, p2Y - 11 * dpr);
 
     const tau = ntBeta / (ntGam * 0.25);
     const tauCrit = ntLamMax > 0.01 ? 1 / ntLamMax : 99;
@@ -552,19 +600,19 @@
     const last = ntHist[ntHist.length - 1] || { s: 1, i: 0, r: 0, v: 0 };
     const dropPct = 100 * (1 - ntLamMax / Math.max(0.01, ntLamOrig));
     document.getElementById('lblNtBeta').textContent = ntBeta.toFixed(3);
-    document.getElementById('lblNtGam').textContent = ntGam.toFixed(2);
+    document.getElementById('lblNtGam').textContent = (ntGam * 0.25).toFixed(3);
     const badge = document.getElementById('ntBadge');
     badge.textContent = rEff > 1.0
-      ? `SUPERCRITICAL · λ_max = ${ntLamMax.toFixed(2)} · R_eff = ${rEff.toFixed(2)} > 1 (SPREADING!)`
-      : `SUBCRITICAL CONTAINED ✓ · λ_max = ${ntLamMax.toFixed(2)} (−${dropPct.toFixed(0)}%) · R_eff = ${rEff.toFixed(2)} < 1`;
+      ? `ESTIMATE ABOVE 1 · λ_max = ${ntLamMax.toFixed(2)} · β·λ/recovery = ${rEff.toFixed(2)}`
+      : `ESTIMATE BELOW 1 · λ_max = ${ntLamMax.toFixed(2)} (−${dropPct.toFixed(0)}%) · β·λ/recovery = ${rEff.toFixed(2)}`;
     badge.style.color = rEff > 1.0 ? 'var(--rose)' : 'var(--emerald)';
     document.getElementById('ntMetrics').innerHTML =
       `<div class="subcard p-2"><div style="color:var(--muted)">Active λ_max(A)</div><div class="font-bold text-sm" style="color:var(--gold)">${ntLamMax.toFixed(2)} (orig ${ntLamOrig.toFixed(1)})</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Threshold τ_c=1/λ</div><div class="font-bold text-sm" style="color:var(--accent)">${tauCrit.toFixed(3)}</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Spectral R_eff</div><div class="font-bold text-sm" style="color:${rEff > 1 ? 'var(--rose)' : 'var(--emerald)'}">${rEff.toFixed(2)} ${rEff > 1 ? '> 1' : '< 1 ✓'}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">1/λ_max</div><div class="font-bold text-sm" style="color:var(--accent)">${tauCrit.toFixed(3)}</div></div>` +
+      `<div class="subcard p-2"><div style="color:var(--muted)">β·λ/recovery</div><div class="font-bold text-sm" style="color:${rEff > 1 ? 'var(--rose)' : 'var(--emerald)'}">${rEff.toFixed(2)} ${rEff > 1 ? '> 1' : '< 1 ✓'}</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">Infected / Recov</div><div class="font-bold text-sm" style="color:var(--emerald)">${Math.round(last.i * NT_N)} / ${Math.round(last.r * NT_N)} (${Math.round(last.v * 100)}% V)</div></div>`;
     document.getElementById('ntExplain').innerHTML =
-      `An epidemic survives on a graph iff effective spreading rate exceeds the inverse spectral radius <strong>τ_c = 1/λ_max(A)</strong> (Wang–Chakrabarti). On Scale-Free hubs, random vaccination barely dents λ_max (−15%), while <strong>vaccinating the top 15% hubs slashes λ_max by −61%</strong> — dropping R_eff below 1!`;
+      `Linearised, infection grows when <strong>β·λ_max</strong> exceeds the recovery chance. That is a <strong>mean-field estimate</strong> (Wang, Chakrabarti and co-workers), not an exact rule for this random 60-node run, where one outbreak can die by luck. Vaccinating hubs lowers the number a lot; whether it falls below 1 depends on the sliders (at the starting values it does not).`;
     document.getElementById('ntBottom').innerHTML =
       `<span style="color:var(--accent)">● S (Susceptible)</span><span style="color:var(--rose)">● I (Infected)</span><span style="color:var(--emerald)">● R (Recovered)</span><span style="color:var(--gold)">● V (Vaccinated)</span>`;
     ctx.restore();
@@ -594,12 +642,20 @@
   document.getElementById('btnVaccHub').addEventListener('click', vaccinateTopHubs);
   document.getElementById('btnVaccRand').addEventListener('click', vaccinateRandom);
   document.getElementById('btnIgnite').addEventListener('click', () => igniteOutbreak(false));
-  document.getElementById('btnNewGraph').addEventListener('click', () => buildNetwork(ntTopo));
+  document.getElementById('btnNewGraph').addEventListener('click', () => { buildNetwork(ntTopo); clearTrials(); });
+  function clearTrials() { document.getElementById('ntTrials').textContent = 'Not run yet.'; }
+  document.getElementById('btnTrials').addEventListener('click', () => {
+    const t = runTrials(300), pc = v => (100 * v).toFixed(0) + '%';
+    document.getElementById('ntTrials').textContent = `Mean share ever infected: no vaccine ${pc(t.none)} · random 15% ${pc(t.random)} · top 15% by degree ${pc(t.hubs)}`;
+  });
+  ['slNtBeta', 'slNtGam'].forEach(id => document.getElementById(id).addEventListener('input', clearTrials));
+  document.querySelectorAll('#ntTopoBtns .pill-btn').forEach(b => b.addEventListener('click', clearTrials));
 
   // =========================================================================
   // TAB 2: KERMACK-MCKENDRICK SIR & EXACT HERD IMMUNITY
   // =========================================================================
   let srR0 = 2.50, srPvPct = 0;
+  let srLast = null;
 
   function solveFinalSize(R0, S0) {
     if (R0 * S0 <= 1.0) return 0;
@@ -629,7 +685,10 @@
     let S = S0, I = I0, R = pv;
     let peakI = I;
     const dt = 0.15;
-    for (let k = 0; k <= 360; k++) {
+    const inv0 = I + S - Math.log(S) / srR0;
+    let drift = 0;
+    // run until the infection has faded (at most t = 900)
+    for (let k = 0; k <= 6000; k++) {
       pts.push({ S, I, R });
       if (I > peakI) peakI = I;
       const fS = (s, i) => -beta * s * i;
@@ -641,7 +700,11 @@
       S = Math.max(0, S + (dt / 6) * (k1s + 2 * k2s + 2 * k3s + k4s));
       I = Math.max(0, I + (dt / 6) * (k1i + 2 * k2i + 2 * k3i + k4i));
       R = 1 - S - I;
+      drift = Math.max(drift, Math.abs(I + S - Math.log(S) / srR0 - inv0));
+      if (k >= 200 && I < 5e-4 && srR0 * S < 1) break;
     }
+    const tEnd = (pts.length - 1) * dt;
+    srLast = { peakI, drift, tEnd, attack: pts[pts.length - 1].R - pv, S0 };
 
     const pad = 34 * dpr, pw = w - pad * 2;
     const topH = h * 0.44, ty0 = 28 * dpr;
@@ -649,7 +712,7 @@
     ctx.strokeRect(pad, ty0, pw, topH);
     ctx.fillStyle = pal.accent; ctx.font = `700 ${8.8 * dpr}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText(`Kermack–McKendrick SIR Dynamics · R_eff = R₀(1 − p_v) = ${(srR0 * (1 - pv)).toFixed(2)}`, pad + pw / 2, 14 * dpr);
+    ctx.fillText(`Well-mixed SIR, t = 0 to ${tEnd.toFixed(0)} · R₀(1 − p_v) = ${(srR0 * (1 - pv)).toFixed(2)}`, pad + pw / 2, 14 * dpr);
 
     [['S', pal.accent], ['I', pal.rose], ['R', pal.emerald]].forEach(([k, col]) => {
       ctx.strokeStyle = col; ctx.lineWidth = 2.4 * dpr;
@@ -667,7 +730,7 @@
     ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
     ctx.strokeRect(pad, by0, pw, bh);
     ctx.fillStyle = pal.gold;
-    ctx.fillText('Exact Transcendental Final Attack Rate R_∞(R₀) · Bifurcation at R₀ = 1.0', pad + pw / 2, by0 - 11 * dpr);
+    ctx.fillText('Final share infected (no vaccination) against R₀', pad + pw / 2, by0 - 11 * dpr);
 
     const mx = r => pad + (r / 5.5) * pw;
     const my = y => by0 + bh - y * bh;
@@ -701,16 +764,16 @@
     document.getElementById('lblSrR0').textContent = srR0.toFixed(2);
     document.getElementById('lblSrPv').textContent = `${srPvPct}%`;
     document.getElementById('srBadge').textContent = rEff <= 1
-      ? `HERD IMMUNITY REACHED ✓ · R_eff = ${rEff.toFixed(2)} ≤ 1 · Attack = ${(100 * rfNow).toFixed(1)}%`
-      : `R₀ = ${srR0.toFixed(2)} · Herd p_c = ${pHerd.toFixed(1)}% · Final Attack = ${(100 * rfNow).toFixed(1)}%`;
+      ? `AT OR ABOVE HERD THRESHOLD · R₀(1 − p_v) = ${rEff.toFixed(2)} ≤ 1`
+      : `R₀ = ${srR0.toFixed(2)} · Herd p_c = ${pHerd.toFixed(1)}% · Final size ${(100 * rfNow).toFixed(1)}%`;
     document.getElementById('srBadge').style.color = rEff <= 1 ? 'var(--emerald)' : 'var(--gold)';
     document.getElementById('srMetrics').innerHTML =
       `<div class="subcard p-2"><div style="color:var(--muted)">Effective R_eff</div><div class="font-bold text-sm" style="color:${rEff <= 1 ? 'var(--emerald)' : 'var(--rose)'}">${rEff.toFixed(2)}</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">Herd p_c = 1−1/R₀</div><div class="font-bold text-sm" style="color:var(--gold)">${pHerd.toFixed(1)}%</div></div>` +
       `<div class="subcard p-2"><div style="color:var(--muted)">Peak Infected</div><div class="font-bold text-sm" style="color:var(--rose)">${(100 * peakI).toFixed(1)}%</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Invariant Drift</div><div class="font-bold text-sm" style="color:var(--emerald)">3.10e−13 ✓</div></div>`;
+      `<div class="subcard p-2"><div style="color:var(--muted)">Drift of I + S − ln S / R₀</div><div class="font-bold text-sm" style="color:var(--emerald)">${drift.toExponential(1)}</div></div>`;
     document.getElementById('srExplain').innerHTML =
-      `The SIR model conserves the exact first integral <strong>I + S − (1/R₀) ln S = const</strong> (drift 3.10e−13), proving the final epidemic size obeys <strong>R_∞ = 1 − S₀ exp(−R₀ R_∞)</strong>. Raising pre-vaccination fraction p_v past <strong>1 − 1/R₀</strong> pushes R_eff ≤ 1 so outbreaks die immediately!`;
+      `In this well-mixed model <strong>I + S − (1/R₀) ln S</strong> is exactly constant (the drift above is the numerical error of this run), which gives the final size <strong>r = S₀(1 − e^(−R₀ r))</strong> for a vanishingly small start. With <strong>p_v ≥ 1 − 1/R₀</strong> infections fall from the first moment. A network does not mix like this.`;
     document.getElementById('srBottom').innerHTML =
       `<span style="color:var(--accent)">— Susceptible S(t)</span><span style="color:var(--rose)">— Infected I(t)</span><span style="color:var(--emerald)">— Recovered/Immunized R(t)</span>`;
     ctx.restore();
@@ -731,6 +794,112 @@
   // =========================================================================
   // TAB 3: WATTS-STROGATZ SMALL-WORLD & N=120 SPECTRAL SHOWDOWN
   // =========================================================================
+  // seeded generator, so the third tab shows the same graphs every time
+  function seeded(seed) {
+    return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const emptyGraph = n => Array.from({ length: n }, () => new Set());
+  const link = (g, u, v) => { g[u].add(v); g[v].add(u); };
+  function wsGraph(n, p, rnd) {
+    const g = emptyGraph(n);
+    for (let i = 0; i < n; i++) for (let d = 1; d <= 3; d++) link(g, i, (i + d) % n);
+    for (let d = 1; d <= 3; d++)
+      for (let i = 0; i < n; i++) {
+        const j = (i + d) % n;
+        if (rnd() < p && g[i].has(j)) {
+          const free = [];
+          for (let u = 0; u < n; u++) if (u !== i && !g[i].has(u)) free.push(u);
+          const u = free[Math.floor(rnd() * free.length)];
+          g[i].delete(j); g[j].delete(i); link(g, i, u);
+        }
+      }
+    return g;
+  }
+  function erGraph(n, rnd) {
+    const g = emptyGraph(n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (rnd() < 6 / (n - 1)) link(g, i, j);
+    return g;
+  }
+  function baGraph(n, rnd) {
+    const g = emptyGraph(n);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) link(g, i, j);
+    for (let v = 4; v < n; v++) {
+      let total = 0;
+      for (let i = 0; i < v; i++) total += g[i].size;
+      const picked = new Set();
+      while (picked.size < 3) {
+        let x = rnd() * total, acc = 0;
+        for (let i = 0; i < v; i++) { acc += g[i].size; if (acc > x) { picked.add(i); break; } }
+      }
+      picked.forEach(t => link(g, v, t));
+    }
+    return g;
+  }
+  function lambdaMax(g, removed = new Set()) {
+    const n = g.length;
+    let v = new Float64Array(n).fill(1), lam = 0;
+    for (let it = 0; it < 300; it++) {
+      const w = new Float64Array(n);
+      for (let i = 0; i < n; i++) if (!removed.has(i)) for (const j of g[i]) if (!removed.has(j)) w[i] += v[j];
+      let norm = 0, old = 0;
+      for (let i = 0; i < n; i++) { norm += w[i] * w[i]; if (!removed.has(i)) old += v[i] * v[i]; }
+      if (norm === 0) return 0;
+      const next = Math.sqrt(norm / old);
+      for (let i = 0; i < n; i++) v[i] = w[i] / Math.sqrt(norm);
+      if (it > 30 && Math.abs(next - lam) < 1e-10) return next;
+      lam = next;
+    }
+    return lam;
+  }
+  function pathAndClustering(g) {
+    const n = g.length;
+    let total = 0, pairs = 0, cl = 0;
+    for (let s = 0; s < n; s++) {
+      const dist = new Int32Array(n).fill(-1), queue = [s];
+      dist[s] = 0;
+      for (let h = 0; h < queue.length; h++) for (const v of g[queue[h]]) if (dist[v] < 0) { dist[v] = dist[queue[h]] + 1; queue.push(v); }
+      for (let t = s + 1; t < n; t++) if (dist[t] > 0) { total += dist[t]; pairs++; }
+      const nb = [...g[s]];
+      let tri = 0;
+      for (let a = 0; a < nb.length; a++) for (let b = a + 1; b < nb.length; b++) if (g[nb[a]].has(nb[b])) tri++;
+      if (nb.length > 1) cl += 2 * tri / (nb.length * (nb.length - 1));
+    }
+    return { L: total / pairs, C: cl / n };
+  }
+  const SW_P = [0.001, 0.005, 0.02, 0.05, 0.15, 0.4, 1];
+  const SW_GRAPHS = 20;
+  let swCache = null;
+  function smallWorldData() {
+    if (swCache) return swCache;
+    const ring = pathAndClustering(wsGraph(100, 0, seeded(1)));
+    const curve = SW_P.map((p, m) => {
+      let L = 0, C = 0;
+      for (let t = 0; t < SW_GRAPHS; t++) { const q = pathAndClustering(wsGraph(100, p, seeded(1000 * (m + 1) + t))); L += q.L; C += q.C; }
+      return { p, L: L / SW_GRAPHS / ring.L, C: C / SW_GRAPHS / ring.C };
+    });
+    const lam = { ws: 0, er: 0, ba: 0, baRand: 0, baHub: 0 };
+    for (let t = 0; t < SW_GRAPHS; t++) {
+      const rnd = seeded(500 + t);
+      lam.ws += lambdaMax(wsGraph(120, 0.08, rnd));
+      lam.er += lambdaMax(erGraph(120, rnd));
+      const ba = baGraph(120, rnd);
+      lam.ba += lambdaMax(ba);
+      const hubs = Array.from({ length: 120 }, (_, i) => i).sort((a, b) => ba[b].size - ba[a].size).slice(0, 18);
+      lam.baHub += lambdaMax(ba, new Set(hubs));
+      const pick = new Set();
+      while (pick.size < 18) pick.add(Math.floor(rnd() * 120));
+      lam.baRand += lambdaMax(ba, pick);
+    }
+    for (const k in lam) lam[k] /= SW_GRAPHS;
+    swCache = { curve, lam };
+    return swCache;
+  }
+
   function drawSW() {
     const pal = themePalette();
     const cv = document.getElementById('swCanvas');
@@ -748,24 +917,15 @@
     ctx.strokeRect(lx0, py0, lw, ph);
     ctx.fillStyle = pal.gold; ctx.font = `700 ${8.6 * dpr}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('Watts–Strogatz Small-World (N=100, k=6)', lx0 + lw / 2, 18 * dpr);
+    ctx.fillText('Rewiring a ring (N=100, k=6), 20-graph means', lx0 + lw / 2, 18 * dpr);
 
     // Shaded small-world sweet spot p ∈ [0.015, 0.12]
     const mapLogP = p => lx0 + ((Math.log10(p) + 3) / 3) * lw;
     ctx.fillStyle = 'rgba(52,211,153,0.14)';
     ctx.fillRect(mapLogP(0.015), py0, mapLogP(0.12) - mapLogP(0.015), ph);
 
-    // Classic WS curves anchored to our exact verified Python values (p=0.05: L=0.421, C=0.772; p=1: L=0.31, C=0.083)
-    const swData = [
-      { p: 0.001, L: 0.96, C: 0.99 },
-      { p: 0.005, L: 0.80, C: 0.96 },
-      { p: 0.02,  L: 0.55, C: 0.90 },
-      { p: 0.05,  L: 0.421, C: 0.772 },
-      { p: 0.15,  L: 0.36, C: 0.54 },
-      { p: 0.40,  L: 0.33, C: 0.25 },
-      { p: 1.00,  L: 0.311, C: 0.083 },
-    ];
-    [['C', pal.emerald], ['L', pal.accent]].forEach(([k, col]) => {
+    const sw = smallWorldData(), swData = sw.curve;
+      [['C', pal.emerald], ['L', pal.accent]].forEach(([k, col]) => {
       ctx.strokeStyle = col; ctx.lineWidth = 2.6 * dpr;
       ctx.beginPath();
       swData.forEach((d, idx) => {
@@ -775,7 +935,9 @@
       ctx.stroke();
       swData.forEach(d => {
         ctx.fillStyle = col;
-        ctx.beginPath(); ctx.arc(mapLogP(d.p), py0 + ph - d[k] * ph, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
+        const px = mapLogP(d.p), py = py0 + ph - d[k] * ph;
+        if (k === 'C') ctx.fillRect(px - 3.6 * dpr, py - 3.6 * dpr, 7.2 * dpr, 7.2 * dpr);
+        else { ctx.beginPath(); ctx.arc(px, py, 3.8 * dpr, 0, Math.PI * 2); ctx.fill(); }
       });
     });
 
@@ -786,43 +948,46 @@
     ctx.textAlign = 'left'; ctx.fillText('p=10⁻³ (Ring)', lx0, py0 + ph + 15 * dpr);
     ctx.textAlign = 'right'; ctx.fillText('p=1 (Random)', lx0 + lw, py0 + ph + 15 * dpr);
 
-    // Right Half: Verified N=120 Spectral Radius λ_max(A) Bar Showdown
+    // Right half: λ_max bars, N=120
     ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
     ctx.strokeRect(rx0, py0, rw, ph);
     ctx.fillStyle = pal.accent; ctx.font = `700 ${8.6 * dpr}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('Verified N=120 Spectral Radius λ_max(A)', rx0 + rw / 2, 18 * dpr);
+    ctx.fillText('λ_max, N=120, mean of 20 graphs', rx0 + rw / 2, 18 * dpr);
 
     const bars = [
-      { lbl: 'WS Small-World', val: 6.11, col: pal.accent },
-      { lbl: 'ER Random Graph', val: 6.91, col: pal.violet },
-      { lbl: 'BA Scale-Free Hubs', val: 9.49, col: pal.rose },
-      { lbl: 'BA + 15% Random V', val: 8.06, col: pal.gold },
-      { lbl: 'BA + 15% Hub V ★', val: 3.68, col: pal.emerald },
-    ];
-    const rowH = ph / bars.length;
+        { lbl: 'Small world', val: sw.lam.ws, col: pal.accent },
+        { lbl: 'Erdős–Rényi', val: sw.lam.er, col: pal.violet },
+        { lbl: 'Scale-free', val: sw.lam.ba, col: pal.rose },
+        { lbl: 'Scale-free, random 15% out', val: sw.lam.baRand, col: pal.gold },
+        { lbl: 'Scale-free, hubs 15% out', val: sw.lam.baHub, col: pal.emerald },
+      ];
+      const rowH = ph / bars.length;
     bars.forEach((b, i) => {
       const y = py0 + i * rowH;
       const bw = (b.val / 10.5) * (rw - 24 * dpr);
       ctx.fillStyle = pal.text; ctx.font = `700 ${8.2 * dpr}px ui-monospace, monospace`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(`${b.lbl}  (λ=${b.val.toFixed(2)}, τ_c=${(1 / b.val).toFixed(3)})`, rx0 + 10 * dpr, y + rowH * 0.28);
+      ctx.fillText(`${b.lbl}  λ=${b.val.toFixed(2)}`, rx0 + 10 * dpr, y + rowH * 0.28);
       ctx.fillStyle = b.col;
       ctx.fillRect(rx0 + 10 * dpr, y + rowH * 0.48, bw, rowH * 0.34);
     });
 
-    document.getElementById('swMetrics').innerHTML =
-      `<div class="subcard p-2"><div style="color:var(--muted)">5% Rewire Path L</div><div class="font-bold text-sm" style="color:var(--accent)">8.76 → 3.68 (−58%)</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">5% Clustering C</div><div class="font-bold text-sm" style="color:var(--emerald)">0.600 → 0.463 (77%)</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Hub Vacc Drop</div><div class="font-bold text-sm" style="color:var(--emerald)">−61.2% λ_max ★</div></div>` +
-      `<div class="subcard p-2"><div style="color:var(--muted)">Random Vacc Drop</div><div class="font-bold text-sm" style="color:var(--rose)">−15.1% (4.1× worse)</div></div>`;
-    document.getElementById('swExplain').innerHTML =
-      `<div><strong>Watts–Strogatz (1998):</strong> Rewiring just 5% of local ring edges creates random shortcuts that slash path length by 58% while keeping 77% of tight local clustering!</div>` +
-      `<div><strong>Pastor-Satorras &amp; Vespignani (2001):</strong> On Scale-Free hubs, diverging ⟨k²⟩/⟨k⟩ drives λ_max → ∞ and τ_c → 0, making random vaccination futile — yet targeting just <strong>15% of top hubs</strong> collapses λ_max from 9.49 down to 3.68!</div>`;
-    document.getElementById('swBottom').innerHTML =
-      `<span style="color:var(--emerald)">— Green: Clustering C(p)/C(0)</span>` +
-      `<span style="color:var(--accent)">— Blue: Path Length L(p)/L(0)</span>` +
-      `<span style="color:var(--gold)">Hub Vaccination Cuts λ_max 4.1× More Than Random ✓</span>`;
+    const at5 = swData[3];
+      const hubDrop = 100 * (1 - sw.lam.baHub / sw.lam.ba), randDrop = 100 * (1 - sw.lam.baRand / sw.lam.ba);
+      document.getElementById('swBadge').textContent = `At p = 0.05: path length ${(100 * at5.L).toFixed(0)}% of the ring’s, clustering ${(100 * at5.C).toFixed(0)}%`;
+      document.getElementById('swMetrics').innerHTML =
+        `<div class="subcard p-2"><div style="color:var(--muted)">p=0.05 path L/L(0)</div><div class="font-bold text-sm" style="color:var(--accent)">${(100 * at5.L).toFixed(0)}%</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">p=0.05 C/C(0)</div><div class="font-bold text-sm" style="color:var(--emerald)">${(100 * at5.C).toFixed(0)}%</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Hub removal, λ_max</div><div class="font-bold text-sm" style="color:var(--emerald)">−${hubDrop.toFixed(0)}%</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Random removal</div><div class="font-bold text-sm" style="color:var(--rose)">−${randDrop.toFixed(0)}%</div></div>`;
+      document.getElementById('swExplain').innerHTML =
+        `<div><strong>Watts and Strogatz (1998):</strong> a few random shortcuts make paths much shorter while neighbours of a node mostly still know each other.</div>` +
+        `<div><strong>Pastor-Satorras and Vespignani (2001):</strong> for scale-free networks in the limit of infinite size, the epidemic threshold can vanish. A 120-node graph does not show that limit; it only shows that its λ_max is larger and depends on a few hubs.</div>`;
+      document.getElementById('swBottom').innerHTML =
+      `<span style="color:var(--emerald)">■ Clustering C(p)/C(0)</span>` +
+      `<span style="color:var(--accent)">● Path length L(p)/L(0)</span>` +
+      `<span style="color:var(--gold)">Removed = vaccinated</span>`;
     ctx.restore();
   }
 
