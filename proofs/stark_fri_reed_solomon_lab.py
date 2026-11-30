@@ -20,15 +20,25 @@ primitive root g = 3):
      - Folds 64 -> 32 -> 16 -> 8 -> 4 domain evaluations (degree 8 -> 4 -> 2 -> 1 -> 0) via
        f_{r+1}(x^2) = (f_r(x)+f_r(-x))/2 + alpha_r*(f_r(x)-f_r(-x))/(2x).
      - Honest Q(x) collapses to a SINGLE CONSTANT across all 4 terminal points (0 variance)
-       with 100% collinearity consistency; tampered Q_fake(x) stays non-constant (REJECTED!).
-  4. Post-Quantum Soundness & O(log^2 T) Proof Verification Scaling:
-     - Verifies soundness error rho^q = (1/8)^q (< 2^{-128} at q = 43 queries) and
-       polylogarithmic Merkle+FRI proof size vs linear trace size T.
+       (the fold/line identity holds for ANY word, so it
+       is not a test); tampered Q_fake(x) stays non-constant (REJECTED!).
+  4. Where the guarantees stop: four folds to a constant accept every degree up to 15,
+     not only 8; and a degree-63 word built for one known first challenge passes.  With
+     challenges drawn from F_65537 that is a chance of about 1 in 65536 per draw,
+     whatever the number of queries, so (1/rho)^q is not the soundness of this toy.
+  5. The page's code agrees with this script on the folds and on both test words.
+
+This is not a proof system: no commitment is checked against queries, nothing is
+zero-knowledge, and no published FRI soundness theorem is tested.
 """
 
 import hashlib
 import math
 import random
+import json
+import shutil
+import subprocess
+from pathlib import Path
 
 P = 65537  # Fermat prime F_4 = 2^16 + 1
 G = 3      # Primitive root of F_65537^* (order = 65536 = 2^16)
@@ -361,18 +371,102 @@ def run_all_verifications():
     print(f"  Terminal |D_4|=4 layer -> Honest: {ev_h} (EXACT CONSTANT ✓) | Fake: {ev_f} ({fake_unique} distinct values -> REJECTED!)")
 
     # ------------------------------------------------------------------
-    # 4. SOUNDNESS & LOG^2(T) SCALING CHECK
+    # 4. WHERE THE GUARANTEES STOP
     # ------------------------------------------------------------------
-    print("\n[4] FRI SOUNDNESS & POST-QUANTUM SCALING")
-    rho = 1.0 / BLOWUP
-    q_128 = math.ceil(128.0 / (-math.log2(rho)))  # ceil(128 / 3) = 43 queries
-    soundness_err = rho ** q_128
-    assert soundness_err <= 2.0 ** (-128)
-    print(f"  Rate rho = 1/{BLOWUP} (3 bits/query): {q_128} FRI queries -> cheating prob <= {soundness_err:.3e} (< 2^-128!)")
-    print("  Transparent (0 trusted setup) · Hash-only (Post-Quantum immune to Shor!)")
+    print("\n[4] LIMITS OF THIS FOLD TEST")
+
+    def fold_all(word, chal):
+        dom, ev = list(D), list(word)
+        for a in chal:
+            dom, ev, _ = fri_fold_round(dom, ev, a)
+        return ev
+
+    accepted = {}
+    for d in (9, 12, 15, 16, 20):
+        coeffs = [rng.randrange(1, P) for _ in range(d + 1)]
+        accepted[d] = len(set(fold_all([poly_eval(coeffs, x) for x in D], alphas))) == 1
+    print(f"  random polynomials accepted by degree: {accepted}")
+    assert accepted[9] and accepted[12] and accepted[15] and not accepted[16] and not accepted[20]
+
+    # f(x) = gE(x^2) + x gO(x^2) with gE = L - a*gO folds with challenge a to L (degree <= 7)
+    a1 = alphas[0]
+    g_odd = [rng.randrange(1, P) for _ in range(32)]
+    low = [rng.randrange(P) for _ in range(8)]
+    g_even = [((low[k] if k < 8 else 0) - a1 * g_odd[k]) % P for k in range(32)]
+    lucky = [(poly_eval(g_even, x * x % P) + x * poly_eval(g_odd, x * x % P)) % P for x in D]
+    lucky_deg = poly_deg(coset_interpolate(lucky, G, omega_d))
+    passes = len(set(fold_all(lucky, alphas))) == 1
+    fails = len(set(fold_all(lucky, [a1 + 1] + alphas[1:]))) > 1
+    print(f"  word of degree {lucky_deg} built for alpha1 = {a1}: accepted = {passes}; with alpha1+1 rejected = {fails}")
+    assert lucky_deg == 63 and passes and fails
+    print(f"  so the error is at least 1/{P - 1} (about {math.log2(P - 1):.0f} bits), however many queries are made")
+
+    verify_page(D, eval_Q_honest, ev_h, alphas, omega_d)
+
     print("\n" + "=" * 74)
-    print("ALL LAB #90 STARK / FRI / REED-SOLOMON PROOFS VERIFIED SUCCESSFULLY!")
+    print("ALL LAB #90 CHECKS PASSED")
     print("=" * 74)
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['alphas', 'runFriCascade', 'HONEST_AIR', 'HONEST_TRACE', 'buildAirPipeline', 'makeWord'];
+Object.assign(box, box.window); box.window = box;
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { alphas: [...x.alphas], words: {} };
+const term = ev => x.runFriCascade(ev, x.alphas).layers[4].evals;
+out.honest = term(x.HONEST_AIR.evalQ);
+out.honestQ = x.HONEST_AIR.evalQ;
+for (const m of ['cheat4', 'cheat2']) { const tr = [...x.HONEST_TRACE]; if (m === 'cheat4') tr[4]++; else tr[2] += 7; out.words[m] = x.buildAirPipeline(tr).evalQ; }
+out.words.deg12 = x.makeWord('deg12');
+out.words.lucky = x.makeWord('lucky');
+out.terms = {};
+for (const k in out.words) out.terms[k] = term(out.words[k]);
+out.luckyOther = x.runFriCascade(out.words.lucky, [4864, ...x.alphas.slice(1)]).layers[4].evals;
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page(D, eval_Q_honest, terminal, alphas, omega_d):
+    html, got = run_page("stark_fri_reed_solomon_viz.html")
+    for old in ("POST-QUANTUM SOUNDNESS ACHIEVED", "PQ Safe", "164×", "Collinearity Checks", "6 hops", "Merkle Auth Path"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html
+    if got is None:
+        return
+    assert got["alphas"] == alphas and got["honestQ"] == eval_Q_honest and got["honest"] == terminal
+    deg = {k: poly_deg(coset_interpolate(w, G, omega_d)) for k, w in got["words"].items()}
+    distinct = {k: len(set(v)) for k, v in got["terms"].items()}
+    print(f"[5] page words: degrees {deg}; distinct values in the last layer {distinct}")
+    assert deg["cheat4"] > 15 and distinct["cheat4"] > 1 and distinct["cheat2"] > 1
+    assert deg["deg12"] == 12 and distinct["deg12"] == 1
+    assert deg["lucky"] == 63 and distinct["lucky"] == 1 and len(set(got["luckyOther"])) > 1
 
 
 if __name__ == "__main__":

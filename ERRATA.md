@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 and 89 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 and 90 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1032,6 +1032,17 @@ LLL’s behaviour, the Babai comparison, decryption at σ = 1.5, the failure of 
 | E352 | At the default “H ≈ 0.015” and Babai fails “>98%” | At the default shear H ≈ 0.064; the failure rate is now computed on the page (about 96%) | Page, script |
 | E353 | “Fibonacci (det = −1)”; LLL gives a “near-orthogonal” basis | The determinant’s sign alternates with k; the reduced hexagonal basis meets at 60° | Page, script |
 | E354 | Typed bit-security bars (“ML-KEM-768 quantum ~2^186”, “128-bit PQ safe”), “Verified Python benchmarks”, LLL factor 1.0219ⁿ putting ML-KEM beyond reach | Nothing computed these. Replaced by measured success of this attack against n; security of real parameters is stated as a conjecture | Page, `data/` |
+
+### Lab 90 (a toy STARK: quotient degree and FRI folding)
+
+The exact division, the degree jump from 8 to 63 on tampering, the four folds and the script’s SHA-256 Merkle tree are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E355 | “43 queries < 2⁻¹²⁸”; “128-bit post-quantum soundness achieved” | Challenges are single elements of F_65537: a degree-63 word built for the right first challenge is accepted, about 1 in 65536, whatever the query count. The page now shows that word | Page, script, `data/` |
+| E356 | The cascade checks degree ≤ 8 at rate 1/8 | Four folds to a constant accept every degree up to 15 (rate 1/4). A degree-12 test word was added | Page, script, `data/` |
+| E357 | “60/60 collinearity checks” as verification; a degree-7 bound “forces 64/64” | The fold/line equality is an identity true for any word. The bound forces at least 57 of 64; all 64 differ in this instance | Page, script |
+| E358 | A “6-hop Merkle path ✓” on the page; “164× faster”; “zero-knowledge” header | The page built no tree (the row was a non-cryptographic hash); the speed-up came from an assumed cost model; nothing here is zero-knowledge | Page |
 
 ### Concept pass on labs 1–8
 
