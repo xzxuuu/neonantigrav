@@ -2,33 +2,29 @@
 """
 Lab #99 — Mechanistic World Models, Diffusion Flow-Matching & Neural ODEs (AI & Mind)
 =====================================================================================
-Rigorous numerical & analytical verification of 4 pillars of modern continuous-time AI:
-  1. Conditional Flow Matching (CFM) & Rectified Flow Straightening:
-     Exact closed-form marginal velocity field v*(x,t) = E[X_1 - X_0 | X_t = x] for a
-     Gaussian-mixture target (8-mode ring). Verifies the continuity equation
-     d_t p_t + div(p_t v*) = 0 to machine precision (~1e-14), strict transport-cost
-     reduction E||Z_1 - Z_0||^2 < E||X_1 - X_0||^2 under 1-Rectify, and path
-     straightening + 1-step Euler error collapse under 2-Rectify (Reflow).
-  2. Neural ODE Adjoint Sensitivity & Instantaneous Change of Variables:
-     Implements Chen et al. (2018) O(1)-memory backward adjoint ODE
-     da/dt = -a^T (df/dz), dL/dtheta = -int a^T (df/dtheta) dt, verifying exact
-     gradient agreement with central finite differences (< 1e-8) and verifying
-     Liouville's instantaneous change-of-variables d(log p)/dt = -Tr(df/dz) against
-     the exact flow-map Jacobian log|det(dz_1/dz_0)| (< 1e-7).
-  3. Variance-Preserving (VP) Diffusion PF-ODE vs OT Flow Matching:
-     Compares the curved VP-SDE Probability Flow ODE against straight linear OT
-     Flow Matching between identical source N(0, I) and 8-mode target, proving
-     > 3x lower trajectory curvature and dramatically sharper few-step (NFE=4)
-     Euler generation for Flow Matching.
-  4. Mechanistic Latent World Model (Symplectic HNN vs Unconstrained Neural ODE):
-     Trains both an unconstrained Neural ODE and a Hamiltonian Neural ODE
-     (dq/dt = dH/dp, dp/dt = -dH/dq) on nonlinear pendulum observations in an
-     entangled latent basis. Verifies exact Liouville zero-divergence (Tr J = 0
-     to 1e-15), > 20x lower long-horizon energy drift for the Hamiltonian world
-     model, and linear-probe recovery (R^2 > 0.999) of physical state & energy.
+Numerical examples of four continuous-time models (no neural network is trained for
+flows or for the pendulum):
+  1. Flow matching onto an 8-mode Gaussian ring: closed-form marginal velocity (continuity
+     equation checked by finite differences), 1-rectified transport cost, and a kernel/RBF
+     regression "reflow". Straightness and SAMPLE QUALITY are reported separately: the reflow
+     is straighter but misses the modes.
+  2. Neural ODE (38 weights): backward adjoint gradient against finite differences, and the
+     trace formula for the change of density against the flow-map Jacobian.
+  3. VP-diffusion probability-flow ODE against the flows: curvature, error against each
+     method's own endpoint, and distance of 4-step samples to the modes.
+  4. Pendulum: two ridge fits on 64 radial basis functions to noisy (dq/dt, dp/dt), one
+     restricted to J grad H. Divergence, energy drift over several data seeds, drift of the
+     learned H, and correlation of learned and true H away from the training points.
+  5. The page: its fits against this script's solver on the page's own data, and its
+     sample-quality readouts.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -197,6 +193,10 @@ def run_module1_cfm_rectified_flow():
     assert cost_rect1 < 0.70 * cost_indep, "1-Rectify did not strictly reduce transport cost"
     assert straight2 < 0.25 * straight1, "2-Rectify did not dramatically straighten trajectories"
     assert err_e1_r2 < 0.35 * err_e1_r1, "2-Rectify 1-step Euler did not crush 1-Rectify 1-step Euler"
+    centre = float(np.mean(np.linalg.norm(x0 + v0_r1, axis=1)))
+    print(f"  [1D] Note: one exact step from t=0 lands near the ring's centre (mean radius {centre:.2f}), so the "
+          f"1-rectified 1-step error is about the ring radius by construction")
+    assert centre < 0.5
     print("  [PASS] Module 1: Continuity Eq, OT Cost Reduction & Reflow Straightening Verified!\n")
     return mus, weights, sigma1, x0, v_reflow
 
@@ -415,152 +415,214 @@ def run_module3_diffusion_vs_flow_matching(mus, weights, sigma1, x0_ring, v_refl
     err4_vp_r = float(np.mean(np.linalg.norm(euler_nfe(vp_ring_fn, x0_r, 4) - x_vp_r, axis=1)))
     err4_rf_r = float(np.mean(np.linalg.norm(euler_nfe(v_reflow, x0_r, 4) - x_rf_r, axis=1)))
 
-    print(f"  [3A] Gaussian Transport: OT-FM 1-Step Euler Err = {err_ot_1step:.2e} (exact 0!) vs VP-DDPM curv={curv_vp_s:.3f}, NFE=4 err={err4_vp_s:.4f}")
+    def to_modes(x):
+        return float(np.mean(np.min(np.linalg.norm(x[:, None, :] - mus[None, :, :], axis=2), axis=1)))
+
+    def cfm_fn(z, t):
+        return cfm_marginal_density_and_velocity(z, t, mus, weights, 1.0, sigma1)[1]
+
+    ref_rng = np.random.default_rng(5)
+    true_sample = mus[ref_rng.integers(0, len(mus), 20000)] + sigma1 * ref_rng.normal(size=(20000, 2))
+    quality = {"true": to_modes(true_sample)}
+    for name, fn in (("VP", vp_ring_fn), ("1-rect", cfm_fn), ("reflow", v_reflow)):
+        quality[name + "@4"] = to_modes(euler_nfe(fn, x0_r, 4))
+        quality[name + "@50"] = to_modes(rk4_vel(fn, x0_r, n_steps=50)[0])
+    print("  [3C] Mean distance to nearest mode: " + ", ".join(f"{k} {v:.3f}" for k, v in quality.items()))
+    assert quality["1-rect@4"] < 0.8 * quality["reflow@4"] < quality["VP@4"], "at 4 steps 1-rectified is best"
+    assert quality["reflow@50"] > 1.5 * quality["true"], "the regression reflow misses the modes even at 50 steps"
+    assert abs(quality["1-rect@50"] - quality["true"]) < 0.05
+
+    print(f"  [3A] Gaussian Transport: OT-FM 1-Step Euler Err = {err_ot_1step:.2e} (an identity for a straight path) vs VP-DDPM curv={curv_vp_s:.3f}, NFE=4 err={err4_vp_s:.4f}")
     print(f"  [3B] 8-Mode Ring Curvature S(Z) : VP-DDPM={curv_vp_r:.4f} vs 2-Rectified Flow={curv_rf_r:.4f} ({curv_vp_r/curv_rf_r:.1f}x straighter!)")
-    print(f"  [3B] 8-Mode Ring NFE=4 Euler Err: VP-DDPM={err4_vp_r:.4f} vs 2-Rectified Flow={err4_rf_r:.4f} ({err4_vp_r/err4_rf_r:.1f}x sharper!)")
+    print(f"  [3B] 8-Mode Ring NFE=4 Euler Err: VP-DDPM={err4_vp_r:.4f} vs 2-Rectified Flow={err4_rf_r:.4f} (error against each method's OWN endpoint, not sample quality)")
 
     assert err_ot_1step < 1e-13, f"Exact Gaussian OT-FM 1-step failed: {err_ot_1step}"
     assert curv_vp_r > 20.0 * curv_rf_r, f"Expected VP-DDPM curvature >> 2-Rectify: {curv_vp_r} vs {curv_rf_r}"
     assert err4_vp_r > 5.0 * err4_rf_r, f"Expected 2-Rectify NFE=4 >> VP-DDPM: {err4_rf_r} vs {err4_vp_r}"
-    print("  [PASS] Module 3: OT & Rectified Flow Crush VP-DDPM Diffusion in Straightness & Few-Step NFE!\n")
+    print("  [PASS] Module 3: straightness, own-endpoint error and sample quality recorded separately\n")
 
 
 # =============================================================================
 # MODULE 4: MECHANISTIC WORLD MODEL (SYMPLECTIC HNN vs UNCONSTRAINED NEURAL ODE)
 # =============================================================================
-def run_module4_mechanistic_world_model():
+def true_H(q, p):
+    return 0.5 * p * p + (1.0 - np.cos(q))
+
+
+N_C, BW, LAM = 64, 1.05, 5e-4
+
+
+def basis(z, centers):
+    diff = z[:, None, :] - centers[None, :, :]
+    phi = np.exp(-0.5 * np.sum(diff ** 2, axis=2) / BW ** 2)
+    return phi, -diff[:, :, 0] / BW ** 2 * phi, -diff[:, :, 1] / BW ** 2 * phi
+
+
+def fit_pendulum(centers, z, dz):
+    """Ridge fits on the same data: Hamiltonian (field J grad H) and unconstrained."""
+    phi, dq, dp = basis(z, centers)
+    A = np.vstack([dp, -dq])
+    y = np.concatenate([dz[:, 0], dz[:, 1]])
+    w_h = np.linalg.solve(A.T @ A + LAM * np.eye(N_C), A.T @ y)
+    w_o = np.linalg.solve(phi.T @ phi + LAM * np.eye(N_C), phi.T @ dz)
+    return w_h, w_o
+
+
+def make_data(seed, sigma=0.06, n=420):
+    rng = np.random.default_rng(seed)
+    q = rng.uniform(-2.1, 2.1, size=n)
+    p = rng.uniform(-1.9, 1.9, size=n)
+    z = np.stack([q, p], axis=1)
+    centers = rng.uniform([-2.3, -2.1], [2.3, 2.1], size=(N_C, 2))
+    dz = np.stack([p, -np.sin(q)], axis=1) + rng.normal(0.0, sigma, size=(n, 2))
+    return centers, z, dz
+
+
+def rollout(rhs, z0, dt=0.04, steps=2500):
+    z = np.array(z0, float)
+    traj = [z.copy()]
+    for _ in range(steps):
+        k1 = rhs(z)
+        k2 = rhs(z + 0.5 * dt * k1)
+        k3 = rhs(z + 0.5 * dt * k2)
+        k4 = rhs(z + dt * k3)
+        z = z + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        traj.append(z.copy())
+    return np.array(traj)
+
+
+def fields(centers, w_h, w_o):
+    def f_h(z):
+        _, dq, dp = basis(z[None, :], centers)
+        return np.array([float(dp[0] @ w_h), float(-dq[0] @ w_h)])
+
+    def f_o(z):
+        return basis(z[None, :], centers)[0][0] @ w_o
+
+    return f_h, f_o
+
+
+def run_module4_pendulum_models():
     print("=" * 76)
-    print("MODULE 4: Mechanistic World Model (Symplectic HNN vs Standard Neural ODE)")
+    print("MODULE 4: Pendulum models: Hamiltonian fit vs unconstrained fit")
     print("=" * 76)
-    # True physical world: Nonlinear Pendulum H(q, p) = 0.5 * p^2 + (1 - cos q)
-    # Vector field: dq/dt = p,  dp/dt = -sin(q)
-    rng = np.random.default_rng(77)
-
-    def true_H(q, p):
-        return 0.5 * p * p + (1.0 - np.cos(q))
-
-    def true_rhs(z):
-        return np.stack([z[:, 1], -np.sin(z[:, 0])], axis=1)
-
-    # Training observations on phase space box (q in [-2.2, 2.2], p in [-2.0, 2.0])
-    # Observed through an arbitrary invertible 2x2 mixing matrix M (entangled latent coordinates!)
-    M_mix = np.array([[0.85, 0.52], [-0.45, 0.90]])
-    M_inv = np.linalg.inv(M_mix)
-
-    N_tr = 420
-    q_tr = rng.uniform(-2.1, 2.1, size=N_tr)
-    p_tr = rng.uniform(-1.9, 1.9, size=N_tr)
-    z_tr = np.stack([q_tr, p_tr], axis=1)
-    dz_tr = true_rhs(z_tr)
-
-    # 1. Symplectic Hamiltonian World Model: learn scalar energy H_theta(q, p) via RBF basis
-    #    => vector field is STRICTLY symplectic: f_H(q, p) = [dH/dp, -dH/dq], so div(f_H) === 0 ALWAYS!
-    n_c = 64
-    centers = rng.uniform([-2.3, -2.1], [2.3, 2.1], size=(n_c, 2))
-    bw = 1.05
-    inv_bw2 = 1.0 / (bw * bw)
-
-    def hnn_design_grad(z):
-        # For phi_j(z) = exp(-0.5 * ||z - c_j||^2 / bw^2):
-        # dphi_j/dq = -(q - c_jq)/bw^2 * phi_j,  dphi_j/dp = -(p - c_jp)/bw^2 * phi_j
-        # Symplectic field contribution of basis j: [dphi_j/dp, -dphi_j/dq]
-        diff = z[:, None, :] - centers[None, :, :]  # (N, C, 2)
-        phi = np.exp(-0.5 * np.sum(diff ** 2, axis=2) * inv_bw2)  # (N, C)
-        dphi_dq = -diff[:, :, 0] * inv_bw2 * phi
-        dphi_dp = -diff[:, :, 1] * inv_bw2 * phi
-        return phi, dphi_dq, dphi_dp
-
-    _, dphi_dq_tr, dphi_dp_tr = hnn_design_grad(z_tr)
-    # Stack [dphi/dp; -dphi/dq] to regress [dq/dt; dp/dt] with realistic observation noise
-    obs_noise = rng.normal(0.0, 0.06, size=dz_tr.shape)
-    dz_noisy = dz_tr + obs_noise
-    A_hnn = np.vstack([dphi_dp_tr, -dphi_dq_tr])  # (2N, C)
-    y_hnn = np.concatenate([dz_noisy[:, 0], dz_noisy[:, 1]])
-    w_hnn = np.linalg.solve(A_hnn.T @ A_hnn + 5e-4 * np.eye(n_c), A_hnn.T @ y_hnn)
-
-    # 2. Unconstrained Neural ODE (same RBF capacity, learns dq/dt and dp/dt independently without J-structure!)
-    Phi_tr, _, _ = hnn_design_grad(z_tr)
-    W_ode = np.linalg.solve(Phi_tr.T @ Phi_tr + 5e-4 * np.eye(n_c), Phi_tr.T @ dz_noisy)
-
-    def f_hnn(z_pt):
-        _, dq, dp = hnn_design_grad(z_pt[None, :])
-        return np.array([float(dp[0] @ w_hnn), float(-dq[0] @ w_hnn)])
-
-    def f_ode(z_pt):
-        phi, _, _ = hnn_design_grad(z_pt[None, :])
-        return phi[0] @ W_ode
-
-    # Exact divergence check of Symplectic HNN: Tr(J_HNN) == d^2 H / (dq dp) - d^2 H / (dp dq) === 0!
-    max_div_hnn = 0.0
-    for zp in z_tr[:20]:
-        diff = zp[None, :] - centers  # (C, 2)
-        phi_p = np.exp(-0.5 * np.sum(diff ** 2, axis=1) * inv_bw2)
-        # d/dq(dphi/dp) = (q - cq)*(p - cp)/bw^4 * phi; d/dp(-dphi/dq) = -(p - cp)*(q - cq)/bw^4 * phi
-        d2_qp = float(np.sum(w_hnn * (diff[:, 0] * diff[:, 1] * inv_bw2 * inv_bw2 * phi_p)))
-        d2_pq = float(np.sum(w_hnn * (diff[:, 1] * diff[:, 0] * inv_bw2 * inv_bw2 * phi_p)))
-        max_div_hnn = max(max_div_hnn, abs(d2_qp - d2_pq))
-
-    # Long-horizon rollout (T = 100.0 ~ 15 full nonlinear oscillations) with RK4
     z_start = np.array([1.45, 0.45])
-    E0 = float(true_H(z_start[0], z_start[1]))
-    dt = 0.04
-    steps = 2500  # T = 100.0
+    E0 = float(true_H(*z_start))
+    ratios, rows = [], []
+    for seed in [77] + list(range(10)):
+        centers, z, dz = make_data(seed)
+        w_h, w_o = fit_pendulum(centers, z, dz)
+        f_h, f_o = fields(centers, w_h, w_o)
+        th, to = rollout(f_h, z_start), rollout(f_o, z_start)
+        d_h = float(np.max(np.abs(true_H(th[:, 0], th[:, 1]) - E0)))
+        d_o = float(np.max(np.abs(true_H(to[:, 0], to[:, 1]) - E0)))
+        own = basis(th, centers)[0] @ w_h
+        d_own = float(np.max(np.abs(own - own[0])))
+        rows.append((d_h, d_o, d_own))
+        ratios.append(d_o / d_h)
+        if seed == 77:
+            h = 1e-5
+            pts = z[:20]
+            div = [[(f(p + [h, 0])[0] - f(p - [h, 0])[0] + f(p + [0, h])[1] - f(p - [0, h])[1]) / (2 * h) for p in pts]
+                   for f in (f_h, f_o)]
+            grid = np.array([[q, p] for q in np.linspace(-2.0, 2.0, 15) for p in np.linspace(-1.8, 1.8, 15)])
+            corr = float(np.corrcoef(basis(grid, centers)[0] @ w_h, true_H(grid[:, 0], grid[:, 1]))[0, 1])
+            max_div_h, max_div_o = max(map(abs, div[0])), max(map(abs, div[1]))
+            print(f"  [4A] divergence by finite differences: Hamiltonian {max_div_h:.1e}, unconstrained {max_div_o:.1e}")
+            print(f"  [4B] T=100, seed 77: max|dE| unconstrained {d_o:.5f}, Hamiltonian {d_h:.5f} ({d_o/d_h:.1f}x); "
+                  f"drift of its own H_theta {d_own:.1e}")
+            print(f"  [4C] corr(H_theta, true H) on a grid not used in training: {corr:.6f}")
+            assert max_div_h < 1e-4 < max_div_o
+            assert d_own < 0.05 * d_h, "the Hamiltonian fit keeps ITS energy far better than the true one"
+            assert corr > 0.999
+    others = ratios[1:]
+    print(f"  [4D] ratio over data seeds 0-9: min {min(others):.1f}x, median {np.median(others):.1f}x, max {max(others):.1f}x")
+    assert min(others) > 1.5 and np.median(others) > 5.0
 
-    def rollout(rhs_fn, z0_pt):
-        z = z0_pt.copy()
-        traj = [z.copy()]
-        for _ in range(steps):
-            k1 = rhs_fn(z)
-            k2 = rhs_fn(z + 0.5 * dt * k1)
-            k3 = rhs_fn(z + 0.5 * dt * k2)
-            k4 = rhs_fn(z + dt * k3)
-            z = z + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
-            traj.append(z.copy())
-        return np.array(traj)
+    # why the old "linear probe R^2 = 1" said nothing: a fixed linear mixing of ANY data inverts exactly
+    M = np.array([[0.85, 0.52], [-0.45, 0.90]])
+    noise = np.random.default_rng(1).normal(size=(2000, 2))
+    h = noise @ M.T
+    W = np.linalg.lstsq(h, noise, rcond=None)[0]
+    r2 = 1.0 - float(np.sum((noise - h @ W) ** 2) / np.sum((noise - noise.mean(axis=0)) ** 2))
+    print(f"  [4E] R^2 of a linear probe on mixed PURE NOISE: {r2:.12f}")
+    assert r2 > 1 - 1e-12
+    print("  [PASS] Module 4: pendulum fits recorded\n")
 
-    traj_hnn = rollout(f_hnn, z_start)
-    traj_ode = rollout(f_ode, z_start)
-    E_hnn = true_H(traj_hnn[:, 0], traj_hnn[:, 1])
-    E_ode = true_H(traj_ode[:, 0], traj_ode[:, 1])
-    drift_hnn = float(np.max(np.abs(E_hnn - E0)))
-    drift_ode = float(np.max(np.abs(E_ode - E0)))
 
-    # 3. Mechanistic Linear Probe on Entangled Latent World State h = M_mix @ z + nonlinear energy probe
-    #    Verify that true physical (q, p) and learned energy H_theta are linearly recoverable from latent activations!
-    lat_h = traj_hnn @ M_mix.T  # entangled latent activations (steps+1, 2)
-    # Fit linear probe W_probe: lat_h -> true (q, p) on first half, evaluate R^2 on second half!
-    split = len(lat_h) // 2
-    W_probe = np.linalg.lstsq(lat_h[:split], traj_hnn[:split], rcond=None)[0]
-    pred_qp = lat_h[split:] @ W_probe
-    ss_res = float(np.sum((traj_hnn[split:] - pred_qp) ** 2))
-    ss_tot = float(np.sum((traj_hnn[split:] - traj_hnn[split:].mean(axis=0)) ** 2))
-    r2_probe = 1.0 - ss_res / ss_tot
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const grad = { addColorStop() {} };
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => grad, set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', checked: true, width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {},
+  getAttribute: () => null });
+const box = { addEventListener() {}, requestAnimationFrame: () => 0,
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={rhsHNN,rhsStdODE,advanceWorldStep,get m(){return wmModel}};' + src.slice(end), box);
+const x = box.x, out = {};
+out.model = { centers: x.m.centers, data: x.m.data, corr: x.m.corr };
+out.points = [[1.45, 0.45], [-0.7, 1.1], [0.2, -1.3], [1.9, 0.1]];
+out.h = out.points.map(p => x.rhsHNN(...p)); out.o = out.points.map(p => x.rhsStdODE(...p));
+for (let i = 0; i < 2000; i++) x.advanceWorldStep(0.05);
+box.drawTab1();
+out.drift = [el('kpiEhnn').textContent, el('kpiEode').textContent, el('kpiOwn').textContent, el('t1StatusPill').textContent];
+box.loadWorldPreset('whirl'); out.whirl = el('t1StatusPill').textContent;
+out.quality = {};
+for (const m of ['vp', 'cfm', 'reflow']) for (const n of [1, 4, 40]) {
+  box.setFlowMethod(m); box.setNFE(n); out.quality[m + '@' + n] = el('kpiMode').textContent;
+}
+console.log(JSON.stringify(out));
+"""
 
-    # Also verify learned scalar H_theta(q, p) correlates with true H(q, p) up to an additive constant!
-    phi_all, _, _ = hnn_design_grad(z_tr)
-    H_learned = phi_all @ w_hnn
-    H_true = true_H(z_tr[:, 0], z_tr[:, 1])
-    corr_H = float(np.corrcoef(H_learned, H_true)[0, 1])
 
-    print(f"  [4A] Symplectic HNN Liouville Divergence max|div f_H| = {max_div_hnn:.2e} (exact 0)")
-    print(f"  [4B] Long-Horizon Energy Drift (T=100, 2500 steps):")
-    print(f"       Unconstrained Neural ODE max|Delta E| = {drift_ode:.5f}")
-    print(f"       Symplectic HNN World Model max|Delta E| = {drift_hnn:.5f} ({drift_ode/drift_hnn:.1f}x better conservation!)")
-    print(f"  [4C] Mechanistic World-Model Probes: Latent->(q,p) R^2 = {r2_probe:.12f}, Learned H vs True H corr r = {corr_H:.6f}")
-
-    assert max_div_hnn < 1e-14, f"HNN divergence non-zero: {max_div_hnn}"
-    assert drift_hnn < 0.05 and drift_ode > 5.0 * drift_hnn, f"HNN did not beat standard ODE on energy conservation: {drift_hnn} vs {drift_ode}"
-    assert r2_probe > 0.9999 and corr_H > 0.999, f"Mechanistic probe failed: R^2={r2_probe}, corr_H={corr_H}"
-    print("  [PASS] Module 4: Symplectic World Model Conservation & Linear Probe Recovery Verified!\n")
+def test_page():
+    print("=" * 76)
+    print("THE PAGE")
+    print("=" * 76)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "flow_matching_world_model_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=600)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    centers = np.array(p["model"]["centers"])
+    data = np.array(p["model"]["data"])
+    w_h, w_o = fit_pendulum(centers, data[:, :2], data[:, 2:])
+    f_h, f_o = fields(centers, w_h, w_o)
+    worst = 0.0
+    for pt, h, o in zip(p["points"], p["h"], p["o"]):
+        worst = max(worst, float(np.max(np.abs(f_h(np.array(pt)) - h))), float(np.max(np.abs(f_o(np.array(pt)) - o))))
+    print(f"  page's two fitted fields vs this solver on the page's data: worst difference {worst:.1e}")
+    assert worst < 1e-5
+    d_h, d_o, own = float(p["drift"][0]), float(p["drift"][1]), float(p["drift"][2])
+    print(f"  page rollout to t = 103: |dE| Hamiltonian {d_h}, unconstrained {d_o}; own H_theta {own:.1e}; "
+          f"corr {p['model']['corr']:.5f}")
+    assert own < 0.05 * d_h and d_o > d_h and p["model"]["corr"] > 0.999
+    assert "LEAVES THE TRAINING REGION" in p["whirl"]
+    q = {k: float(v.split()[0]) for k, v in p["quality"].items()}
+    true = float(p["quality"]["cfm@4"].split(":")[1].strip(" )"))
+    print(f"  page sample quality (true sample {true}): {q}")
+    assert q["cfm@4"] < q["reflow@4"] and q["cfm@4"] < q["vp@4"]
+    assert q["reflow@40"] > 1.5 * true and q["cfm@1"] > 2.0
 
 
 def main():
     mus, weights, sigma1, x0_ring, v_reflow = run_module1_cfm_rectified_flow()
     run_module2_neural_ode_adjoint()
     run_module3_diffusion_vs_flow_matching(mus, weights, sigma1, x0_ring, v_reflow)
-    run_module4_mechanistic_world_model()
+    run_module4_pendulum_models()
+    test_page()
     print("=" * 76)
-    print("ALL 4 LAB #99 FLOW MATCHING, NEURAL ODE & WORLD MODEL PROOFS VERIFIED!")
+    print("ALL LAB #99 CHECKS PASSED (numerical examples, not proofs)")
     print("=" * 76)
 
 

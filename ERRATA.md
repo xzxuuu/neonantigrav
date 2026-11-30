@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97 and 98 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98 and 99 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1146,6 +1146,19 @@ The 2D rounding of the sphere, the round S³ law, the dumbbell’s neckpinch aga
 | E401 | “234,000×” beside the live flow; “UNIFORM ROUND S² (K ≡ 1.000)”; Gauss–Bonnet as a check | The factor is now computed for the shape shown; the badge appears while K still varies and now shows the range; Gauss–Bonnet holds by construction | Page, script |
 | E402 | “Uniformizes every surface topology”, “Hyperbolic genus 2” | Three small meshes; the genus-2 result is a flat metric with cone points | Page, `data/` |
 | E403 | “R → 25.4” after surgery | That value is at the middle of a different domain, 0.06 later; the peak just after the cut is 543 | Script, `data/` |
+
+### Lab 99 (flow matching, pendulum models, neural ODEs)
+
+The closed-form velocity and continuity equation, the 69.2% lower transport cost, the straightness figures, the adjoint and change-of-variables checks, and the Hamiltonian fit’s zero divergence, 25.9× drift ratio and correlation are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E404 | The page’s world models “learn” H_θ from noisy data | Both were typed formulas, the second with an anti-damping term written in. The page now fits both to noisy data, as the script does, with a new-data button | Page, script |
+| E405 | “Linear probe R² 1.0000”, a trained latent world model | No probe was fitted, and a fixed linear mixing of anything inverts exactly (pure noise also gives 1). Nothing is trained on latent coordinates | Page, script, `data/` |
+| E406 | Reflow lands “straight on the target ring” in one step; “razor-sharp 1-to-4-step” transport | The regression reflow misses the modes at any step count; the exact 1-rectified flow is best at 4 steps. Sample quality is now shown | Page, script, `data/` |
+| E407 | “6.3× sharper at NFE=4” than VP-diffusion | That was each method’s error against its own endpoint; to the modes it is 0.62 against 0.73, and 1-rectified gets 0.33 | Page, script, `data/` |
+| E408 | “25.9× lower energy drift” as the figure | One data draw; ten others give 3.6× to 47× | Page, script, `data/` |
+| E409 | “Symplectic world models internalize exact energy conservation”; “✓” on any value | A Hamiltonian model keeps its learned energy, not the true one; the marks are removed and the three named flow fields are called hand-written | Page |
 
 ### Concept pass on labs 1–8
 

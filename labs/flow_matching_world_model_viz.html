@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab #99 — Mechanistic World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙</title>
+  <title>Lab #99 — World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙</title>
   <script src="../shared/lab-bridge.js"></script>
   <script src="../shared/tailwindcss.min.js"></script>
   <style>
@@ -142,23 +142,23 @@
     <div class="panel p-4">
       <div class="flex flex-wrap items-center gap-2 mb-2">
         <span class="pill" style="color:var(--pink);border-color:rgba(244,114,182,0.45);">
-          ● PHASE III · WAVE 11 · LAB #99 · AI &amp; MIND (PENULTIMATE LAB!)
+          ● PHASE III · WAVE 11 · LAB #99 · AI &amp; MIND
         </span>
         <h1 class="text-lg sm:text-xl font-bold tracking-tight" style="color:var(--text);">
-          Mechanistic World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙
+          World Models, Diffusion Flow-Matching &amp; Neural ODEs ⊙
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
-        <span class="pill mono" style="color:var(--accent);">∂p_t/∂t + ∇·(p_t v*) = 0 · Reflow Straightening</span>
-        <span class="pill mono" style="color:var(--emerald);">World Model: q̇ = ∂H_θ/∂p, ṗ = −∂H_θ/∂q (div f ≡ 0)</span>
+        <span class="pill mono" style="color:var(--accent);">∂p_t/∂t + ∇·(p_t v*) = 0 · Rectified Flow</span>
+        <span class="pill mono" style="color:var(--emerald);">Hamiltonian model: q̇ = ∂H_θ/∂p, ṗ = −∂H_θ/∂q (div f ≡ 0)</span>
         <span class="pill mono" style="color:var(--gold);">Neural ODE: da/dt = −aᵀ(∂f/∂z) · d log p/dt = −Tr J</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        Modern generative AI and physics world models are governed by <strong style="color:var(--text);">continuous-time vector fields</strong>: <strong style="color:var(--accent);">Flow Matching &amp; Rectified Flow</strong> straighten curved diffusion paths into razor-sharp 1-to-4-step transport rays; <strong style="color:var(--emerald);">Symplectic World Models</strong> internalize exact energy conservation (<span class="mono">25.9×</span> lower drift than unconstrained Neural ODEs) inside linearly probeable latent spaces; and <strong style="color:var(--gold);">Continuous Adjoint Neural ODEs</strong> backpropagate through infinite depth in <span class="mono">O(1)</span> memory!
+        A model of motion or of generation can be written as a <strong style="color:var(--text);">vector field in continuous time</strong>, and the structure built into that field decides what is guaranteed. Compare <strong style="color:var(--accent);">flows that turn noise into data</strong>, a <strong style="color:var(--emerald);">pendulum model forced to be Hamiltonian</strong> against one that is not, and how a flow’s <strong style="color:var(--gold);">trace changes probability density</strong>.
       </p>
       <div class="flex flex-wrap gap-2 mt-3">
         <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">Flow Matching &amp; Rectified Transport ⊙</button>
-        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Mechanistic World Models (HNN vs ODE)</button>
+        <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Pendulum Models (Hamiltonian vs free)</button>
         <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Neural ODE Adjoint &amp; Liouville CNF</button>
       </div>
     </div>
@@ -171,7 +171,7 @@
             CONTINUOUS GENERATIVE TRANSPORT (NOISE t=0 → TARGET t=1) · CLICK TO DROP PROBE
           </div>
           <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(16,185,129,0.45);">
-            2-RECTIFIED REFLOW · STRAIGHTNESS S(Z) = 0.048 · NFE = 4
+            —
           </span>
         </div>
         <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
@@ -190,8 +190,8 @@
           </div>
           <div class="grid grid-cols-1 gap-1.5">
             <button id="fmVP" class="ctrl-btn" onclick="setFlowMethod('vp')">VP-DDPM Diffusion PF-ODE (Curved Arcs)</button>
-            <button id="fmCFM" class="ctrl-btn" onclick="setFlowMethod('cfm')">1-Rectified Flow (Exact Marginal CFM)</button>
-            <button id="fmReflow" class="ctrl-btn gold-btn active" onclick="setFlowMethod('reflow')">★ 2-Rectified Flow (Reflow Straightened!)</button>
+            <button id="fmCFM" class="ctrl-btn" onclick="setFlowMethod('cfm')">1-Rectified Flow (exact marginal velocity)</button>
+            <button id="fmReflow" class="ctrl-btn gold-btn active" onclick="setFlowMethod('reflow')">★ 2-Rectified (kernel-fit reflow)</button>
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-0.5">
             <button id="tgRing" class="ctrl-btn pink-btn active" onclick="setTarget('ring')">★ 8-Mode Ring</button>
@@ -230,7 +230,7 @@
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Live Optimal-Transport &amp; Few-Step Telemetry
+            Live Few-Step Readouts
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
@@ -238,7 +238,7 @@
               <div id="kpiStraight" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">NFE Discretization Err</div>
+              <div class="text-[10px]" style="color:var(--muted);">Distance to its own 28-step end</div>
               <div id="kpiNfeErr" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
@@ -249,37 +249,41 @@
               <div class="text-[10px]" style="color:var(--muted);">Solver Budget (NFE)</div>
               <div id="kpiNfe" class="mono text-sm font-bold" style="color:var(--pink);">4 Steps</div>
             </div>
+          <div class="p-2 rounded-lg col-span-2" style="background:var(--panel);border:1px solid var(--border);">
+            <div class="text-[10px]" style="color:var(--muted);">Sample quality: mean distance of endpoints to the nearest target mode (lower is better)</div>
+            <div id="kpiMode" class="mono text-sm font-bold">—</div>
+          </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Try switching between <strong style="color:var(--rose);">VP-DDPM</strong> and <strong style="color:var(--gold);">2-Rectified Reflow</strong> at <strong style="color:var(--accent);">1-Step</strong> or <strong style="color:var(--accent);">4-Step</strong>! Reflow straightens curved diffusion arcs (<span class="mono">85.1×</span> lower curvature) so even a single Euler jump lands straight on the target ring!
+            Straighter paths need fewer solver steps to reach <em>their own</em> endpoint. That says nothing about whether the endpoint is right: watch the sample quality. On the ring, the reflow here (a crude kernel fit to 160 pairs) misses the modes even with many steps, one exact 1-rectified step sends every point near the centre, and four exact 1-rectified steps do best of the three methods.
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 1: MECHANISTIC WORLD MODELS (SYMPLECTIC HNN vs UNCONSTRAINED NEURAL ODE) -->
+    <!-- TAB 1: PENDULUM MODELS (HAMILTONIAN FIT vs UNCONSTRAINED FIT) -->
     <div id="tab1" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
-            PHASE-SPACE WORLD MODEL (CLICK TO LAUNCH) · ENERGY CONSERVATION &amp; LATENT PROBE
+            PHASE-SPACE WORLD MODEL (CLICK TO LAUNCH) · TWO MODELS FITTED TO THE SAME NOISY PENDULUM DATA
           </div>
           <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(16,185,129,0.45);">
-            SYMPLECTIC HNN: div f ≡ 0 · ΔE = 0.004 vs ODE ΔE = 0.412
+            —
           </span>
         </div>
         <canvas id="cv1" width="840" height="490" style="cursor:crosshair;"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
-          <span><span style="color:#10b981;">━</span> Symplectic Hamiltonian World Model (H_θ)</span>
-          <span><span style="color:#f43f5e;">━</span> Unconstrained Neural ODE (Energy Leak!)</span>
-          <span><span style="color:#a78bfa;">●</span> Entangled Latent h = Mz vs Linear Probe</span>
+          <span><span style="color:#10b981;">━</span> Hamiltonian fit (learns H_θ)</span>
+          <span><span style="color:#f43f5e;">━</span> Unconstrained fit (q̇ and ṗ separately)</span>
+          <span><span style="color:#a78bfa;">●</span> State in mixed coordinates h = Mz</span>
         </div>
       </div>
 
       <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
         <div class="subcard p-3 space-y-2.5">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            World-Model Dynamics &amp; Mechanistic Probe
+            Pendulum Orbit &amp; Training Data
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="wmSwing" class="ctrl-btn gold-btn active" onclick="loadWorldPreset('swing')">★ Large Pendulum</button>
@@ -289,7 +293,7 @@
           </div>
           <div class="space-y-1 pt-0.5">
             <div class="flex justify-between text-xs">
-              <span style="color:var(--muted);">Training Obs Noise σ</span>
+              <span style="color:var(--muted);">Noise on the training data σ</span>
               <span id="lblNoise1" class="mono font-bold" style="color:var(--rose);">σ = 0.06</span>
             </div>
             <input id="slNoise1" type="range" min="0.01" max="0.14" step="0.01" value="0.06" oninput="onNoise1(this.value)" />
@@ -297,37 +301,38 @@
           <div class="grid grid-cols-2 gap-1.5 pt-0.5">
             <button id="btnPlay1" class="ctrl-btn emerald-btn" onclick="togglePlay1()">⏸ Pause Rollout</button>
             <button class="ctrl-btn" onclick="resetWorld1()">↺ Reset Orbit</button>
+            <button class="ctrl-btn col-span-2" onclick="newData1()">🎲 New training data (refit both)</button>
           </div>
           <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5" style="color:var(--muted);">
             <input id="chkProbe1" type="checkbox" checked onchange="drawTab1()" />
-            <span>Apply Linear Probe <span class="mono">W_probe · h → (q, p)</span> (R² = 1.000)</span>
+            <span>Undo the mixing h = M(q, p)</span>
           </label>
         </div>
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Long-Horizon Rollout &amp; Probe Telemetry
+            Rollout Readouts (since reset)
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">HNN Max |ΔE|</div>
+              <div class="text-[10px]" style="color:var(--muted);">Hamiltonian fit: max |ΔE| (true)</div>
               <div id="kpiEhnn" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Std Neural ODE |ΔE|</div>
+              <div class="text-[10px]" style="color:var(--muted);">Unconstrained: max |ΔE| (true)</div>
               <div id="kpiEode" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Symplectic div(f_H)</div>
-              <div class="mono text-sm font-bold" style="color:var(--accent);">0.00e+00 ✓</div>
+              <div class="text-[10px]" style="color:var(--muted);">Hamiltonian fit: max |ΔH_θ| (its own)</div>
+              <div class="mono text-sm font-bold" style="color:var(--accent);" id="kpiOwn">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Linear Probe R²</div>
-              <div id="kpiR2" class="mono text-sm font-bold" style="color:var(--violet);">1.0000 ✓</div>
+              <div class="text-[10px]" style="color:var(--muted);">corr(H_θ, true H), test grid</div>
+              <div id="kpiR2" class="mono text-sm font-bold" style="color:var(--violet);">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Because the <strong style="color:var(--emerald);">Symplectic World Model</strong> learns a scalar energy <span class="mono">H_θ(q, p)</span> and generates motion via <span class="mono">J ∇H_θ</span>, its phase-space divergence is identically zero — preventing the catastrophic exponential energy spiral that ruins unconstrained Neural ODE rollouts!
+            Both models are small least-squares fits (64 radial basis functions) to the same 420 noisy observations; neither is a neural network. The Hamiltonian one can only produce fields <span class="mono">J ∇H_θ</span>, so it has zero divergence and keeps <em>its learned</em> H_θ, not the true energy exactly. How much better it does depends on the data draw and the orbit: press new data and see. Outside the training region neither can be trusted.
           </div>
         </div>
       </div>
@@ -341,7 +346,7 @@
             NEURAL ODE CONTINUOUS ADJOINT (O(1) MEMORY) &amp; INSTANTANEOUS CHANGE OF VARIABLES
           </div>
           <span id="t2StatusPill" class="pill mono" style="color:var(--gold);border-color:rgba(245,158,11,0.45);">
-            ADJOINT GRAD ERR = 1.45e−09 · LIOUVILLE CNF ERR = 1.76e−10 ✓
+            SCRIPT: ADJOINT GRADIENT 1.45e−09 · CHANGE OF VARIABLES 1.76e−10
           </span>
         </div>
         <canvas id="cv2" width="840" height="490"></canvas>
@@ -355,7 +360,7 @@
       <div class="panel p-3.5 lg:col-span-4 flex flex-col gap-3">
         <div class="subcard p-3 space-y-2.5">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Live Neural ODE Depth &amp; Weight Controls
+            Flow Field &amp; Horizon (three fields are hand-written)
           </div>
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
@@ -374,16 +379,16 @@
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Verified Python Proof Benchmarks (flow_matching_world_model_lab.py)
+            Script numbers and live errors
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">CFM Continuity Eq</div>
-              <div class="mono text-xs font-bold" style="color:var(--accent);">3.18e−09 ✓</div>
+              <div class="mono text-xs font-bold" style="color:var(--accent);">3.18e−09</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">Gaussian OT 1-Step</div>
-              <div class="mono text-xs font-bold" style="color:var(--emerald);">6.28e−16 ✓</div>
+              <div class="mono text-xs font-bold" style="color:var(--emerald);">6.28e−16 (identity)</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
               <div class="text-[10px]" style="color:var(--muted);">Live Δlog p vs −log|J|</div>
@@ -395,14 +400,20 @@
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Instead of storing intermediate activations for backpropagation, the <strong style="color:var(--gold);">Adjoint State</strong> <span class="mono">a(t) = ∂L/∂z(t)</span> solves a single augmented ODE backward from <span class="mono">t=1 → 0</span>, reconstructing <span class="mono">z(0)</span> to <span class="mono">2.49e−13</span> and exact gradients across all 38 weights to <span class="mono">1.45e−09</span>!
+            Instead of storing intermediate states, the <strong style="color:var(--gold);">adjoint state</strong> <span class="mono">a(t) = ∂L/∂z(t)</span> is integrated backward together with <span class="mono">z</span>. In the script, on a small random network with 38 weights, this rebuilds <span class="mono">z(0)</span> to <span class="mono">2.49e−13</span> and matches finite-difference gradients to <span class="mono">1.45e−09</span>. Only “New Weights” gives a network here; the three named fields are formulas.
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
+    <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: structure in a vector field buys a specific guarantee and nothing more.</strong> Straight paths need few solver steps, yet can end in the wrong place: compare the two readouts on the first tab. A Hamiltonian fit keeps its own learned energy, yet that is only as good as what it learned: take an orbit outside the training data.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Theorems:</strong> the marginal velocity field transports the density, J∇H has no divergence, the trace formula for density change. <strong style="color:var(--text)">Numerics:</strong> the flows, and two small least-squares fits to synthetic pendulum data. <strong style="color:var(--text)">Not here:</strong> no neural network is trained, and nothing about the internals of a learned model is probed; the mixed coordinates are a fixed matrix that we chose.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs</strong> are three separate examples that share only the language of vector fields.</p>
+  </section>
+
+<script>
   (function() {
     function palette() {
       const light = document.documentElement.getAttribute('data-theme') === 'light';
@@ -771,8 +782,8 @@
 
       // Top-left crisp overlay badge
       const methodTitle = flowMethod === 'vp' ? 'VP-DDPM DIFFUSION PF-ODE'
-        : flowMethod === 'cfm' ? '1-RECTIFIED FLOW (EXACT CFM)'
-        : '2-RECTIFIED REFLOW (STRAIGHTENED OT)';
+        : flowMethod === 'cfm' ? '1-RECTIFIED FLOW (EXACT VELOCITY)'
+        : '2-RECTIFIED (KERNEL-FIT REFLOW)';
       ctx.fillStyle = P.text; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'left';
       ctx.fillText(`${methodTitle} · t = ${t0Val.toFixed(2)}`, 18, 24);
       ctx.fillStyle = P.muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
@@ -802,47 +813,124 @@
       document.getElementById('kpiCost').textContent = costVal.toFixed(2);
       document.getElementById('kpiNfeErr').textContent = nfeErr < 0.001 ? nfeErr.toExponential(1) : nfeErr.toFixed(3);
       const pill = document.getElementById('t0StatusPill');
-      pill.textContent = `${flowMethod.toUpperCase()} · STRAIGHTNESS S(Z) = ${straightVal.toFixed(3)} · NFE ERR = ${nfeErr.toFixed(3)}`;
+      const toMode = pt => Math.min(...mus0.map(m => Math.hypot(pt[0] - m[0], pt[1] - m[1])));
+    const quality = curTrajs.reduce((a, t) => a + toMode(t.path[t.path.length - 1]), 0) / curTrajs.length;
+    const ref = makeRng(5), cum = [];
+    weights0.reduce((a, w, i) => (cum[i] = a + w), 0);
+    let trueSum = 0;
+    for (let i = 0; i < 2000; i++) {
+      const u = ref.next();
+      let m = cum.findIndex(c => u <= c); if (m < 0) m = cum.length - 1;
+      trueSum += toMode([mus0[m][0] + sigma1 * ref.randn(), mus0[m][1] + sigma1 * ref.randn()]);
+    }
+    document.getElementById('kpiMode').textContent = quality.toFixed(2) + '  (a true sample: ' + (trueSum / 2000).toFixed(2) + ')';
+    pill.textContent = `${flowMethod.toUpperCase()} · S(Z) = ${straightVal.toFixed(3)} · DISTANCE TO MODES = ${quality.toFixed(2)}`;
       pill.style.color = flowMethod === 'reflow' ? P.emerald : (flowMethod === 'cfm' ? P.accent : P.rose);
     }
     window.drawTab0 = drawTab0;
 
     // =========================================================================
-    // TAB 1: MECHANISTIC WORLD MODELS (SYMPLECTIC HNN vs UNCONSTRAINED NEURAL ODE)
+    // TAB 1: PENDULUM MODELS (HAMILTONIAN FIT vs UNCONSTRAINED FIT)
     // =========================================================================
-    // Analytic pendulum H(q, p) = 0.5*p^2 + (1 - cos q) + live noise-perturbed
-    // symplectic H_theta (exact div=0) vs unconstrained Neural ODE (small spurious div != 0)!
-    let wmPreset = 'swing';
-    let obsNoise1 = 0.06;
-    let play1 = true;
-    let q0_wm = 1.45, p0_wm = 0.45;
-    let hnnState = [1.45, 0.45], odeState = [1.45, 0.45];
-    let hnnHist = [], odeHist = [];
-    let eHnnHist = [], eOdeHist = [];
-    let t1Val = 0.0;
-    const M_MIX = [[0.85, 0.52], [-0.45, 0.90]];
+    // Pendulum H = p^2/2 + (1 - cos q). Both models are ridge fits on 64 Gaussian basis functions to
+  // the same noisy samples of (dq/dt, dp/dt); same recipe as the proof script, own random draw.
+  let wmPreset = 'swing';
+  let obsNoise1 = 0.06;
+  let play1 = true;
+  let q0_wm = 1.45, p0_wm = 0.45;
+  let hnnState = [1.45, 0.45], odeState = [1.45, 0.45];
+  let hnnHist = [], odeHist = [];
+  let eHnnHist = [], eOdeHist = [];
+  let t1Val = 0.0;
+  const M_MIX = [[0.85, 0.52], [-0.45, 0.90]];
+  const N_TR = 420, N_C = 64, BW = 1.05, LAMBDA = 5e-4;
+  let wmSeed = 77, wmModel = null, maxDh = 0, maxDo = 0, maxOwn = 0;
 
-    function trueH(q, p) { return 0.5 * p * p + (1.0 - Math.cos(q)); }
+  function trueH(q, p) { return 0.5 * p * p + (1.0 - Math.cos(q)); }
 
-    // Symplectic HNN learned potential has tiny noise-induced harmonic perturbation eps_H * cos(2q)
-    // => STILL strictly symplectic (div f_H === 0 identically!), conserves shadow energy forever!
-    function rhsHNN(q, p) {
-      const eps = obsNoise1 * 0.14;
-      const dq = p * (1.0 + 0.18 * eps);
-      const dp = -Math.sin(q) - 0.55 * eps * Math.sin(2.0 * q);
-      return [dq, dp];
+  function solveLinear(G, g) {           // Gaussian elimination with partial pivoting
+    const n = g.length, A = G.map((r, i) => [...r, g[i]]);
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      [A[c], A[piv]] = [A[piv], A[c]];
+      for (let r = c + 1; r < n; r++) {
+        const f = A[r][c] / A[c][c];
+        for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k];
+      }
     }
-
-    // Unconstrained Neural ODE learned from same noisy observations lacks J-structure:
-    // acquires tiny non-zero divergence +gamma*p causing exponential energy drift over long rollouts!
-    function rhsStdODE(q, p) {
-      const gamma = obsNoise1 * 0.42;
-      const dq = p * (1.0 + 0.12 * obsNoise1);
-      const dp = -Math.sin(q) + gamma * p * (0.65 + 0.35 * Math.cos(q));
-      return [dq, dp];
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let v = A[r][n];
+      for (let k = r + 1; k < n; k++) v -= A[r][k] * x[k];
+      x[r] = v / A[r][r];
     }
+    return x;
+  }
 
-    function stepRK4Pair(st, fn, dt) {
+  function basis(q, p, centers) {
+    const phi = [], dq = [], dp = [];
+    for (const [cq, cp] of centers) {
+      const a = q - cq, b = p - cp, f = Math.exp(-0.5 * (a * a + b * b) / (BW * BW));
+      phi.push(f); dq.push(-a * f / (BW * BW)); dp.push(-b * f / (BW * BW));
+    }
+    return { phi, dq, dp };
+  }
+
+  function fitWorld() {
+    const rng = makeRng(wmSeed);
+    const centers = [];
+    for (let j = 0; j < N_C; j++) centers.push([-2.3 + 4.6 * rng.next(), -2.1 + 4.2 * rng.next()]);
+    const zero = () => Array.from({ length: N_C }, (_, i) => { const r = new Array(N_C).fill(0); r[i] = LAMBDA; return r; });
+    const Gh = zero(), Go = zero();
+    const gh = new Array(N_C).fill(0), goq = new Array(N_C).fill(0), gop = new Array(N_C).fill(0);
+    const data = [];
+    for (let n = 0; n < N_TR; n++) {
+      const q = -2.1 + 4.2 * rng.next(), p = -1.9 + 3.8 * rng.next();
+      const vq = p + obsNoise1 * rng.randn(), vp = -Math.sin(q) + obsNoise1 * rng.randn();
+      data.push([q, p, vq, vp]);
+      const b = basis(q, p, centers);
+      for (let i = 0; i < N_C; i++) {
+        gh[i] += b.dp[i] * vq - b.dq[i] * vp;
+        goq[i] += b.phi[i] * vq; gop[i] += b.phi[i] * vp;
+        for (let k = 0; k < N_C; k++) {
+          Gh[i][k] += b.dp[i] * b.dp[k] + b.dq[i] * b.dq[k];
+          Go[i][k] += b.phi[i] * b.phi[k];
+        }
+      }
+    }
+    wmModel = { centers, data, wH: solveLinear(Gh, gh), wQ: solveLinear(Go, goq), wP: solveLinear(Go, gop) };
+    // correlation of the learned H with the true H on a grid not used in training
+    const a = [], c = [];
+    for (let i = 0; i < 15; i++) for (let k = 0; k < 15; k++) {
+      const q = -2.0 + i * 4.0 / 14, p = -1.8 + k * 3.6 / 14;
+      a.push(learnedH(q, p)); c.push(trueH(q, p));
+    }
+    const mean = v => v.reduce((x, y) => x + y, 0) / v.length;
+    const ma = mean(a), mc = mean(c);
+    let sab = 0, saa = 0, scc = 0;
+    a.forEach((v, i) => { sab += (v - ma) * (c[i] - mc); saa += (v - ma) ** 2; scc += (c[i] - mc) ** 2; });
+    wmModel.corr = sab / Math.sqrt(saa * scc);
+  }
+
+  const dot = (w, v) => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * v[i]; return s; };
+  function learnedH(q, p) { return dot(wmModel.wH, basis(q, p, wmModel.centers).phi); }
+  function rhsHNN(q, p) {                // J grad H_theta
+    const b = basis(q, p, wmModel.centers);
+    return [dot(wmModel.wH, b.dp), -dot(wmModel.wH, b.dq)];
+  }
+  function rhsStdODE(q, p) {
+    const phi = basis(q, p, wmModel.centers).phi;
+    return [dot(wmModel.wQ, phi), dot(wmModel.wP, phi)];
+  }
+  // does the true orbit through (q0, p0) stay inside the box the data came from?
+  function leavesTrainingBox() {
+    const E = trueH(q0_wm, p0_wm);
+    return E >= 2 || Math.acos(1 - E) > 2.1 || Math.sqrt(2 * E) > 1.9;
+  }
+  window.newData1 = function() { wmSeed += 1; fitWorld(); resetWorld1(); };
+
+  function stepRK4Pair(st, fn, dt) {
       const [q, p] = st;
       const k1 = fn(q, p);
       const k2 = fn(q + 0.5 * dt * k1[0], p + 0.5 * dt * k1[1]);
@@ -875,13 +963,15 @@
       odeHist = [odeState.slice()];
       eHnnHist = [[0, e0]];
       eOdeHist = [[0, e0]];
-      // Pre-roll 60 steps so trajectories & energy divergence are immediately visible!
+      maxDh = 0; maxDo = 0; maxOwn = 0;
+    // Pre-roll 60 steps so trajectories & energy divergence are immediately visible!
       for (let k = 0; k < 60; k++) advanceWorldStep(0.05);
       drawTab1();
     };
 
     window.onNoise1 = function(v) {
       obsNoise1 = parseFloat(v);
+    fitWorld();
       document.getElementById('lblNoise1').textContent = 'σ = ' + obsNoise1.toFixed(2);
       resetWorld1();
     };
@@ -900,6 +990,10 @@
       odeHist.push(odeState.slice());
       eHnnHist.push([t1Val, trueH(hnnState[0], hnnState[1])]);
       eOdeHist.push([t1Val, trueH(odeState[0], odeState[1])]);
+    const e0 = trueH(q0_wm, p0_wm);
+    maxDh = Math.max(maxDh, Math.abs(trueH(hnnState[0], hnnState[1]) - e0));
+    maxDo = Math.max(maxDo, Math.abs(trueH(odeState[0], odeState[1]) - e0));
+    maxOwn = Math.max(maxOwn, Math.abs(learnedH(hnnState[0], hnnState[1]) - learnedH(q0_wm, p0_wm)));
       if (hnnHist.length > 420) {
         hnnHist.shift(); odeHist.shift(); eHnnHist.shift(); eOdeHist.shift();
       }
@@ -1003,7 +1097,7 @@
       const rx0 = splitX + 48, rx1 = W - 20;
       const ry0 = 44, ry1 = 232;
       ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('ENERGY H(t) ROLLOUT: HNN vs NEURAL ODE', 0.5 * (rx0 + rx1), 24);
+      ctx.fillText('TRUE ENERGY ALONG EACH ROLLOUT', 0.5 * (rx0 + rx1), 24);
 
       const e0 = trueH(q0_wm, p0_wm);
       let eLo = e0 - 0.35, eHi = e0 + 0.35;
@@ -1059,7 +1153,7 @@
       const by0 = 282, by1 = H - 24;
       const probeOn = document.getElementById('chkProbe1').checked;
       ctx.fillStyle = P.text; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText(probeOn ? 'LINEAR PROBE DECODED: W_probe·h = (q, p) [R²=1.000]' : 'ENTANGLED LATENT ACTIVATIONS: h = M·(q, p)', 0.5 * (rx0 + rx1), by0 - 10);
+      ctx.fillText(probeOn ? '(q, p), THE MIXING UNDONE EXACTLY' : 'A FIXED LINEAR MIXING h = M·(q, p)', 0.5 * (rx0 + rx1), by0 - 10);
 
       const lcx = 0.5 * (rx0 + rx1), lcy = 0.5 * (by0 + by1);
       const lsc = 28;
@@ -1092,14 +1186,16 @@
         ctx.stroke();
       }
 
-      document.getElementById('kpiEhnn').textContent = maxDhnn.toFixed(4);
-      document.getElementById('kpiEode').textContent = maxDode.toFixed(4);
-      document.getElementById('kpiR2').textContent = probeOn ? '1.0000 ✓' : 'Entangled';
-      const pill = document.getElementById('t1StatusPill');
-      const ratio = maxDode / Math.max(1e-6, maxDhnn);
-      pill.textContent = `SYMPLECTIC HNN ΔE = ${maxDhnn.toFixed(3)} vs ODE ΔE = ${maxDode.toFixed(3)} (${ratio.toFixed(1)}× BETTER!)`;
-    }
-    window.drawTab1 = drawTab1;
+      document.getElementById('kpiEhnn').textContent = maxDh.toFixed(4);
+    document.getElementById('kpiEode').textContent = maxDo.toFixed(4);
+    document.getElementById('kpiOwn').textContent = maxOwn.toExponential(1);
+    document.getElementById('kpiR2').textContent = wmModel.corr.toFixed(5);
+    const pill = document.getElementById('t1StatusPill');
+    pill.textContent = leavesTrainingBox()
+      ? 'ORBIT LEAVES THE TRAINING REGION: NEITHER MODEL CAN BE TRUSTED HERE'
+      : `max |ΔE|: HAMILTONIAN FIT ${maxDh.toFixed(3)} · UNCONSTRAINED ${maxDo.toFixed(3)}`;
+  }
+  window.drawTab1 = drawTab1;
 
     // =========================================================================
     // TAB 2: NEURAL ODE CONTINUOUS ADJOINT & LIOUVILLE CNF VISUALIZER
@@ -1386,8 +1482,8 @@
       ctx.textAlign = 'left'; ctx.fillText('t = 0', rx0, by1 + 14);
       ctx.textAlign = 'right'; ctx.fillText(`t = ${t2Val.toFixed(2)}`, rx1, by1 + 14);
 
-      document.getElementById('kpiCnfErr').textContent = cnfErr.toExponential(1) + ' ✓';
-      document.getElementById('kpiAdjRecon').textContent = reconErr.toExponential(1) + ' ✓';
+      document.getElementById('kpiCnfErr').textContent = cnfErr.toExponential(1);
+      document.getElementById('kpiAdjRecon').textContent = reconErr.toExponential(1);
     }
 
     // =========================================================================
@@ -1426,7 +1522,8 @@
     // Boot all 3 tabs cleanly
     odeWeights = buildOdeWeights('swirl', odeSeed);
     rebuildParticles0();
-    resetWorld1();
+    fitWorld();
+  resetWorld1();
     drawTab2();
     requestAnimationFrame(loop);
   })();
