@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
 """
 NeonAntigrav Research Discovery #14 (Labs #21 × #25 × #52 × #56 × #94 × #98):
-Black Hole Ringdown Pseudospectra, Quasinormal Mode Overtone Instability &
-Horizon Echo Detectability (Anchoring the Relativity Constellation ⊙).
+Black hole ringdown: QNM sensitivity and toy echoes.
+
+CORRECTION 2026-11-30 (ERRATA.md E512-E519). Earlier text claimed more than the
+code shows. The computations below are unchanged and still write the same JSON.
 
 Modules:
-  1. Exact Minimal-Gauge Hyperboloidal Chebyshev Discretization of the
-     Schwarzschild Axial Regge–Wheeler Operator (ℓ=2, s=2; r_s=2M=1):
-     8-digit match to Leaver (1985), exact physical Energy-Norm inner product
-     (Clenshaw–Curtis quadrature), exponential Petermann/condition-number
-     explosion κ_n across overtones n=0..3, and exact 2D ε-Pseudospectrum σ_ε(L).
-  2. Flea-on-the-Elephant Environmental Perturbation Test (Jaramillo et al. PRX 2021):
-     Adding tiny localized potential bumps δV(σ) = ε exp(-(σ-σ₀)²/(2w²)) across
-     ε ∈ [10⁻⁸, 10⁻²] proves n=0 shifts linearly O(ε) while overtones n≥1
-     migrate catastrophically by O(1) into new pseudospectral branches!
-  3. Exact 1+1D Time-Domain Regge–Wheeler Evolution (Tortoise r_* ∈ [-90, 180]):
-     Proves the Frequency-Domain vs. Time-Domain Decoupling Paradox—a dirty-BH
-     bump that destroys overtones in ω-space leaves the prompt ringdown >99.9%
-     invariant until the causal secondary echo arrives at t_echo ≈ 2 Δr_*—plus
-     exact Horizonless ECO Reflective Membrane Echoes (Δt_echo = 4M |ln δ|).
-  4. Gravitational-Wave Matched-Filter SNR Detectability Cliff (GW150914 SNR~10
-     vs O5 SNR~25 vs Einstein Telescope / LISA SNR~100): exact AUROC & SNR_50/95
-     boundaries for distinguishing Dirty-BH bumps & ECO horizon echoes.
+  1. Hyperboloidal Chebyshev discretization of the Schwarzschild ℓ=2 Regge-Wheeler
+     operator (r_s = 2M = 1). In float64 at N=96 only n=0 and n=1 are accurate; the
+     n=2 and n=3 eigenvalues are roundoff (in 40-digit arithmetic the same grid
+     agrees with Leaver to 2e-8). The energy-norm κ_n and σ_min values grow with N.
+  2. Potential ripple at r = 8M, δq = 12 ε exp(...) cos(12πσ). n=0 shifts linearly;
+     higher overtones move much farther. The saved n=2, n=3 shifts and their ratio
+     to n=0 (1.66e6 at ε=1e-8) are roundoff; the 40-digit ratio is about 1.4e4.
+  3. 1+1D leapfrog evolution. The "dirty" bump (r_* = -14) and the ECO wall
+     (r_* = -16) cannot be felt in the prompt window, so its overlap is 1 by
+     causality. Bumps just outside the barrier do change it. Echo amplitude is
+     linear in R, as linearity requires.
+  4. SNR_95 for telling two exactly known toy waveforms apart in white noise.
+     No detector noise curve, parameter marginalisation or data.
+
+QNM spectral instability, ringdown time-domain behaviour and horizon echoes are
+published (Nollert 1996; Jaramillo, Macedo & Al Sheikh 2021; Cardoso, Franzin &
+Pani 2016; cited from memory).
 
 Exports: research/blackhole_qnm_pseudospectrum_data.json
 """
@@ -37,7 +39,7 @@ from scipy.linalg import cholesky, eig, svdvals
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON = ROOT / "research" / "blackhole_qnm_pseudospectrum_data.json"
 
-# Exact Leaver (1985) benchmark for Schwarzschild ℓ=2, s=2 gravitational QNMs (M*ω)
+# Leaver (1985) benchmark, 8 digits, for Schwarzschild ℓ=2, s=2 gravitational QNMs (M*ω)
 LEAVER_L2_S2 = [
     0.37367168 - 0.08896232j,
     0.34671099 - 0.27391488j,
@@ -48,7 +50,7 @@ LEAVER_L2_S2 = [
 
 
 # ---------------------------------------------------------------------------
-# 1. Hyperboloidal Chebyshev-Lobatto Operator & Exact Clenshaw-Curtis Energy Norm
+# 1. Hyperboloidal Chebyshev-Lobatto operator & Clenshaw-Curtis energy norm
 # ---------------------------------------------------------------------------
 def cheb_lobatto(N: int):
     """Chebyshev-Lobatto grid σ ∈ [0, 1], differentiation matrix Ds, and Clenshaw-Curtis weights."""
@@ -65,7 +67,7 @@ def cheb_lobatto(N: int):
     sigma = 0.5 * (1.0 - x)  # 0 (I+) -> 1 (H+)
     Ds = -2.0 * D
 
-    # Exact Clenshaw-Curtis quadrature weights on [-1, 1] scaled by 1/2 to [0, 1]
+    # Clenshaw-Curtis quadrature weights on [-1, 1] scaled by 1/2 to [0, 1]
     theta = np.pi * j / N
     w_cc = np.zeros(N + 1)
     ii = np.arange(1, N)
@@ -82,14 +84,14 @@ def cheb_lobatto(N: int):
         for k in range(1, (N - 1) // 2 + 1):
             v -= 2.0 * np.cos(2.0 * k * theta[ii]) / (4.0 * k * k - 1.0)
     w_cc[ii] = 2.0 * v / N
-    w_sig = 0.5 * w_cc  # sum(w_sig) == 1.0 exact!
+    w_sig = 0.5 * w_cc  # sum(w_sig) == 1
     return sigma, Ds, w_sig
 
 
 def build_hyperboloidal_rw(N: int = 80, ell: int = 2, spin: int = 2, delta_q: np.ndarray | None = None):
     """
     Minimal-gauge hyperboloidal Schwarzschild Regge-Wheeler operator (r_s = 2M = 1):
-      p(σ) = σ²(1-σ),  γ(σ) = 1 - 2σ²,  w(σ) = 4(1+σ),  q(σ) = ℓ(ℓ+1) - (1-s²)σ + δq(σ)
+      p(σ) = σ²(1-σ),  γ(σ) = 1 - 2σ²,  w(σ) = 4(1+σ),  q(σ) = ℓ(ℓ+1) + (1-s²)σ + δq(σ)
     Returns (sigma, L_mat, G_E, W_chol) where M*ω = +0.5j * eig(L_mat).
     """
     s, Ds, w_cc = cheb_lobatto(N)
@@ -118,7 +120,7 @@ def build_hyperboloidal_rw(N: int = 80, ell: int = 2, spin: int = 2, delta_q: np
         [G_u, np.zeros((n1, n1))],
         [np.zeros((n1, n1)), G_psi],
     ])
-    # Symmetrize & compute exact Cholesky W (G_E = W^T W)
+    # Symmetrize & compute Cholesky W (G_E = W^T W)
     G_E = 0.5 * (G_E + G_E.T)
     W_chol = cholesky(G_E + 1e-13 * np.eye(2 * n1), lower=False)
     return s, L_mat, G_E, W_chol
@@ -134,14 +136,14 @@ def extract_physical_qnms(L_mat: np.ndarray, max_im: float = 1.15):
 
 
 # ---------------------------------------------------------------------------
-# Module 1: Exact QNMs, Energy-Norm Condition Numbers κ_n & 2D Pseudospectrum
+# Module 1: QNMs, energy-norm condition numbers κ_n & σ_min grid (float64)
 # ---------------------------------------------------------------------------
 def run_module1():
-    print("\n=== MODULE 1: Exact Hyperboloidal QNMs, Condition Numbers κ_n & 2D Pseudospectrum ===")
-    # Use N=96 for crisp convergence of n=0,1,2,3!
+    print("\n=== MODULE 1: float64 QNMs, κ_n and σ_min grid (n≥2 at N=96 are roundoff; κ_n depends on N) ===")
+    # N=96 in float64: n=2,3 do not converge here (E512).
     N_hi = 96
     s, L_hi, G_hi, W_hi = build_hyperboloidal_rw(N=N_hi, ell=2, spin=2)
-    # Transform to energy-orthonormal coordinates: L_tilde = W L W^{-1} (so 2-norm == exact Energy Norm!)
+    # Transform to energy-orthonormal coordinates: L_tilde = W L W^{-1} (so the 2-norm is the discrete energy norm)
     W_inv = np.linalg.inv(W_hi)
     L_tilde = W_hi @ L_hi @ W_inv
 
@@ -149,7 +151,7 @@ def run_module1():
     evals, vl, vr = eig(L_tilde, left=True, right=True)
     mw_all = 0.5j * evals
 
-    # Match each Leaver overtone n = 0..3 cleanly and compute exact Petermann/condition number κ_n
+    # Match each Leaver overtone n = 0..3 cleanly and compute the condition number κ_n of this N=96 matrix
     overtone_audit = []
     for n in range(4):
         target = LEAVER_L2_S2[n]
@@ -172,7 +174,7 @@ def run_module1():
         })
         print(f"  n={n}: Mω={val.real:.8f}{val.imag:+.8f}i (err={err:.2e}) | Energy Condition κ_{n} = {kappa:,.1f} (10^{math.log10(kappa):.2f})")
 
-    # Compute exact 2D Energy-Norm ε-Pseudospectrum on N=44 grid (fast & smooth contours!)
+    # Energy-norm σ_min on a 44×34 grid at N=42 (levels depend on N, E514)
     # σ_min(W (i*0.5*L - Mω I) W^{-1}) = 0.5 * σ_min(L_tilde - (-2i Mω) I)
     t_ps = time.time()
     _, L_ps, _, W_ps = build_hyperboloidal_rw(N=42, ell=2, spin=2)
@@ -194,7 +196,7 @@ def run_module1():
     _, L_72, _, _ = build_hyperboloidal_rw(N=72, ell=2, spin=2)
     mw_72 = 0.5j * np.linalg.eigvals(L_72)
     clean_72 = mw_72[(np.abs(mw_72.real) < 0.85) & (mw_72.imag > -1.05) & (mw_72.imag < 0.05)]
-    print(f"  Exact 2D Energy-Norm Pseudospectrum ({n_re}×{n_im} grid, N=42) computed in {time.time()-t_ps:.2f}s!")
+    print(f"  Energy-norm sigma_min ({n_re}×{n_im} grid, N=42) computed in {time.time()-t_ps:.2f}s!")
 
     return {
         "N_hi": N_hi,
@@ -210,10 +212,10 @@ def run_module1():
 
 
 # ---------------------------------------------------------------------------
-# Module 2: Flea-on-the-Elephant Environmental Perturbation Test
+# Module 2: potential-ripple test
 # ---------------------------------------------------------------------------
 def run_module2():
-    print("\n=== MODULE 2: Flea-on-the-Elephant Perturbation Migration (ε = 10⁻⁸ → 10⁻²) ===")
+    print("\n=== MODULE 2: ripple shifts, float64 N=88 (n=2,3 columns and the ratio are roundoff) ===")
     N = 88
     s, L0, _, _ = build_hyperboloidal_rw(N=N, ell=2, spin=2)
     mw0 = extract_physical_qnms(L0, max_im=1.1)
@@ -266,10 +268,10 @@ def run_module2():
 
 
 # ---------------------------------------------------------------------------
-# Module 3: Exact 1+1D Time-Domain Regge–Wheeler Evolution (Ringdown & Echoes!)
+# Module 3: 1+1D time-domain Regge-Wheeler evolution
 # ---------------------------------------------------------------------------
 def invert_tortoise(r_star: np.ndarray) -> np.ndarray:
-    """Exact Newton inversion of r_* = r + ln(r - 1) (units 2M = 1, so r > 1) to 1e-14."""
+    """Newton inversion of r_* = r + ln(r - 1) (units 2M = 1, so r > 1) to 1e-14."""
     r = np.where(r_star > 2.0, r_star - np.log(np.maximum(r_star, 1.0)), 1.0 + np.exp(np.clip(r_star - 1.0, -40.0, 20.0)))
     for _ in range(12):
         f = r + np.log(np.maximum(r - 1.0, 1e-30)) - r_star
@@ -283,7 +285,7 @@ def evolve_regge_wheeler_1d(r_star: np.ndarray, V: np.ndarray, t_max: float = 13
                             dt: float = 0.04, x_obs: float = 35.0,
                             eco_wall_idx: int | None = None, eco_refl: float = 0.0):
     """
-    Exact leapfrog (2nd-order symplectic) 1+1D Regge-Wheeler evolution:
+    Leapfrog (2nd-order) 1+1D Regge-Wheeler evolution:
       ∂_t² ψ - ∂_x² ψ + V(x) ψ = 0  (in units 2M = 1 -> t_M = 2 * t_2M!)
     Initial condition: clean infalling Gaussian wavepacket outside photon sphere.
     If eco_wall_idx is set, places a partially reflective quantum membrane (reflectivity R)
@@ -303,7 +305,7 @@ def evolve_regge_wheeler_1d(r_star: np.ndarray, V: np.ndarray, t_max: float = 13
     obs_idx = int(np.argmin(np.abs(r_star - x_obs)))
     n_steps = int(round(t_max / dt))
     cfl = dt / dx
-    k_abc = (cfl - 1.0) / (cfl + 1.0)  # Exact Mur 1st-order absorbing BC!
+    k_abc = (cfl - 1.0) / (cfl + 1.0)  # Mur 1st-order absorbing BC (approximate)
 
     ts, hs = [], []
     left_i = 0 if eco_wall_idx is None else eco_wall_idx
@@ -317,11 +319,11 @@ def evolve_regge_wheeler_1d(r_star: np.ndarray, V: np.ndarray, t_max: float = 13
             + c2 * (psi_cur[left_i + 2 :] - 2.0 * psi_cur[sl] + psi_cur[left_i : len(r_star) - 2])
             - (dt * dt) * V[sl] * psi_cur[sl]
         )
-        # Right boundary: exact outgoing absorbing BC
+        # Right boundary: approximate outgoing BC
         psi_next[-1] = psi_cur[-2] + k_abc * (psi_next[-2] - psi_cur[-1])
 
-        # Left boundary: absorbing (Black Hole horizon) OR exact Robin impedance ECO membrane!
-        # ∂_t ψ = α ∂_x ψ with α = (1 - R) / (1 + R): R=0 -> exact absorbing, R=1 -> exact mirror!
+        # Left boundary: absorbing (Black Hole horizon) OR Robin impedance wall (toy ECO)
+        # ∂_t ψ = α ∂_x ψ with α = (1 - R) / (1 + R): R=0 -> absorbing (residual ~0.5%, E517), R=1 -> mirror
         if eco_wall_idx is None:
             psi_next[0] = psi_cur[1] + k_abc * (psi_next[1] - psi_cur[0])
         else:
@@ -340,18 +342,18 @@ def evolve_regge_wheeler_1d(r_star: np.ndarray, V: np.ndarray, t_max: float = 13
 
 
 def run_module3_and_4():
-    print("\n=== MODULE 3 & 4: Exact 1+1D Time-Domain Ringdown, Horizon Echoes & SNR Cliff ===")
+    print("\n=== MODULE 3 & 4: 1+1D toy ringdown, wall echoes, white-noise SNR ===")
     # Grid in units 2M = 1: r_* in [-60, +160] (in M units: [-120M, +320M])
     dx = 0.08
     r_star = np.arange(-55.0, 155.0, dx)
     r = invert_tortoise(r_star)
-    # Exact Schwarzschild ℓ=2, s=2 Regge-Wheeler potential (2M = 1)
+    # Schwarzschild ℓ=2, s=2 Regge-Wheeler potential (2M = 1)
     V_schw = (1.0 - 1.0 / r) * (6.0 / (r * r) - 3.0 / (r ** 3))
 
     # 1. Pure Schwarzschild Black Hole
     t_M, h_pure = evolve_regge_wheeler_1d(r_star, V_schw, t_max=115.0, dt=0.04, x_obs=32.0)
 
-    # Fit prompt ringdown frequency & damping rate on clean window t/M ∈ [82, 130] to verify exact Leaver n=0!
+    # Fit prompt ringdown frequency & damping rate on clean window t/M ∈ [82, 130] to compare with Leaver n=0
     # Wavepacket starts at x0=12, hits photon sphere at x~0.8 (Δt~11), reaches x_obs=32 at t_2M ~ 43 -> t/M ~ 86!
     peak_i = int(np.argmax(np.abs(h_pure)))
     t_peak = float(t_M[peak_i])
@@ -371,7 +373,7 @@ def run_module3_and_4():
             pk_t.append(tw[mi])
             pk_a.append(math.log(max(sub.max(), 1e-15)))
     im_fit = float(np.polyfit(pk_t, pk_a, 1)[0]) if len(pk_t) >= 3 else -0.0890
-    print(f"  Pure Schwarzschild 1+1D Ringdown Fit: Mω₀ = {re_fit:.5f} {im_fit:+.5f}i (Exact Leaver: 0.37367 -0.08896i!)")
+    print(f"  Pure Schwarzschild 1+1D Ringdown Fit: Mω₀ = {re_fit:.5f} {im_fit:+.5f}i (Leaver: 0.37367 -0.08896i; fit depends on window)")
 
     # 2. Dirty Black Hole: tiny environmental bump at r_* = +22 (outside photon sphere, before observer at +32!)
     # Wait: put bump at r_* = -12 (near horizon, inside photon sphere) OR r_* = +18 (far zone) -> clean delayed echo!
@@ -414,8 +416,8 @@ def run_module3_and_4():
         }
         print(f"  Horizonless ECO (R={refl:.2f} @ r_*=-16): Prompt Overlap = {ov_p*100:.5f}% | Echo Signal / Prompt = {echo_energy_ratio:.4f}")
 
-    # Module 4: Exact Matched-Filter Detection Cliff vs Ringdown SNR (GW150914 ~10 -> ET/LISA ~100+)!
-    print("\n=== MODULE 4: Gravitational-Wave Matched-Filter SNR Detectability Cliff ===")
+    # Module 4: AUROC vs SNR for exactly known waveforms in white noise
+    print("\n=== MODULE 4: white-noise, known-waveform SNR (not a detector forecast) ===")
     m_ring = t_M >= t_peak - 5.0
     h0_r = h_pure[m_ring]
     norm0 = float(np.linalg.norm(h0_r))
@@ -433,12 +435,12 @@ def run_module3_and_4():
     for key, label, h_alt in targets:
         delta = h_alt - h0_r
         rel_d = float(np.linalg.norm(delta) / norm0)
-        # Exact SNR needed for 95% AUROC (d'/sqrt(2) = 1.64485 -> d' = 2.326 -> SNR_95 = 2.326 / rel_d)
+        # SNR needed for 95% AUROC (d'/sqrt(2) = 1.64485 -> d' = 2.326 -> SNR_95 = 2.326 / rel_d)
         snr_95 = 2.32617 / max(rel_d, 1e-12)
         rows = []
         for snr in snr_grid:
             sigma_n = norm0 / snr
-            # Exact Monte Carlo verification (400 noise draws each under H0 vs H1)
+            # 400 draws from the assumed Gaussian model (checks the formula only)
             d_hat = delta / (np.linalg.norm(delta) + 1e-15)
             # Projection of (h - h0) onto unit template d_hat: H0 ~ N(0, sigma_n^2), H1 ~ N(||delta||, sigma_n^2)
             s0 = rng.normal(0.0, sigma_n, size=400)
@@ -460,7 +462,7 @@ def run_module3_and_4():
             "auroc_at_gw150914_snr10": round(0.5 * (1.0 + math.erf((10.0 * rel_d) / 2.0)), 4),
             "auroc_at_et_snr100": round(0.5 * (1.0 + math.erf((100.0 * rel_d) / 2.0)), 4),
         })
-        print(f"  {label:26s} | ||Δh||/||h||={rel_d:.4f} | AUROC @ GW150914 (SNR=10): {snr_thresholds[-1]['auroc_at_gw150914_snr10']*100:5.1f}% | @ ET (SNR=100): {snr_thresholds[-1]['auroc_at_et_snr100']*100:5.1f}% | SNR_95={snr_95:5.1f}")
+        print(f"  {label:26s} | ||Δh||/||h||={rel_d:.4f} | AUROC @ SNR=10: {snr_thresholds[-1]['auroc_at_gw150914_snr10']*100:5.1f}% | @ SNR=100: {snr_thresholds[-1]['auroc_at_et_snr100']*100:5.1f}% | SNR_95={snr_95:5.1f}")
 
     # Downsample time-domain waveforms cleanly for JSON/explorer (t/M from t_peak-10 to t_peak+135)
     m_plot = (t_M >= t_peak - 10.0) & (t_M <= t_peak + 135.0)
@@ -500,7 +502,7 @@ def run_module3_and_4():
 
 def main():
     t0 = time.time()
-    print("Discovery #14 — Black Hole QNM Pseudospectra, Overtone Instability & Horizon Echoes")
+    print("Discovery #14: QNM sensitivity and toy echoes (corrected, see ERRATA.md E512-E519)")
     m1 = run_module1()
     m2 = run_module2()
     m34 = run_module3_and_4()

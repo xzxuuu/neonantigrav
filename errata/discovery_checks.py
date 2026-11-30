@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1460,6 +1460,135 @@ def d13_damping_mixing_and_vortex_baselines():
     assert small[0.55] > small[0.45] and large[0.45] > large[0.55]
 
 
+def d14_roundoff_convergence_and_causality():
+    """E512-E519: overtone figures were float64 roundoff, kappa follows the grid, prompt invariance depends on the bump."""
+    import mpmath as mp
+    from scipy.linalg import eig
+    import blackhole_qnm_pseudospectrum_discovery as b
+
+    saved = json.loads((ROOT / "research/blackhole_qnm_pseudospectrum_data.json").read_text())
+    audit = saved["module1_pseudospectrum"]["overtone_audit"]
+    leaver = b.LEAVER_L2_S2
+
+    def weighted(N, dq=None):
+        s = b.cheb_lobatto(N)[0]
+        _, A, _, W = b.build_hyperboloidal_rw(N=N, delta_q=None if dq is None else dq(s))
+        return W @ A @ np.linalg.inv(W)
+
+    def modes(T):
+        return 0.5j * np.linalg.eigvals(T)
+
+    def ripple(eps):  # module 2's perturbation (its amplitude in q is 12*eps)
+        return lambda s: eps * 12 * np.exp(-0.5 * ((s - 0.25) / 0.06) ** 2) * np.cos(12 * np.pi * s)
+
+    # E512: float64 finds n=2 at N=48 and loses it at N=96; exact arithmetic does not lose it.
+    err48 = [float(np.min(abs(modes(weighted(48)) - leaver[n]))) for n in range(3)]
+    print(f"\n[E512] #14 float64 errors n=0..2 at N=48 {err48}; saved at N=96 {[a['abs_err'] for a in audit]}")
+    assert max(err48) < 5e-6 and audit[2]["abs_err"] > 0.01 and audit[3]["abs_err"] > 0.1
+
+    with mp.workdps(32):  # Newton on the quadratic eigenproblem, n=2 on N=72
+        N, m = 72, 73
+        c = [(2 if j in (0, N) else 1) * (-1) ** j for j in range(m)]
+        x = [mp.cos(mp.pi * j / N) for j in range(m)]
+        D = mp.matrix(m, m)
+        for i in range(m):
+            for j in range(m):
+                if i != j:
+                    D[i, j] = c[i] / c[j] / (x[i] - x[j])
+            D[i, i] = -mp.fsum(D[i, j] for j in range(m) if j != i)
+        D, sg = -2 * D, [(1 - v) / 2 for v in x]
+        P = mp.matrix([[sg[i] ** 2 * (1 - sg[i]) * D[i, j] for j in range(m)] for i in range(m)])
+        L1 = D * P
+        L2 = mp.matrix([[2 * (1 - 2 * sg[i] ** 2) * D[i, j] for j in range(m)] for i in range(m)])
+        w = [4 * (1 + v) for v in sg]
+        for i in range(m):
+            L1[i, i] -= 6 - 3 * sg[i]
+            L2[i, i] -= 4 * sg[i]
+        target = mp.mpc("0.30105345", "-0.47827698")
+        lam, u = -2j * target, mp.matrix([1] * m)
+        for _ in range(8):
+            M = L1 + lam * L2
+            du = L2 * u
+            for i in range(m):
+                M[i, i] -= lam ** 2 * w[i]
+                du[i] -= 2 * lam * w[i] * u[i]
+            y = mp.lu_solve(M, du)
+            k = max(range(m), key=lambda i: abs(y[i]))
+            step = u[k] / y[k]
+            lam, u = lam - step, y / y[k]
+            if abs(step) < mp.mpf("1e-18"):
+                break
+        exact_err = float(abs(0.5j * lam - target))
+    print(f"[E512] n=2 on N=72 in 32-digit arithmetic: error {exact_err:.2e}")
+    assert abs(step) < mp.mpf("1e-18") and exact_err < 2e-8
+
+    # E513: the saved n=2 shift is noise; at N=48 it is resolved.
+    def nearest(N, eps, n):
+        base = modes(weighted(N))
+        z = base[np.argmin(abs(base - leaver[n]))]
+        return float(np.min(abs(modes(weighted(N, ripple(eps))) - z)))
+
+    _, A88, _, _ = b.build_hyperboloidal_rw(N=88)
+    order = np.random.default_rng(0).permutation(len(A88))
+    base88 = modes(A88)
+    z2 = base88[np.argmin(abs(base88 - leaver[2]))]
+    reorder = float(np.min(abs(modes(A88[np.ix_(order, order)]) - z2)))
+    tiny = float(np.min(abs(0.5j * np.linalg.eigvals(b.build_hyperboloidal_rw(
+        N=88, delta_q=ripple(1e-14)(b.cheb_lobatto(88)[0]))[1]) - z2)))
+    shifts = {e: [nearest(48, e, n) for n in range(3)] for e in (1e-5, 1e-4)}
+    row = saved["module2_flea_perturbation"]["migration"][0]
+    print(f"[E513] N=88 n=2 'shift' from reordering alone {reorder:.1e}, from eps=1e-14 {tiny:.1e}; "
+          f"saved at eps=1e-8 {row['shift_n2']:.1e}; resolved N=48 shifts {shifts}")
+    assert reorder > 1e-3 and tiny > 1e-3
+    assert abs(shifts[1e-5][2] / 0.0227 - 1) < 0.05 and abs(shifts[1e-4][2] / 0.0758 - 1) < 0.05
+    assert 5e3 < shifts[1e-5][2] / shifts[1e-5][0] < 1.2e4 and 2e3 < shifts[1e-4][2] / shifts[1e-4][0] < 4e3
+
+    # E514: kappa and the pseudospectrum levels follow the grid size.
+    def kappa(N, n):
+        ev, vl, vr = eig(weighted(N), left=True, right=True)
+        i = np.argmin(abs(0.5j * ev - leaver[n]))
+        return float(np.linalg.norm(vr[:, i]) * np.linalg.norm(vl[:, i]) / abs(np.vdot(vl[:, i], vr[:, i])))
+
+    k0 = [kappa(N, 0) for N in (32, 48, 64, 96)]
+    smin = [float(np.log10(np.linalg.svd(0.5j * weighted(N) - (0.37 - 0.3j) * np.eye(2 * N + 2),
+                                         compute_uv=False)[-1])) for N in (42, 64, 96)]
+    print(f"[E514] kappa_0 at N=32,48,64,96: {[round(k) for k in k0]}; log10 eps at 0.37-0.3i, N=42,64,96: {smin}")
+    assert all(b_ > 1.8 * a for a, b_ in zip(k0, k0[1:])) and smin[0] - smin[1] > 1 and smin[1] - smin[2] > 1
+
+    # E515-E518: the time domain.
+    x = np.arange(-55.0, 155.0, 0.08)
+    r = b.invert_tortoise(x)
+    V = (1 - 1 / r) * (6 / r ** 2 - 3 / r ** 3)
+
+    def run(pot, **kw):
+        return b.evolve_regge_wheeler_1d(x, pot, 115.0, 0.04, 32.0, **kw)
+
+    t, h0 = run(V)
+    tp = t[np.argmax(abs(h0))]
+    prompt, ring = (t >= tp) & (t <= tp + 42), t >= tp - 5
+
+    def diff(h, win):
+        return float(np.linalg.norm(h[win] - h0[win]) / np.linalg.norm(h0[win]))
+
+    bumps = {(e, c): diff(run(V + e * np.exp(-0.5 * (x - c) ** 2))[1], prompt)
+             for e, c in ((1.0, -14), (1.0, -4), (1e-2, 6), (1e-2, 18))}
+    sig = 1 / r
+    same = diff(run(V + (1 - sig) * sig ** 2 * ripple(1e-2)(sig))[1], prompt)
+    print(f"[E515/E516] prompt relative change {bumps}; module 2's own ripple at eps=1e-2: {same:.2e}")
+    assert bumps[1.0, -14] < 2e-3 and bumps[1.0, -4] > 0.3 and min(bumps[1e-2, 6], bumps[1e-2, 18]) > 0.04
+    assert 3e-3 < same < 1e-2
+
+    def eco(wall, R):
+        return run(V, eco_wall_idx=int(np.argmin(abs(x - wall))), eco_refl=R)[1]
+
+    rel = {R: diff(eco(-16, R), ring) for R in (0.0, 0.08, 0.25, 0.65)}
+    onset = {w: t[np.argmax(abs(eco(w, 0.65) - h0) > 0.01 * abs(h0).max())] for w in (-16, -24)}
+    snr = {R: 2.32617 / rel[R] for R in rel}
+    print(f"[E517/E518] echo ||dh||/||h|| {rel}; SNR_95 {snr}; onset shift {onset[-24] - onset[-16]:.1f} M")
+    assert abs(snr[0.65] - 7.2) < 0.1 and abs(snr[0.25] - 18.6) < 0.2 and abs(snr[0.08] - 57.8) < 0.5
+    assert abs(onset[-24] - onset[-16] - 32) < 1 and 4e-3 < rel[0.0] < 6e-3
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1476,4 +1605,5 @@ if __name__ == "__main__":
     d11_complexity_saturation_and_controls()
     d12_ricci_surgery_hysteresis_and_traps()
     d13_damping_mixing_and_vortex_baselines()
+    d14_roundoff_convergence_and_causality()
     print("\nAll discovery checks hold.")
