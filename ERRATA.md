@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67 and 68 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68 and 69 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -799,6 +799,17 @@ The 1952 equations and the threshold (−59.9 vs +37.2 mV), the 5 ms refractory 
 | E266 | “Depol. Block (1.15)” | At 1.15 the model oscillates; block starts at I = 1.419, which was above the slider. The slider now reaches 1.6 and the preset is 1.50 | Page, script |
 | E267 | Conduction speed 122.2 m/s after Clear then Collision; a typed 12.3 shown before any spike; clicks on the phase plane started elsewhere | Two different spikes were timed as one. Speed is now shown only for a single spike launched into a resting axon, and the click position allows for the plot margins | Page, script |
 | E268 | TTX gives “passive” decay; “Exact RK4” | The K⁺ channels still respond to voltage; the integration is numerical. The 18.5 °C speed in the script is now computed (18.6 m/s) rather than printed | Page, script |
+
+### Lab 69 (toy protein folding and Levinthal’s paradox)
+
+The 15,037 shapes, the single lowest shape of HPHPHPHPHHPH (E = −5), the 36 of the contrast sequence, T = 0.285–0.287 and 0.322–0.323 from the enumeration, and the 1.63e27-year and 97.3 μs figures are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E269 | “Exact” level counts typed into the page (9850, 3790, 1098, 263, 35, 1) | The counts are 9824, 3700, 1218, 270, 24, 1, so occupancy and specific heat were wrong. The page now enumerates the shapes itself, for both sequences | Page, script |
+| E270 | A spin-glass landscape with five dots for “36 traps”, beside the other sequence’s numbers | It was drawn by hand. Both sequences now use the same computed picture and their own numbers | Page, script |
+| E271 | The unique-fold sequence was “discovered”; r(Q,E) marks the funnel | It was picked: 18 of 792 sequences with seven H beads have one lowest shape. The correlation does not separate the two sequences | Page, script, `data/` |
+| E272 | A bias gives a 5.3×10³⁸ speedup; “less than a single hydrogen bond” | That divided two different models. Within Zwanzig’s model ε = 0 takes 8.2e24 years and ε = 2 takes 97.3 μs. The hydrogen-bond remark is removed | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

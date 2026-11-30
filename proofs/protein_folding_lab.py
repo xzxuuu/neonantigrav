@@ -1,34 +1,22 @@
 #!/usr/bin/env python3
 """
-Lab #69 — Protein Folding Funnel (2D HP Lattice Model & Levinthal's Paradox)
-=============================================================================
-Numerically verifies the statistical physics of protein folding (Dill 1985;
-Bryngelson & Wolynes 1987; Zwanzig, Szabo & Bagchi 1992):
-
-1. Exact Exhaustive Enumeration of ALL 2D Self-Avoiding Walks (L = 12):
-   - Enumerates EVERY symmetry-reduced 2D lattice conformation (fixing 1st step
-     East and 1st turn North -> exact D_4 quotient, zero approximation!).
-   - Discovers & verifies a UNIQUE-NATIVE 'designable' protein sequence
-     (degeneracy g(E_min) = 1, deep hydrophobic core E_min) vs an equal-composition
-     FRUSTRATED GLASSY sequence (high ground-state degeneracy g(E_min) >> 1!).
-   - Computes exact Partition Function Z(T), Native Occupancy P_native(T),
-     Specific Heat C_v(T) cooperative folding peak, and Funnel Correlation
-     between native contact fraction Q(c) and energy E(c).
-
-2. Levinthal's Paradox vs. Zwanzig–Szabo–Bagchi Folding Funnel MFPT:
-   - Golf-course flat search for L = 100 residues (3^100 = 5.15e47 states at
-     10^13/s) requires 1.63e27 years (~10^17x age of universe!).
-   - Exact Zwanzig–Szabo–Bagchi biased Markov chain with tiny per-residue native
-     bias eps = 2 k_B T collapses folding time by >10^35x into milliseconds!
-
-3. Real Metropolis Monte Carlo 2D HP Polymer Folding (L = 12 & L = 20 Dill):
-   - Runs real end-flip, corner-flip, and rigid pivot moves on Z^2.
-   - Verifies Goldilocks funnel annealing (T ~ T_f) folds reliably to the exact
-     native hydrophobic core, beating both high-T random coils and low-T glass traps!
+Lab #69 — Protein folding on a toy lattice, and Levinthal's paradox in a second model
+=====================================================================================
+1. Every 12-bead self-avoiding walk (one per symmetry class), two H/P sequences picked for contrast
+   (one lowest shape vs 36). Exact level counts, ground-state occupancy, specific heat.
+2. A different model: Zwanzig, Szabo & Bagchi (1992), independent residues. Mean folding time with
+   and without a bias, compared within that one model.
+3. Metropolis Monte Carlo on the 12-bead chain.
+The page's own code is run in node and compared.
 """
 
 import collections
+import itertools
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -94,7 +82,7 @@ def evaluate_hp_landscape(seq, all_contacts):
 
 def verify_exact_hp_funnel():
     print("=" * 78)
-    print("[1] EXACT 2D HP LATTICE ENUMERATION (L = 12): FOLDING FUNNEL vs SPIN GLASS")
+    print("[1] EVERY 12-BEAD SHAPE: ONE LOWEST SHAPE vs MANY")
     print("=" * 78)
     L = 12
     walks = enumerate_saws_2d(L)
@@ -194,7 +182,36 @@ def verify_exact_hp_funnel():
             print(f"    Q = {k}/{n_nat_contacts} ({100*k/n_nat_contacts:5.1f}%) | Omega(Q) = {cnt:6,d} states (S = {math.log(cnt):5.2f}) | <E> = {np.mean(E_nat[mask]):+.3f}")
 
     assert deg_nat == 1 and deg_gls >= 15 and r_funnel < -0.50
+    # Exact level counts, half-occupancy temperature and specific-heat peak for both sequences
+    marks = {}
+    fine = np.arange(0.08, 1.6, 0.0005)
+    for key, E in [("funnel", E_nat), ("glass", E_gls)]:
+        levels = {int(e): int(c) for e, c in zip(*np.unique(E, return_counts=True))}
+        emin = min(levels)
+        lev = np.array([e - emin for e in levels], dtype=float)
+        g = np.array(list(levels.values()), dtype=float)
+        w = g[None, :] * np.exp(-lev[None, :] / fine[:, None])
+        Z = w.sum(axis=1)
+        mean = (w * lev).sum(axis=1) / Z
+        cv = ((w * lev ** 2).sum(axis=1) / Z - mean ** 2) / fine ** 2
+        p0 = levels[emin] / Z
+        marks[key] = {"levels": levels, "t_half": float(fine[np.argmin(np.abs(p0 - 0.5))]),
+                      "t_peak": float(fine[np.argmax(cv)]), "deg": levels[emin]}
+        print(f"  {key:6s} levels {levels}  half occupancy T = {marks[key]['t_half']:.3f}, C_v peak T = {marks[key]['t_peak']:.3f}")
+
+    # How special is the first sequence? All sequences with seven H beads.
+    unique = 0
+    total = 0
+    for hs in itertools.combinations(range(L), 7):
+        seq = "".join("H" if i in hs else "P" for i in range(L))
+        E = evaluate_hp_landscape(seq, all_contacts)
+        total += 1
+        unique += int(np.sum(E == E.min()) == 1)
+    print(f"  Of {total} sequences with 7 H beads, {unique} have a single lowest-energy shape")
+    assert (total, unique) == (792, 18)
+
     return {
+        "marks": marks, "unique7": unique,
         "seq_nat": seq_nat, "emin_nat": emin_nat, "seq_gls": seq_gls,
         "deg_gls": deg_gls, "T_fold": T_fold, "r_funnel": r_funnel, "n_walks": len(walks)
     }
@@ -250,10 +267,11 @@ def verify_levinthal_and_zwanzig():
         print(f"    Funnel bias eps = {eps:3.1f} k_B T / res -> exact ZSB folding time = {disp}")
 
     t_2kT = exact_zsb_mfpt_sec(L, 2.0)
-    speedup = (tau_golf_yr * sec_per_yr) / t_2kT
-    print(f"  Speedup from just eps = 2.0 k_B T/res funnel bias: {speedup:.2e}x faster (beats age of universe -> sub-millisecond!)")
-    assert t_2kT < 1e-3 and speedup > 1e35
-    return {"tau_golf_yr": tau_golf_yr, "t_2kT": t_2kT, "speedup": speedup}
+    t_0 = exact_zsb_mfpt_sec(L, 0.0)
+    print(f"  Within the ZSB model: eps = 0 -> {t_0 / sec_per_yr:.2e} years, eps = 2 -> {t_2kT * 1e6:.1f} us "
+          f"(ratio {t_0 / t_2kT:.1e}). The blind-search figure is a different calculation.")
+    assert t_2kT < 1e-3 and t_0 / t_2kT > 1e30
+    return {"tau_golf_yr": tau_golf_yr, "t_2kT": t_2kT, "t_0": t_0}
 
 
 # =============================================================================
@@ -373,10 +391,75 @@ def verify_mc_folding(seq_nat, emin_nat):
     assert ann_hits >= 9 and np.mean(ann_bests) < np.mean(cold_bests) - 0.5 and np.mean(ann_bests) < np.mean(hot_ends) - 2.0
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['SEQS', 'landscape', 'thermoMarks', 'calcThermo', 'funnelMode', 'log10ZsbSec', 'allWalks12'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { walks: x.allWalks12().length, seqs: [x.SEQS.funnel12.str, x.SEQS.glass12.str], land: {} };
+for (const [mode, key] of [['funnel', 'funnel12'], ['glass', 'glass12']]) {
+  x.funnelMode = mode;
+  const l = x.landscape(key), m = x.thermoMarks();
+  out.land[mode] = { levels: l.levels, deg: l.deg, tHalf: m.tHalf, tPeak: m.tPeak, ground: l.rows.reduce((a, r) => a + r.ground, 0) };
+}
+out.zsb = [x.log10ZsbSec(100, 0), x.log10ZsbSec(100, 2)];
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(info, lev):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("protein_folding_viz.html")
+    for gone in ["9850", "T_f = 0.287", "36 DEGENERATE", "10³⁸", "0.85 * Math.cos(17 * u)"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html and "only 18" in html
+    if page is None:
+        return
+    assert page["walks"] == info["n_walks"] and page["seqs"] == [info["seq_nat"], info["seq_gls"]]
+    for mode, m in info["marks"].items():
+        p = page["land"][mode]
+        assert {int(k): v for k, v in p["levels"].items()} == m["levels"], mode
+        assert p["deg"] == m["deg"] == p["ground"]
+        assert abs(p["tHalf"] - m["t_half"]) < 0.002 and abs(p["tPeak"] - m["t_peak"]) < 0.002
+    assert abs(10 ** page["zsb"][1] / lev["t_2kT"] - 1) < 1e-6 and abs(10 ** page["zsb"][0] / lev["t_0"] - 1) < 1e-6
+    f = page["land"]["funnel"]
+    print(f"  page enumerates {page['walks']:,d} shapes; levels agree; half occupancy {f['tHalf']:.3f}, peak {f['tPeak']:.3f}")
+
+
 def main():
     info = verify_exact_hp_funnel()
-    verify_levinthal_and_zwanzig()
+    lev = verify_levinthal_and_zwanzig()
     verify_mc_folding(info["seq_nat"], info["emin_nat"])
+    verify_page(info, lev)
     print("\n" + "=" * 78)
     print("ALL LAB #69 2D HP PROTEIN FOLDING FUNNEL & LEVINTHAL CHECKS PASSED")
     print("=" * 78)

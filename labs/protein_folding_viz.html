@@ -115,12 +115,12 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Protein Folding Funnel: 2D HP Lattice Model &amp; Levinthal's Paradox</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Fold real 2D Hydrophobic–Polar (HP) chains via live Metropolis pivot moves, compare exact 15,037-state folding funnels against spin-glass traps, and resolve Levinthal's 10²⁷-year paradox into microseconds.
+          Fold real 2D Hydrophobic–Polar (HP) chains via live Metropolis pivot moves, count all 15,037 shapes for a sequence with one lowest shape and one with many, and see in a second, simpler model how a small energy slope removes Levinthal's exponential search.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
         <button class="tab-btn active" data-tab="folder">Live 2D HP Lattice Folder</button>
-        <button class="tab-btn" data-tab="funnel">Exact Funnel vs. Spin Glass</button>
+        <button class="tab-btn" data-tab="funnel">One Ground State vs. Many</button>
         <button class="tab-btn" data-tab="levinthal">Levinthal Paradox &amp; Zwanzig</button>
       </div>
     </div>
@@ -147,7 +147,7 @@
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Current / Best Energy</div>
             <div class="mono text-lg font-bold" id="valHpE" style="color: var(--emerald);">0 / 0</div>
-            <div class="mono text-[10px]" id="valHpTarget" style="color: var(--muted);">Exact Native E* = −5 (g = 1)</div>
+            <div class="mono text-[10px]" id="valHpTarget" style="color: var(--muted);">Lowest E = −5, one shape (counted)</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Bath Temperature T</div>
@@ -160,9 +160,9 @@
           <div>
             <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">HP Sequence</div>
             <div class="flex flex-wrap gap-1.5" id="seqBtns">
-              <button class="pill-btn active" data-seq="funnel12">Unique Funnel (L=12, E*=−5)</button>
-              <button class="pill-btn" data-seq="glass12">Spin-Glass Decoy (L=12, g=36)</button>
-              <button class="pill-btn" data-seq="dill20">Dill Benchmark (L=20, E*=−9)</button>
+              <button class="pill-btn active" data-seq="funnel12">One ground state (L=12)</button>
+              <button class="pill-btn" data-seq="glass12">36 ground states (L=12)</button>
+              <button class="pill-btn" data-seq="dill20">20-bead benchmark</button>
             </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -194,27 +194,27 @@
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--emerald);">Exact 15,037-Conformation Landscape (L = 12) · Width = Entropy S(Q)</div>
           <div class="flex gap-1.5">
-            <button class="pill-btn active" id="btnShowFunnel">Designable Protein (g = 1)</button>
-            <button class="pill-btn" id="btnShowGlass">Spin-Glass Decoy (g = 36)</button>
+            <button class="pill-btn active" id="btnShowFunnel">One ground state</button>
+            <button class="pill-btn" id="btnShowGlass">36 ground states</button>
           </div>
         </div>
         <canvas id="funnelCanvas" style="height: 345px;"></canvas>
         <div class="text-[11px] px-1" style="color: var(--muted);" id="funnelCaption">
-          <strong>Principle of Minimal Frustration:</strong> <span class="mono">HPHPHPHPHHPH</span> narrows smoothly from 12,326 unfolded coils (<span class="mono">S = 9.42</span>) straight into <strong>1 unique native core</strong> (<span class="mono">E* = −5, r(Q,E) = −0.732</span>).
+          
         </div>
       </div>
 
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Native Occupancy P_nat(T)</div>
-            <div class="mono text-lg font-bold" id="valThermoP" style="color: var(--emerald);">50.0%</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">Exact T_f = 0.287</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Ground-State Occupancy</div>
+            <div class="mono text-lg font-bold" id="valThermoP" style="color: var(--emerald);">…</div>
+            <div class="mono text-[10px]" style="color: var(--muted);" id="valThermoHalf">…</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Specific Heat C_v(T)</div>
-            <div class="mono text-lg font-bold" id="valThermoCv" style="color: var(--gold);">4.20</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">Cooperative peak at T = 0.323</div>
+            <div class="mono text-lg font-bold" id="valThermoCv" style="color: var(--gold);">…</div>
+            <div class="mono text-[10px]" style="color: var(--muted);" id="valThermoPeak">…</div>
           </div>
         </div>
 
@@ -228,7 +228,7 @@
         </div>
 
         <div class="subcard p-2.5 flex-1">
-          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Exact Density of States Ω(Q) &amp; Mean Energy &lt;E(Q)&gt;</div>
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">Shapes counted at each Q: number, mean energy, ground states</div>
           <div id="dosTable" class="space-y-1 mono text-[10.5px]"></div>
         </div>
       </div>
@@ -240,8 +240,8 @@
     <div id="tab-levinthal" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact Zwanzig–Szabo–Bagchi Folding Time log₁₀(τ in seconds) vs. Funnel Bias ε</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="levSpeedBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">5.3×10³⁸× Faster!</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Zwanzig–Szabo–Bagchi model: mean folding time log₁₀(τ / s) against bias ε</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="levSpeedBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">…</span>
         </div>
         <canvas id="levCanvas" style="height: 350px;"></canvas>
       </div>
@@ -249,14 +249,14 @@
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Golf-Course Search (ε=0)</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Blind Search, 3^L Shapes</div>
             <div class="mono text-base font-bold" id="valLevGolf" style="color: var(--rose);">1.63e27 yrs</div>
             <div class="mono text-[10px]" id="valLevStates" style="color: var(--muted);">3^100 = 10^47.7 states</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Funnel Folding Time τ_ZSB</div>
             <div class="mono text-base font-bold" id="valLevFunnel" style="color: var(--emerald);">97.3 μs</div>
-            <div class="mono text-[10px]" id="valLevVsUniv" style="color: var(--emerald);">Beats Universe by 10³⁸×!</div>
+            <div class="mono text-[10px]" id="valLevVsUniv" style="color: var(--emerald);">…</div>
           </div>
         </div>
 
@@ -283,18 +283,24 @@
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
-          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">How Nature Solves an Exponential Search in Milliseconds</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--text);">Why a slope helps (a model of independent residues)</div>
           <p>
-            On a flat golf-course energy surface (<span class="mono">ε = 0</span>), a 100-residue chain sampling at <span class="mono">10¹³</span> conformations/sec needs <strong>10¹⁷ × the age of the universe</strong> to stumble onto its native fold.
+            Trying the <span class="mono">3^100</span> shapes of a 100-residue chain one by one at <span class="mono">10¹³</span> per second would take about 10¹⁷ times the age of the universe.
           </p>
           <p>
-            With just <strong>ε = 2.0 k_B T</strong> of favorable bias per native contact (~1.2 kcal/mol, less than a single hydrogen bond!), the exact Zwanzig–Szabo–Bagchi birth–death chain collapses folding time from <strong>10²⁷ years → 97 microseconds</strong>!
+            In Zwanzig, Szabo and Bagchi’s model each residue is right or wrong on its own, and a wrong-making step costs <span class="mono">ε</span>. <span id="levSummary">…</span> This is not the lattice chain of the other tabs.
           </p>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: finding one shape among astronomically many can be fast if the energy tends to fall towards it, and not if many different shapes are equally low.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Folder.</strong> A toy chain of two bead types on a square lattice, moved by Monte Carlo in your browser. A run need not reach the lowest energy, and the 20-bead one often does not.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Counting.</strong> Exact for the toy: every 12-bead shape is enumerated. The two sequences were picked for contrast; of the 792 sequences with seven H beads only 18 have a single lowest shape.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Levinthal.</strong> A different, simpler model (Zwanzig, Szabo and Bagchi, 1992) with independent residues. It shows that a small bias can remove an exponential search; it does not predict how fast a real protein folds.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -349,9 +355,9 @@
   // TAB 1: LIVE 2D HP LATTICE METROPOLIS FOLDER (EXACT PIVOT + CORNER MC)
   // =========================================================================
   const SEQS = {
-    funnel12: { str: 'HPHPHPHPHHPH', targetE: -5, label: 'Exact Native E* = −5 (UNIQUE g = 1)' },
-    glass12:  { str: 'PHPHHPHHHPHP', targetE: -4, label: 'Spin-Glass E* = −4 (36 Competing Traps!)' },
-    dill20:   { str: 'HPHPPHHPHPPHPHHPPHPH', targetE: -9, label: 'Classic Dill 20-mer (Exact E* = −9)' },
+    funnel12: { str: 'HPHPHPHPHHPH', targetE: -5, label: 'Lowest E = −5, one shape (counted)' },
+    glass12:  { str: 'PHPHHPHHHPHP', targetE: -4, label: 'Lowest E = −4, 36 shapes (counted)' },
+    dill20:   { str: 'HPHPPHHPHPPHPHHPPHPH', targetE: -9, label: 'E = −9: published value, not counted here' },
   };
 
   const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -489,7 +495,7 @@
     const hitNative = hpState.E <= info.targetE;
     const badge = document.getElementById('foldBadge');
     if (hitNative) {
-      badge.textContent = `NATIVE GROUND STATE REACHED! E = ${hpState.E}`;
+      badge.textContent = `Lowest energy reached: E = ${hpState.E}`;
       badge.style.color = pal.emerald;
       badge.style.background = 'rgba(52,211,153,0.18)';
     } else if (hpState.T < 0.10) {
@@ -647,38 +653,87 @@
   // =========================================================================
   // TAB 2: EXACT 15,037-STATE FUNNEL vs SPIN GLASS (VERIFIED FROM PYTHON)
   // =========================================================================
-  const EXACT_DOS = [
-    { q: '0/5 (0%)',   omega: 12326, S: 9.42, E: -0.233 },
-    { q: '1/5 (20%)',  omega: 2317,  S: 7.75, E: -1.366 },
-    { q: '2/5 (40%)',  omega: 326,   S: 5.79, E: -2.414 },
-    { q: '3/5 (60%)',  omega: 58,    S: 4.06, E: -3.224 },
-    { q: '4/5 (80%)',  omega: 9,     S: 2.20, E: -4.000 },
-    { q: '5/5 (100%)', omega: 1,     S: 0.00, E: -5.000 },
-  ];
-  // Exact energy level counts for HPHPHPHPHHPH (total = 15,037) for exact Z(T), P_nat(T), C_v(T)
-  const EXACT_LEVELS = [
-    { E: 0,  g: 9850 },
-    { E: -1, g: 3790 },
-    { E: -2, g: 1098 },
-    { E: -3, g: 263 },
-    { E: -4, g: 35 },
-    { E: -5, g: 1 },
-  ];
+  // Every 12-bead shape on the square lattice, one per rotation/reflection class, counted here.
+  let walkCache = null;
+  function allWalks12() {
+    if (walkCache) return walkCache;
+    walkCache = [];
+    const path = [[0, 0], [1, 0]];
+    const used = new Map([['0,0', 0], ['1,0', 1]]);
+    (function grow(turned) {
+      if (path.length === 12) {
+        const pairs = []; // lattice neighbours that are not chain neighbours
+        path.forEach(([x, y], i) => {
+          for (const key of [`${x + 1},${y}`, `${x},${y + 1}`]) {
+            const j = used.get(key);
+            if (j !== undefined && Math.abs(j - i) > 1) pairs.push([Math.min(i, j), Math.max(i, j)]);
+          }
+        });
+        walkCache.push(pairs);
+        return;
+      }
+      const [x, y] = path[path.length - 1];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!turned && dy < 0) continue;
+        const key = `${x + dx},${y + dy}`;
+        if (used.has(key)) continue;
+        used.set(key, path.length); path.push([x + dx, y + dy]);
+        grow(turned || dy > 0);
+        path.pop(); used.delete(key);
+      }
+    })(false);
+    return walkCache;
+  }
+
+  const landCache = {};
+  function landscape(key) {
+    if (landCache[key]) return landCache[key];
+    const isH = [...SEQS[key].str].map(c => c === 'H');
+    const walks = allWalks12();
+    const contacts = walks.map(p => p.filter(([i, j]) => isH[i] && isH[j]));
+    const E = contacts.map(c => -c.length);
+    const emin = Math.min(...E);
+    const levels = {};
+    E.forEach(e => { levels[e] = (levels[e] || 0) + 1; });
+    const ref = new Set(contacts[E.indexOf(emin)].map(String)); // Q is measured towards this ground state
+    const nRef = ref.size;
+    const table = Array.from({ length: nRef + 1 }, (_, k) => ({ k, omega: 0, sumE: 0, ground: 0 }));
+    contacts.forEach((c, w) => {
+      const row = table[c.filter(p => ref.has(String(p))).length];
+      row.omega++; row.sumE += E[w]; if (E[w] === emin) row.ground++;
+    });
+    const rows = table.filter(r => r.omega).map(r => ({ q: `${r.k}/${nRef}`, omega: r.omega, S: Math.log(r.omega), E: r.sumE / r.omega, ground: r.ground }));
+    return (landCache[key] = { total: walks.length, emin, deg: levels[emin], levels, rows });
+  }
+
   let funnelMode = 'funnel'; // 'funnel' | 'glass'
   const funnelCanvas = document.getElementById('funnelCanvas');
   const thermoCanvas = document.getElementById('thermoCanvas');
   const slThermoT = document.getElementById('slThermoT');
 
+  const seqKey = () => (funnelMode === 'funnel' ? 'funnel12' : 'glass12');
+  // pNat = probability of being in a lowest-energy shape
   function calcThermo(T) {
+    const land = landscape(seqKey());
     let Z = 0, e1 = 0, e2 = 0;
-    for (const lv of EXACT_LEVELS) {
-      const dE = lv.E - (-5);
-      const w = lv.g * Math.exp(-dE / T);
+    for (const [e, g] of Object.entries(land.levels)) {
+      const dE = Number(e) - land.emin;
+      const w = g * Math.exp(-dE / T);
       Z += w; e1 += dE * w; e2 += dE * dE * w;
     }
-    const pNat = 1.0 / Z;
-    const cv = ((e2 / Z) - (e1 / Z) ** 2) / (T * T);
-    return { pNat, cv };
+    return { pNat: land.deg / Z, cv: ((e2 / Z) - (e1 / Z) ** 2) / (T * T) };
+  }
+
+  // Temperature of half occupancy and of the specific-heat peak
+  const markCache = {};
+  function thermoMarks() {
+    const key = seqKey();
+    if (markCache[key]) return markCache[key];
+    let lo = 0.05, hi = 3.0;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (calcThermo(mid).pNat > 0.5) lo = mid; else hi = mid; }
+    let tPeak = 0.08, best = 0;
+    for (let t = 0.08; t <= 1.6; t += 0.0005) { const c = calcThermo(t).cv; if (c > best) { best = c; tPeak = t; } }
+    return (markCache[key] = { tHalf: lo, tPeak });
   }
 
   function drawFunnelTab() {
@@ -688,15 +743,19 @@
     document.getElementById('lblThermoT').textContent = `T = ${Tprobe.toFixed(2)}`;
     document.getElementById('valThermoP').textContent = `${(100 * th.pNat).toFixed(1)}%`;
     document.getElementById('valThermoCv').textContent = th.cv.toFixed(2);
+    const marks = thermoMarks();
+    const land = landscape(seqKey());
+    document.getElementById('valThermoHalf').textContent = `half occupied at T = ${marks.tHalf.toFixed(3)}`;
+    document.getElementById('valThermoPeak').textContent = `peak at T = ${marks.tPeak.toFixed(3)}`;
 
     // Populate DOS table
     const dosEl = document.getElementById('dosTable');
     dosEl.innerHTML = '';
-    EXACT_DOS.forEach(r => {
+    land.rows.forEach(r => {
       const div = document.createElement('div');
       div.className = 'flex justify-between px-2 py-0.5 rounded';
       div.style.background = 'var(--bg)';
-      div.innerHTML = `<span style="color:var(--accent)">Q=${r.q}</span><span style="color:var(--muted)">Ω=${r.omega.toLocaleString()} (S=${r.S.toFixed(2)})</span><span style="color:var(--emerald)">&lt;E&gt;=${r.E.toFixed(2)}</span>`;
+      div.innerHTML = `<span style="color:var(--accent)">Q=${r.q}</span><span style="color:var(--muted)">Ω=${r.omega.toLocaleString()} (ln Ω=${r.S.toFixed(2)})</span><span style="color:var(--emerald)">&lt;E&gt;=${r.E.toFixed(2)}</span><span style="color:var(--gold)">ground: ${r.ground}</span>`;
       dosEl.appendChild(div);
     });
 
@@ -707,80 +766,36 @@
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
     const padT = 32 * dpr, padB = 34 * dpr;
-    const cx = funnelMode === 'funnel' ? w * 0.39 : w * 0.50;
-    const maxHalfW = funnelMode === 'funnel' ? w * 0.31 : w * 0.42;
+    // The same drawing for both sequences: width = ln Ω at each Q, height = mean energy there
+    const cx = w * 0.39;
+    const maxHalfW = w * 0.31;
     const mapY = E => padT + ((0 - E) / 5.4) * (h - padT - padB);
+    const halfW = d => (d.S / land.rows[0].S) * maxHalfW + 4 * dpr;
+    const seq = SEQS[seqKey()].str;
+    document.getElementById('funnelCaption').innerHTML =
+      `<strong>${funnelMode === 'funnel' ? 'Picked for one ground state' : 'Picked for many ground states'}:</strong> <span class="mono">${seq}</span> has ${land.deg} lowest-energy shape${land.deg === 1 ? '' : 's'} (E = ${land.emin}) among ${land.total.toLocaleString()}. Q is the share of one ground state's H–H contacts that a shape has. The narrowing outline appears for both sequences; what differs is how many ground states there are and where they lie. The occupancy below counts all of them together, so each holds only a share.`;
 
-    if (funnelMode === 'funnel') {
-      document.getElementById('funnelCaption').innerHTML =
-        '<strong>Principle of Minimal Frustration:</strong> <span class="mono">HPHPHPHPHHPH</span> narrows smoothly from 12,326 unfolded coils (<span class="mono">S = 9.42</span>) straight into <strong>1 unique native core</strong> (<span class="mono">E* = −5, r(Q,E) = −0.732</span>).';
-      // Filled funnel cone
-      const grad = ctx.createLinearGradient(0, mapY(0), 0, mapY(-5));
-      grad.addColorStop(0, 'rgba(56,189,248,0.22)');
-      grad.addColorStop(0.65, 'rgba(52,211,153,0.28)');
-      grad.addColorStop(1, 'rgba(251,191,36,0.45)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      EXACT_DOS.forEach((d, i) => {
-        const hw = (d.S / 9.42) * maxHalfW + 4 * dpr;
-        i === 0 ? ctx.moveTo(cx - hw, mapY(d.E)) : ctx.lineTo(cx - hw, mapY(d.E));
-      });
-      for (let i = EXACT_DOS.length - 1; i >= 0; i--) {
-        const d = EXACT_DOS[i];
-        const hw = (d.S / 9.42) * maxHalfW + 4 * dpr;
-        ctx.lineTo(cx + hw, mapY(d.E));
-      }
-      ctx.closePath();
-      ctx.fill();
+    ctx.fillStyle = funnelMode === 'funnel' ? 'rgba(52,211,153,0.24)' : 'rgba(251,113,133,0.20)';
+    ctx.beginPath();
+    land.rows.forEach((d, i) => (i === 0 ? ctx.moveTo(cx - halfW(d), mapY(d.E)) : ctx.lineTo(cx - halfW(d), mapY(d.E))));
+    [...land.rows].reverse().forEach(d => ctx.lineTo(cx + halfW(d), mapY(d.E)));
+    ctx.closePath();
+    ctx.fill();
 
-      // Horizontal entropy rings at each Q slice
-      EXACT_DOS.forEach(d => {
-        const y = mapY(d.E);
-        const hw = (d.S / 9.42) * maxHalfW + 4 * dpr;
-        ctx.strokeStyle = d.omega === 1 ? pal.gold : pal.emerald;
-        ctx.lineWidth = (d.omega === 1 ? 2.6 : 1.5) * dpr;
-        ctx.beginPath(); ctx.ellipse(cx, y, hw, Math.max(3, hw * 0.08), 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = pal.text;
-        ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
-        ctx.textAlign = 'left';
-        ctx.fillText(`Q=${d.q} · Ω=${d.omega.toLocaleString()}`, cx + hw + 8 * dpr, y + 3 * dpr);
-      });
-      // Unique native star at bottom
-      ctx.fillStyle = pal.gold;
-      ctx.beginPath(); ctx.arc(cx, mapY(-5), 6.5 * dpr, 0, Math.PI * 2); ctx.fill();
-      ctx.textAlign = 'center';
-      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
-      ctx.fillText('⊙ UNIQUE NATIVE STATE (g = 1, E* = −5)', cx, mapY(-5) + 20 * dpr);
-    } else {
-      document.getElementById('funnelCaption').innerHTML =
-        '<strong>Frustrated Spin-Glass Trap (Lab #58 Bridge!):</strong> Equal-composition <span class="mono">PHPHHPHHHPHP</span> has a rugged multi-valley floor with <strong>36 degenerate competing traps</strong> at <span class="mono">E* = −4</span> — never reaching a unique native fold!';
-      // Rugged spin-glass multi-well profile
-      ctx.strokeStyle = pal.rose;
-      ctx.lineWidth = 2.6 * dpr;
-      ctx.fillStyle = 'rgba(251,113,133,0.18)';
-      ctx.beginPath();
-      ctx.moveTo(cx - maxHalfW, mapY(0));
-      const pts = 90;
-      for (let i = 0; i <= pts; i++) {
-        const u = -1 + (2 * i) / pts;
-        const baseE = -3.2 * (1 - 0.5 * u * u) - 0.85 * Math.cos(17 * u) * Math.exp(-0.2 * u * u);
-        ctx.lineTo(cx + u * maxHalfW, mapY(Math.max(-4.05, Math.min(0, baseE))));
-      }
-      ctx.lineTo(cx + maxHalfW, mapY(0));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Mark competing trap minima
-      for (const tx of [-0.74, -0.37, 0.0, 0.37, 0.74]) {
-        ctx.fillStyle = pal.rose;
-        ctx.beginPath(); ctx.arc(cx + tx * maxHalfW, mapY(-4.0), 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = pal.rose;
-      ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillText('36 DEGENERATE FRUSTRATED TRAPS (E* = −4 · NO UNIQUE FOLD!)', cx, mapY(-4.0) + 26 * dpr);
-    }
+    land.rows.forEach(d => {
+      const y = mapY(d.E), hw = halfW(d);
+      ctx.strokeStyle = d.ground ? pal.gold : pal.emerald;
+      ctx.lineWidth = (d.ground ? 2.4 : 1.4) * dpr;
+      ctx.beginPath(); ctx.ellipse(cx, y, hw, Math.max(3, hw * 0.08), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = pal.text;
+      ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`Q=${d.q} · Ω=${d.omega.toLocaleString()}`, cx + hw + 8 * dpr, y + 3 * dpr);
+    });
+    ctx.fillStyle = pal.gold;
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.fillText(`${land.deg} ground state${land.deg === 1 ? '' : 's'} at E = ${land.emin}`, w / 2, h - 10 * dpr);
     ctx.restore();
 
     // --- Thermo Sub-Canvas (P_native(T) & C_v(T)) ---
@@ -794,7 +809,7 @@
     const minT = 0.08, maxT = 1.60;
     const tx = t => tL + ((t - minT) / (maxT - minT)) * tw;
     const pyP = p => tT + thH - p * thH;
-    const pyC = c => tT + thH - (Math.min(6, c) / 6) * thH;
+    const pyC = c => tT + thH - (Math.min(8, c) / 8) * thH;
 
     // P_native curve (emerald)
     tCtx.strokeStyle = pal.emerald;
@@ -827,12 +842,12 @@
     tCtx.font = `600 ${8 * tm.dpr}px ui-monospace, monospace`;
     tCtx.fillStyle = pal.emerald;
     tCtx.textAlign = 'right';
-    tCtx.fillText('━━ P_native(T)', tL + tw, tT + 10 * tm.dpr);
+    tCtx.fillText('━━ ground-state occupancy', tL + tw, tT + 10 * tm.dpr);
     tCtx.fillStyle = pal.gold;
-    tCtx.fillText('━━ C_v(T) peak', tL + tw, tT + 22 * tm.dpr);
+    tCtx.fillText('━━ C_v(T), full height = 8', tL + tw, tT + 22 * tm.dpr);
     tCtx.fillStyle = pal.axis;
     tCtx.textAlign = 'center';
-    tCtx.fillText('T_f = 0.29', tx(0.287), tm.h - 4 * tm.dpr);
+    tCtx.fillText(`half at T = ${thermoMarks().tHalf.toFixed(2)}`, tx(thermoMarks().tHalf), tm.h - 4 * tm.dpr);
     tCtx.restore();
   }
 
@@ -853,6 +868,7 @@
   // =========================================================================
   // TAB 3: EXACT ZWANZIG-SZABO-BAGCHI (1992) LEVINTHAL RESOLUTION
   // =========================================================================
+  let levOut = {};
   const logFact = [0];
   for (let i = 1; i <= 160; i++) logFact[i] = logFact[i - 1] + Math.log(i);
 
@@ -904,15 +920,18 @@
 
     const lgGolf = L * Math.log10(3) - 13;
     const lgCur = log10ZsbSec(L, eps);
-    const lgSpeedup = lgGolf - lgCur;
+    const lgZero = log10ZsbSec(L, 0);
+    const lgSpeedup = lgZero - lgCur; // same model at ε = 0
+    levOut = { L, eps, lgGolf, lgZero, lgCur };
+    document.getElementById('levSummary').textContent = `Here L = ${L}: with ε = 0 the mean folding time is ${fmtLog10Sec(lgZero)}, with ε = ${eps.toFixed(2)} it is ${fmtLog10Sec(lgCur)}.`;
 
     document.getElementById('lblLevL').textContent = `L = ${L} residues`;
     document.getElementById('lblLevEps').textContent = `ε = ${eps.toFixed(2)} k_B T`;
     document.getElementById('valLevGolf').textContent = fmtLog10Sec(lgGolf);
     document.getElementById('valLevStates').textContent = `3^${L} = 10^${(L * Math.log10(3)).toFixed(1)} states`;
     document.getElementById('valLevFunnel').textContent = fmtLog10Sec(lgCur);
-    document.getElementById('valLevVsUniv').textContent = lgCur < 0 ? 'Biological millisecond scale ✓' : (lgCur > 17.6 ? 'Exceeds age of universe!' : 'Slow glassy folding');
-    document.getElementById('levSpeedBadge').textContent = `10^${lgSpeedup.toFixed(1)}× Faster!`;
+    document.getElementById('valLevVsUniv').textContent = lgCur < 0 ? 'under a second' : (lgCur > 17.6 ? 'longer than the universe’s age' : 'over a second');
+    document.getElementById('levSpeedBadge').textContent = `10^${lgSpeedup.toFixed(1)}× faster than ε = 0`;
     document.querySelectorAll('#tab-levinthal [data-eps]').forEach(b => {
       b.classList.toggle('active', Math.abs(parseFloat(b.dataset.eps) - eps) < 0.06);
     });
@@ -932,7 +951,7 @@
     const marks = [
       { y: Math.log10(1.38e10 * 365.25 * 86400), lbl: 'Age of Universe (13.8 Gyr)', col: pal.rose },
       { y: 0, lbl: '1 Second', col: pal.gold },
-      { y: -3, lbl: '1 Millisecond (Real Proteins!)', col: pal.emerald },
+      { y: -3, lbl: '1 millisecond', col: pal.emerald },
     ];
     ctx.font = `600 ${8.5 * dpr}px ui-monospace, monospace`;
     marks.forEach(mk => {
