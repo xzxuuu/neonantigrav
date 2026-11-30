@@ -14,16 +14,25 @@ Exact algebraic, analytic, and 60-digit modular verification of:
      - Cl(-84) ~= C_2 x C_2 (non-cyclic Klein 4-group: every element has order <= 2!).
   3. Dirichlet's Analytic Class Number Formula (Exact Character Sum):
      - Verifies h(D) == -(w_D / 2|D|) * sum_{k=1}^{|D|-1} k * (D/k) with 0 error
-       across ALL 152 fundamental discriminants in [-500, -3]!
+       across all 153 fundamental discriminants in [-500, -3]!
   4. Complex Multiplication, Klein's j-Invariant & Ramanujan's e^{pi*sqrt(163)}:
      - 60-digit Decimal evaluation of j((1 + i*sqrt(|D|))/2) confirms EXACT cube integers
        for all 7 odd Heegner fields, culminating in j((1+i*sqrt(163))/2) = -640320^3
        (err < 1e-30) and e^{pi*sqrt(163)} = 640320^3 + 744 - 7.499274e-13 (12 nines!),
-       matching Monster Moonshine leading term 196884 * e^{-pi*sqrt(163)} to < 1e-25!
+       matching the q-expansion term 196884 * e^{-pi*sqrt(163)} to < 1e-24.
+  5. The page: its class numbers and Rabinowitsch test, and its table of decimals,
+     gaps and runs of 9s for |D| = 7 ... 163 against 60-digit arithmetic here.
+
+The class number one theorem, Rabinowitsch's criterion and the integrality of j are
+quoted classical results, checked on examples, not proved.
 """
 
 from decimal import Decimal, getcontext
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 
 
 def is_prime(n: int) -> bool:
@@ -344,13 +353,91 @@ def test_3_j_invariant_and_ramanujan_163():
     assert pred_err < Decimal("1e-24")
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['isFundamentalDisc', 'reducedForms', 'isPrime', 'HEEGNER_DATA'];
+Object.assign(box, box.window); box.window = box;
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const forms = {}, rab = [];
+for (let D = -3; D >= -500; D--) if (x.isFundamentalDisc(D)) forms[D] = x.reducedForms(D).length;
+for (let A = 2; A <= 45; A++) {
+  let streak = 0;
+  while (streak < A - 1) { const v = streak * streak + streak + A; if (!x.isPrime(v)) break; streak++; }
+  rab.push([A, streak === A - 1, x.isFundamentalDisc(1 - 4 * A), x.reducedForms(1 - 4 * A).length]);
+}
+console.log(JSON.stringify({ forms, rab, data: x.HEEGNER_DATA }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, got = run_page("class_field_heegner_viz.html")
+    for old in ("4118.9999", "33511.99", "4.77e+01", "end in twelve consecutive"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html
+    assert "6.00e−45" in html and "3.12e−28" in html
+    if got is None:
+        return None
+    for D, h in got["forms"].items():
+        assert h == dirichlet_class_number(int(D)), (D, h)
+    # Rabinowitsch: full prime run exactly when 1-4A is fundamental with h = 1
+    for A, full, fund, h in got["rab"]:
+        assert full == (fund and h == 1), (A, full, fund, h)
+    assert [row for row in got["rab"] if row[0] == 7][0][1:] == [False, False, 1]
+
+    getcontext().prec = 60
+    pi_val = pi_decimal(60)
+    getcontext().prec = 60
+    for key, row in got["data"].items():
+        d = int(key)
+        value = (pi_val * Decimal(d).sqrt()).exp()
+        target = -Decimal(row["c"]) ** 3 + 744
+        assert int(row["intStr"].replace(",", "")) == int(target), (d, target)
+        shown = row["expStr"].rstrip("…")
+        assert str(value).startswith(shown), (d, shown, str(value)[:30])
+        gap = abs(value - target)
+        assert abs(float(row["diff"].replace("−", "-")) / float(gap) - 1) < 0.01, (d, row["diff"], gap)
+        frac = str(value).split(".")[1]
+        assert row["nines"] == len(frac) - len(frac.lstrip("9")), (d, row["nines"], frac[:15])
+        assert abs(row["logErr"] + float(gap.log10())) < 0.01, (d, row["logErr"], -gap.log10())
+    return got
+
+
 def main():
     test_1_heegner_and_rabinowitsch()
     test_2_class_group_composition()
     test_3_j_invariant_and_ramanujan_163()
     print("\n" + "=" * 74)
-    print("ALL LAB #92 CLASS FIELD THEORY & HEEGNER PROOFS VERIFIED SUCCESSFULLY!")
+    print("Computed checks of sections 1-3 passed.")
     print("=" * 74)
+    if verify_page():
+        print("Page class numbers, Rabinowitsch test and decimal table agree with this script.")
+    print("ALL LAB #92 CHECKS PASSED")
 
 
 if __name__ == "__main__":

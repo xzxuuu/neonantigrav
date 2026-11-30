@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90 and 91 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91 and 92 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1054,6 +1054,18 @@ The intercept–resend error rate p/4, the 11.0% and 7.15% thresholds, S = 2√2
 | E360 | Status “BB84 OK” between Q = 11% and 14.6% | The BB84-type rate is zero there too; the status now follows the rates | Page, script |
 | E361 | “99.999% caught in 40 test bits”; verdicts from a few dozen bits | That is the chance of at least one error on a noiseless line; the 11% rule stops full interception about 98.4% of the time. The verdict now uses a 95% interval and can say “undecided” | Page, script |
 | E362 | Secure “even if Eve built the detectors”; below S = 2 “Eve can spoof the key” | The device-independent bound assumes collective attacks and closed loopholes; at S ≤ 2 the Bell test certifies nothing. h₂(Q) is a bound on the best attack, not what the simulated Eve learns | Page, `data/` |
+
+### Lab 92 (class numbers and the discriminant −163)
+
+The census of nine class-number-one fields, the class groups, the prime run for 41, j = −640320³ and the near-integer for −163 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E363 | e^(π√7) = “4118.9999…”, e^(π√11) = “33511.9941…” | They are 4071.932… and 33506.143…; the table is now checked against 60-digit arithmetic | Page, script |
+| E364 | Typed gaps and bars: gap 47.7 for −7, positive “digits of 9s” for −7 and −11, one 9 for −19 | The gap is 47.07; −log₁₀ of the gap is negative for −7 and −11; −19 has no 9 after the point | Page, script |
+| E365 | Rabinowitsch stated with h(1 − 4A) = 1 alone; at A = 7 the page showed “h = 1” beside a broken run | 1 − 4A must also be a fundamental discriminant (−27 is not) | Page, script |
+| E366 | e^(π√163) “ends in” twelve 9s; the near-integer “uniting” class field theory with the Monster | The twelve 9s follow the decimal point. The near-integer needs only integrality of j and a tiny q | Page, `data/` |
+| E367 | “Exact cube c³ + 744” with c negative | The integer shown is \|c\|³ + 744 | Page |
 
 ### Concept pass on labs 1–8
 
