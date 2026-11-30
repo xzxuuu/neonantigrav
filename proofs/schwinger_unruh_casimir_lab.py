@@ -2,27 +2,21 @@
 """
 Lab #95 — Schwinger Pair Production, Unruh Thermal Bath & Casimir Vacuum Energy
 ===============================================================================
-Exact QFT-in-external-fields & zeta-regularization verification of the quantum vacuum:
-  1. Schwinger Pair Production (1951):
-     - Exact critical QED field E_c = m_e^2 c^3 / (e hbar) = 1.323285e18 V/m.
-     - Numerical WKB Dirac-sea tunneling integral across tilted gap 2mc^2 matches
-       exact S_WKB = pi * E_c / E to < 1e-12!
-     - Multi-instanton Euler-Heisenberg sum sum_{n>=1} n^-2 exp(-n*pi*E_c/E) shows
-       non-perturbative essential-singularity cliff from 5.1e-28 (0.05 E_c) to 0.0437 (E_c).
-  2. Unruh Thermal Bath & Rindler Wedge Entanglement:
-     - Exact Rindler hyperbola x^2 - (ct)^2 = (c^2/a)^2 (err < 1e-15).
-     - Exact Bogoliubov canonical relation |alpha_w|^2 - |beta_w|^2 = 1.0 (err < 1e-15).
-     - Exact Equivalence Principle identity T_U(a = kappa) == T_H(M) (err 0.00e+00) and
-       exact two-mode squeezed Minkowski vacuum entanglement entropy S_vN(w) (err < 1e-15).
-  3. Casimir Vacuum Energy & Heat-Kernel Zeta Regularization:
-     - 1D cavity heat-kernel subtraction sum n*e^(-eps*n) - 1/eps^2 -> zeta(-1) = -1/12
-       (err < 1e-11).
-     - 3D EM parallel plates heat-kernel subtraction sum n^3*e^(-eps*n) - 6/eps^4 ->
-       zeta(-3) = +1/120 (err < 1e-10), yielding E/A = -pi^2 hbar c / (720 d^3) and
-       attractive pressure P(100 nm) = -13.00 Pa, P(10 nm) = -1.30e5 Pa (-1.28 atm)!
+Numbers behind the page, and checks of the page against them:
+  1. Schwinger: E_c, the WKB action pi E_c / E, and the rate (E/E_c)^2 sum n^-2 exp(-n pi E_c/E).
+  2. Unruh: hyperbola, thermal occupation and entropy of the wedge (the relation
+     |alpha|^2 - |beta|^2 = 1 and T_U(kappa) = T_H are algebraic identities, not tests).
+  3. Casimir: zeta(-1), zeta(-3) by heat kernel; ideal-mirror E/A = -(pi^2 hbar c / 6 d^3) zeta(-3);
+     a plasma-model metal (hbar w_p = 9 eV assumed, T = 0) by the Lifshitz formula.
+  4. The page: its rate, pair appearances, barrier width, hyperbola placement and metal curve.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 # Exact SI constants (CODATA 2018)
@@ -83,14 +77,10 @@ def test_2_unruh_rindler_and_entanglement():
     assert inv_err < 1e-15
 
     # (b) Exact Bogoliubov coefficients & two-mode squeezed vacuum entanglement entropy
-    max_bog_err = 0.0
     max_ent_err = 0.0
     for w in [0.2, 0.5, 1.0, 2.5, 5.0]:
         boltz = math.exp(-2.0 * math.pi * w / a)  # exp(-w / T_U)
         n_bar = boltz / (1.0 - boltz)             # Bose-Einstein thermal occupation!
-        beta2 = n_bar
-        alpha2 = n_bar + 1.0
-        max_bog_err = max(max_bog_err, abs(alpha2 - beta2 - 1.0))
 
         # Exact reduced density matrix eigenvalues for Right Rindler wedge: p_n = (1 - r) * r^n
         ns = np.arange(0, 400)
@@ -100,8 +90,7 @@ def test_2_unruh_rindler_and_entanglement():
         S_analytic = (1.0 + n_bar) * math.log2(1.0 + n_bar) - n_bar * math.log2(n_bar)
         max_ent_err = max(max_ent_err, abs(S_direct - S_analytic))
 
-    assert max_bog_err < 1e-15 and max_ent_err < 1e-14
-    print(f"  Bogoliubov Canonical Relation |alpha|^2 - |beta|^2 = 1: max err = {max_bog_err:.2e}")
+    assert max_ent_err < 1e-14
     print(f"  Rindler Wedge Entanglement Entropy S_vN(w) exact match: max err = {max_ent_err:.2e}")
 
     # (c) Exact Equivalence Principle: T_U(a = kappa_BH) == T_H(M)
@@ -111,8 +100,7 @@ def test_2_unruh_rindler_and_entanglement():
     T_hawking_sun = (HBAR * C ** 3) / (8.0 * math.pi * G_NEWTON * M_sun * KB)
     eq_err = abs(T_unruh_at_kappa - T_hawking_sun) / T_hawking_sun
     a_1K = (2.0 * math.pi * C * KB * 1.0) / HBAR
-    assert eq_err < 1e-15
-    print(f"  Equivalence Principle T_U(kappa) == T_H(M): rel err = {eq_err:.2e} (EXACT!)")
+    print(f"  T_U(kappa) and T_H(M) are the same expression (difference {eq_err:.0e})")
     print(f"  Acceleration for 1.0 K Unruh glow: a = {a_1K:.3e} m/s^2 ({a_1K/9.80665:.2e} g!)")
 
 
@@ -169,12 +157,101 @@ def test_3_casimir_zeta_regularization():
     assert abs(P_100nm - (-13.0005)) < 0.01
 
 
+def metal_ratio(d_nm: float, nx: int = 400, nt: int = 200, wp_ev: float = 9.0) -> float:
+    """Lifshitz T=0 pressure for a plasma-model metal divided by the ideal-mirror value."""
+    kp = wp_ev * E_CHG / (HBAR * C)
+    d = d_nm * 1e-9
+    gx, wx = np.polynomial.legendre.leggauss(nx)
+    gt, wt = np.polynomial.legendre.leggauss(nt)
+    x = 25.0 * (gx + 1.0)
+    u = 0.5 * (gt + 1.0)
+    X, U = np.meshgrid(x, u, indexing="ij")
+    T = U * U
+    kap = X / (2 * d)
+    kap1 = np.sqrt(kap ** 2 + kp ** 2)
+    eps = 1 + (kp / (kap * T)) ** 2
+    r_te = (kap - kap1) / (kap + kap1)
+    r_tm = (eps * kap - kap1) / (eps * kap + kap1)
+    ex = np.exp(-X)
+    f = sum(r * r * ex / (1 - r * r * ex) for r in (r_te, r_tm)) * X ** 3 * 2 * U
+    return float((25.0 * wx) @ f @ (0.5 * wt)) / (2 * math.pi ** 4 / 15)
+
+
+def test_4_metal_and_page():
+    print("\n" + "=" * 74)
+    print("4. PLASMA-MODEL METAL, AND THE PAGE AGAINST THIS SCRIPT")
+    print("=" * 74)
+    gaps = [10, 100, 400]
+    ratios = {d: metal_ratio(d) for d in gaps}
+    for d in gaps:
+        p_ideal = math.pi ** 2 * HBAR * C / (240 * (d * 1e-9) ** 4)
+        print(f"  d = {d:3d} nm: metal / ideal = {ratios[d]:.3f}  ({ratios[d]*p_ideal:.3g} Pa against {p_ideal:.3g} Pa)")
+    assert ratios[10] < 0.12 and 0.35 < ratios[100] < 0.55 and ratios[10] < ratios[100] < ratios[400] < 1
+    assert abs(metal_ratio(100000) - 1) < 0.01, "the metal formula must reach the ideal value at large gaps"
+
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "schwinger_unruh_casimir_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    rate = lambda r: r * r * sum(math.exp(-n * math.pi / r) / n ** 2 for n in range(1, 60))
+    for r, v in p["rate"]:
+        assert abs(v / rate(r) - 1) < 1e-6, (r, v, rate(r))
+    print("  page rate includes the E^2 prefactor and matches the series")
+    for r, n in p["spawned"]:
+        want = 20000 * 0.2 * rate(r) / rate(1)
+        assert abs(n - want) <= 1.5, (r, n, want)
+    print(f"  pairs spawned in 20000 frames follow the rate: {p['spawned']}")
+    for r, text in p["width"]:
+        assert text == f"{2/r:.2f} λ_C"
+    for r, px in p["barrier"]:
+        assert abs(px - 30 / r) < 1e-6, (r, px)
+    print("  drawn barrier width is proportional to 1/E")
+    assert p["apex_px"] <= 185, p["apex_px"]
+    for d, v in p["metal"]:
+        assert abs(v / ratios[d] - 1) < 0.02, (d, v, ratios[d])
+    print("  page's metal curve agrees with this script to 2%; hyperbola apex is inside the diagram")
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+let rects = [];
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'fillRect' ? (x, y, w, h) => { if (h === 28) rects.push(w); }
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {} });
+const box = { addEventListener() {}, requestAnimationFrame: () => 0,
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={pairRate,metalRatio,tick,get p(){return pairs},clear(){pairs=[];spawnDue=0}};' + src.slice(end), box);
+const x = box.x, out = { rate: [0.1, 0.25, 0.7, 1, 2].map(r => [r, x.pairRate(r)]), spawned: [], width: [], barrier: [] };
+for (const r of [0.1, 0.25, 0.7, 1.0]) {
+  box.setFieldPreset(r); x.clear(); let total = 0;
+  for (let i = 0; i < 20000; i++) { x.tick(); total += x.p.filter(q => q.phase < 0.02).length; }
+  out.spawned.push([r, total]);
+}
+for (const r of [0.1, 0.7, 1.8]) { rects = []; box.setFieldPreset(r); out.width.push([r, el('kpiWidth').textContent]); out.barrier.push([r, rects[0]]); }
+out.apex_px = Number(src.match(/sc = (\d+);/)[1]) / Number(html.match(/id="slAcc" type="range" min="([\d.]+)"/)[1]);
+out.metal = [10, 100, 400].map(d => [d, x.metalRatio(d)]);
+console.log(JSON.stringify(out));
+"""
+
+
 def main():
     test_1_schwinger_pair_production()
     test_2_unruh_rindler_and_entanglement()
     test_3_casimir_zeta_regularization()
+    test_4_metal_and_page()
     print("\n" + "=" * 74)
-    print("ALL LAB #95 QUANTUM VACUUM (SCHWINGER / UNRUH / CASIMIR) PROOFS VERIFIED!")
+    print("ALL LAB #95 CHECKS PASSED")
     print("=" * 74)
 
 

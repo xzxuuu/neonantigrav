@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93 and 94 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94 and 95 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1096,6 +1096,19 @@ The Kruskal diagram and its four regions, the free-fall times from 6M, the redsh
 | E379 | “Exact Page Time 64.64%”, “S_BH = 50.0% S₀” as a fixed pill, “information returning”, “island phase” | 64.64% is when half the horizon entropy is gone in an assumed curve; with Page’s factor for real emission it is about 53.8%. Nothing computes islands or information | Page, script, `data/` |
 | E380 | Every light ray at 45° | Radial rays; angles are suppressed | Page |
 | E381 | Script “verifies” non-traversability, a 45° test and a first law | The first could not fail, the second was x − x, the third multiplied two typed expressions. Replaced; docstring τ_hor was 14.37, not 14.83 | Script |
+
+### Lab 95 (Schwinger, Unruh, Casimir)
+
+E_c, the WKB action πE_c/E, the Unruh temperature and wedge entropy, the ideal Casimir pressure and ζ(−1), ζ(−3) are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E382 | A plot labelled “log₁₀ Γ(E)” | It omitted the E² prefactor (a factor 400 between 0.1 and 2 E_c) | Page, script |
+| E383 | Dirac-sea picture: field points along x, electron moves along x | The electron is pushed against the field; the axis now says the field points left. The drawn barrier width is now ∝ 1/E | Page, script |
+| E384 | Animated pairs at typed rates; at 0.25 E_c they appeared 41% as often as at E_c | Appearances now follow the computed rate; the true ratio there is about 5×10⁻⁶ | Page, script |
+| E385 | “E = E_c (Magnetar)”, a threshold, the vacuum “boils into plasma”, “every Feynman diagram order is zero” | Magnetars have super-critical magnetic fields; there is no threshold or plasma here; only the pair rate has no power series | Page |
+| E386 | Casimir “−1.28 atm at 10 nm” as a measurable pressure | That is for perfect mirrors; a gold-like plasma model gives 8% of it (44% at 100 nm). Now computed and drawn | Page, script, `data/` |
+| E387 | Hyperbola at small a; two, three or four “allowed” modes depending on d; “|α|²−|β|² = 1 ✓” | The hyperbola was clipped away below a = 0.44; every n is allowed at every d; the last is an identity, replaced by n̄(1) | Page, script |
 
 ### Concept pass on labs 1–8
 
