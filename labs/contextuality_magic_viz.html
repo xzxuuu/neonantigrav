@@ -35,7 +35,7 @@
 
       <div class="flex items-center gap-1.5 shrink-0">
         <button data-tab="square" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Mermin–Peres Square</button>
-        <button data-tab="magic" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">3D Stabilizer Octahedron &amp; 15→1</button>
+        <button data-tab="magic" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded border cursor-pointer">Stabilizer Octahedron &amp; 15→1</button>
       </div>
     </div>
 
@@ -58,6 +58,7 @@
             <button id="btnPlayOne" class="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer">⚡ Play 1 Quantum Round</button>
             <button id="btnPlay100" class="px-2.5 py-1 text-xs font-semibold rounded border border-[var(--border)] cursor-pointer">⚡⚡ Run 100 Rounds</button>
             <button id="btnResetGame" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">↺ Reset</button>
+            <button id="btnBob" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] cursor-pointer">Bob measures: transposed</button>
           </div>
           <span id="lastRoundBadge" class="text-[11px] font-mono text-[var(--muted-foreground)]">2 shared Bell pairs |Φ⁺⟩⊗|Φ⁺⟩ ready</span>
         </div>
@@ -68,8 +69,9 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-[var(--border)] p-2.5">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Quantum Win Rate</div>
-            <div id="valQRate" class="text-lg font-mono font-bold" style="color:#34d399">100.0%</div>
+            <div id="valQRate" class="text-lg font-mono font-bold" style="color:#34d399">…</div>
             <div id="valQCount" class="text-[10px] font-mono text-[var(--muted-foreground)]">0 / 0 rounds</div>
+            <div class="text-[10px] text-[var(--muted-foreground)]">computed from the state</div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2.5">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Classical Ceiling</div>
@@ -82,13 +84,13 @@
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-1.5 flex-1">
           <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Latest Referee Query (Zero Communication Allowed)</div>
           <div id="roundDetails" class="rounded border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-[11px] leading-relaxed">
-            Click <strong>Play 1 Quantum Round</strong> to query Alice (random row r) and Bob (random col c) measuring |Φ⁺⟩⊗|Φ⁺⟩.
+            Click <strong>Play 1 Quantum Round</strong> to query Alice (random row r) and Bob (random col c) measuring |Φ⁺⟩⊗|Φ⁺⟩. Alice measures the three labelled observables of the row; Bob measures the transposes of those in the column (Y changes sign).
           </div>
 
           <div class="mt-auto pt-2 border-t border-[var(--border)]">
             <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--muted-foreground)] mb-1">
               <span>Peres–Mermin Witness ⟨χ_PM⟩ (even on ρ = I/4!)</span>
-              <span class="font-bold shrink-0" style="color:#38bdf8">6.00 vs 4.00</span>
+              <span id="valWitness" class="font-bold shrink-0" style="color:#38bdf8">…</span>
             </div>
             <div class="w-full h-3 rounded-full overflow-hidden border border-[var(--border)] bg-[var(--background)] relative">
               <div class="h-full" style="width:100%;background:linear-gradient(90deg,#fbbf24 0%,#fbbf24 66.6%,#38bdf8 66.6%,#34d399 100%)"></div>
@@ -110,10 +112,10 @@
         <canvas id="blochCanvas" class="w-full h-[375px] cursor-grab active:cursor-grabbing"></canvas>
         <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
           <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-            Bloch Sphere ⊙ · Classical Stabilizer Octahedron vs Magic |T⟩
+            Bloch sphere ⊙ · stabilizer octahedron and the magic state T|+⟩
           </span>
           <span id="magicPhasePill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border">
-            DISTILLABLE · CUBIC PURIFICATION
+            …
           </span>
         </div>
       </div>
@@ -121,23 +123,24 @@
       <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
         <div class="rounded-lg border border-[var(--border)] p-2.5 flex flex-col gap-2">
           <div class="flex items-center justify-between text-xs">
-            <label for="p0Slider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Input Magic State Error p₀ (p_c = 14.15%)</label>
+            <label for="p0Slider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Error p₀ of each input copy of T|+⟩</label>
             <span id="p0Val" class="font-mono font-bold text-xs text-[var(--primary)]">8.0%</span>
           </div>
           <input id="p0Slider" type="range" min="0.5" max="24.0" step="0.5" value="8.0" class="w-full cursor-pointer" />
           <div class="flex items-center gap-1 flex-wrap">
             <button data-p="5" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">5% (Fast)</button>
             <button data-p="8" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">8% (Cubic)</button>
-            <button data-p="14" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">14% (Edge)</button>
-            <button data-p="18" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">18% (Fails)</button>
-            <button data-p="22" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">22% (Classical)</button>
+            <button data-p="14" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">14% (Just works)</button>
+            <button data-p="14.5" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">14.5% (This code fails)</button>
+            <button data-p="18" class="p-preset px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)] cursor-pointer">18% (No magic left)</button>
           </div>
         </div>
 
         <!-- LIVE 4-ROUND PURIFICATION TABLE -->
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1">
-          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Exact [[15, 1, 3]] Bravyi–Kitaev Rounds (p_out ≈ 35 p³)</div>
+          <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">[[15, 1, 3]] Bravyi–Kitaev rounds: output error (p_out ≈ 35 p³)</div>
           <div id="roundsTable" class="grid grid-cols-4 gap-1.5 text-center font-mono"></div>
+          <div id="costLine" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
         </div>
 
         <!-- LOG ERROR COBWEB / CURVE -->
@@ -151,6 +154,13 @@
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: quantum measurements cannot all be explained as reading off values fixed in advance, and some states give a quantum computer something that ordinary “stabilizer” operations lack.</strong> The two tabs are two separate results; this lab does not derive one from the other.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Square.</strong> No table of fixed ±1 values meets all six product rules (a proof you can check by hand: the rows multiply to +1, the columns to −1). Players sharing two Bell pairs win the game every time; Bob must measure the transposed observables, and with the button set to “as labelled” they win only 5 rounds in 9.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Distillation.</strong> Fifteen noisy copies of T|+⟩ are used up to make one better copy, if the code’s checks pass. It works below an error of 14.15%. The octahedron holds the mixtures of stabilizer states, which add no power; it is reached at 14.64%. In the narrow window between, this code fails, though other protocols are known to work (Reichardt, 2005). Clifford operations are assumed perfect.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">What does not follow.</strong> Everything on the square tab uses only stabilizer states and Pauli measurements, which can be simulated efficiently on an ordinary computer. So for qubits, contextuality alone is not what makes a quantum computer powerful.</p>
+</section>
 
 <script>
 (() => {
@@ -235,38 +245,102 @@
     classicalScorePill.textContent = `${sat} / 6 parities (max 5/6 · 8/9 ceiling)`;
   }
 
-  // Exact Born-rule sampling for the 4-qubit Mermin-Peres quantum strategy |Phi+>^2:
-  // For ANY query (r, c), Alice gets one of 4 uniform valid row triples (prob 1/4 each),
-  // and conditioned on Alice's outcome at (r,c), Bob gets one of the 2 valid col triples
-  // matching Alice at (r,c) with prob 1/2 each (exact Born weights verified in Python = 1/8 each across 8 winning pairs -> 100.000% win!).
-  const VALID_PLUS = [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
-  const VALID_MINUS = [[-1,-1,-1],[-1,1,1],[1,-1,1],[1,1,-1]];
+  // Born probabilities for two shared Bell pairs, computed from 4×4 Pauli matrices.
+  // ⟨Φ|P_A ⊗ P_B|Φ⟩ = Tr(P_A P_Bᵀ)/4 for the maximally entangled state Φ of Alice's and Bob's two qubits.
+  const PAULI1 = { I: [[1, 0], [0, 0], [0, 0], [1, 0]], X: [[0, 0], [1, 0], [1, 0], [0, 0]],
+                   Y: [[0, 0], [0, -1], [0, 1], [0, 0]], Z: [[1, 0], [0, 0], [0, 0], [-1, 0]] };
+  const cmul = (x, y) => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
+  const observable = (name) => {            // 'X⊗I' -> 16 complex entries
+    const [p, q] = name.split('⊗');
+    return Array.from({ length: 16 }, (_, n) => {
+      const i = n >> 2, j = n & 3;
+      return cmul(PAULI1[p][(i >> 1) * 2 + (j >> 1)], PAULI1[q][(i & 1) * 2 + (j & 1)]);
+    });
+  };
+  const matmul = (A, B) => Array.from({ length: 16 }, (_, n) => {
+    let re = 0, im = 0;
+    for (let k = 0; k < 4; k++) {
+      const v = cmul(A[(n >> 2) * 4 + k], B[k * 4 + (n & 3)]);
+      re += v[0]; im += v[1];
+    }
+    return [re, im];
+  });
+  const OBS = PAULIS.map(row => row.map(observable));
+  const IDENTITY = observable('I⊗I');
+  const projector = (M, s) => M.map((v, n) => [(IDENTITY[n][0] + s * v[0]) / 2, (IDENTITY[n][1] + s * v[1]) / 2]);
+  const jointProjector = (ms, signs) => ms.map((M, k) => projector(M, signs[k])).reduce(matmul);
+  const TRIPLES = [];
+  for (const a of [1, -1]) for (const b of [1, -1]) for (const c of [1, -1]) TRIPLES.push([a, b, c]);
+
+  // All outcomes (Alice's row triple, Bob's column triple) with their probabilities for one query
+  function outcomes(r, c, bobAsLabelled) {
+    const list = [];
+    for (const a of TRIPLES) {
+      const PA = jointProjector(OBS[r], a);
+      for (const b of TRIPLES) {
+        let Q = jointProjector([OBS[0][c], OBS[1][c], OBS[2][c]], b);
+        if (bobAsLabelled) Q = Q.map((_, n) => Q[(n & 3) * 4 + (n >> 2)]);   // then P_Bᵀ is the transpose
+        let p = 0;
+        for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) p += cmul(PA[i * 4 + k], Q[k * 4 + i])[0];
+        p /= 4;
+        if (p > 1e-9) list.push({ a, b, p });
+      }
+    }
+    return list;
+  }
+  let bobAsLabelled = false;
+  let table = [], winProb = 1;
+  function buildTable() {
+    table = [0, 1, 2].map(r => [0, 1, 2].map(c => outcomes(r, c, bobAsLabelled)));
+    winProb = 0;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      for (const o of table[r][c]) if (o.a[c] === o.b[r]) winProb += o.p / 9;
+    }
+  }
+
+  // Peres–Mermin witness: quantum value on I/4, and the best any fixed ±1 table can do
+  function witness() {
+    const lines = [0, 1, 2].map(r => OBS[r]).concat([0, 1, 2].map(c => [OBS[0][c], OBS[1][c], OBS[2][c]]));
+    let quantum = 0;
+    lines.forEach((ms, i) => {
+      const P = ms.reduce(matmul);
+      quantum += (i === 5 ? -1 : 1) * (P[0][0] + P[5][0] + P[10][0] + P[15][0]) / 4;
+    });
+    let classical = -9;
+    for (let m = 0; m < 512; m++) {
+      const v = (r, c) => (m >> (3 * r + c)) & 1 ? -1 : 1;
+      let sum = 0;
+      for (let k = 0; k < 3; k++) sum += v(k, 0) * v(k, 1) * v(k, 2) + (k === 2 ? -1 : 1) * v(0, k) * v(1, k) * v(2, k);
+      classical = Math.max(classical, sum);
+    }
+    return { quantum, classical };
+  }
 
   function runQuantumRounds(count) {
     let last = null;
     for (let k = 0; k < count; k++) {
       const r = Math.floor(Math.random() * 3);
       const c = Math.floor(Math.random() * 3);
-      const aTrip = VALID_PLUS[Math.floor(Math.random() * 4)];
-      const bobPool = (c === 2 ? VALID_MINUS : VALID_PLUS).filter(t => t[r] === aTrip[c]);
-      const bTrip = bobPool[Math.floor(Math.random() * bobPool.length)];
+      const list = table[r][c];
+      let u = Math.random(), i = 0;
+      while (i < list.length - 1 && u >= list[i].p) u -= list[i++].p;
+      const aTrip = list[i].a, bTrip = list[i].b;
       qTotal++;
       if (aTrip[c] === bTrip[r]) qWins++;
       last = { r, c, aTrip, bTrip };
     }
     activeRow = last.r;
     activeCol = last.c;
-    // Mirror Alice's row & Bob's column onto display? Keep user's classical grid intact, highlight intersection!
     renderGrid();
-    valQRate.textContent = `${((100 * qWins) / qTotal).toFixed(1)}%`;
     valQCount.textContent = `${qWins} / ${qTotal} rounds won`;
-    lastRoundBadge.textContent = `Last query: Row ${last.r + 1} ∩ Col ${last.c + 1} (${PAULIS[last.r][last.c]}) → MATCH ✓`;
+    const won = last.aTrip[last.c] === last.bTrip[last.r];
+    lastRoundBadge.textContent = `Last query: Row ${last.r + 1} ∩ Col ${last.c + 1} (${PAULIS[last.r][last.c]}) → ${won ? 'MATCH ✓' : 'MISMATCH ✗'}`;
     const fmt = arr => '[' + arr.map(v => v > 0 ? '+1' : '−1').join(', ') + ']';
     roundDetails.innerHTML = `
       <div>Referee queried <span style="color:#38bdf8">Row ${last.r + 1}</span> &amp; <span style="color:#f472b6">Col ${last.c + 1}</span> → Cell <strong>${PAULIS[last.r][last.c]}</strong></div>
       <div>Alice (Row ${last.r + 1}): <strong>${fmt(last.aTrip)}</strong> (prod = +1 ✓)</div>
       <div>Bob &nbsp;&nbsp;(Col ${last.c + 1}): <strong>${fmt(last.bTrip)}</strong> (prod = ${last.c === 2 ? '−1' : '+1'} ✓)</div>
-      <div style="color:#34d399;margin-top:3px">Intersection (${last.r + 1},${last.c + 1}): Alice = ${last.aTrip[last.c] > 0 ? '+1' : '−1'} == Bob = ${last.bTrip[last.r] > 0 ? '+1' : '−1'} · WIN!</div>
+      <div style="color:${won ? '#34d399' : '#fb7185'};margin-top:3px">Shared cell (${last.r + 1},${last.c + 1}): Alice ${last.aTrip[last.c] > 0 ? '+1' : '−1'}, Bob ${last.bTrip[last.r] > 0 ? '+1' : '−1'} · ${won ? 'WIN' : 'LOSS'}</div>
     `;
   }
 
@@ -293,6 +367,7 @@
   const p0Val = document.getElementById('p0Val');
   const magicPhasePill = document.getElementById('magicPhasePill');
   const roundsTable = document.getElementById('roundsTable');
+  const costLine = document.getElementById('costLine');
 
   function resize(c) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -334,23 +409,25 @@
     p0Val.textContent = `${(p0 * 100).toFixed(1)}%`;
     const rounds = getRounds(p0);
     const pC = 0.14148029;
-    const pOct = 0.5 * (1 - 1 / Math.sqrt(3)); // 0.211325
+    const pOct = 0.5 * (1 - 1 / Math.SQRT2);   // 0.146447: where (1−2p)(|x|+|y|) = 1 on the T|+⟩ axis
 
     if (p0 < pC) {
-      magicPhasePill.textContent = 'DISTILLABLE · PURIFIES TO |T⟩';
+      magicPhasePill.textContent = 'BELOW 14.15% · THIS CODE PURIFIES';
       magicPhasePill.style.color = '#34d399';
       magicPhasePill.style.borderColor = 'rgba(52,211,153,0.7)';
     } else if (p0 < pOct) {
-      magicPhasePill.textContent = 'BOUND MAGIC · ABOVE 15→1 THRESHOLD';
+      magicPhasePill.textContent = 'STILL OUTSIDE OCTAHEDRON · THIS CODE FAILS';
       magicPhasePill.style.color = '#fbbf24';
       magicPhasePill.style.borderColor = 'rgba(251,191,36,0.7)';
     } else {
-      magicPhasePill.textContent = 'INSIDE OCTAHEDRON · CLASSICALLY SIMULABLE';
+      magicPhasePill.textContent = 'INSIDE OCTAHEDRON · STABILIZER MIXTURE';
       magicPhasePill.style.color = '#fb7185';
       magicPhasePill.style.borderColor = 'rgba(251,113,133,0.7)';
     }
 
     roundsTable.innerHTML = '';
+    // expected number of input copies used per output copy: 15 / (chance the checks pass), per round
+    let copies = 1;
     for (let i = 1; i <= 4; i++) {
       const rd = rounds[i];
       const box = document.createElement('div');
@@ -359,8 +436,15 @@
       box.innerHTML = `
         <div class="text-[9px] text-[var(--muted-foreground)]">Round ${i}</div>
         <div class="text-[11px] font-bold" style="color:${col}">${fmtProb(rd.p)}</div>
+        <div class="text-[9px] text-[var(--muted-foreground)]">pass ${(100 * rd.acc).toFixed(0)}%</div>
       `;
       roundsTable.appendChild(box);
+      copies *= 15 / rd.acc;
+      if (i === 3) {
+        costLine.textContent = p0 < pC
+          ? `3 rounds use about ${Math.round(copies).toLocaleString()} input copies per output copy`
+          : 'Above 14.15% each round makes the copy worse';
+      }
     }
 
     // --- 1. 3D BLOCH SPHERE + STABILIZER OCTAHEDRON + DISTILLATION PATH ---
@@ -438,11 +522,13 @@
       if (pv.rz > -0.3) ctx.fillText(labels[i], pv.px * 1.0 + pv.rx * 12 * dpr, pv.py - pv.ry * 12 * dpr);
     });
 
-    // 8 Magic |T> corners (+-1, +-1, +-1)/sqrt(3)
-    const invS3 = 1 / Math.sqrt(3);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-      const [rx, ry, rz] = rot3(sx * invS3, sy * invS3, sz * invS3);
-      const isMain = sx === 1 && sy === 1 && sz === 1;
+    // The 12 magic states of this type point at the edge midpoints of the octahedron (screen order x, z, y)
+    const r2 = Math.SQRT1_2;
+    const edgeAxes = [];
+    for (const u of [-1, 1]) for (const v of [-1, 1]) edgeAxes.push([u * r2, 0, v * r2], [u * r2, v * r2, 0], [0, u * r2, v * r2]);
+    edgeAxes.forEach(([ax, ay, az]) => {
+      const [rx, ry] = rot3(ax, ay, az);
+      const isMain = ax > 0 && ay === 0 && az > 0;
       const px = cx + rx * R, py = cy - ry * R;
       ctx.fillStyle = isMain ? '#fbbf24' : 'rgba(251,191,36,0.45)';
       ctx.beginPath();
@@ -454,12 +540,13 @@
         ctx.stroke();
         ctx.fillStyle = '#fbbf24';
         ctx.font = `700 ${11 * dpr}px ui-monospace, monospace`;
-        ctx.fillText('|T⟩ Magic', px + 34 * dpr, py - 4 * dpr);
+        ctx.fillText('T|+⟩', px + 26 * dpr, py - 4 * dpr);
       }
-    }
+    });
 
-    // Ray from origin to |T> showing the distillation trajectory!
-    const [tx, ty] = rot3(invS3, invS3, invS3);
+    // Axis from the centre to T|+⟩, along which the noisy copies lie
+    const axis = [r2, 0, r2];
+    const [tx, ty] = rot3(...axis);
     ctx.strokeStyle = 'rgba(251,191,36,0.35)';
     ctx.lineWidth = 1.4 * dpr;
     ctx.beginPath();
@@ -570,8 +657,8 @@
       subDesc.textContent = 'Click any cell to try solving all 6 parity constraints classically — the frustration can move, but can never disappear (+1 ≠ −1).';
       renderGrid();
     } else {
-      eqBadge.textContent = '[[15, 1, 3]] Bravyi–Kitaev · p_out ≈ 35 p³ · p_c = 14.15%';
-      subDesc.textContent = 'Contextuality outside the Stabilizer Octahedron fuels universal quantum computing. Drag Bloch sphere to orbit.';
+      eqBadge.textContent = '[[15, 1, 3]] code · p_out ≈ 35 p³ · works below 14.15%';
+      subDesc.textContent = 'Fifteen noisy magic states are traded for one better one. Drag the sphere to rotate.';
       drawMagic();
     }
   }
@@ -582,10 +669,20 @@
   document.getElementById('btnPlay100').addEventListener('click', () => runQuantumRounds(100));
   document.getElementById('btnResetGame').addEventListener('click', () => {
     qWins = 0; qTotal = 0; activeRow = -1; activeCol = -1;
-    valQRate.textContent = '100.0%';
     valQCount.textContent = '0 / 0 rounds';
     lastRoundBadge.textContent = '2 shared Bell pairs |Φ⁺⟩⊗|Φ⁺⟩ ready';
     renderGrid();
+  });
+  const btnBob = document.getElementById('btnBob');
+  btnBob.addEventListener('click', () => {
+    bobAsLabelled = !bobAsLabelled;
+    btnBob.textContent = `Bob measures: ${bobAsLabelled ? 'as labelled' : 'transposed'}`;
+    buildTable();
+    valQRate.textContent = `${(100 * winProb).toFixed(1)}%`;
+    document.getElementById('btnResetGame').click();
+    roundDetails.textContent = bobAsLabelled
+      ? 'Bob now measures the labelled observables themselves. Play rounds: some of them are lost.'
+      : 'Bob measures the transposes (Y changes sign). Every round is won.';
   });
 
   p0Slider.addEventListener('input', () => {
@@ -626,6 +723,10 @@
     if (activeTab === 'square') renderGrid(); else drawMagic();
   });
 
+  buildTable();
+  valQRate.textContent = `${(100 * winProb).toFixed(1)}%`;
+  const w = witness();
+  document.getElementById('valWitness').textContent = `${w.quantum.toFixed(2)} vs ${w.classical.toFixed(2)}`;
   switchTab('square');
   requestAnimationFrame(animLoop);
 })();

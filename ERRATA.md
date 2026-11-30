@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52 and 53 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53 and 54 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -635,6 +635,17 @@ The j picture, the special integer values, the computed τ(n), Deligne’s bound
 | E207 | “Δ(τ) = η²⁴” and “E₄(τ)” colourings | Both coloured the value at the reduced point τ₀. They are weight 12 and 4 forms, so away from the fundamental domain that is a different function (at 0.32+0.42i, Δ is 0.165, not 0.000077). The factor (cτ+d)ᵏ is now applied and shown | Page, script |
 | E208 | Script: “modular invariance verified” | The evaluator moved both points to the same place first, so the test could not fail. It now uses the series at each point | Script |
 | E209 | “KS = 0.0156”; “exact same semicircle law” for primes and random matrices | The Kolmogorov–Smirnov distance is 0.0160; the primes follow the semicircle only as p grows, and nothing random is involved. Also: d = −163 showed a spurious imaginary part, and Deligne’s proof is 1974, the medal 1978 | Page, script, `data/` |
+
+### Lab 54 (contextuality and magic states)
+
+The square, the 8/9 classical limit, the quantum strategy winning every time, the witness 6 against 4, and the 15→1 error map with its 14.15% threshold are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E210 | The 15→1 protocol shown distilling the state on the (1,1,1) axis | That family uses the 5-qubit code. The 15-qubit code takes T\|+⟩ (edge axis), now drawn | Page, script |
+| E211 | “Bound magic” between 14.15% and 21.13%; classically simulable above 21.13% | For these inputs the octahedron is reached at 14.64%; in the window below, other protocols work (Reichardt 2005) | Page, script |
+| E212 | “Contextuality outside the Stabilizer Octahedron fuels universal quantum computing” | The square itself uses only stabilizer states and Pauli measurements, so for qubits contextuality is not that marker. The tabs are now said to be separate | Page |
+| E213 | Quantum win rate 100% and “WIN!” | The page chose Bob’s answer to match Alice’s, so it could not lose. Probabilities are now computed from the Bell pairs, with Bob measuring the transposes (with the labelled observables: 5/9) | Page, script |
 
 ### Concept pass on labs 1–8
 

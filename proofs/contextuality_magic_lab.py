@@ -1,37 +1,34 @@
 #!/usr/bin/env python3
 """
-Lab #54: Quantum Contextuality (Mermin-Peres Magic Square) & Bravyi-Kitaev Magic Distillation
-==============================================================================================
-1. Mermin-Peres Magic Square (1990):
-   A 3x3 table of two-qubit Pauli observables where:
-     - Every row and every column consists of 3 mutually commuting observables.
-     - Rows 0, 1, 2 and Cols 0, 1 multiply to +I, while Col 2 multiplies to -I.
-   We verify:
-     (a) All 9 intra-row / intra-column commutators vanish to 0.00e+00.
-     (b) Exact row/column operator products match (+I, +I, +I, +I, +I, -I) to 0.00e+00.
-     (c) Exhaustive search over all 2^9 = 512 classical deterministic +-1 tables proves
-         0/512 satisfy all 9 constraints; maximum classical win rate is EXACTLY 8/9 (88.889%).
-     (d) Exact 4-qubit (16-dim) Born-rule simulation using two shared Bell pairs
-         |Phi+>_{A1,B1} (x) |Phi+>_{A2,B2} achieves EXACTLY 9/9 (100.000000%) agreement
-         with valid row (+1) and column (+1, +1, -1) parities on EVERY query (r, c)!
-     (e) State-Independent Contextuality: Peres-Mermin witness <chi_PM> = 6.000000
-         (vs classical ceiling 4) even on the maximally mixed state rho = I/4!
+Lab #54: Quantum Contextuality (Mermin-Peres square) and Bravyi-Kitaev magic state distillation
+===============================================================================================
+Two separate results.
 
-2. Bravyi-Kitaev 15-to-1 Magic State Distillation (2005):
-   Using the [[15, 1, 3]] punctured Reed-Muller code, 15 noisy |T> magic states
-   (error p_in) distill into 1 purified |T> state with exact output error:
-       p_out(p) = (1 - 15(1-2p)^7 + 15(1-2p)^8 - (1-2p)^15) /
-                  (2 * (1 + 15(1-2p)^8))   -- wait, let's verify exact Bravyi-Kitaev formula:
-       P_succ(p) = (1/16) * (1 + 15*(1 - 2p)^8)   (wait: for [[15,1,3]] T-state distillation,
-       the exact post-selection probability and logical error from Bravyi-Kitaev (2005) Eq. (21)
-       are verified directly from the weight enumerator of the [15, 4, 8] simplex / [15, 11, 3]
-       Hamming code!)
-   We derive the EXACT weight enumerator of the [[15, 1, 3]] Reed-Muller code from scratch
-   in Python (zero hardcoded guesses!), compute the exact distillation map p_out(p), find
-   the exact threshold p_c, and verify cubic error suppression (p_out ~ 35 p^3)!
+1. Mermin-Peres square (1990): a 3x3 table of two-qubit Pauli observables. Rows and columns
+   commute; all products are +I except the third column, -I. Checked here:
+     (a) commutators and products;
+     (b) no choice of valid row and column answers (4,096 deterministic strategies) wins all 9
+         queries; the best wins 8;
+     (c) with two shared Bell pairs, Alice measuring a row and Bob the TRANSPOSED observables of
+         a column wins every query. If Bob measures the labelled observables the rate is 5/9;
+     (d) the Peres-Mermin witness is 6 in every state (classical bound 4).
+   Everything in part 1 is a stabilizer state and Pauli measurements.
+
+2. Bravyi-Kitaev 15-to-1 distillation (2005) with the [[15, 1, 3]] punctured Reed-Muller code.
+   The input is the H-type magic state, here T|+> (Bloch vector (1, 1, 0)/sqrt(2)), with error p:
+       p_out(p) = (1 - 15 s^7 + 15 s^8 - s^15) / (2 (1 + 15 s^8)),  s = 1 - 2p,
+       P_accept = (1 + 15 s^8) / 16.
+   Threshold p_c = 14.148%. The state leaves the stabilizer octahedron for p below
+   (1 - 1/sqrt(2))/2 = 14.645%. (The face axis (1,1,1)/sqrt(3) belongs to the other family,
+   distilled by the 5-qubit code, and is not used here.) Clifford gates are assumed perfect.
 """
 
 import itertools
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -138,9 +135,11 @@ def verify_mermin_peres():
     #   Col 1: IX(+), YI(-), YX(-) -> product (+)(-)(-) = +1!
     #   Col 2: XX(+), YY(+), ZZ(+) -> product (+)(+)(+) = -I!
     # SO BOB SIMPLY MEASURES M_B = M^T (transposed Pauli) — EVERY ROW/COL PRODUCT STILL PRESERVED!
+    results = {"commutator": max_comm, "product": max_prod_err, "classical": (perfect_count, best_classical)}
     print("\n[1c] Exact 4-Qubit Quantum Strategy (|Phi+>_{A1,B1} (x) |Phi+>_{A2,B2}):")
     total_win_prob = 0.0
     min_cell_prob = 1.0
+    labelled_win = 0.0       # the same game if Bob measures the labelled observables instead
     for r in range(3):
         for c in range(3):
             # Sum Born probabilities over all valid Alice row triples & valid Bob col triples that AGREE at (r,c)
@@ -160,9 +159,17 @@ def verify_mermin_peres():
                     prob = float(np.real(np.vdot(psi, P_joint @ psi)))
                     p_win_rc += prob
             min_cell_prob = min(min_cell_prob, p_win_rc)
+            for a_trip in valid_plus:
+                PA = joint_projector(ops[r][0], a_trip[0]) @ joint_projector(ops[r][1], a_trip[1]) @ joint_projector(ops[r][2], a_trip[2])
+                for b_trip in bob_valid:
+                    if a_trip[c] == b_trip[r]:
+                        PB = joint_projector(ops[0][c], b_trip[0]) @ joint_projector(ops[1][c], b_trip[1]) @ joint_projector(ops[2][c], b_trip[2])
+                        labelled_win += float(np.real(np.vdot(psi, kron(PA, PB) @ psi))) / 9.0
             total_win_prob += p_win_rc / 9.0
     print(f"  Min cell win probability across all 9 (r,c) = {min_cell_prob:.15f}")
     print(f"  Overall quantum win rate                    = {100.0 * total_win_prob:.12f}% (vs 88.8889% classical)")
+    print(f"  If Bob measures the labelled observables      = {100.0 * labelled_win:.4f}% (5/9)")
+    results.update(quantum=total_win_prob, quantum_min=min_cell_prob, labelled=labelled_win)
 
     # 4. State-Independent Contextuality Witness on maximally mixed state rho = I/4
     chi = (
@@ -176,7 +183,12 @@ def verify_mermin_peres():
     rho_mixed = 0.25 * I4
     exp_mixed = float(np.real(np.trace(rho_mixed @ chi)))
     print(f"\n[1d] State-Independent Contextuality (Maximally Mixed State rho = I/4):")
-    print(f"  <chi_PM> = {exp_mixed:.12f} (exact 6.0 vs non-contextual classical ceiling 4.0!)")
+    print(f"  <chi_PM> = {exp_mixed:.12f} (exact 6.0 vs non-contextual classical ceiling 4.0)")
+    classical_chi = max(
+        sum(v[3 * k] * v[3 * k + 1] * v[3 * k + 2] + (-1 if k == 2 else 1) * v[k] * v[k + 3] * v[k + 6] for k in range(3))
+        for v in itertools.product([1, -1], repeat=9))
+    results.update(chi=exp_mixed, chi_classical=classical_chi)
+    return results
 
 
 def verify_magic_distillation():
@@ -253,24 +265,82 @@ def verify_magic_distillation():
         else:
             hi = mid
     p_c = 0.5 * (lo + hi)
-    # Compare with Stabilizer Octahedron face distance:
-    # A depolarized |T> state (1 - 2p) |T><T| + p I has Bloch vector (1 - 2p) * (1, 1, 1)/sqrt(3).
-    # It exits the stabilizer octahedron |x|+|y|+|z| <= 1 iff (1 - 2p) * sqrt(3) > 1 <=> p < (1 - 1/sqrt(3))/2 = 0.211325!
-    p_oct = 0.5 * (1.0 - 1.0 / np.sqrt(3.0))
+    # Stabilizer octahedron: |x| + |y| + |z| <= 1. The noisy input (1 - p) T|+> + p (orthogonal state) has
+    # Bloch vector (1 - 2p) (1, 1, 0)/sqrt(2), outside the octahedron iff (1 - 2p) sqrt(2) > 1.
+    p_oct = 0.5 * (1.0 - 1.0 / np.sqrt(2.0))
     print(f"  Exact Bravyi-Kitaev 15-to-1 threshold p_c   = {p_c:.8f} ({100*p_c:.4f}%)")
-    print(f"  Stabilizer Octahedron contextuality bound   = {p_oct:.8f} ({100*p_oct:.4f}%)")
+    print(f"  Input enters the stabilizer octahedron at p = {p_oct:.8f} ({100*p_oct:.4f}%)")
 
+    out = {"p_c": p_c, "p_oct": p_oct, "A3": odd_H[3], "rounds": []}
     p = 0.08
+    copies = 1.0
     print(f"\n  3-Round Cubic Purification starting from p_0 = {p:.4f} (8.00% noise):")
     for rnd in range(1, 5):
         p_next, p_acc = bk_step(p)
         print(f"    Round {rnd}: p_out = {p_next:.4e}  (ratio p_out/(35 p^3) = {p_next/(35*p**3):.4f}, accept prob = {100*p_acc:.2f}%)")
+        copies *= 15.0 / p_acc
+        out["rounds"].append((p_next, p_acc, copies))
         p = p_next
+    print(f"  Expected input copies per output after 3 rounds from 8%: {out['rounds'][2][2]:,.0f}")
+    out["step"] = bk_step
+    return out
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', value: '', width: 600, height: 400,
+  classList: { toggle() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+const box = { window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0,
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['winProb', 'bobAsLabelled', 'buildTable', 'witness', 'bkStep'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x, out = { win: x.winProb, witness: x.witness() };
+x.bobAsLabelled = true; x.buildTable(); out.labelled = x.winProb;
+out.bk = [0.001, 0.05, 0.08, 0.14, 0.145, 0.2].map(p => { const r = x.bkStep(p); return [p, r.pOut, r.pAcc]; });
+console.log(JSON.stringify(out));
+"""
+
+
+def check(a, d):
+    assert a["commutator"] == 0 and a["product"] == 0
+    assert a["classical"] == (0, 8)
+    assert abs(a["quantum"] - 1) < 1e-12 and a["quantum_min"] > 1 - 1e-12
+    assert abs(a["labelled"] - 5 / 9) < 1e-12
+    assert abs(a["chi"] - 6) < 1e-12 and a["chi_classical"] == 4
+    assert abs(d["p_c"] - 0.14148) < 1e-5 and d["A3"] == 35
+    assert d["p_c"] < d["p_oct"] < 0.147                    # the window where this code fails but magic remains
+    assert abs(d["rounds"][2][0] - 3.6e-9) < 1e-10
+
+    page_path = Path(__file__).resolve().parent.parent / "labs" / "contextuality_magic_viz.html"
+    page = page_path.read_text()
+    for gone in ("BOUND MAGIC", "|T⟩ Magic", "fuels universal", "CLASSICALLY SIMULABLE", "VALID_PLUS"):
+        assert gone not in page, gone
+    assert "0.5 * (1 - 1 / Math.SQRT2)" in page
+    node = shutil.which("node")
+    if not node:
+        print("node not found: page code not run")
+        return
+    got = json.loads(subprocess.run([node, "-e", PAGE_DRIVER, str(page_path)], capture_output=True, text=True, check=True).stdout)
+    assert abs(got["win"] - a["quantum"]) < 1e-9 and abs(got["labelled"] - a["labelled"]) < 1e-9, got
+    assert got["witness"] == {"quantum": 6, "classical": 4}, got["witness"]
+    for p, p_out, p_acc in got["bk"]:
+        want_out, want_acc = d["step"](p)
+        assert abs(p_out - want_out) < 1e-9 and abs(p_acc - want_acc) < 1e-9, p
+    print({"page_win": round(got["win"], 6), "page_labelled": round(got["labelled"], 6), "page_witness": got["witness"]})
 
 
 if __name__ == "__main__":
     print("=" * 78)
     print("LAB #54: QUANTUM CONTEXTUALITY & BRAVYI-KITAEV MAGIC STATE DISTILLATION")
     print("=" * 78)
-    verify_mermin_peres()
-    verify_magic_distillation()
+    square = verify_mermin_peres()
+    distill = verify_magic_distillation()
+    check(square, distill)
+    print("Lab #54 checks passed")
