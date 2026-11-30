@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #04 — Causal Geometry of Grokking:
-Decoupling Radial Norm Compression from Tangential Ricci-Entropy Uniformization
-================================================================================
-Direct causal follow-up to Discoveries #02 (Z_31) and #03 (S_4 & D_16).
+NeonAntigrav Discovery #04 — an entropy-gradient intervention in grokking (Z_31, S_4)
 
-Derives the exact analytical gradient of scale-invariant Gram Spectral Entropy
-S_eff(M) = -sum_i mu_i log mu_i and proves its EXACT radial-tangential orthogonality:
-    <grad_M S_eff(M), M_centered> == 0  (machine precision ~1e-16).
+Adds +lam * grad S_eff to training, where S_eff = -sum_i mu_i log mu_i is the spectral
+entropy of the centered embedding Gram matrix. The term uses no group table. Because
+S_eff(c*M) == S_eff(M), <grad S_eff, M_centered> == 0 (Euler's identity); this is a fact
+about the gradient, not about the step Adam then applies.
 
-Uses this strictly norm-preserving, 100% group-blind tangential geometric force to
-run a multi-seed 2x2 Causal Intervention Matrix on BOTH Abelian Z_31 (4 seeds) and
-Non-Abelian S_4 (3 seeds), eliminating norm confounds via an Exact Norm-Pinned Sphere
-(||E||_F = ||E_2||_F = ||W||_F = R at every single gradient step, wd = 0):
-  1. Sufficiency Test (wd = 0, unconstrained norm, +lam * grad S_eff)
-  2. Standard AdamW vs Pro-Ricci Acceleration vs Anti-Ricci Necessity Ablation
-  3. Norm-Pinned Sphere Triad (wd = 0, ||P|| == R): Baseline vs Pro-Ricci vs Anti-Ricci
+Eight arms per group, 4 seeds (Z_31) and 3 seeds (S_4): free norm with wd = 0, with and
+without the term; AdamW with lam = 0, > 0, < 0; and each parameter matrix rescaled to a
+fixed norm R after every step (wd = 0) with lam = 0, > 0, < 0.
 
-Outputs verified numerical telemetry to research/causal_grokking_geometry_data.json.
+Correction 2026-11-30 (ERRATA.md E429-E435, errata/discovery_checks.py):
+  - Pinned-norm runs without the term grok, so the term is not necessary. The negative-lam
+    failures come with a collapsed spectrum and do not show necessity.
+  - The 2.16x / 1.48x speed-ups are 4- and 3-seed figures. Over 20 other seeds the ratio
+    of median T95 is about 1.4 on both, and on S_4 only at lam = 0.5. On Z_31 doubling lr
+    does more than the term.
+  - A regular-simplex Gram matrix (maximal S_eff) does not imply chance generalisation:
+    AdamW + term ends there and exceeds 95% test accuracy.
+  - No Ricci curvature or Ricci flow is computed; "Ricci" is only a name in the arm labels.
+
+Writes research/causal_grokking_geometry_data.json.
 """
 
 import itertools
@@ -38,7 +42,7 @@ def grad_S_eff(M):
     """
     Compute scale-invariant Gram spectral entropy S_eff(M) and its exact analytical
     gradient dS_eff/dM for M in R^{n x H}.
-    Theorem: <dS_eff/dM, M_centered> == 0 identically (purely tangential force!).
+    <dS_eff/dM, M_centered> == 0 because S_eff is scale invariant.
     """
     Mc = M - M.mean(axis=0, keepdims=True)
     G = Mc @ Mc.T
@@ -376,7 +380,7 @@ def run_group_suite(gname, n, mul, measure_fn, seeds, train_frac, H, n_epochs, a
 
 def main():
     t0 = time.time()
-    print("NeonAntigrav Discovery #04 — Causal Geometry of Grokking")
+    print("NeonAntigrav Discovery #04 — entropy-gradient intervention in grokking")
     print("=" * 78)
 
     grad_check = verify_gradient_orthogonality()
@@ -450,12 +454,12 @@ def main():
         json.dump(out, f, indent=2)
 
     print(f"\n{'=' * 78}")
-    print(f"HEADLINE CAUSAL METRICS:")
-    print(f"  Z_31 Sphere Acceleration (exact norm R=16) : {z_sphere_speedup}x faster")
-    print(f"  Z_31 AdamW  Acceleration (wd=0.5)          : {z_adamw_speedup}x faster")
-    print(f"  S_4  Sphere Acceleration (exact norm R=15) : {s_sphere_speedup}x faster")
-    print(f"  Pure Tangential Sufficiency (wd=0)         : Z_31 te={out['headlines']['z31_pure_ricci_te']:.3f}, S_4 te={out['headlines']['s4_pure_ricci_te']:.3f} (FALSIFIED!)")
-    print(f"  Norm-Pinned Anti-Ricci Necessity           : Z_31 te={out['headlines']['z31_sphere_anti_te']:.3f}, S_4 te={out['headlines']['s4_sphere_anti_te']:.3f}")
+    print(f"SUMMARY (these few seeds only; see ERRATA.md E429-E435):")
+    print(f"  Z_31 mean T95 ratio, pinned norm R=16      : {z_sphere_speedup}x")
+    print(f"  Z_31 mean T95 ratio, AdamW wd=0.5          : {z_adamw_speedup}x")
+    print(f"  S_4  mean T95 ratio, pinned norm R=15      : {s_sphere_speedup}x")
+    print(f"  Test acc, term alone (free norm, wd=0)     : Z_31 te={out['headlines']['z31_pure_ricci_te']:.3f}, S_4 te={out['headlines']['s4_pure_ricci_te']:.3f}")
+    print(f"  Test acc, pinned norm, negative lam        : Z_31 te={out['headlines']['z31_sphere_anti_te']:.3f}, S_4 te={out['headlines']['s4_sphere_anti_te']:.3f}")
     print(f"EXPORTED -> {OUT_JSON} ({time.time() - t0:.1f}s)")
     print(f"{'=' * 78}")
 

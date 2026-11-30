@@ -1227,6 +1227,24 @@ The published seeds (42 for S₄, 77 for D₁₆) reproduce the saved trajectori
 
 Not examined: Preprint 1 covers Discoveries 4–7 and does not repeat the Discovery 3 figures. It does apply the same d_ρ²/(\|G\|−1) comparison and monotone-ρ reading to A₅ (and monotone ρ to M₃₂), so E424 and E425 are likely to matter there; and its written definition of Π_PW (energy summed over all isotypic projectors) would equal 1 identically. None of this was tested or changed here.
 
+### Discovery 4 (an entropy-gradient intervention in grokking on ℤ₃₁ and S₄)
+
+The saved JSON reproduces exactly from the script (all 56 runs). The check reruns the main comparisons on 20 further seeds (0–19; each sets the split and the initial weights). T₉₅ is the first epoch, checked every 25, with test accuracy ≥ 95%; a run that never gets there within 2200 epochs counts as slower than any that does.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E429 | “Exact radial–tangential orthogonality” ⟨∇S_eff, E_c⟩ = 0 as a theorem that decouples the two forces | The identity is correct and holds for every differentiable scale-invariant function (Euler). It concerns the gradient, not the step taken: Adam rescales each coordinate. It does not by itself separate the effects in training | App card, explorer, script header, Preprint 1 |
+| E430 | 2.16× speed-up on ℤ₃₁ and 1.48× on S₄ | Ratios of mean T₉₅ over 4 and 3 seeds. Over 20 other seeds at the same λ = 0.5, the ratio of medians is 1.44 and 1.41 (575 → 400, 1075 → 762); earlier on 20/20 ℤ₃₁ seeds, on 15 of 20 S₄ seeds. On S₄ λ = 0.1 and 2 give no clear gain (9 earlier/7 later, 8/11). The “9.1× lower variance” was a ratio of standard deviations; over 20 seeds it is about 3× on ℤ₃₁ and absent on S₄ | App card, explorer, script header, Preprint 1 |
+| E431 | “Proves norm-pinned necessity (0/7 groks)” | The term is not necessary: with norms pinned and no term, 19/20 (ℤ₃₁) and 18/20 (S₄) runs grok. The 0/7 used strong negative λ, which drives the spectrum toward low rank (S₄ sphere: effective rank about 1, training accuracy 14%). At λ = −0.05, 13/20 and 18/20 still grok | App card, explorer, script header, Preprint 1 |
+| E432 | The speed-up as an effect of the tangential force, with no step-size control | On ℤ₃₁, doubling the learning rate of the run without the term gives median T₉₅ 325, earlier than the term (400) on all 20 seeds. On S₄ doubling hurts (6/20 grok) | App card, explorer, Preprint 1 |
+| E433 | “Simplex Degeneracy”: without radial pressure the term yields a regular simplex with “zero algebraic structure” and chance generalisation | The first half is right: S_eff is maximal exactly on a regular simplex, so δ = 0 and 100% purity follow by construction. The second is false: AdamW + term ends on the same maximal Gram matrix (δ < 0.002) and exceeds 95% test accuracy on all 20 seeds of both groups. The explorer also said Sphere + term reaches δ ≈ 0.001; its δ is 0.11–0.16 | Explorer, script header, Preprint 1 |
+| E434 | “Falsifies pure-tangential sufficiency”; “radial and tangential forces are both necessary” | With free norms and wd = 0 no run grokked within 2200 epochs at λ = 0.05, 0.5 or 2, nor at λ = 0 (5 seeds each). That is an observation about these settings. The tangential term is not necessary (E431) | App card, explorer, Preprint 1 |
+| E435 | “Ricci flow”, curvature smoothing, “causal geometry of grokking”; PyTorch | No curvature is computed and no Ricci flow is run: the term is gradient ascent on a spectral entropy. Adding it is a real intervention, so its measured effect is causal; that says nothing about how grokking happens without it. The #04 code is NumPy | App card, explorer, script header, Preprint 1 |
+
+**What survives.** The identity and its finite-difference check. On pinned-norm ℤ₃₁, adding +λ∇S_eff, which uses no group table, makes grokking earlier at every strength tried (λ = 0.1, 0.25, 0.5, 1, 2 over 20 seeds; the check asserts 0.1, 0.5 and 2), and a random tangential perturbation of the same gradient norm, redrawn each step, does not (median 538, 11 earlier and 7 later than no term). With AdamW weight decay the gain is smaller (ℤ₃₁ median 1312 → 1125; S₄ 875 → 812). On S₄ at λ = 0.5 pinned runs grok earlier and all 20 grok. Whether this effect is new was not checked in the literature.
+
+Not examined: learning rate, radius and λ were not tuned per arm, so “doubling does more” is not a search for the best baseline. Preprint 1 sections on Discoveries 5–7 were not audited. Noticed only: #07's “Ricci–Schatten duality” uses the same term and “Ricci” name, with 4 seeds and one λ of each sign, and Preprint 1's reproducibility line formerly said PyTorch for #05 and #06 too, whose scripts do not import it. The figure fig1 still has the old wording drawn inside it.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.

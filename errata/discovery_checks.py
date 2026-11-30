@@ -2,12 +2,14 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy only, about five minutes
+    python3 -B errata/discovery_checks.py        # NumPy only, about seven minutes on 10 cores
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
 import json
 import math
+import multiprocessing
+import os
 import sys
 from pathlib import Path
 
@@ -306,10 +308,138 @@ def d03_random_embeddings_and_control():
         assert min(seen["grok", "end", "S_eff"]) > max(seen["ctrl", "end", "S_eff"])
 
 
+# Discovery #04's two experiments, as (group builder, training fraction, width, sphere radius, weight decay).
+D04 = {"Z31": ("build_Z31", 0.45, 160, 16.0, 0.5), "S4": ("build_S4", 0.60, 180, 15.0, 1.4)}
+
+
+def d04_run(job):
+    """One run of the script's run_arm with a free seed, force strength, norm radius and step size."""
+    import causal_grokking_geometry_discovery as g
+
+    group, seed, arm, wd_on, lam, pinned, lr = job
+    builder, frac, H, radius, wd = D04[group]
+    _, n, mul, measure = getattr(g, builder)()
+    true_grad = g.grad_S_eff
+    if arm == "noise":  # a random direction, tangential and of the same size as the entropy gradient
+        rng = np.random.default_rng(10_000 + seed)
+
+        def random_tangential(M):
+            S, grad = true_grad(M)
+            Mc, D = M - M.mean(axis=0), rng.normal(size=M.shape)
+            D -= D.mean(axis=0)
+            D -= (D * Mc).sum() / (Mc * Mc).sum() * Mc
+            return S, D * np.linalg.norm(grad) / np.linalg.norm(D)
+
+        g.grad_S_eff = random_tangential
+    try:
+        r = g.run_arm(mul, measure, seed, frac, H, wd if wd_on else 0.0, lam, radius if pinned else None, lr=lr)
+    finally:
+        g.grad_S_eff = true_grad
+    return (group, arm, seed), r
+
+
+def d04_entropy_force():
+    """E429-E435: what the entropy-gradient term does, over 20 seeds and against fairer controls."""
+    import causal_grokking_geometry_discovery as g
+
+    data = json.loads((ROOT / "research/causal_grokking_geometry_data.json").read_text())
+
+    # E429: the orthogonality is Euler's identity for any function with S(cM) = S(M).
+    g.verify_gradient_orthogonality()
+    M = np.random.default_rng(1).normal(size=(9, 12))
+    Mc = M - M.mean(axis=0)
+    D = np.random.default_rng(2).normal(size=M.shape)
+
+    def invariant(X):  # an arbitrary scale-invariant function, unrelated to spectra
+        Xc = X - X.mean(axis=0)
+        return float(np.sin((D * Xc).sum() / np.linalg.norm(Xc)))
+
+    assert abs(invariant((1 + 1e-6) * Mc) - invariant((1 - 1e-6) * Mc)) / 2e-6 < 1e-6, "radial derivative"
+
+    # The saved numbers behind the card.
+    z, s = data["Z_31"]["arms"], data["S_4"]["arms"]
+    assert data["headlines"]["z31_sphere_speedup"] == 2.16 and data["headlines"]["s4_sphere_speedup"] == 1.48
+    assert abs(z["sphere_base"]["summary"]["std_t95"] / z["sphere_pro"]["summary"]["std_t95"] - 9.1) < 0.05
+    assert s["sphere_anti"]["summary"]["mean_S_eff"] < 0.01 and s["sphere_anti"]["summary"]["mean_tr"] < 0.15
+
+    seeds = range(20)
+    lr = 5.5e-3
+    jobs = []
+    for group in D04:
+        for seed in seeds:
+            for arm, wd_on, lam, pinned, step in [
+                ("base", False, 0.0, True, lr), ("pro0.1", False, 0.1, True, lr), ("pro0.5", False, 0.5, True, lr),
+                ("pro2", False, 2.0, True, lr), ("noise", False, 0.5, True, lr), ("lr2", False, 0.0, True, 2 * lr),
+                ("anti0.05", False, -0.05, True, lr),
+                ("adamw_pro", True, 0.5 if group == "Z31" else 0.8, False, lr),
+            ]:
+                jobs.append((group, seed, arm, wd_on, lam, pinned, step))
+        for seed in range(5):  # unpinned norm, no weight decay
+            for lam in (0.0, 0.05, 0.5, 2.0):
+                jobs.append((group, seed, f"free{lam}", False, lam, False, lr))
+        for arm, wd_on, lam in [("base", False, 0.0), ("pro0.5", False, 0.5)]:  # one published seed
+            jobs.append((group, 42, arm, wd_on, lam, True, lr))
+
+    # One BLAS thread per worker; spawned workers read these when they import NumPy.
+    os.environ.update(OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        out = dict(pool.map(d04_run, jobs, chunksize=1))
+
+    for group, saved in [("Z31", z), ("S4", s)]:
+        for arm, key in [("base", "sphere_base"), ("pro0.5", "sphere_pro")]:
+            assert out[group, arm, 42]["t_95"] == saved[key]["runs"][0]["t_95"], "published seed reproduces"
+
+        def t95(arm):  # runs that never reach 95% are placed after the last checkpoint
+            return np.array([out[group, arm, k]["t_95"] or 2225 for k in seeds])
+
+        def grokked(arm):
+            return int(sum(out[group, arm, k]["t_95"] is not None for k in seeds))
+
+        def wins(a, b):
+            return int((t95(a) < t95(b)).sum()), int((t95(a) > t95(b)).sum())
+
+        def col(arm, key):
+            return [out[group, arm, k][key] for k in seeds]
+
+        print(f"\n[E430-E434] #04 {group}, 20 seeds (grokked, median T95, faster/slower than the baseline)")
+        for arm in ("base", "pro0.1", "pro0.5", "pro2", "noise", "lr2", "anti0.05"):
+            print(f"    {arm:9s} {grokked(arm):2d}/20  {np.median(t95(arm)):6.0f}  {wins(arm, 'base')}")
+        print(f"    force 0.5 vs random tangential {wins('pro0.5', 'noise')}, vs doubled step {wins('pro0.5', 'lr2')}")
+
+        # E431: the unperturbed norm-pinned run groks, so the force is not needed.
+        assert grokked("base") >= 17
+        # E431: a weak reversed force does not block grokking.
+        assert grokked("anti0.05") >= 12
+        # E430, E432: the speed-up over 20 seeds is smaller than the 4-seed and 3-seed figures.
+        ratio = np.median(t95("base")) / np.median(t95("pro0.5"))
+        assert 1.25 < ratio < (1.6 if group == "Z31" else 1.45)
+        assert wins("pro0.5", "noise")[0] >= 18, "a random tangential push of the same size does less"
+        if group == "Z31":
+            assert all(wins(a, "base")[0] >= 13 and wins(a, "base")[1] <= 5 for a in ("pro0.1", "pro0.5", "pro2"))
+            assert wins("lr2", "pro0.5")[0] == 20, "doubling the step size beats the force on every seed"
+            assert np.std([t for t in col("base", "t_95") if t]) / np.std(col("pro0.5", "t_95")) < 4
+        else:
+            assert wins("pro0.5", "base")[0] >= 13
+            assert all(wins(a, "base")[0] <= 12 for a in ("pro0.1", "pro2")), "other strengths: no clear gain"
+            assert grokked("lr2") < 10
+
+        # E433: the maximal-entropy, zero-defect Gram matrix also occurs in runs that generalise.
+        order = 31 if group == "Z31" else 24
+        assert min(col("adamw_pro", "S_eff_final")) > math.log(order - 1) - 1e-3
+        assert max(col("adamw_pro", "delta_sym_final")) < 0.002
+        assert min(col("adamw_pro", "te_final")) > 0.95
+        assert min(col("pro0.5", "delta_sym_final")) > 0.05, "the pinned-sphere runs do not reach that point"
+
+        # E434: with a free norm and no weight decay no run groks, with or without the force.
+        free = [r for (gr, arm, _), r in out.items() if gr == group and arm.startswith("free")]
+        assert len(free) == 20 and all(r["t_95"] is None and r["best_te"] < 0.35 for r in free)
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
     d01_moat_cutoff()
     d02_control_is_monotone_too()
     d03_random_embeddings_and_control()
+    d04_entropy_force()
     print("\nAll discovery checks hold.")
