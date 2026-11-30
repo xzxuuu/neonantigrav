@@ -33,7 +33,7 @@
           <span id="eqBadge" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">2×2 Block Spins · Onsager T_c = 2.2692</span>
         </div>
         <div id="subDesc" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Zoom out across 4 scales simultaneously: below T_c order locks to 1, above T_c noise erases correlation, and right at T_c = 2.2692 fractal clusters are scale-invariant.
+          The same spins seen at 4 scales. On average, coarse-graining increases order below T_c and destroys it above; at T_c the neighbour correlation stays roughly level.
         </div>
       </div>
 
@@ -106,7 +106,7 @@
 
         <div class="lg:col-span-6 rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Scale Flow Across b = 1 → 2 → 4 → 8</span>
+            <span id="avgLabel">Average over pictures</span>
             <span class="flex items-center gap-2">
               <span style="color:#38bdf8">━ NN Corr C(b)</span>
               <span style="color:#fbbf24">━ |Magnetization|</span>
@@ -123,10 +123,10 @@
         <canvas id="rgPhaseCanvas" class="smooth w-full h-[365px] cursor-crosshair"></canvas>
         <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
           <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-            Click anywhere in (K₁, K₂) theory space to launch an RG orbit
+            Triangular lattice · click to start an orbit at (K₁, K₂)
           </span>
           <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur" style="color:#fbbf24">
-            ⊙ Fixed Point (0.250, −0.007)
+            <span id="fpLabel">⊙ Fixed point</span>
           </span>
         </div>
       </div>
@@ -135,20 +135,20 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Relevant λ₁ &gt; 1</div>
-            <div class="text-base font-mono font-bold" style="color:#fbbf24">1.6902</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">ν = 1.047 (exact 1.0)</div>
+            <div id="valLam1" class="text-base font-mono font-bold" style="color:#fbbf24">…</div>
+            <div id="valNu" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
           </div>
           <div class="rounded-lg border border-[var(--border)] p-2">
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">Irrelevant λ₂ &lt; 1</div>
-            <div class="text-base font-mono font-bold" style="color:#34d399">0.0083</div>
-            <div class="text-[10px] font-mono text-[var(--muted-foreground)]">121× erasure / step!</div>
+            <div id="valLam2" class="text-base font-mono font-bold" style="color:#34d399">…</div>
+            <div id="valShrink" class="text-[10px] font-mono text-[var(--muted-foreground)]"></div>
           </div>
         </div>
 
         <!-- EXACT PERCOLATION RG COBWEB R(p) = 3p^2 - 2p^3 -->
         <div class="rounded-lg border border-[var(--border)] p-2 flex flex-col gap-1.5 flex-1">
           <div class="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
-            <span>Triangular Percolation RG: R(p) = 3p² − 2p³</span>
+            <span>Percolation, one-block rule: R(p) = 3p² − 2p³</span>
             <span id="percVal" class="font-bold text-[var(--primary)]">p₀ = 0.56</span>
           </div>
           <canvas id="percCanvas" class="smooth w-full h-[155px] rounded"></canvas>
@@ -156,11 +156,18 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Universality explained:</strong> Because |λ₂| = 0.0083 ≪ 1, wildly different microscopic theories (any next-nearest-neighbor coupling K₂) collapse onto the <em>exact same</em> 1D unstable curve after 1–2 zoom steps!
+          <strong class="text-[var(--foreground)]">How universality can arise:</strong> in this approximate map, starts with different K₂ are drawn close to one curve within a step or two. It is partly built in: the new K₂ does not depend on the old one, though K₂ still shifts the new K₁. <span id="kcLine"></span>
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: look at a system at larger and larger scales; away from its critical point it drifts to something simple, and at the critical point it looks much the same.</strong> The tabs show this in different models, so their numbers should not be compared.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Block spins (square lattice).</strong> A Monte Carlo sample of the Ising model, then each 2×2 block replaced by its majority. One picture is noisy; the chart averages the pictures seen since the temperature was last set. T_c = 2.2692 is Onsager’s exact value. The dashed line, 0.707, is the exact neighbour correlation at T_c before any blocking, on an infinite lattice. At T_c the correlation C stays roughly level under blocking; the magnetization still creeps up, because the lattice is only 64 sites wide.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Coupling flow (triangular lattice).</strong> A calculated map for two couplings, from a second-order expansion in the style of Niemeijer and van Leeuwen. It is an approximation: it puts the critical coupling at K₂ = 0 about 11% low and ν at 1.05 (exact 1). The size of the small eigenvalue depends on where the expansion is cut off.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Percolation curve.</strong> A third model: the chance that a block of three sites is mostly occupied. Its fixed point 1/2 is the true threshold; its exponent ν = 1.35 is close to the exact 4/3, but ignoring how blocks connect is an approximation.</p>
+</section>
 
 <script>
 (() => {
@@ -170,10 +177,12 @@
   let temp = 2.269185;
   let liveRunning = true;
   let scaleMetrics = [];
+  let sums = null, samples = 0;      // running average since the temperature was last set
 
   const latCanvases = [0, 1, 2, 3].map(i => document.getElementById(`lat${i}`));
   const statEls = [0, 1, 2, 3].map(i => document.getElementById(`stat${i}`));
   const scaleChart = document.getElementById('scaleChart');
+  const avgLabel = document.getElementById('avgLabel');
   const tempSlider = document.getElementById('tempSlider');
   const tempVal = document.getElementById('tempVal');
   const btnStepWolff = document.getElementById('btnStepWolff');
@@ -256,7 +265,7 @@
     return { w, h, dpr };
   }
 
-  function renderZoom() {
+  function renderZoom(accumulate = false) {
     let cur = spins;
     let n = L;
     scaleMetrics = [];
@@ -267,6 +276,13 @@
       statEls[k].textContent = `C=${m.corr.toFixed(2)} |m|=${m.mag.toFixed(2)}`;
       if (k < 3) { cur = coarseGrain(cur, n); n >>= 1; }
     }
+    if (accumulate || !sums) {
+      if (!sums) { sums = scaleMetrics.map(() => ({ corr: 0, mag: 0 })); samples = 0; }
+      scaleMetrics.forEach((m, k) => { sums[k].corr += m.corr; sums[k].mag += m.mag; });
+      samples++;
+    }
+    const averages = sums.map(v => ({ corr: v.corr / samples, mag: v.mag / samples }));
+    avgLabel.textContent = `Average of ${samples}: C = ${averages.map(a => a.corr.toFixed(2)).join(' → ')}`;
 
     // Scale flow line chart
     const ctx = scaleChart.getContext('2d');
@@ -292,13 +308,13 @@
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.2 * dpr;
       ctx.beginPath();
-      scaleMetrics.forEach((m, i) => {
+      averages.forEach((m, i) => {
         if (i === 0) ctx.moveTo(gx(i), gy(m[key]));
         else ctx.lineTo(gx(i), gy(m[key]));
       });
       ctx.stroke();
       ctx.fillStyle = color;
-      scaleMetrics.forEach((m, i) => {
+      averages.forEach((m, i) => {
         ctx.beginPath(); ctx.arc(gx(i), gy(m[key]), 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
       });
     }
@@ -318,14 +334,13 @@
     spins.fill(1);
     const nFlips = temp < 2.1 ? 60 : temp < 2.5 ? 200 : 1200;
     wolffUpdates(nFlips);
+    sums = null;
     renderZoom();
   }
 
-  // ---------------- TAB 2: EXACT 2-COUPLING (K1, K2) RG FLOW & PERCOLATION ----------------
-  // Exact Niemeijer-van Leeuwen triangular-lattice 2nd-order cumulant coefficients verified in rg_flow_lab.py:
-  // NN->NN: 2 bonds, NNN->NN: 3 bonds; bridge_nn sum: 2*(1-m^2) + 6*(q-m^2); bridge_nnn sum: 2*(1-m^2) + 6*(q-m^2)
-  // Wait: let's match our Python script's EXACT bridge_nn and bridge_nnn counts directly!
-  // Let's compute exact bridge counts from the exact triangular block geometry in JS once on boot (zero guesswork!):
+  // ---------------- TAB 2: APPROXIMATE 2-COUPLING (K1, K2) RG FLOW & PERCOLATION ----------------
+  // Second-order cumulant approximation on the triangular lattice; the bond counts are worked out
+  // from the block geometry, as in rg_flow_lab.py
   const RG_GEOM = (() => {
     const nn = new Set(['1,0','-1,0','0,1','0,-1','1,-1','-1,1']);
     const nnn = new Set(['1,1','-1,-1','2,-1','-2,1','1,-2','-1,2']);
@@ -371,6 +386,42 @@
     const k2p = K1 * K1 * m2 * (RG_GEOM.nnnBridge[0] * cSame + RG_GEOM.nnnBridge[1] * cDiff);
     return [k1p, k2p];
   }
+
+  // Fixed point by Newton's method, then the eigenvalues of the 2×2 Jacobian there
+  function jacobian(a, b) {
+    const h = 1e-6;
+    const [p1, p2] = rgStep(a + h, b), [m1, m2] = rgStep(a - h, b);
+    const [r1, r2] = rgStep(a, b + h), [s1, s2] = rgStep(a, b - h);
+    return [[(p1 - m1) / (2 * h), (r1 - s1) / (2 * h)], [(p2 - m2) / (2 * h), (r2 - s2) / (2 * h)]];
+  }
+  const RG = (() => {
+    let a = 0.28, b = 0;
+    for (let it = 0; it < 40; it++) {
+      const [f1, f2] = rgStep(a, b), J = jacobian(a, b);
+      const A = J[0][0] - 1, B = J[0][1], C = J[1][0], D = J[1][1] - 1, det = A * D - B * C;
+      a -= (D * (f1 - a) - B * (f2 - b)) / det;
+      b -= (A * (f2 - b) - C * (f1 - a)) / det;
+    }
+    const J = jacobian(a, b);
+    const tr = J[0][0] + J[1][1], det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+    const root = Math.sqrt(tr * tr - 4 * det);
+    const lam1 = (tr + root) / 2, lam2 = (tr - root) / 2;
+    // critical K1 on the K2 = 0 axis: does the orbit end above or below the fixed point?
+    let lo = 0.1, hi = 0.5;
+    for (let it = 0; it < 50; it++) {
+      const mid = (lo + hi) / 2;
+      let x = mid, y = 0;
+      for (let s = 0; s < 40 && x < 1 && x > 0.05; s++) [x, y] = rgStep(x, y);
+      if (x > a) hi = mid; else lo = mid;
+    }
+    return { K1: a, K2: b, lam1, lam2, nu: Math.log(Math.sqrt(3)) / Math.log(lam1), K1c: (lo + hi) / 2 };
+  })();
+  document.getElementById('fpLabel').textContent = `⊙ Fixed point (${RG.K1.toFixed(3)}, ${RG.K2.toFixed(3).replace('-', '−')})`;
+  document.getElementById('valLam1').textContent = RG.lam1.toFixed(4);
+  document.getElementById('valNu').textContent = `ν = ${RG.nu.toFixed(3)} (exact 1)`;
+  document.getElementById('valLam2').textContent = Math.abs(RG.lam2).toFixed(4);
+  document.getElementById('valShrink').textContent = `that direction shrinks ${Math.round(1 / Math.abs(RG.lam2))}× per step`;
+  document.getElementById('kcLine').textContent = `At K₂ = 0 the map's critical coupling is ${RG.K1c.toFixed(3)}; the exact value is ln 3 / 4 = ${(Math.log(3) / 4).toFixed(3)}.`;
 
   const rgPhaseCanvas = document.getElementById('rgPhaseCanvas');
   const percCanvas = document.getElementById('percCanvas');
@@ -433,7 +484,7 @@
         const mid = 0.5 * (lo + hi);
         let a = mid, b = k2;
         for (let s = 0; s < 7; s++) { [a, b] = rgStep(a, b); if (a > 5) break; }
-        if (a > 0.25) hi = mid; else lo = mid;
+        if (a > RG.K1) hi = mid; else lo = mid;
       }
       const kc = 0.5 * (lo + hi);
       if (kc > 0.02 && kc < 0.53) {
@@ -453,7 +504,7 @@
         trail.push([Math.max(-0.05, Math.min(0.65, a)), Math.max(-0.25, Math.min(0.28, b))]);
         if (a > 0.6 || a < 0.005) break;
       }
-      const ordered = trail[trail.length - 1][0] > 0.25;
+      const ordered = trail[trail.length - 1][0] > RG.K1;
       const isLatest = idx === userOrbits.length - 1;
       ctx.strokeStyle = isLatest ? '#fbbf24' : (ordered ? 'rgba(251,113,133,0.75)' : 'rgba(56,189,248,0.75)');
       ctx.lineWidth = (isLatest ? 2.4 : 1.5) * dpr;
@@ -473,8 +524,8 @@
       });
     });
 
-    // Wilson-Fisher Fixed Point (K1* = 0.249806, K2* = -0.007374) as glowing ⊙
-    const fx = toX(0.249806), fy = toY(-0.007374);
+    // Fixed point as ⊙
+    const fx = toX(RG.K1), fy = toY(RG.K2);
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 2.2 * dpr;
     ctx.beginPath(); ctx.arc(fx, fy, 8 * dpr, 0, Math.PI * 2); ctx.stroke();
@@ -575,11 +626,11 @@
     paneFlow.classList.toggle('hidden', t !== 'flow');
     if (t === 'zoom') {
       eqBadge.textContent = '2×2 Block Spins · Onsager T_c = 2.2692';
-      subDesc.textContent = 'Zoom out across 4 scales simultaneously: below T_c order locks to 1, above T_c noise erases correlation, and right at T_c = 2.2692 fractal clusters are scale-invariant.';
+      subDesc.textContent = 'The same spins seen at 4 scales. On average, coarse-graining increases order below T_c and destroys it above; at T_c the neighbour correlation stays roughly level.';
       renderZoom();
     } else {
-      eqBadge.textContent = 'Niemeijer–van Leeuwen RG · λ₁ = 1.690, λ₂ = 0.0083';
-      subDesc.textContent = 'Click anywhere in the (K₁, K₂) coupling plane to drop a microscopic physical theory and watch irrelevant couplings vanish by 121× per step.';
+      eqBadge.textContent = `Second-order cumulant map · λ₁ = ${RG.lam1.toFixed(3)}, λ₂ = ${Math.abs(RG.lam2).toFixed(4)}`;
+      subDesc.textContent = 'An approximate map for two couplings on the triangular lattice. Click to start an orbit.';
       drawRGFlow();
     }
   }
@@ -627,7 +678,7 @@
   function animLoop() {
     if (activeTab === 'zoom' && liveRunning && frame % 8 === 0) {
       wolffUpdates(temp < 2.1 ? 4 : temp < 2.5 ? 10 : 60);
-      renderZoom();
+      renderZoom(true);
     }
     frame++;
     requestAnimationFrame(animLoop);

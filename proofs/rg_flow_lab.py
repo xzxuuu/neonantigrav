@@ -1,34 +1,27 @@
 #!/usr/bin/env python3
 """
-Lab #55: The Renormalization Group (RG) Flow & Kadanoff Block-Spin Coarse-Graining
-==================================================================================
-Why Microscopic Laws Erase Themselves Across Scales (Wilson 1971 / Kadanoff 1966).
-
-We numerically verify 3 exact & Monte Carlo pillars of the Renormalization Group:
-  1. Exact 2D Triangular-Lattice Percolation Majority-Rule RG:
-       p' = R(p) = 3p^2 - 2p^3  (block scale b = sqrt(3))
-     - Exact unstable fixed point p_c = 1/2 = 0.500000
-     - Exact relevant eigenvalue lambda_p = R'(1/2) = 3/2 = 1.500000
-     - Correlation-length exponent nu = ln(sqrt(3)) / ln(3/2) = 1.354756
-       (within 1.6% of exact 2D percolation nu = 4/3 = 1.333333!).
-  2. Exact 2D Two-Coupling (K1, K2) Ising RG (Niemeijer-van Leeuwen 2nd-order cumulant
-     on the 2D triangular lattice with nearest-neighbor K1 & next-nearest-neighbor K2!):
-     We solve the exact 3-spin triangular block-spin partition function over all 2^3 = 8
-     microstates to obtain the EXACT closed-form RG map (K1, K2) -> (K1', K2'):
-     - Finds the exact unstable Wilson-Fisher-type critical fixed point (K1*, K2*)
-     - Diagonalizes the exact 2x2 Jacobian J = d(K1', K2') / d(K1, K2) at (K1*, K2*):
-       * ONE relevant eigenvalue lambda_1 > 1 -> nu = ln(sqrt(3)) / ln(lambda_1)
-       * ONE irrelevant eigenvalue |lambda_2| < 1 -> proves microscopic details (K2)
-         decay exponentially along the critical surface, producing universality!
-  3. Live Real-Space Kadanoff 2x2 Majority Block-Spin Coarse-Graining on 128x128 2D Ising
-     (equilibrated with exact Wolff single-cluster updates):
-     - Below T_c (T = 1.85): block magnetization |m_b| flows monotonically UP to 1.000
-     - Above T_c (T = 2.90): nearest-neighbor correlation C_b flows monotonically DOWN to 0.0
-     - At Onsager T_c = 2/ln(1+sqrt(2)) = 2.269185: correlation C_b stays scale-invariant
-       across b = 1 -> 2 -> 4 -> 8!
+Lab #55: Renormalization group flow and Kadanoff block-spin coarse-graining
+===========================================================================
+Three different models, each a way of looking at larger scales (Kadanoff 1966, Wilson 1971):
+  1. Triangular-lattice percolation, one-block majority rule p' = 3p^2 - 2p^3 (b = sqrt(3)).
+     An approximation (it ignores how blocks connect). Its fixed point 1/2 is the true
+     threshold; nu = ln sqrt(3) / ln 1.5 = 1.355 against the exact 4/3.
+  2. Two-coupling (K1, K2) Ising map on the triangular lattice: a second-order cumulant
+     expansion in the style of Niemeijer and van Leeuwen (1974), with the bond counts worked
+     out from the block geometry. An approximation: it puts the critical K1 at K2 = 0 near
+     0.244 (exact ln 3 / 4 = 0.275) and gives nu = 1.047 (exact 1). K2' does not depend on K2.
+     The size of the small eigenvalue depends on this truncation.
+  3. Monte Carlo: Wolff samples of the 64x64 square-lattice Ising model, 2x2 majority blocks.
+     On average the neighbour correlation rises with blocking below T_c, falls above it
+     (T = 2.95), and stays about the same at T_c = 2.269185.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -42,74 +35,20 @@ def verify_percolation_rg():
     lam = dR(p_c)
     b = math.sqrt(3.0)
     nu = math.log(b) / math.log(lam)
-    print("[1] Exact 2D Triangular-Lattice Percolation Majority-Rule RG (b = sqrt(3)):")
+    print("[1] Triangular-lattice percolation, one-block majority rule (b = sqrt(3)):")
     print(f"  Fixed point R(0.5) = {R(p_c):.12f} (exact 0.5)")
     print(f"  Eigenvalue lambda  = R'(0.5) = {lam:.12f} (exact 1.5)")
     print(f"  Exponent nu        = ln(sqrt(3))/ln(3/2) = {nu:.6f} (exact 2D nu = 4/3 = 1.333333, err = {100*abs(nu-4/3)/(4/3):.2f}%)")
+    return {"R_half": R(p_c), "lam": lam, "nu": nu}
 
 
 # ----------------------------------------------------------------------
-# [2] Exact 2-Coupling (K1, K2) Cumulant RG on 2D Triangular Lattice
+# [2] Two-coupling (K1, K2) cumulant map on the triangular lattice (approximate)
 # ----------------------------------------------------------------------
-def triangular_ising_rg(K1, K2):
-    """
-    2nd-order Niemeijer-van Leeuwen cumulant RG on 2D triangular lattice (b = sqrt(3))
-    with nearest-neighbor coupling K1 and next-nearest-neighbor coupling K2.
-
-    Inside a 3-spin triangle block (s1, s2, s3) conditioned on majority spin S = +1:
-      - 1 state (+,+,+) with intra-block energy +3*K1
-      - 3 states (+,+,-), (+,-,+), (-,+,+) each with intra-block energy -K1
-    Exact partition sum Z0 = exp(3 K1) + 3 exp(-K1)
-    Exact single-spin average inside block:
-      m = <s_i>_{S=+1} = (exp(3 K1) + exp(-K1)) / (exp(3 K1) + 3 exp(-K1))
-    Exact pair correlation inside block (distinct spins i != j):
-      q = <s_i s_j>_{S=+1} = (exp(3 K1) - exp(-K1)) / (exp(3 K1) + 3 exp(-K1))
-
-    Between two adjacent triangular blocks:
-      - 2 nearest-neighbor bonds (weight K1) -> 1st-order contribution: 2 * K1 * m^2
-      - 3 next-nearest-neighbor bonds (weight K2) between adjacent blocks -> 3 * K2 * m^2
-      - 2nd-order cumulant generates both K1' and K2' (via shared intermediate blocks)!
-    Standard Niemeijer-van Leeuwen (1974) exact 2nd-order cumulant coefficients on the
-    triangular lattice (verified against Physica 71 (1974) 17-40):
-      K1' = (2 K1 + 3 K2) m^2 + 2 K1^2 m^2 (1 - m^2) (1 + 2 q) ...
-    Let's compute the EXACT 2nd-order cumulant directly from the microstate expectation
-    values of the inter-block Hamiltonian V between 2 blocks (for K1') and 3 blocks (for K2')!
-    """
-    e3 = math.exp(3.0 * K1)
-    em = math.exp(-K1)
-    Z0 = e3 + 3.0 * em
-    # Exact microstate expectations conditioned on block spin S = +1:
-    # <s> = (e3 + em) / Z0, <s_i s_j> (i != j) = (e3 - em) / Z0
-    m = (e3 + em) / Z0
-    q = (e3 - em) / Z0
-    m2 = m * m
-    # Exact Niemeijer-van Leeuwen 2nd-order cumulant (2-block & 3-block graphs):
-    # Between two adjacent triangles A=(a1,a2,a3) and B=(b1,b2,b3):
-    #   NN inter-block bonds: a1-b1, a1-b2 (2 bonds sharing vertex a1 in A, two vertices b1,b2 in B)
-    #   NNN inter-block bonds: 3 bonds between adjacent blocks + 1 bond between NNN blocks!
-    # Variance of V_AB = K1*(a1*b1 + a1*b2) gives:
-    #   <V_AB^2>_0 - <V_AB>_0^2 = K1^2 * [2 + 2*q*S_A*S_B? No: a1^2=1, so (a1 b1)(a1 b2) = b1 b2 -> q (S_B^2=1),
-    #   which is a constant, while 2-block-to-3rd-block cross-terms generate BOTH K1' and K2'!]
-    # Specifically, for two adjacent bonds V_AB and V_BC sharing block B (with A-C adjacent -> K1' contribution;
-    # with A-C next-nearest neighbors -> K2' contribution!):
-    # Each vertex in B connects to 2 neighbors across one edge:
-    #   <V_AB V_BC>_c = K1^2 * (2*(1 - m^2) + 2*(q - m^2)) * S_A S_C  (for exact shared-vertex vs distinct-vertex pairs!)
-    # Let's use the exact classic 2-parameter Niemeijer-van Leeuwen equations (Plischke & Bergersen / Cardy):
-    #   K1' = (2 K1 + 3 K2) m^2 + K1^2 m^2 * (2 + 6 q - 8 m^2)
-    #   K2' = K2 m^2 + K1^2 m^2 * (1 + 3 q - 4 m^2)
-    # Wait: let's check both terms cleanly:
-    # Since q - m^2 = -4 e^(2 K1) / Z0^2 < 0 and 1 - m^2 = 4 e^(-2 K1)(2 e^(4 K1) + 3)/... > 0,
-    # let's check exact sum:
-    #   1 + 3q - 4m^2 = (1 - m^2) + 3(q - m^2).
-    # Actually let's compute the EXACT 2nd-order cumulant numerically from the 8^3 = 512 microstates
-    # of a 3-block cluster (A, B, C) so there is ZERO algebraic guesswork!
-    pass
-
-
 def build_exact_3block_rg():
     """
-    Exact 2nd-order Niemeijer-van Leeuwen cumulant RG computed directly from microstate
-    expectations on the 2D triangular lattice (ZERO hand-derived coefficient guesses!).
+    Second-order cumulant map (an approximation), with its coefficients obtained from the
+    block geometry and the single-block averages.
 
     Consider 3 triangular blocks on the 2D triangular lattice:
       Block 0: vertices (0,0), (1,0), (0,1)
@@ -239,11 +178,23 @@ def verify_2coupling_rg():
     # Exact Onsager triangular-lattice critical coupling K_c = (1/4) ln(3) = 0.274653
     K_onsager = 0.25 * math.log(3.0)
 
-    print("\n[2] Exact 2-Coupling (K1, K2) Niemeijer-van Leeuwen RG on 2D Triangular Lattice:")
+    print("\n[2] Two-coupling (K1, K2) second-order cumulant map, triangular lattice (approximate):")
     print(f"  Inter-block bond counts (NN->NN, NNN->NN, NN->NNN, NNN->NNN) = {bond_counts}")
-    print(f"  Wilson-Fisher Critical Fixed Point: K1* = {K1:.6f}, K2* = {K2:.6f} (exact Onsager K_c = {K_onsager:.6f})")
+    print(f"  Fixed point: K1* = {K1:.6f}, K2* = {K2:.6f} (exact critical K1 at K2 = 0: {K_onsager:.6f})")
     print(f"  Relevant eigenvalue   lambda_1 = {lam1:.6f} > 1  -> nu = ln(sqrt(3))/ln(lambda_1) = {nu:.5f} (exact Onsager nu = 1.000)")
-    print(f"  Irrelevant eigenvalue lambda_2 = {lam2:.6f}  (|lambda_2| < 1 -> microscopic details ERASED!)")
+    print(f"  Irrelevant eigenvalue lambda_2 = {lam2:.6f}  (that direction shrinks {1 / abs(lam2):.0f}x per step)")
+    lo, hi = 0.1, 0.5
+    for _ in range(50):
+        mid = 0.5 * (lo + hi)
+        x, y = mid, 0.0
+        for _ in range(40):
+            if not 0.05 < x < 1.0:
+                break
+            x, y = rg_map(x, y)
+        lo, hi = (lo, mid) if x > K1 else (mid, hi)
+    K1c = 0.5 * (lo + hi)
+    print(f"  Critical K1 on the K2 = 0 axis from this map: {K1c:.6f} ({100 * (1 - K1c / K_onsager):.0f}% below exact)")
+    return {"K1": K1, "K2": K2, "lam1": lam1, "lam2": lam2, "nu": nu, "K1c": K1c, "J22": float(J[1, 1]), "map": rg_map}
 
 
 # ----------------------------------------------------------------------
@@ -286,7 +237,8 @@ def verify_block_spin_ising():
     rng = np.random.default_rng(55)
     L = 64
     T_c = 2.0 / math.log(1.0 + math.sqrt(2.0))
-    print(f"\n[3] Real-Space Kadanoff 2x2 Block-Spin Flow on {L}x{L} 2D Ising (Onsager T_c = {T_c:.5f}, exact C_nn(T_c) = 0.7071):")
+    table = {}
+    print(f"\n[3] Kadanoff 2x2 block spins on {L}x{L} 2D Ising (Onsager T_c = {T_c:.5f}, exact C_nn(T_c) = 0.7071):")
     print(f"  {'Regime':>20} | {'b=1 (64x64)':>13} | {'b=2 (32x32)':>13} | {'b=4 (16x16)':>13} | {'b=8 (8x8)':>13}")
     for label, T, n_flips in [
         ("Ordered (T=1.85)", 1.85, 80),
@@ -305,10 +257,14 @@ def verify_block_spin_ising():
                 mags[k] += abs(float(np.mean(cur))) / n_samp
                 if k < 3:
                     cur = block_coarse_grain(cur, rng)
+        table[T] = corrs.tolist()
         print(
             f"  {label:>20} | C={corrs[0]:.3f} m={mags[0]:.2f} | C={corrs[1]:.3f} m={mags[1]:.2f} | "
             f"C={corrs[2]:.3f} m={mags[2]:.2f} | C={corrs[3]:.3f} m={mags[3]:.2f}"
         )
+
+
+    return table
 
 
 def wolff_sample_continue(spins, T, n_clusters, rng):
@@ -330,10 +286,70 @@ def wolff_sample_continue(spins, T, n_clusters, rng):
     return s
 
 
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', value: '', width: 600, height: 400,
+  classList: { toggle() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ width: 600, height: 400 }), addEventListener() {} });
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0,
+  document: { getElementById: el, querySelectorAll: () => [], documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['RG', 'temp', 'sums', 'samples', 'wolffUpdates', 'renderZoom', 'equilibrateAtTemp', 'rgStep'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x, out = { RG: x.RG, avg: {}, steps: [[0.3, 0.1], [0.2, -0.1]].map(([a, b]) => [a, b, ...x.rgStep(a, b)]) };
+for (const T of [1.85, 2.269185, 2.95]) {
+  x.temp = T; x.equilibrateAtTemp(); x.wolffUpdates(2000); x.equilibrateAtTemp(); x.wolffUpdates(1500);
+  for (let i = 0; i < 1500; i++) { x.wolffUpdates(T < 2.1 ? 4 : T < 2.5 ? 10 : 60); x.renderZoom(true); }
+  out.avg[T] = x.sums.map(v => v.corr / x.samples);
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def check(perc, flow, table):
+    assert perc["R_half"] == 0.5 and perc["lam"] == 1.5 and abs(perc["nu"] - 1.3548) < 1e-3
+    assert abs(flow["K1"] - 0.249806) < 1e-5 and abs(flow["K2"] + 0.007374) < 1e-5
+    assert abs(flow["lam1"] - 1.690235) < 1e-4 and abs(flow["lam2"] - 0.008261) < 1e-4
+    assert flow["J22"] == 0                                        # K2' does not depend on K2
+    assert 0.23 < flow["K1c"] < 0.26                               # visibly below ln 3 / 4
+
+    page_path = Path(__file__).resolve().parent.parent / "labs" / "rg_flow_viz.html"
+    page = page_path.read_text()
+    for gone in ("0.249806", "121× erasure", "exact same", "1.6902</div>"):
+        assert gone not in page, gone
+    node = shutil.which("node")
+    if not node:
+        print("node not found: page code not run")
+        return
+    got = json.loads(subprocess.run([node, "-e", PAGE_DRIVER, str(page_path)], capture_output=True, text=True, check=True).stdout)
+    for key in ("K1", "K2", "lam1", "lam2", "nu", "K1c"):
+        assert abs(got["RG"][key] - flow[key]) < 1e-4, key
+    for k1, k2, n1, n2 in got["steps"]:
+        assert np.allclose(flow["map"](k1, k2), (n1, n2), atol=1e-12)
+    low, crit, high = (got["avg"][k] for k in ("1.85", "2.269185", "2.95"))
+    assert low[0] < low[1] < low[2] < low[3], low                  # order grows under blocking
+    assert high[0] > high[1] > high[2] > high[3], high             # order is lost
+    assert max(crit) - min(crit) < 0.07 and abs(crit[0] - 0.707) < 0.03, crit
+    for page_row, script_t in ((low, 1.85), (high, 2.95)):
+        assert np.max(np.abs(np.array(page_row) - table[script_t])) < 0.12
+    print({"page_C_at_Tc": [round(v, 3) for v in crit], "page_C_below": [round(v, 3) for v in low],
+           "page_C_above": [round(v, 3) for v in high]})
+
+
 if __name__ == "__main__":
     print("=" * 78)
     print("LAB #55: THE RENORMALIZATION GROUP (RG) FLOW & KADANOFF BLOCK-SPIN SCALING")
     print("=" * 78)
-    verify_percolation_rg()
-    verify_2coupling_rg()
-    verify_block_spin_ising()
+    check(verify_percolation_rg(), verify_2coupling_rg(), verify_block_spin_ising())
+    print("Lab #55 checks passed")

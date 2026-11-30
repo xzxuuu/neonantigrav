@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53 and 54 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54 and 55 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -646,6 +646,16 @@ The square, the 8/9 classical limit, the quantum strategy winning every time, th
 | E211 | “Bound magic” between 14.15% and 21.13%; classically simulable above 21.13% | For these inputs the octahedron is reached at 14.64%; in the window below, other protocols work (Reichardt 2005) | Page, script |
 | E212 | “Contextuality outside the Stabilizer Octahedron fuels universal quantum computing” | The square itself uses only stabilizer states and Pauli measurements, so for qubits contextuality is not that marker. The tabs are now said to be separate | Page |
 | E213 | Quantum win rate 100% and “WIN!” | The page chose Bob’s answer to match Alice’s, so it could not lose. Probabilities are now computed from the Bell pairs, with Bob measuring the transposes (with the labelled observables: 5/9) | Page, script |
+
+### Lab 55 (renormalization group flow)
+
+The percolation rule and its exponent, the computed fixed point and eigenvalues of the two-coupling map, and the block-spin behaviour above, below and at T_c are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E214 | “Exact” percolation and two-coupling renormalization | Both are approximations; the map puts the critical coupling at K₂ = 0 at 0.244 (exact 0.275). Said, and the fixed point and eigenvalues are now computed on the page | Page, script, `data/` |
+| E215 | “irrelevant couplings vanish by 121× per step”; any K₂ collapses onto “the exact same” curve | K₂ goes to −0.007, not zero; what shrinks 121× is the offset in one direction near the fixed point. The collapse is partly built in (the new K₂ ignores the old), and is only approximate | Page |
+| E216 | At T_c “fractal clusters are scale-invariant”; “C(T_c)=0.708” from blocking | One picture is noisy. The chart now averages: C stays roughly level while the magnetization creeps up; 0.708 is the value before blocking. The two tabs use different lattices | Page, `data/` |
 
 ### Concept pass on labs 1–8
 
