@@ -29,7 +29,7 @@
           <span id="eqPill" class="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">M(θ) = W_GOE + θ u uᵀ</span>
         </div>
         <div id="modeSub" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-          Below θ_c = 1, a rank-1 signal is 100% invisible inside the random Wigner bulk; above θ_c = 1, a lone star snaps free to θ + 1/θ.
+          For large matrices, one eigenvalue leaves the random bulk only when the signal strength θ exceeds 1; it then sits at θ + 1/θ.
         </div>
       </div>
 
@@ -108,7 +108,7 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Why it matters:</strong> In high-dimensional PCA, attention heads, and quantum spectra, a signal weaker than the random bulk edge (θ ≤ 1) leaves <em>zero</em> trace in the top eigenvector. Crossing θ = 1 triggers a sharp second-order phase transition where meaning snaps free of noise.
+          <strong class="text-[var(--foreground)]">Why it matters:</strong> In principal component analysis, a signal can be too weak to find from the top eigenvector. The threshold is θ = 1, although the noise itself reaches 2. “No trace” is a statement about the limit N → ∞: at N = 260 some overlap remains near θ = 1.
         </div>
       </div>
     </div>
@@ -121,10 +121,10 @@
           <canvas id="freeCanvas" class="w-full h-[270px]"></canvas>
           <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
             <span id="freeOverlayLeft" class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur">
-              K = 2 freely rotated ±1 matrices (N = 96, exact QR eigensolver)
+              K = 2 rotated ±1 matrices (N = 76)
             </span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur flex items-center gap-2">
-              <span style="color:#fbbf24">━ Arcsine/Semicircle</span>
+              <span style="color:#fbbf24">━ Free law for K</span>
               <span style="color:#f472b6">┄ Gaussian CLT</span>
             </span>
           </div>
@@ -142,8 +142,8 @@
             </div>
             <div>
               <div class="flex items-center justify-between text-xs mb-1">
-                <label for="psiSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Non-Commutativity ψ</label>
-                <span id="psiVal" class="font-mono font-bold text-xs" style="color:#a78bfa">100% Free</span>
+                <label for="psiSlider" class="font-mono text-[11px] text-[var(--muted-foreground)]">Rotation of eigenvectors ψ</label>
+                <span id="psiVal" class="font-mono font-bold text-xs" style="color:#a78bfa">100% Random</span>
               </div>
               <input id="psiSlider" type="range" min="0" max="100" step="2" value="100" class="w-full cursor-pointer" />
             </div>
@@ -174,7 +174,7 @@
             <div class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">6th Moment m₆</div>
             <div class="flex items-baseline gap-1.5">
               <span id="valM6" class="text-base font-mono font-bold" style="color:#a78bfa">2.500</span>
-              <span class="text-[10px] font-mono text-[var(--muted-foreground)]">C₃ = 5 vs 15</span>
+              <span id="valM6Th" class="text-[10px] font-mono text-[var(--muted-foreground)]">free 2.50</span>
             </div>
           </div>
         </div>
@@ -187,11 +187,18 @@
         </div>
 
         <div class="rounded-lg border border-[var(--border)] p-2 text-[11px] text-[var(--muted-foreground)] leading-snug">
-          <strong class="text-[var(--foreground)]">Non-crossing miracle:</strong> Drag <em>Non-Commutativity ψ</em> from 0% to 100% at K = 2 to watch three classical coin spikes melt into the twin-horned <strong>Arcsine Law</strong> 1/(π√(4−x²)). Increase K to watch Free CLT converge to Catalan moments C₁=1, C₂=2, C₃=5 — never Gaussian!
+          <strong class="text-[var(--foreground)]">Same coins, different sum:</strong> at K = 2 drag ψ from 0% to 100% to watch three spikes with weights near ¼, ½, ¼ (one draw of size 76, so they scatter) spread into the <strong>arcsine law</strong> 1/(π√(2−x²)) of (A+B)/√2. Increase K and the free law approaches the semicircle, whose even moments are 1, 2, 5, not the Gaussian 1, 3, 15.
         </div>
       </div>
     </div>
   </div>
+
+<section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted-foreground)">
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">One idea: very large random matrices obey sharp laws that ordinary intuition about random numbers does not predict.</strong> The two tabs show two separate results; neither is used by the other.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Signal escape.</strong> A random symmetric matrix, whose eigenvalues fill −2 to 2, plus a signal of strength θ in one direction. The dots are computed from one sampled 260 × 260 matrix; the curves are the large-N law: below θ = 1 the top eigenvalue stays at the edge, above it moves out to θ + 1/θ and its eigenvector carries a share 1 − 1/θ² of the signal. Press New Matrix to see the finite-size scatter.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">Adding matrices.</strong> Each summand has eigenvalues exactly ±1. At ψ = 0 they are all diagonal and add like independent coins. At ψ = 100 each has its eigenvectors turned at random, and the spectrum of the sum follows a different law (for K = 2 the arcsine, for larger K the one drawn, tending to a semicircle). Values of ψ in between are a visual blend with no law of their own.</p>
+  <p style="margin:0 0 5px"><strong style="color:var(--foreground)">How far this goes.</strong> Both laws are proven theorems about the limit of large matrices (Baik, Ben Arous and Péché and later work for the first; Voiculescu’s free probability for the second). This page illustrates them numerically with one sample at a time and proves nothing itself.</p>
+</section>
 
 <script>
 (() => {
@@ -414,11 +421,63 @@
 
   // Generate 12 pairs: classical commuting diagonal sign vectors + rotated rank-half matrices
   let freeSignVecs = [];
-  let freeRotMats = [];
+  let freeRotQs = [];     // Haar rotations Q_k
+  let freeCache = { t: -1, mats: [] };
+
+  // Orthonormalise the columns (Gram-Schmidt, two passes so a nearly singular blend stays orthogonal)
+  function orthonormalise(Q, n) {
+    for (let j = 0; j < n; j++) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < j; k++) {
+          let dot = 0;
+          for (let i = 0; i < n; i++) dot += Q[i * n + k] * Q[i * n + j];
+          for (let i = 0; i < n; i++) Q[i * n + j] -= dot * Q[i * n + k];
+        }
+        let norm = 0;
+        for (let i = 0; i < n; i++) norm += Q[i * n + j] * Q[i * n + j];
+        const inv = 1 / (Math.sqrt(norm) || 1);
+        for (let i = 0; i < n; i++) Q[i * n + j] *= inv;
+      }
+    }
+    return Q;
+  }
+
+  // B = R diag(s) Rᵀ with R orthogonal, so its eigenvalues are exactly ±1.
+  // R goes from the identity (t = 0) to the Haar rotation Q (t = 1).
+  function rotatedSummand(k, t) {
+    if (freeCache.t !== t) freeCache = { t, mats: [] };
+    if (freeCache.mats[k]) return freeCache.mats[k];
+    const n = N_FREE, s = freeSignVecs[k];
+    const c = Math.cos(t * Math.PI * 0.5), sn = Math.sin(t * Math.PI * 0.5);
+    const R = Float64Array.from(freeRotQs[k], v => sn * v);
+    for (let i = 0; i < n; i++) R[i * n + i] += c;
+    orthonormalise(R, n);
+    const M = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) {
+      for (let j = i; j < n; j++) {
+        let sum = 0;
+        for (let r = 0; r < n; r++) sum += R[i * n + r] * s[r] * R[j * n + r];
+        M[i * n + j] = sum;
+        M[j * n + i] = sum;
+      }
+    }
+    freeCache.mats[k] = M;
+    return M;
+  }
+
+  // Law of the sum of K freely independent ±1 variables, divided by √K (the K-regular tree, Kesten-McKay)
+  function freeLawDensity(x, K) {
+    const y = x * Math.sqrt(K);
+    const inside = 4 * (K - 1) - y * y;
+    if (inside <= 0) return 0;
+    return Math.sqrt(K) * K * Math.sqrt(inside) / (2 * Math.PI * (K * K - y * y));
+  }
+
   function buildFreeEnsemble() {
     const rng = mulberry32(freeSeed * 8191 + 9);
     freeSignVecs = [];
-    freeRotMats = [];
+    freeRotQs = [];
+    freeCache = { t: -1, mats: [] };
     const half = N_FREE >> 1;
     for (let k = 0; k < 12; k++) {
       // Shuffled +-1 diagonal for classical commuting sum (independent across coordinates!)
@@ -431,18 +490,7 @@
       }
       freeSignVecs.push(s);
 
-      // Haar-rotated B_k = Q diag(s) Q^T
-      const Q = haarOrthogonal(N_FREE, rng);
-      const M = new Float64Array(N_FREE * N_FREE);
-      for (let i = 0; i < N_FREE; i++) {
-        for (let j = i; j < N_FREE; j++) {
-          let sum = 0;
-          for (let r = 0; r < N_FREE; r++) sum += Q[i * N_FREE + r] * s[r] * Q[j * N_FREE + r];
-          M[i * N_FREE + j] = sum;
-          M[j * N_FREE + i] = sum;
-        }
-      }
-      freeRotMats.push(M);
+      freeRotQs.push(haarOrthogonal(N_FREE, rng));
     }
   }
 
@@ -451,22 +499,15 @@
 
   function computeFreeSpectrum(K, psiPct) {
     const n = N_FREE;
-    const t = psiPct / 100; // 0 = classical commuting, 1 = full Haar free
-    const c = Math.cos(t * Math.PI * 0.5);
-    const s = Math.sin(t * Math.PI * 0.5);
+    const t = psiPct / 100; // 0 = all diagonal, 1 = Haar-rotated
     const invSqrtK = 1 / Math.sqrt(K);
     const S = new Float64Array(n * n);
 
-    // k=0 stays diagonal (reference basis), k=1..K-1 blend classical diagonal & free rotated
+    // the first summand stays diagonal (reference basis); the others are rotated by t
     for (let i = 0; i < n; i++) S[i * n + i] += freeSignVecs[0][i];
     for (let k = 1; k < K; k++) {
-      const sv = freeSignVecs[k];
-      const Rm = freeRotMats[k];
-      for (let i = 0; i < n; i++) {
-        S[i * n + i] += c * sv[i];
-        const row = i * n;
-        for (let j = 0; j < n; j++) S[row + j] += s * Rm[row + j];
-      }
+      const M = rotatedSummand(k, t);
+      for (let i = 0; i < n * n; i++) S[i] += M[i];
     }
     for (let i = 0; i < n * n; i++) S[i] *= invSqrtK;
     freeEigs = symmetricEigs(S, n);
@@ -517,6 +558,8 @@
   const valM4 = document.getElementById('valM4');
   const valM4Th = document.getElementById('valM4Th');
   const valM6 = document.getElementById('valM6');
+  const valM6Th = document.getElementById('valM6Th');
+  let freeYMax = 0.85;
   const btnResampleFree = document.getElementById('btnResampleFree');
 
   function styleBtn(btn, active) {
@@ -552,7 +595,7 @@
     valOvTh.textContent = `th ${thOv.toFixed(3)}`;
 
     if (theta < 0.98) {
-      phasePill.textContent = 'SUBCRITICAL · SIGNAL HIDDEN';
+      phasePill.textContent = 'θ < 1 · NO OUTLIER AS N → ∞';
       phasePill.style.color = '#94a3b8';
       phasePill.style.borderColor = 'rgba(148,163,184,0.4)';
     } else if (theta <= 1.04) {
@@ -560,7 +603,7 @@
       phasePill.style.color = '#fbbf24';
       phasePill.style.borderColor = 'rgba(251,191,36,0.7)';
     } else {
-      phasePill.textContent = 'SUPERCRITICAL · STAR ESCAPED ⊙';
+      phasePill.textContent = 'θ > 1 · OUTLIER AS N → ∞ ⊙';
       phasePill.style.color = '#34d399';
       phasePill.style.borderColor = 'rgba(52,211,153,0.7)';
     }
@@ -750,8 +793,9 @@
 
   function drawFree() {
     kVal.textContent = String(freeK);
-    psiVal.textContent = freePsi === 0 ? '0% Classical' : freePsi === 100 ? '100% Free' : `${freePsi}% Blended`;
-    freeOverlayLeft.textContent = `K = ${freeK} rotated ±1 matrices · ψ = ${freePsi}% (N = ${N_FREE}, exact QR)`;
+    psiVal.textContent = freePsi === 0 ? '0% Diagonal' : freePsi === 100 ? '100% Random' : `${freePsi}% Blended`;
+    freeOverlayLeft.textContent = `K = ${freeK} ±1 matrices · ψ = ${freePsi}% (N = ${N_FREE})`;
+    valM6Th.textContent = `free ${(5 - 6 / freeK + 2 / (freeK * freeK)).toFixed(2)}`;
     valM4.textContent = freeMoments.m4.toFixed(3);
     const thFreeM4 = 2 - 1 / freeK;
     valM4Th.textContent = `2−1/K = ${thFreeM4.toFixed(2)}`;
@@ -768,7 +812,17 @@
     const pw = w - padL - padR, ph = h - padT - padB;
     const xMin = -2.6, xMax = 2.6;
     const toX = x => padL + ((x - xMin) / (xMax - xMin)) * pw;
-    const yMax = 0.85;
+    // Smooth KDE / fine histogram of eigenvalues
+    const nBins = 38;
+    const bw = (xMax - xMin) / nBins;
+    const counts = new Float64Array(nBins);
+    for (const ev of freeEigs) {
+      const idx = Math.floor((ev - xMin) / bw);
+      if (idx >= 0 && idx < nBins) counts[idx]++;
+    }
+    // tall spikes rescale the axis, so their relative weights stay visible
+    freeYMax = Math.max(0.85, 1.05 * Math.max(...counts) / (freeEigs.length * bw));
+    const yMax = freeYMax;
     const toY = y => padT + ph - (Math.min(yMax, y) / yMax) * ph;
 
     // Axis
@@ -779,14 +833,6 @@
     ctx.lineTo(w - padR, padT + ph);
     ctx.stroke();
 
-    // Smooth KDE / fine histogram of eigenvalues
-    const nBins = 38;
-    const bw = (xMax - xMin) / nBins;
-    const counts = new Float64Array(nBins);
-    for (const ev of freeEigs) {
-      const idx = Math.floor((ev - xMin) / bw);
-      if (idx >= 0 && idx < nBins) counts[idx]++;
-    }
     ctx.fillStyle = isLight ? 'rgba(124,58,237,0.26)' : 'rgba(167,139,250,0.32)';
     for (let b = 0; b < nBins; b++) {
       const dens = counts[b] / (freeEigs.length * bw);
@@ -809,24 +855,16 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Theoretical Free curve: K=2 scaled Arcsine on (-sqrt(2), sqrt(2)), else Wigner Semicircle on [-2, 2]
+    // The free law for this K (K = 2 is the arcsine); K = 1 is just two points, so no curve
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 2.2 * dpr;
     ctx.beginPath();
-    let started = false;
-    if (freeK === 2) {
-      const R = Math.SQRT2;
-      for (let i = 1; i < 160; i++) {
-        const x = -R * 0.992 + (2 * R * 0.992 * i) / 160;
-        const rho = 1 / (Math.PI * Math.sqrt(Math.max(1e-6, 2 - x * x)));
-        if (!started) { ctx.moveTo(toX(x), toY(rho)); started = true; }
-        else ctx.lineTo(toX(x), toY(rho));
-      }
-    } else if (freeK > 2) {
+    if (freeK >= 2) {
+      const R = 2 * Math.sqrt((freeK - 1) / freeK) * (freeK === 2 ? 0.992 : 1);
       for (let i = 0; i <= 160; i++) {
-        const x = -2 + (4 * i) / 160;
-        const rho = Math.sqrt(Math.max(0, 4 - x * x)) / (2 * Math.PI);
-        if (!started) { ctx.moveTo(toX(x), toY(rho)); started = true; }
+        const x = -R + (2 * R * i) / 160;
+        const rho = freeLawDensity(x, freeK);
+        if (i === 0) ctx.moveTo(toX(x), toY(rho));
         else ctx.lineTo(toX(x), toY(rho));
       }
     }
@@ -903,11 +941,11 @@
     paneFree.classList.toggle('hidden', t !== 'free');
     if (t === 'bbp') {
       eqPill.textContent = 'M(θ) = W_GOE + θ u uᵀ';
-      modeSub.textContent = 'Below θ_c = 1, a rank-1 signal is 100% invisible inside the random Wigner bulk; above θ_c = 1, a lone star snaps free to θ + 1/θ.';
+      modeSub.textContent = 'For large matrices, one eigenvalue leaves the random bulk only when the signal strength θ exceeds 1; it then sits at θ + 1/θ.';
       drawBBP();
     } else {
       eqPill.textContent = 'C_K = K⁻¹ᐟ² ∑ U_k B U_kᵀ';
-      modeSub.textContent = 'Non-commuting random sums obey Voiculescu Free Probability: 2 coins give the twin-horned Arcsine Law, and K→∞ gives the Catalan Semicircle.';
+      modeSub.textContent = 'Randomly rotated matrices add by Voiculescu’s free probability: two give the arcsine law, and many give the semicircle.';
       computeFreeSpectrum(freeK, freePsi);
       drawFree();
     }

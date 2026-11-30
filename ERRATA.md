@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50 and 51 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 and 52 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -614,6 +614,17 @@ The clumping into a few long-lived groups, the energy never being seen to fall, 
 | E200 | “Sinkhorn OT +25% rank” | One start at one time. From 30 starts the median gain is +9% at depth 2 and +4% at depth 40, where softmax is higher in 12. A softmax copy now runs alongside | Page, script, `data/` |
 | E201 | “before final rank-1 collapse”; “Zero free-energy violations”; Platonic solids “spontaneously” | The default run stays at 3 clumps to depth 600 (2 by depth 10,000). The energy sentence was fixed text; falls are now counted, and monotonicity is not proved for this rule. The tetrahedron and octahedron do not form at β = 8 | Page, `data/` |
 | E202 | β is “1/√d_k”; “LayerNorm = P_{x⊥}”; “immortal swirling orbits” | β runs to 14, so it is not 1/√d_k; P_{x⊥} is the tangent projection, not the normalisation; the rotating tokens move but still clump, and at α = 0 they stop | Page |
+
+### Lab 52 (free probability and the BBP transition)
+
+The outlier at θ + 1/θ with overlap 1 − 1/θ², the arcsine law for two rotated ±1 matrices and the fourth moment 2 − 1/K are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E203 | “100% invisible”, “zero trace” below θ = 1, also in “attention heads”; “θ+1/θ to 0.0008” | True only as N → ∞ (overlap about 0.09 at θ = 1, N = 500); the threshold is 1 while the noise edge is 2; nothing here concerns attention heads; 0.0008 was the best row of 0.001–0.008 | Page, script, `data/` |
+| E204 | “watch three classical coin spikes melt”; arcsine 1/(π√(4−x²)) | The axis cut the spikes to equal height, hiding their 1:2:1 weights; the plotted sum (A+B)/√2 has density 1/(π√(2−x²)) | Page |
+| E205 | One curve for all K ≥ 3 | It was the semicircle, the K → ∞ limit. The law for each K is now drawn | Page, script |
+| E206 | “rotated ±1 matrices” at in-between ψ | The summands were mixtures without eigenvalues ±1. Their eigenvectors are now rotated partway, so each stays ±1; in-between values still have no law of their own | Page |
 
 ### Concept pass on labs 1–8
 
