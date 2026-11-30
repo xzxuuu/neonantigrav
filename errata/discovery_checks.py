@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about nine minutes on 10 cores
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about nine minutes on 10 cores (#08 adds about 4 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -739,6 +739,73 @@ def d07_entropy_a5_transformer():
     print("[E451-E463] #07 assertions hold")
 
 
+def d08_lattice_energy_and_cliff():
+    """E464-E470: the "decomposition" is a subtraction, the monotonicity is the Lovász condition, the cliff is the shortest-vector threshold."""
+    import lattice_ricci_flow_discovery as L
+
+    saved = json.loads((ROOT / "research/lattice_ricci_flow_data.json").read_text())
+    rng = np.random.default_rng(8)
+
+    # E464: E_shear is defined as E_Riem - E_Cartan, so the sum is an identity. Its sign is Kostant's convexity theorem
+    # (the log Gram-Schmidt profile is majorised by the log eigenvalues); it is 0 for orthogonal bases.
+    for n in (4, 9, 16):
+        B = rng.normal(size=(n, n)) * np.exp(rng.normal(size=n))[:, None]
+        _, bn = L.qr_gso(B)
+        m = L.iwasawa_metrics(B, bn)
+        assert m["E_shear"] >= -1e-9 and abs(m["E_riem"] - m["E_cartan"] - m["E_shear"]) < 1e-12
+    _, bn = L.qr_gso(np.diag([1.0, 5.0, 0.2]))
+    assert abs(L.iwasawa_metrics(np.diag([1.0, 5.0, 0.2]), bn)["E_shear"]) < 1e-12
+
+    # E465: a swap changes two entries of the log profile and keeps their sum, so the closed form is algebra, and the
+    # sign follows from the Lovász condition alone (delta <= 1). No lattice is needed: sample the profile directly.
+    def swap_change(delta, bad):
+        for _ in range(100000):
+            d = np.exp(rng.normal(size=2) * 3)                      # d_{k-1}, d_k
+            mu2 = rng.uniform(0, 0.25)
+            if d[1] < (delta - mu2) * d[0]:
+                a, b, a2 = math.log(d[0]), math.log(d[1]), math.log(d[1] + mu2 * d[0])
+                dE = 0.5 * (a2 ** 2 + (a + b - a2) ** 2 - a ** 2 - b ** 2)     # half the change of the sum of squares
+                assert abs(dE - (-(a - a2) * (a2 - b))) < 1e-9 * (1 + abs(dE))
+                if (dE >= 0) == bad:
+                    return True
+                assert bad, "a swap allowed by delta <= 1 raised E_Cartan"
+        return False
+    assert not swap_change(0.99, True) and not swap_change(1.0, True)
+    assert swap_change(1.6, True), "with delta > 1 the swap condition no longer forces a decrease"
+
+    # E466: the saved counts reproduce (E8+E8 and knapsack, seed 0) and deep insertion is not monotone.
+    for fid, gen in [("E8x2", lambda: L.build_E8_plus_E8(100, 0)), ("knapsack", lambda: L.build_knapsack(20, 0)[0])]:
+        for mode in ("standard", "greedy_lov", "cartan_geo", "deep_lll"):
+            r = L.run_lattice_flow(gen(), mode=mode, delta=0.99, max_swaps=5000)
+            assert r["swaps"] == saved["benchmarks"][fid]["modes"][mode]["runs"][0]["swaps"], (fid, mode)
+            if mode != "deep_lll":
+                assert r["cartan_mono_pct"] == 100.0, (fid, mode)
+    assert min(saved["benchmarks"][f]["modes"]["deep_lll"]["summary"]["mean_cartan_mono"] for f in saved["benchmarks"]) < 90
+    ta = saved["theorem_audit"]
+    n_swaps = sum(sum(r["swaps"] for r in saved["benchmarks"][f]["modes"][m]["runs"])
+                  for f in saved["benchmarks"] for m in ("standard", "cartan_geo", "greedy_lov"))
+    assert n_swaps == ta["total_lovasz_swaps"] == 53372
+    # E467: fewer swaps, same quality within about 2%; the E8+E8 and knapsack output is the same or slightly longer.
+    for fid in saved["benchmarks"]:
+        mo = saved["benchmarks"][fid]["modes"]
+        assert mo["greedy_lov"]["summary"]["mean_swaps"] < mo["standard"]["summary"]["mean_swaps"]
+        assert abs(mo["greedy_lov"]["summary"]["mean_b1"] / mo["standard"]["summary"]["mean_b1"] - 1) < 0.02
+    assert saved["benchmarks"]["kyber24"]["modes"]["deep_lll"]["summary"]["mean_swaps"] > \
+        saved["benchmarks"]["kyber24"]["modes"]["greedy_lov"]["summary"]["mean_swaps"]
+
+    # E468-E469: the toy "LWE cliff" is where the planted vector stops being the shortest one.
+    for sig, expect in [(14.0, 1.0), (75.0, 0.0)]:
+        hit, ratio = [], []
+        for t in range(3):
+            B0, tgt, _ = L.build_kannan_lwe(12, 8, 3329, sig, seed=1000 * int(sig) + t)
+            hit.append(L.check_lwe_recovered(L.run_lattice_flow(B0, "standard", 0.99, 4000)["B_reduced"], tgt))
+            d = len(B0)
+            gh = math.sqrt(d / (2 * math.pi * math.e)) * math.exp(np.sum(np.log(np.linalg.svd(B0, compute_uv=False))) / d)
+            ratio.append(np.linalg.norm(tgt) / gh)
+        assert np.mean(hit) == expect and (np.mean(ratio) < 0.6 if expect else np.mean(ratio) > 1.5), (sig, hit, ratio)
+    print("[E464-E470] #08 identity, closed form and cliff checks hold")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -749,4 +816,5 @@ if __name__ == "__main__":
     d05_moufang_and_octonion()
     d06_factored_readout()
     d07_entropy_a5_transformer()
+    d08_lattice_energy_and_cliff()
     print("\nAll discovery checks hold.")

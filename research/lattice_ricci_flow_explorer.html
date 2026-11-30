@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #08 · Post-Quantum Lattice Curvature Flow ⊙</title>
+<title>Discovery #08 · LLL Swap Orders and a Log-Gram-Schmidt Energy ⊙</title>
 <style>
   :root {
     --bg: #070b14;
@@ -144,19 +144,19 @@
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #08 · LAB #03 × #89 × #98 · COMPLETES THE 8-PART RESEARCH OCTAD ⊙</div>
-    <h1>Post-Quantum Lattice Reduction as Discrete Curvature Flow on SLₙ(ℝ) / SO(n)</h1>
-    <p class="hero-sub">
-      Proves and verifies across <strong>53,372 Lovász swaps</strong> (ML-KEM/Kyber <code>q=3329</code> LWE, scrambled <strong>E₈</strong> &amp; <strong>E₈⊕E₈</strong>, and Lagarias–Odlyzko Knapsack) the <strong>Iwasawa–Weyl Pythagorean Decomposition</strong> <code>E_Riem(Ĝ) = E_Cartan(A) + E_shear(N)</code> on the CAT(0) symmetric space <code>SLₙ(ℝ)/SO(n)</code>. Every Lovász swap strictly contracts <code>E_Cartan</code> (<strong>100.00% monotone!</strong>), dissipating <code>99.7%</code> of Cartan energy into a linear GSA slope while leaving <code>88–94%</code> of residual distortion in nilpotent shear—and steepest <code>O(1)</code> Cartan/Lovász pivoting cuts swaps by <strong>2.7×–3.5×</strong>!
+    <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #08 · LAB #03 × #89 × #98 · CORRECTED 2026-11-30 ⊙</div>
+    <h1>LLL Swap Orders and a Log-Gram-Schmidt Energy</h1>
+    <p class="hero-sub" id="correction" style="border:1px solid #fbbf24;border-radius:10px;padding:10px 12px">
+      <strong>Correction 2026-11-30</strong> (ERRATA.md E464–E470). Withdrawn: “proves” an exact decomposition (<code>E_shear</code> is defined as <code>E_Riem − E_Cartan</code>; its sign is Kostant’s convexity theorem); “100.00% strict monotonicity” as a finding (it follows from the Lovász swap condition for δ ≤ 1, and deep insertion is not monotone); “curvature flow” and CAT(0) results (no curvature is computed and no flow is run); “Cartan-Geodesic O(1)” (a greedy choice of which violated pair to swap); and the “Kyber LWE security cliff at the exact Δℓ zero crossing” (a toy of dimension 21 where recovery fails when the planted vector stops being the shortest; nothing about Kyber). What holds: the saved numbers reproduce exactly, and choosing the violated pair greedily needs 2.7×–3.5× fewer swaps at equal output quality, which is not a measure of cost.
     </p>
     <div class="kpi-row" id="kpiRow"></div>
   </header>
 
   <div class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="0">1. Iwasawa–Weyl Flow &amp; GSA Shockwave</button>
-    <button class="tab-btn" data-tab="1">2. Swap Speedup &amp; Dimension Scaling</button>
-    <button class="tab-btn" data-tab="2">3. Kyber LWE Security Phase Cliff (q=3329)</button>
-    <button class="tab-btn" data-tab="3">4. Exact Theorem Proof &amp; 4-Family Audit</button>
+    <button class="tab-btn active" data-tab="0">1. Energies &amp; Gram-Schmidt Profile</button>
+    <button class="tab-btn" data-tab="1">2. Swap Counts &amp; Dimension</button>
+    <button class="tab-btn" data-tab="2">3. Toy LWE Recovery (dim 21, q=3329)</button>
+    <button class="tab-btn" data-tab="3">4. Identities &amp; 4-Family Benchmark</button>
   </div>
 
   <!-- TAB 0 -->
@@ -165,14 +165,14 @@
     <div class="grid-eq">
       <div class="card">
         <div class="card-title">
-          <span id="flowTitle">Iwasawa–Weyl Energy Flow on SLₙ(ℝ)/SO(n)</span>
-          <span class="mono-dim">E_Riem = E_Cartan (100% Monotone) + E_shear (&gt;0)</span>
+          <span id="flowTitle">E_Riem, E_Cartan and E_shear along the swaps</span>
+          <span class="mono-dim">E_shear := E_Riem − E_Cartan (≥ 0, Kostant)</span>
         </div>
         <canvas id="cvFlow" height="320"></canvas>
       </div>
       <div class="card">
         <div class="card-title">
-          <span id="shockTitle">Log-GSO Profile Shockwave → Linear GSA Diffusion</span>
+          <span id="shockTitle">Log Gram-Schmidt profile at 5 stages</span>
           <span class="mono-dim">Snapshots at 0%, 8%, 25%, 55%, 100% of swaps</span>
         </div>
         <canvas id="cvShock" height="320"></canvas>
@@ -194,7 +194,7 @@
       <div class="card">
         <div class="card-title">
           <span>Dimension Scaling of Swap Speedup (Kyber q=3329, n = 12 → 28)</span>
-          <span class="mono-dim">Greedy-Lovász hits 3.53× · O(1) Cartan-Geodesic hits 2.69×</span>
+          <span class="mono-dim">Greedy by new norm 3.53× fewer swaps · greedy by ΔE_Cartan 2.69× (swaps, not time)</span>
         </div>
         <canvas id="cvScale" height="320"></canvas>
       </div>
@@ -207,15 +207,15 @@
     <div class="grid-eq">
       <div class="card">
         <div class="card-title">
-          <span>Kyber LWE Secret Recovery Rate vs Noise σ (dim=21, q=3329)</span>
-          <span class="mono-dim">10 Trials/σ · Sharp Cliff at σ ≈ 40 → 75</span>
+          <span>Toy LWE secret recovery vs noise σ (dim=21, q=3329)</span>
+          <span class="mono-dim">10 trials/σ · drop between σ = 40 and 75 (where ‖target‖ ≈ shortest-vector estimate)</span>
         </div>
         <canvas id="cvLWE" height="320"></canvas>
       </div>
       <div class="card">
         <div class="card-title">
-          <span>Cartan Outlier Gap Δℓ = ln(‖b₂*‖ / ‖b₁*‖) Zero-Crossing</span>
-          <span class="mono-dim">Planted secret dissolves into GSA bath as Δℓ → 0</span>
+          <span>Gap ln(‖b₂*‖ / ‖b₁*‖) of the reduced basis</span>
+          <span class="mono-dim">Falls to the no-planted-vector level (+0.02); not an exact zero crossing</span>
         </div>
         <canvas id="cvGap" height="320"></canvas>
       </div>
@@ -227,20 +227,21 @@
   <section id="tab3" class="pane">
     <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
-        <span>Exact Iwasawa–Weyl Pythagorean Decomposition &amp; Schur-Convex Lyapunov Proof</span>
-        <span class="mono-dim">Verified across 53,372 Lovász swaps</span>
+        <span>The identity, the swap formula and the swap condition</span>
+        <span class="mono-dim">Formula checked on 53,372 swaps</span>
       </div>
       <div class="eq-box">
 Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n} ∈ SLₙ(ℝ)/SO(n).<br/>
-1. Weyl Log-Majorization ⇒ E_Riem(Ĝ) = E_Cartan(A) + E_shear(N), with E_shear(N) ≥ 0 identically!<br/>
-2. At every Lovász swap (k−1, k): ℓ_{k−1}' + ℓ_k' = ℓ_{k−1} + ℓ_k (exact volume) and ℓ_k ≤ ℓ_{k−1}' &lt; ℓ_{k−1}<br/>
-   ⇒ ΔE_Cartan(k) = −(ℓ_{k−1} − ℓ_{k−1}')(ℓ_{k−1}' − ℓ_k) &lt; 0  IDENTICALLY AT 100.00% OF ALL SWAPS!
+1. E_shear is defined as E_Riem − E_Cartan, so the sum is an identity. E_shear ≥ 0 is Kostant’s convexity theorem (log Gram-Schmidt profile majorised by log eigenvalues): known, not proved here.<br/>
+2. A Lovász swap (k−1, k) keeps ℓ_{k−1} + ℓ_k and replaces ℓ_{k−1} by ℓ' = log(d_k + μ² d_{k−1}), which lies in [ℓ_k, ℓ_{k−1}) when δ ≤ 1<br/>
+   ⇒ ΔE_Cartan = −(ℓ_{k−1} − ℓ')(ℓ' − ℓ_k) ≤ 0: algebra from the swap condition (a Robin Hood transfer), not a measurement. For δ &gt; 1 it can fail; deep insertion (not a pair swap) decreases E_Cartan on only 81–99% of its steps.<br/>
+3. Swap order is a free choice (any order of violated pairs terminates). The greedy orders need fewer swaps here but test all n−1 conditions per swap (about 23 against 2 for n = 24).
       </div>
       <div class="stat-strip" id="thmStrip"></div>
     </div>
     <div class="card">
       <div class="card-title">
-        <span>Complete 4-Family × 4-Flow Multi-Seed Benchmark Audit (8 Seeds Each)</span>
+        <span>4 families × 4 swap orders, 8 seeds each, δ = 0.99</span>
         <span class="mono-dim">Reproduce: python3 research/lattice_ricci_flow_discovery.py</span>
       </div>
       <div style="overflow-x:auto;"><table id="auditTable"></table></div>
@@ -278,11 +279,11 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     const kyGrd = DATA.benchmarks.kyber24.modes.greedy_lov.summary;
     const sc28 = DATA.dimension_scaling[DATA.dimension_scaling.length - 1];
     const items = [
-      { v: `${ta.strict_cartan_mono_pct.toFixed(2)}%`, c: '#34d399', l: `Cartan Monotonicity (${ta.total_lovasz_swaps.toLocaleString()} swaps)` },
-      { v: `${(kyStd.mean_E_cartan0 / kyStd.mean_E_cartan).toFixed(0)}×`, c: '#38bdf8', l: `Kyber-24 Cartan Collapse (${kyStd.mean_E_cartan0}→${kyStd.mean_E_cartan})` },
-      { v: `${(kyStd.mean_shear_share*100).toFixed(1)}%`, c: '#fbbf24', l: 'Residual Distortion in Nilpotent Shear N' },
-      { v: `${sc28.speedup_greedy}× / ${sc28.speedup_cartan}×`, c: '#c084fc', l: 'Kyber-28 Swap Speedup (Greedy / O(1) Cartan)' },
-      { v: `100% → 0%`, c: '#fb7185', l: 'Kyber LWE Cliff as Outlier Gap Δℓ → 0' },
+      { v: `${ta.strict_cartan_mono_pct.toFixed(2)}%`, c: '#34d399', l: `Swaps with E_Cartan not rising (${ta.total_lovasz_swaps.toLocaleString()} swaps; follows from the swap condition)` },
+      { v: `${(kyStd.mean_E_cartan0 / kyStd.mean_E_cartan).toFixed(0)}×`, c: '#38bdf8', l: `E_Cartan on q-ary n=24 lattices (${kyStd.mean_E_cartan0}→${kyStd.mean_E_cartan}; the start is a deliberately skewed basis)` },
+      { v: `${(kyStd.mean_shear_share*100).toFixed(1)}%`, c: '#fbbf24', l: 'E_shear share of the final E_Riem (E_shear := E_Riem − E_Cartan)' },
+      { v: `${sc28.speedup_greedy}× / ${sc28.speedup_cartan}×`, c: '#c084fc', l: 'Swaps saved at n=28, q-ary (greedy by norm / by ΔE_Cartan); not wall-clock cost' },
+      { v: `σ 40 → 75`, c: '#fb7185', l: 'Toy LWE recovery falls where the planted vector stops being the shortest (not Kyber)' },
     ];
     document.getElementById('kpiRow').innerHTML = items.map(it =>
       `<div class="kpi"><div class="kpi-val" style="color:${it.c}">${it.v}</div><div class="kpi-lbl">${it.l}</div></div>`
@@ -303,8 +304,8 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     const fam = DATA.benchmarks[curFam];
     const std = fam.modes.standard;
     const tr = std.rep_traj;
-    document.getElementById('flowTitle').textContent = `${fam.name} · Symmetric-Space Energy Flow`;
-    document.getElementById('shockTitle').textContent = `${fam.name} · Log-GSO Profile Shockwave → GSA`;
+    document.getElementById('flowTitle').textContent = `${fam.name} · energies per swap`;
+    document.getElementById('shockTitle').textContent = `${fam.name} · Log Gram-Schmidt profile`;
 
     // Left: E_Riem, E_Cartan, E_shear (log10 or linear scale -> use log10(1 + E) so both 789 and 2.57 are super legible!)
     const { ctx: c1, W: W1, H: H1 } = setupCanvas(document.getElementById('cvFlow'));
@@ -395,10 +396,10 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     const g = fam.modes.greedy_lov.summary;
     const d = fam.modes.deep_lll.summary;
     document.getElementById('flowStrip').innerHTML = [
-      { t: 'Cartan Collapse', c: '#38bdf8', v: `${s.mean_E_cartan0} → ${s.mean_E_cartan} (${(s.mean_E_cartan0/s.mean_E_cartan).toFixed(0)}× drop!)` },
-      { t: 'Residual Shear Floor', c: '#fbbf24', v: `${(s.mean_shear_share*100).toFixed(1)}% of final E_Riem is Nilpotent N` },
+      { t: 'E_Cartan', c: '#38bdf8', v: `${s.mean_E_cartan0} → ${s.mean_E_cartan} (${(s.mean_E_cartan0/s.mean_E_cartan).toFixed(0)}× lower)` },
+      { t: 'E_shear share', c: '#fbbf24', v: `${(s.mean_shear_share*100).toFixed(1)}% of the final E_Riem` },
       { t: 'Shortest Vector ‖b₁‖', c: '#34d399', v: `Std ${s.mean_b1} · Deep ${d.mean_b1} (RHF ${d.mean_rhf})` },
-      { t: 'Greedy Swap Speedup', c: '#c084fc', v: `${s.mean_swaps} → ${g.mean_swaps} (${(s.mean_swaps/g.mean_swaps).toFixed(2)}× fewer)` },
+      { t: 'Greedy swap count', c: '#c084fc', v: `${s.mean_swaps} → ${g.mean_swaps} (${(s.mean_swaps/g.mean_swaps).toFixed(2)}× fewer swaps)` },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
@@ -435,7 +436,7 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     });
     let lx = pL + 4;
     c1.font = '700 9.6px ui-monospace, monospace'; c1.textAlign = 'left'; c1.textBaseline = 'middle';
-    [['standard','Std LLL'], ['cartan_geo','Cartan-Geo'], ['greedy_lov','Greedy-Lov'], ['deep_lll','Deep-LLL']].forEach(([m, lbl]) => {
+    [['standard','Std LLL'], ['cartan_geo','Greedy ΔE_C'], ['greedy_lov','Greedy norm'], ['deep_lll','Deep-LLL']].forEach(([m, lbl]) => {
       c1.fillStyle = MODE_COLORS[m]; c1.fillRect(lx, 13, 8, 5); c1.fillText(lbl, lx + 11, 15);
       lx += c1.measureText(lbl).width + 16;
     });
@@ -460,7 +461,7 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
       c2.beginPath(); c2.moveTo(x, pT); c2.lineTo(x, pT + ph2); c2.stroke();
       c2.textAlign = 'center'; c2.textBaseline = 'top'; c2.fillText(`n=${r.dim}`, x, pT + ph2 + 8);
     });
-    [['speedup_greedy', '#34d399', 'Greedy-Lovász Speedup'], ['speedup_cartan', '#38bdf8', 'O(1) Cartan-Geodesic Speedup']].forEach(([k, col]) => {
+    [['speedup_greedy', '#34d399', 'Greedy by new norm'], ['speedup_cartan', '#38bdf8', 'Greedy by ΔE_Cartan']].forEach(([k, col]) => {
       c2.strokeStyle = col; c2.lineWidth = 2.6;
       c2.beginPath();
       sc.forEach((r, i) => { const x = toX(r.dim), y = toY(r[k]); if (i===0) c2.moveTo(x, y); else c2.lineTo(x, y); });
@@ -473,14 +474,14 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
       });
     });
     c2.font = '700 10px ui-monospace, monospace'; c2.textAlign = 'left'; c2.textBaseline = 'middle';
-    c2.fillStyle = '#34d399'; c2.fillRect(pL + 4, 13, 10, 4); c2.fillText('Greedy-Lovász', pL + 18, 15);
-    c2.fillStyle = '#38bdf8'; c2.fillRect(pL + 130, 13, 10, 4); c2.fillText('O(1) Cartan-Geodesic', pL + 144, 15);
+    c2.fillStyle = '#34d399'; c2.fillRect(pL + 4, 13, 10, 4); c2.fillText('Greedy by new norm', pL + 18, 15);
+    c2.fillStyle = '#38bdf8'; c2.fillRect(pL + 130, 13, 10, 4); c2.fillText('Greedy by ΔE_Cartan', pL + 144, 15);
 
     document.getElementById('speedStrip').innerHTML = [
-      { t: 'Kyber-28 Greedy Speedup', c: '#34d399', v: `4,110 → 1,165 swaps (${sc[4].speedup_greedy}× faster!)` },
-      { t: 'Kyber-24 Cartan Speedup', c: '#38bdf8', v: `2,876 → 1,054 swaps (2.73×, O(1) rule)` },
-      { t: 'Scrambled E₈ Recovery', c: '#fbbf24', v: `8/8 seeds exact √2=1.4142 · Deep-LLL 2.66×` },
-      { t: 'Deep-LLL Tunneling', c: '#c084fc', v: 'Breaks 100% monotonicity to reach 28% lower Ec (1.84)' },
+      { t: 'n = 28 q-ary lattices', c: '#34d399', v: `4,110 → 1,165 swaps (${sc[4].speedup_greedy}× fewer)` },
+      { t: 'n = 24, greedy by ΔE_Cartan', c: '#38bdf8', v: `2,876 → 1,054 swaps (2.73×); about 23 condition tests per swap against 2` },
+      { t: 'Scrambled E₈', c: '#fbbf24', v: `8/8 seeds reach √2 = 1.4142 · deep insertion 2.66× fewer swaps` },
+      { t: 'Deep insertion', c: '#c084fc', v: 'Not a pair swap, so E_Cartan is not monotone (81% of steps); ends at 1.84 against 2.57' },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
@@ -505,7 +506,7 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
       const x = toX(s); c1.beginPath(); c1.moveTo(x, pT); c1.lineTo(x, pT + ph); c1.stroke();
       c1.textAlign = 'center'; c1.textBaseline = 'top'; c1.fillText(`σ=${s}`, x, pT + ph + 8);
     });
-    [['rec_standard','#fbbf24','Standard LLL'], ['rec_cartan_geo','#38bdf8','Cartan-Geodesic'], ['rec_deep_lll','#34d399','Deep-LLL']].forEach(([k, col], idx) => {
+    [['rec_standard','#fbbf24','Standard LLL'], ['rec_cartan_geo','#38bdf8','Greedy by ΔE_Cartan'], ['rec_deep_lll','#34d399','Deep-LLL']].forEach(([k, col], idx) => {
       c1.strokeStyle = col; c1.lineWidth = idx === 0 ? 2.6 : 2.0;
       c1.setLineDash(idx === 2 ? [5, 3] : []);
       c1.beginPath();
@@ -515,7 +516,7 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     });
     c1.setLineDash([]);
     let lx = pL + 4; c1.font = '700 10px ui-monospace, monospace'; c1.textAlign = 'left'; c1.textBaseline = 'middle';
-    [['#fbbf24','Standard LLL'], ['#38bdf8','Cartan-Geodesic'], ['#34d399','Deep-LLL']].forEach(([col, lbl]) => {
+    [['#fbbf24','Standard LLL'], ['#38bdf8','Greedy by ΔE_Cartan'], ['#34d399','Deep-LLL']].forEach(([col, lbl]) => {
       c1.fillStyle = col; c1.fillRect(lx, 12, 9, 4); c1.fillText(lbl, lx + 12, 14);
       lx += c1.measureText(lbl).width + 18;
     });
@@ -542,7 +543,7 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     c2.strokeStyle = '#fb7185'; c2.lineWidth = 1.6; c2.setLineDash([5, 4]);
     c2.beginPath(); c2.moveTo(pL, y0); c2.lineTo(pL + pw2, y0); c2.stroke();
     c2.setLineDash([]);
-    c2.fillStyle = '#fb7185'; c2.textAlign = 'right'; c2.fillText('GSA Thermal Bath (Δℓ ≤ 0 → Secure)', pL + pw2 - 4, y0 - 10);
+    c2.fillStyle = '#fb7185'; c2.textAlign = 'right'; c2.fillText('gap ≤ 0: planted vector not first', pL + pw2 - 4, y0 - 10);
 
     c2.strokeStyle = '#c084fc'; c2.lineWidth = 2.6;
     c2.beginPath();
@@ -554,23 +555,23 @@ Let B = L Q (Householder QR, L_ii = ‖b_i*‖) and Ĝ = B Bᵀ / |det B|^{2/n}
     });
 
     document.getElementById('lweStrip').innerHTML = [
-      { t: 'Broken Phase (σ ≤ 28)', c: '#34d399', v: '100% secret recovery · outlier Δℓ ≥ +0.41' },
-      { t: 'Exact Phase Cliff (σ=40→55)', c: '#fbbf24', v: 'Recovery drops 90% → 20% as Δℓ: +0.14 → +0.04' },
-      { t: 'Post-Quantum Secure (σ ≥ 75)', c: '#fb7185', v: '0.0% recovery · Δℓ = −0.018 (inside GSA bath)' },
-      { t: 'Cartan Attack Speedup', c: '#38bdf8', v: 'Same recovery curve in 2.6× fewer swaps (1828→713)' },
+      { t: 'σ ≤ 28', c: '#34d399', v: '100% recovery · gap ≥ +0.41 · ‖target‖ ≤ 100 against shortest-vector estimate ≈ 135' },
+      { t: 'σ = 40 → 55', c: '#fbbf24', v: 'Recovery 90% → 20% as ‖target‖ passes ≈ 135; the gap is +0.14 → +0.04 but recovered runs at σ = 55 average −0.02' },
+      { t: 'σ ≥ 75', c: '#fb7185', v: '0% recovery · the planted vector is not shortest. Says nothing about Kyber (rank-256 modules, σ ≈ 1)' },
+      { t: 'Greedy by ΔE_Cartan', c: '#38bdf8', v: 'Same recovery curve in 2.6× fewer swaps (1828→713)' },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
   function renderTab3() {
     const ta = DATA.theorem_audit;
     document.getElementById('thmStrip').innerHTML = [
-      { t: 'Total Lovász Swaps Audited', c: '#34d399', v: `${ta.total_lovasz_swaps.toLocaleString()} swaps · ${ta.strict_cartan_mono_pct.toFixed(2)}% mono` },
-      { t: 'Closed-Form ΔE_Cartan Err', c: '#38bdf8', v: `max |actual − pred| = ${ta.max_formula_err.toExponential(2)}` },
-      { t: 'Exact Volume Conservation', c: '#fbbf24', v: `max |Δ log det| = ${ta.max_vol_err.toExponential(2)}` },
-      { t: 'Weyl Shear Positivity', c: '#c084fc', v: `min E_shear(N) = +${ta.min_nilpotent_shear.toFixed(2)} > 0` },
+      { t: 'Swaps checked', c: '#34d399', v: `${ta.total_lovasz_swaps.toLocaleString()} swaps · ${ta.strict_cartan_mono_pct.toFixed(2)}% not rising` },
+      { t: 'Closed-form ΔE_Cartan error', c: '#38bdf8', v: `max |actual − pred| = ${ta.max_formula_err.toExponential(2)}` },
+      { t: 'Volume conserved', c: '#fbbf24', v: `max |Δ log det| = ${ta.max_vol_err.toExponential(2)}` },
+      { t: 'Smallest E_shear seen', c: '#c084fc', v: `+${ta.min_nilpotent_shear.toFixed(2)} (≥ 0 is Kostant’s theorem)` },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
 
-    let html = `<thead><tr><th>Lattice Family</th><th>Flow Algorithm</th><th>Swaps (Mean±Std)</th><th>‖b₁‖</th><th>E_Cartan (0→T)</th><th>Cartan Mono</th><th>Residual Shear %</th></tr></thead><tbody>`;
+    let html = `<thead><tr><th>Lattice Family</th><th>Swap order</th><th>Swaps (Mean±Std)</th><th>‖b₁‖</th><th>E_Cartan (0→T)</th><th>Steps with E_Cartan not rising</th><th>E_shear share of final E_Riem</th></tr></thead><tbody>`;
     DATA.family_order.forEach(fid => {
       const fam = DATA.benchmarks[fid];
       DATA.mode_order.forEach(m => {

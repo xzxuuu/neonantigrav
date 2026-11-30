@@ -1,31 +1,44 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #08 — Post-Quantum Lattice Reduction as Discrete Curvature Flow
-on the Cartan-Hadamard Symmetric Space SL_n(R) / SO(n)
-======================================================================================
-Bridges Lab #03 (E_8 Mandala) x Lab #89 (Post-Quantum LWE & LLL, Kyber q=3329) x
-Lab #98 (Ricci Flow & Perelman Entropy) — completing the symmetrical 8-Part Research Octad!
+NeonAntigrav Discovery #08 — Lattice reduction (LLL) and a log-Gram-Schmidt energy
+==================================================================================
+Corrected 2026-11-30 (ERRATA.md E464-E470). The title used to read "Post-Quantum Lattice
+Reduction as Discrete Curvature Flow on SL_n(R)/SO(n)". No curvature is computed and no flow
+is run; the numbers below are unchanged.
 
-Core Exact Theorem (Iwasawa-Weyl Pythagorean Decomposition & Schur-Convex Monotonicity):
-  For any lattice basis B in GL_n(R) with Gram matrix G = B B^T and QR factorization B = R Q
-  (where diag(R) = ||b_i^*|| are the exact Gram-Schmidt orthogonal lengths):
-    1. Exact Symmetric-Space Energy Decomposition on SL_n(R)/SO(n):
-         E_Riem(G_hat) = E_Cartan(A) + E_shear(N),   E_shear(N) >= 0 identically (by Weyl log-majorization!)
-       where E_Riem = (1/2) sum (log lambda_i - mean)^2 and E_Cartan = (1/2) sum (log ||b_i^*||^2 - mean)^2.
-    2. Exact Closed-Form Lyapunov Law (100.00% Strict Monotonicity at EVERY Lovasz swap):
-         Delta E_Cartan(k) = -(l_{k-1} - l'_{k-1})(l'_{k-1} - l_k) < 0  identically!
-    3. Two-Phase Cartan-Shear Conversion: LLL dissipates >99% of Cartan-Torus energy into a
-       linear GSA slope, leaving >90% of residual symmetric-space curvature in nilpotent shear E_shear(N).
+What is computed (all numerics unchanged, the saved JSON reproduces byte for byte):
+  E_Riem   = 1/2 sum (log lambda_i - mean)^2, lambda_i the eigenvalues of the Gram matrix G = B B^T
+             (a squared distance from the identity coset in the symmetric space; not a curvature).
+  E_Cartan = 1/2 sum (log ||b_i*||^2 - mean)^2 over the Gram-Schmidt norms (the Iwasawa "A" part).
+  E_shear  = E_Riem - E_Cartan.  This is a DEFINITION, so "E_Riem = E_Cartan + E_shear" is not a
+             theorem. That E_shear >= 0 is Kostant's convexity theorem (the log Gram-Schmidt profile is
+             majorised by the log eigenvalues); known, and not proved here.
+  A Lovasz swap keeps l_{k-1} + l_k (l = log ||b*||^2) and moves one entry to l' = log(d_k + mu^2 d_{k-1}),
+  which lies between them when delta <= 1; hence Delta E_Cartan = -(l_{k-1} - l')(l' - l_k) <= 0 is
+  algebra, a Robin Hood transfer, and follows from the swap condition alone (for delta > 1 it can fail).
+  "100.00% strict monotone over 53,372 swaps" therefore tests the code, not a discovery; the textbook
+  LLL potential prod d_i^(n-i) gives the same kind of argument. Deep insertion is NOT monotone
+  (81-99% of its steps decrease E_Cartan, 81% on the q-ary n = 24 lattices).
 
 Modules:
-  1. Exact QR-Precision Verification of Iwasawa-Weyl Decomposition & Closed-Form Delta E_Cartan (< 1e-13).
-  2. Multi-Seed (8 seeds) 4-Family Lattice Benchmark (Kyber q=3329 LWE n=24, Scrambled E_8 n=8,
-     Scrambled E_8+E_8 n=16, Lagarias-Odlyzko Knapsack n=20) comparing 4 Flows:
-     Standard LLL, Cartan-Geodesic LLL (O(1) steepest -Delta E_Cartan), Greedy-Lovasz LLL, Deep-LLL.
-  3. Post-Quantum Kyber LWE (q=3329) Kannan-Embedding Security Phase Transition across noise sigma.
-  4. Dimension Scaling Law (n = 12, 16, 20, 24, 28) showing swap-speedup growth with dimension!
+  1. Check of the closed-form Delta E_Cartan against the measured change (< 1e-9), volume conservation.
+  2. 4 lattice families x 8 seeds x 4 swap orders, delta = 0.99: standard LLL (k walks forward and backs
+     up), "cartan_geo" (swap the violated index with the largest drop of E_Cartan), "greedy_lov" (swap
+     the violated index with the smallest new ||b_{k-1}*||^2 ratio) and deep insertion. The two greedy
+     rules need 2.7x-3.5x fewer swaps on the q-ary lattices of dimension 24 and 28 (equal quality to within about 2%,
+     the knapsack greedy output is 1.6% longer). Swap count is not cost: a greedy step tests all n-1
+     conditions (about 23 against about 2 per swap, n = 24), and the speed-up of wall time in this
+     code, 3x, is because every step recomputes the QR. Any order of violated swaps terminates; no
+     prior-work search was made.
+  3. Kannan-embedding toy LWE (dimension 21, q = 3329, uniform A, 12 samples, 8 unknowns, sigma 2..100):
+     recovery drops where the planted vector, norm about 3.5 sigma, stops being much shorter than the
+     Gaussian-heuristic shortest vector (about 135): at sigma = 40 its norm is 134. That is the unique-SVP
+     threshold, nothing about Kyber (rank 256 module lattices, dimension >= 512, sigma ~ 1). The
+     "outlier gap" log(||b_2*||/||b_1*||) falls with sigma to the no-planted-vector level (+0.02); it
+     does not cross zero exactly where recovery fails (sigma = 55: recovered runs average -0.02).
+  4. Swap counts against dimension 12..28 on q-ary lattices.
 
-Exports verified telemetry to research/lattice_ricci_flow_data.json.
+Exports telemetry to research/lattice_ricci_flow_data.json.
 """
 
 import json
@@ -339,7 +352,7 @@ def build_knapsack(n=20, seed=42):
 
 
 def build_kannan_lwe(m=12, k=8, q=3329, sigma=4.0, seed=42):
-    """Exact Kannan-embedded Kyber LWE instance: b = A s + e mod q, dim n = m + k + 1 = 21.
+    """Kannan-embedded toy LWE instance (uniform A mod 3329, not a Kyber module lattice): b = A s + e mod q, dim n = m + k + 1 = 21.
     Planted short vector in the primal lattice is (e, 0, ..., 0, M_embed) or primal Bai-Galbraith (e, s, M)."""
     rng = np.random.default_rng(seed)
     A = rng.integers(0, q, size=(m, k))
@@ -375,7 +388,7 @@ def check_lwe_recovered(B_red, target_vec):
 
 def main():
     t0 = time.time()
-    print("NeonAntigrav Discovery #08 — Post-Quantum Lattice Reduction as Discrete Curvature Flow")
+    print("NeonAntigrav Discovery #08 — LLL swap orders and a log-Gram-Schmidt energy (no curvature is computed)")
     print("=" * 86)
 
     # -------------------------------------------------------------------------
@@ -384,14 +397,14 @@ def main():
     modes = ["standard", "cartan_geo", "greedy_lov", "deep_lll"]
     mode_labels = {
         "standard":   "Standard LLL (Lovász)",
-        "cartan_geo": "Cartan-Geodesic LLL (O(1) −ΔE_C)",
-        "greedy_lov": "Greedy-Lovász LLL",
+        "cartan_geo": "Greedy by largest ΔE_Cartan",
+        "greedy_lov": "Greedy by smallest new b_{k-1}* ratio",
         "deep_lll":   "Deep-Insertion LLL",
     }
     seeds = list(range(8))
 
     families = [
-        ("kyber24",  "ML-KEM / Kyber q-ary LWE (n=24, q=3329)", 24, lambda s: build_kyber_qary(24, 12, 3329, s)),
+        ("kyber24",  "q-ary lattice with q = 3329 (n=24; no LWE secret)", 24, lambda s: build_kyber_qary(24, 12, 3329, s)),
         ("E8",       "Scrambled E₈ Root Lattice (n=8, min √2)", 8,  lambda s: scramble_unimodular(build_E8_base(), 70, s)),
         ("E8x2",     "Scrambled E₈⊕E₈ Packing (n=16, min √2)",  16, lambda s: build_E8_plus_E8(100, s)),
         ("knapsack", "Lagarias–Odlyzko Knapsack (n=20)",        20, lambda s: build_knapsack(20, s)[0]),
@@ -457,18 +470,18 @@ def main():
             }
         bench_out[fid] = fam_res
 
-    print(f"\n[PASS] EXACT IWASAWA-WEYL THEOREM AUDIT ACROSS {total_lovasz_swaps:,} LOVÁSZ SWAPS:")
-    print(f"  Closed-form Delta E_Cartan error : {global_max_formula_err:.3e} (< 1e-10 PASS)")
-    print(f"  Exact volume conservation error  : {global_max_vol_err:.3e} (< 1e-10 PASS)")
-    print(f"  Minimum nilpotent shear E_shear  : {global_min_shear:+.3e} (> 0 EVERYWHERE!)")
-    print(f"  Strict Cartan monotonicity rate  : {100.0 * total_strict_cartan_ok / max(1, total_lovasz_swaps):.2f}%")
+    print(f"\n[CHECK] LOVÁSZ-SWAP AUDIT OVER {total_lovasz_swaps:,} SWAPS (standard + two greedy orders, delta = 0.99):")
+    print(f"  Closed-form Delta E_Cartan vs measured, max error : {global_max_formula_err:.3e}  (the formula is algebra)")
+    print(f"  Volume conservation error                         : {global_max_vol_err:.3e}")
+    print(f"  Smallest E_shear seen                             : {global_min_shear:+.3e}  (E_shear >= 0 is Kostant's theorem; E_shear is defined as E_Riem - E_Cartan)")
+    print(f"  Swaps with E_Cartan not increasing                : {100.0 * total_strict_cartan_ok / max(1, total_lovasz_swaps):.2f}%  (follows from the swap condition for delta <= 1; deep insertion is not monotone)")
 
     # -------------------------------------------------------------------------
-    # MODULE 3: POST-QUANTUM KYBER LWE SECURITY PHASE TRANSITION (q = 3329)
+    # MODULE 3: TOY KANNAN-EMBEDDING LWE, DIMENSION 21 (not Kyber security)
     # -------------------------------------------------------------------------
     sigmas = [2.0, 5.0, 9.0, 14.0, 20.0, 28.0, 40.0, 55.0, 75.0, 100.0]
     n_trials = 10
-    print(f"\n[MODULE 3] Post-Quantum Kyber LWE Kannan Security Phase Transition (dim=21, q=3329, {n_trials} trials/sigma):")
+    print(f"\n[MODULE 3] Toy Kannan-embedding LWE recovery vs noise (dim=21, q=3329, {n_trials} trials/sigma):")
     lwe_phase = []
     for sig in sigmas:
         rec_std = 0; rec_geo = 0; rec_deep = 0
@@ -503,10 +516,10 @@ def main():
         )
 
     # -------------------------------------------------------------------------
-    # MODULE 4: DIMENSION SCALING OF SWAP SPEEDUP (KYBER q=3329, n = 12..28)
+    # MODULE 4: DIMENSION SCALING OF SWAP COUNTS (q-ary, q=3329, n = 12..28)
     # -------------------------------------------------------------------------
     dims = [12, 16, 20, 24, 28]
-    print(f"\n[MODULE 4] Dimension Scaling of Swap Speedup on Kyber q-ary Lattices (q=3329, 4 seeds/dim):")
+    print(f"\n[MODULE 4] Dimension Scaling of Swap Counts on q-ary Lattices (q=3329, 4 seeds/dim):")
     scaling = []
     for dim in dims:
         sw = {m: [] for m in ("standard", "cartan_geo", "greedy_lov")}
@@ -532,7 +545,7 @@ def main():
         )
 
     out = {
-        "title": "NeonAntigrav Discovery #08 — Post-Quantum Lattice Reduction as Discrete Curvature Flow",
+        "title": "NeonAntigrav Discovery #08 — LLL swap orders and a log-Gram-Schmidt energy",
         "theorem_audit": {
             "total_lovasz_swaps": total_lovasz_swaps,
             "strict_cartan_mono_pct": round(100.0 * total_strict_cartan_ok / max(1, total_lovasz_swaps), 4),
