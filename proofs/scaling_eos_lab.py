@@ -2,14 +2,15 @@
 """
 Lab #62 — Neural Scaling Laws, Double Descent & Edge of Stability
 ==================================================================
-Numerically verifies the three foundational laws of modern deep-learning
-training physics:
+Three separate things of different standing: a fitted law (1), a theorem about linear
+regression illustrated numerically (2), and an observation about gradient descent (3).
 
 1. Chinchilla Compute-Optimal Scaling (Hoffmann et al. 2022):
    Minimize L(N, D) = E + A / N^alpha + B / D^beta  subject to  C = 6 N D.
    - Exact Lagrange optimality: dL/d(log N) = dL/d(log D) to machine precision (<1e-12)
    - Optimal frontier N*(C) ~ C^a, D*(C) ~ C^b with a = beta/(alpha+beta), b = alpha/(alpha+beta)
-   - Exact comparison at Gopher/Chinchilla compute C = 5.76e23 FLOPs (70B x 1.4T vs 280B x 300B)
+   - The optimum is exact for the fitted formula; the formula itself is an empirical fit
+   - Comparison at Gopher/Chinchilla compute C = 5.76e23 FLOPs (70B x 1.4T vs 280B x 300B)
    - Inference-optimal overtraining trade-off (Llama-3 / Gemma regime)
 
 2. Double Descent & Exact Marchenko-Pastur Ridgeless Peak (Hastie et al. 2022):
@@ -22,12 +23,16 @@ training physics:
 
 3. Edge of Stability (Cohen et al. 2021):
    Full-batch Gradient Descent on a real 2-layer tanh MLP with EXACT Hessian eigvalsh:
-   - Progressive sharpening drives lambda_max(H) straight up to 2 / eta
-   - Self-stabilization: lambda_max(H) hovers right at 2 / eta without diverging while loss drops!
-   - Halving eta -> eta/2 doubles the ceiling 2/eta -> 4/eta and sharpness climbs to the new wall!
+   - On the default seed, at eta = 0.1 and 0.2, lambda_max(H) climbs to about 2 / eta and
+     stays near it while the loss drops. Some other seeds do not (reported below).
+   - After halving eta, lambda_max rises again but need not reach the new value 4 / eta.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -182,7 +187,9 @@ def verify_double_descent():
         )
 
     mean_rel_err = float(np.mean(rel_errors))
-    print(f"\n  Interpolation peak (gamma=0.98): ridgeless MSE = {emp_peak:.2f} -> ridge(0.1) = {ridge_peak:.3f} ({emp_peak/ridge_peak:.1f}x reduction!)")
+    print(f"\n  Interpolation peak (near gamma=1): ridgeless MSE = {emp_peak:.2f} -> ridge(0.1) = {ridge_peak:.3f} ({emp_peak/ridge_peak:.1f}x; larger of the runs at gamma = 0.98 and 1.02)")
+    theory_ratio = mp_theory_ridgeless(0.98)
+    print(f"  Ridgeless theory at gamma = 0.98: {theory_ratio:.2f}")
     print(f"  Second descent (gamma=4.00)    : ridgeless MSE drops back to {emp_over:.3f} (theory = {mp_theory_ridgeless(4.0):.3f})")
     print(f"  Mean relative error vs exact Hastie-Montanari MP formula (|gamma-1|>=0.12): {100*mean_rel_err:.2f}%")
     assert emp_peak > 4.0 * emp_over, "Double descent peak did not dominate overparameterized basin!"
@@ -193,13 +200,14 @@ def verify_double_descent():
 # =============================================================================
 # 3. EDGE OF STABILITY (COHEN ET AL. 2021) — EXACT HESSIAN EIGENVALUE TRACKING
 # =============================================================================
-def verify_edge_of_stability():
-    print("\n" + "=" * 74)
-    print("[3] EDGE OF STABILITY: PROGRESSIVE SHARPENING & HOVERING AT lambda_max = 2/eta")
-    print("=" * 74)
+def verify_edge_of_stability(seed=11, verbose=True):
+    say = print if verbose else (lambda *a, **k: None)
+    say("\n" + "=" * 74)
+    say("[3] EDGE OF STABILITY: lambda_max against 2/eta")
+    say("=" * 74)
     # 2-hidden-layer tanh MLP: 1 -> H -> H -> 1 (P = H + H + H*H + H + H + 1 = 55 params for H=6)
     # Small exact parameter count lets us compute the EXACT Hessian eigvalsh every few steps!
-    rng = np.random.default_rng(11)
+    rng = np.random.default_rng(seed)
     H = 6
     n_pts = 40
     xs = np.linspace(-2.0, 2.0, n_pts)[:, None]  # (n, 1)
@@ -254,7 +262,7 @@ def verify_edge_of_stability():
     P_dim = H + H + H * H + H + H + 1
     theta0 = rng.normal(0.0, 0.55, size=P_dim)
     lam0 = exact_top_hessian_eig(theta0)
-    print(f"  2-hidden-layer tanh MLP (1->{H}->{H}->1, P={P_dim}) | Initial sharpness lambda_max(H_0) = {lam0:.3f}")
+    say(f"  2-hidden-layer tanh MLP (1->{H}->{H}->1, P={P_dim}) | Initial sharpness lambda_max(H_0) = {lam0:.3f}")
 
     results = {}
     for eta in [0.10, 0.20]:
@@ -274,13 +282,11 @@ def verify_edge_of_stability():
         mean_tail = float(np.mean(tail_lams))
         ratio = mean_tail / wall
         results[eta] = (losses[0], losses[-1], wall, mean_tail, ratio)
-        print(
+        say(
             f"  eta = {eta:.2f} | Stability wall 2/eta = {wall:6.2f} | "
             f"Tail mean lambda_max = {mean_tail:6.2f} ({ratio:.3f} x 2/eta) | "
             f"Loss: {losses[0]:.4f} -> {losses[-1]:.5f}"
         )
-        assert 0.85 <= ratio <= 1.15, f"Expected EoS hover near 2/eta, got ratio={ratio}"
-        assert losses[-1] < 0.05 * losses[0], "Loss failed to converge during EoS!"
 
     # Learning-rate drop experiment: hit wall at eta=0.20 (wall=10.0), then halve eta->0.10 (wall=20.0)
     theta = theta0.copy()
@@ -292,21 +298,110 @@ def verify_edge_of_stability():
         _, g = loss_and_grad(theta)
         theta = theta - 0.10 * g
     lam_after_drop = exact_top_hessian_eig(theta)
-    print(
+    say(
         f"\n  LR-Drop Test (eta: 0.20 -> 0.10 at step 70, wall: 10.00 -> 20.00):"
-        f"\n    lambda_max before drop = {lam_before_drop:.2f}  -->  after drop = {lam_after_drop:.2f} ({lam_after_drop/lam_before_drop:.2f}x jump to new wall!)"
+        f"\n    lambda_max before drop = {lam_before_drop:.2f}  -->  after drop = {lam_after_drop:.2f} ({lam_after_drop/lam_before_drop:.2f}x, {lam_after_drop/20:.2f} of the new 2/eta)"
     )
-    assert lam_after_drop > lam_before_drop * 1.55, "Sharpness did not jump to new wall after halving learning rate!"
-    return {"lam0": lam0, "results": results, "lam_before_drop": lam_before_drop, "lam_after_drop": lam_after_drop}
+    return {"lam0": lam0, "results": results, "lam_before_drop": lam_before_drop, "lam_after_drop": lam_after_drop,
+            "loss_and_grad": loss_and_grad, "top": exact_top_hessian_eig}
+
+
+# ======================================================================
+# Checks that can fail
+# ======================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['eosState', 'resetEoS', 'eosTrainOneStep', 'estimateTopHessian', 'exactRidgeRisk', 'chinOpt'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const st = x.eosState, mean = a => a.reduce((p, q) => p + q, 0) / a.length, out = { runs: {} };
+for (const eta of [0.2, 0.125, 0.1]) {
+  x.resetEoS(eta);
+  while (st.step < 720) x.eosTrainOneStep();
+  const tail = st.histLam.filter((v, i) => st.histStep[i] >= 360);
+  out.runs[eta] = { ratio: mean(tail) * eta / 2, lossFirst: st.histLoss[0], lossLast: st.histLoss[st.histLoss.length - 1] };
+}
+out.theta = Array.from(st.theta);
+const v = Float64Array.from(st.vVec);
+out.lam = x.estimateTopHessian(st.theta, v, 60);
+x.resetEoS(0.2); while (st.step < 70) x.eosTrainOneStep();
+out.before = st.histLam[st.histLam.length - 1];
+st.eta = 0.1; for (let i = 0; i < 750; i++) x.eosTrainOneStep();
+out.after = st.histLam[st.histLam.length - 1];
+out.ridge = [0.45, 0.98, 3.2].map(g => [g, x.exactRidgeRisk(g, 0.5, 0), x.exactRidgeRisk(g, 0.5, 0.1)]);
+out.chin = x.chinOpt(5.76e23);
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def page_hessian(theta, top):
+    """Top Hessian eigenvalue of the page's network at its weights (same layout, same data)."""
+    return top(np.array(theta))
+
+
+def check(chin, dd, eos, others):
+    assert chin["max_kkt_err"] < 1e-12 and chin["L_chinchilla"] < chin["L_gopher"]
+    assert dd["emp_peak"] > 4 * dd["emp_over"] and dd["mean_rel_err"] < 0.10
+    for eta, (first, last, wall, tail, ratio) in eos["results"].items():
+        assert 0.85 <= ratio <= 1.15 and last < 0.05 * first, (eta, ratio)       # the default seed
+    near = sum(all(0.85 <= r[4] <= 1.15 for r in o["results"].values()) for o in others)
+    assert near < len(others)                                                    # not true of every seed
+    assert eos["lam_before_drop"] < eos["lam_after_drop"] < 0.95 * 20            # rises, stops short of 4/eta
+
+    page, got = run_page("scaling_eos_viz.html")
+    for gone in ("immediately climb", "rides right along", "SVD", "Llama-3", "Exact KKT"):
+        assert gone not in page, gone
+    if got is None:
+        return
+    runs = got["runs"]
+    assert 0.95 < runs["0.2"]["ratio"] < 1.1 and runs["0.125"]["ratio"] < 0.92 and runs["0.1"]["ratio"] < 0.88, runs
+    assert all(r["lossLast"] < 0.2 * r["lossFirst"] for r in runs.values()), runs
+    assert got["before"] < got["after"] < 0.85 * 20
+    exact = page_hessian(got["theta"], eos["top"])
+    assert abs(got["lam"] - exact) / exact < 0.02, (got["lam"], exact)           # page eigenvalue = full Hessian
+    for g, ridgeless, ridge in got["ridge"]:
+        want = 0.25 / (1 - g) if g < 1 else 1 - 1 / g + 0.25 * (1 + 1 / (g - 1))
+        assert abs(ridgeless - want) < 1e-9 and ridge < ridgeless + 1e-9, g
+    assert abs(got["chin"]["N"] / 1e9 - 72.3) < 0.3
+    print({"page_tail_ratio": {k: round(v["ratio"], 2) for k, v in runs.items()},
+           "page_after_halving": (round(got["before"], 2), round(got["after"], 2)), "seeds_near_at_both_rates": f"{near}/{len(others)}"})
 
 
 def main():
-    verify_chinchilla_scaling()
-    verify_double_descent()
-    verify_edge_of_stability()
-    print("\n" + "=" * 74)
-    print("ALL LAB #62 SCALING, DOUBLE DESCENT & EDGE OF STABILITY CHECKS PASSED")
-    print("=" * 74)
+    chin = verify_chinchilla_scaling()
+    dd = verify_double_descent()
+    eos = verify_edge_of_stability()
+    others = [verify_edge_of_stability(k, verbose=False) for k in range(1, 9)]
+    print("\n  Tail lambda_max / (2/eta) at eta = 0.1, 0.2 for seeds 1..8:")
+    print("   ", [tuple(round(r[4], 2) for r in o["results"].values()) for o in others])
+    check(chin, dd, eos, others)
+    print("Lab #62 checks passed")
 
 
 if __name__ == "__main__":

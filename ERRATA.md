@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60 and 61 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61 and 62 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -721,6 +721,17 @@ The relative-position identity, the induction circuit copying every time, its sh
 | E237 | Ablation: copying “collapses to random chance” | [B] stays the top answer about 20–25% of the time on the page (19% in the script), above chance, because it is in the context. The circuit’s weights are set by hand | Page, script, `data/` |
 | E238 | “Bright diagonal = monosemantic”; 8 of 8 recovered | The diagonal is bright by choice of atom; 12 untrained random atoms already “recover” about 5.4 of 8; each sample has one feature | Page |
 | E239 | Script: 16/16 recovered, R² > 0.98, ablation ~6% | One seed: 8 to 16 across nine; R² about 0.91; ablation 19% | Script, `data/` |
+
+### Lab 62 (scaling laws, double descent, edge of stability)
+
+The optimum of the fitted Chinchilla formula, the double-descent risk curves and their ridge version, the live Hessian eigenvalue, and sharpness holding near 2/η at η = 0.2 are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E240 | “Halve η” and λ_max “immediately climb to the new 4/η ceiling” | It rose from 10.6 to 14.3 over 750 steps, with a ceiling of 20 (script: 0.86 of it) | Page, script |
+| E241 | Sharpness “rides right along the wall”; badge “climbing to 2/η” | True at η = 0.2; at 0.125 and 0.1 it later sits at 0.87 and 0.81 of the line. The badge now reads the recent curve. Not every seed behaves alike | Page, script, `data/` |
+| E242 | “21.4× ridge suppression” at γ = 0.98; “1.50% error” | The figure came from γ = 1.02; theory gives 18× at 0.98; the average leaves out the points next to γ = 1 | Script, `data/` |
+| E243 | “SVD Monte Carlo”; “Llama-3 Overtrain”; “Exact KKT” | No SVD is used, and points above the chart were not drawn; no Llama-3 allocation is modelled; the optimum is exact only for the fitted formula | Page |
 
 ### Concept pass on labs 1–8
 

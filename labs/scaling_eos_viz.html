@@ -115,7 +115,7 @@
           <h1 class="text-base md:text-lg font-bold tracking-tight">Neural Scaling Laws, Double Descent &amp; Edge of Stability</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Explore Chinchilla compute-optimal iso-FLOP valleys, the Marchenko–Pastur ridgeless interpolation catastrophe, and a live 2-layer MLP riding the Hessian stability wall λ_max ≈ 2/η.
+          Three regularities of training: a fitted law for splitting compute, an exact result for linear regression, and an observed behaviour of gradient descent.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
@@ -132,13 +132,13 @@
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Compute-Optimal Scaling Landscape · L(N, D) = E + A/N^α + B/D^β</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(52,211,153,0.14); color: var(--emerald);">C = 6 N D · Exact KKT</span>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(52,211,153,0.14); color: var(--emerald);">C = 6 N D · optimum of the fitted formula</span>
         </div>
         <canvas id="chinMapCanvas" style="height: 360px;"></canvas>
         <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
           <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#34d399;"></span>Chinchilla N*, D* (~20 tok/param)</span>
           <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fbbf24;"></span>Your Allocation (N, D)</span>
-          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fb7185;"></span>Gopher-Style (4× N)</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#fb7185;"></span>Larger model (4× N)</span>
         </div>
       </div>
 
@@ -183,8 +183,8 @@
           </div>
           <div class="flex flex-wrap gap-1.5 pt-0.5">
             <button class="pill-btn active" id="btnPresetChin">Chinchilla (1×)</button>
-            <button class="pill-btn" id="btnPresetLlama">Llama-3 Overtrain (0.25× N)</button>
-            <button class="pill-btn" id="btnPresetGopher">Gopher-Style (4× N)</button>
+            <button class="pill-btn" id="btnPresetLlama">Smaller model (¼× N)</button>
+            <button class="pill-btn" id="btnPresetGopher">Gopher-like (4× N)</button>
           </div>
         </div>
 
@@ -201,14 +201,14 @@
     <div id="tab-double" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Exact Double Descent · Test Risk R(γ = P / N)</div>
-          <button class="pill-btn primary" id="btnRunMC">⚡ Run Fresh SVD Monte Carlo</button>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--rose);">Double descent · test risk R(γ = P / N), large-size theory</div>
+          <button class="pill-btn primary" id="btnRunMC">⚡ Run fresh trials</button>
         </div>
         <canvas id="ddCurveCanvas" style="height: 350px;"></canvas>
         <div class="flex flex-wrap items-center justify-between text-[11px] gap-2 px-1" style="color: var(--muted);">
           <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#fb7185;"></span>Ridgeless Minimum-Norm (λ = 0)</span>
-          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#34d399;"></span>Exact Ridge (Stieltjes MP, λ &gt; 0)</span>
-          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>Live Empirical SVD Trials</span>
+          <span><span class="inline-block w-3 h-0.5 mr-1 align-middle" style="background:#34d399;"></span>Ridge theory (λ &gt; 0)</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#fbbf24;"></span>Trials: N = 36, 14 each (▲ = off the top)</span>
         </div>
       </div>
 
@@ -271,11 +271,11 @@
     <div id="tab-eos" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Live Hessian Sharpness λ_max(H) vs Stability Wall 2/η</div>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Top Hessian eigenvalue λ_max against 2/η</div>
           <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="eosStatusBadge" style="background: rgba(251,191,36,0.16); color: var(--gold);">PROGRESSIVE SHARPENING</span>
         </div>
         <canvas id="eosSharpCanvas" style="height: 215px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Training Loss L(θ_t) · Continues Falling While Hovering at Edge of Stability</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Training loss L(θ_t)</div>
         <canvas id="eosLossCanvas" style="height: 130px;"></canvas>
       </div>
 
@@ -294,7 +294,7 @@
         </div>
 
         <div class="subcard p-2.5 space-y-2">
-          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Learning Rate η (Sets Exact Ceiling 2/η)</div>
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Learning rate η (reference line 2/η)</div>
           <div class="flex flex-wrap gap-1.5">
             <button class="pill-btn active" data-eta="0.20">η = 0.20 (Wall 10)</button>
             <button class="pill-btn" data-eta="0.125">η = 0.125 (Wall 16)</button>
@@ -315,13 +315,19 @@
           </div>
           <canvas id="eosFitCanvas" style="height: 145px;"></canvas>
           <p class="text-[11px] mt-2 leading-snug" style="color: var(--muted);">
-            <strong>Self-Stabilization:</strong> Full-batch GD sharpens curvature until λ_max hits 2/η, then rides right along the wall without diverging. Click <strong>⬇ Halve η Live</strong> mid-run to watch λ_max immediately climb to the new 4/η ceiling!
+            <strong>What happens here:</strong> the sharpness first climbs towards 2/η. At η = 0.2 it then stays close to that line while the loss keeps falling; at η = 0.125 and 0.1 it overshoots and later sits below it. After <strong>⬇ Halve η</strong> it rises again, slowly, and need not reach the new line. <span id="eosSummary"></span>
           </p>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: training has regularities that can be written down, but they are not all the same kind of knowledge.</strong> The three tabs are unrelated computations.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Compute split.</strong> An empirical law: a formula for the loss fitted to language-model training runs (a published re-fit of Hoffmann et al.). The best split is exact for the formula; the formula is only a fit.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Double descent.</strong> A theorem about linear regression as data and parameters grow together: error peaks where they are equal and falls again beyond. Small random trials are shown beside it; near the peak they scatter widely.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Edge of stability.</strong> An observation reported for gradient descent (Cohen et al., 2021), shown on one tiny network from one fixed start. 2/η is where a quadratic bowl would become unstable; here some learning rates follow it and others do not.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -442,7 +448,7 @@
     document.getElementById('valChinDelta').textContent = `ΔL = +${dL.toFixed(4)} nats vs L* (${opt.L.toFixed(4)})`;
     document.getElementById('valChinInf').textContent = `${mult.toFixed(2)}×`;
     document.getElementById('valChinRegime').textContent =
-      mult < 0.7 ? 'Inference-Optimal Overtrain' : mult > 1.4 ? 'Over-Parameterized (Gopher)' : 'Compute-Optimal Frontier';
+      mult < 0.7 ? 'Smaller model, more data' : mult > 1.4 ? 'Larger model, less data' : 'Near the fitted optimum';
 
     // --- Main 2D Log-Log (N, D) Landscape ---
     const ctx = chinMapCanvas.getContext('2d');
@@ -884,10 +890,15 @@
 
     // Live Monte Carlo dots
     for (const pt of mcPoints) {
+      ctx.fillStyle = pal.gold;
+      ctx.beginPath();
       if (pt.mse <= maxY) {
-        ctx.fillStyle = pal.gold;
-        ctx.beginPath(); ctx.arc(gx(pt.g), gy(pt.mse), 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.arc(gx(pt.g), gy(pt.mse), 3.6 * dpr, 0, Math.PI * 2);
+      } else {
+        const x = gx(pt.g), y = gy(maxY);
+        ctx.moveTo(x, y); ctx.lineTo(x - 4.5 * dpr, y + 8 * dpr); ctx.lineTo(x + 4.5 * dpr, y + 8 * dpr);
       }
+      ctx.fill();
     }
 
     // Active gamma cursor
@@ -1081,6 +1092,7 @@
     for (let i = 0; i < EOS_P; i++) eosState.vVec[i] /= vn;
 
     eosState.step = 0;
+    eosState.stopAt = 0;
     eosState.histStep = [];
     eosState.histLam = [];
     eosState.histWall = [];
@@ -1141,12 +1153,15 @@
     document.getElementById('valEosLoss').textContent = `Loss = ${curLoss.toFixed(4)}`;
 
     const badge = document.getElementById('eosStatusBadge');
-    if (ratio >= 0.88) {
-      badge.textContent = 'RIDING EDGE OF STABILITY (λ_max ≈ 2/η)';
+    const mean = a => a.reduce((p, q) => p + q, 0) / (a.length || 1);
+    const rising = mean(eosState.histLam.slice(-20)) > 1.01 * mean(eosState.histLam.slice(-40, -20));
+    document.getElementById('eosSummary').textContent = `Now: λ_max = ${curLam.toFixed(1)}, ${ratio.toFixed(2)} of 2/η.`;
+    if (ratio >= 0.88 && ratio <= 1.15) {
+      badge.textContent = 'NEAR 2/η';
       badge.style.color = pal.rose;
       badge.style.background = 'rgba(251,113,133,0.16)';
     } else {
-      badge.textContent = 'PROGRESSIVE SHARPENING (CLIMBING TO 2/η)';
+      badge.textContent = ratio > 1.15 ? 'ABOVE 2/η' : rising ? 'BELOW 2/η · RISING' : 'BELOW 2/η · NOT RISING';
       badge.style.color = pal.gold;
       badge.style.background = 'rgba(251,191,36,0.16)';
     }
@@ -1280,7 +1295,8 @@
   });
   document.getElementById('btnEosDrop').addEventListener('click', () => {
     eosState.eta = Math.max(0.025, eosState.eta * 0.5);
-    // Run 12 steps immediately so user sees the doubled wall & upward spike right away
+    eosState.stopAt = eosState.step + 750;   // keep running so the slow rise can be seen
+    // run 12 steps at once so the new line appears
     for (let i = 0; i < 12; i++) eosTrainOneStep();
     drawEoS();
   });
@@ -1289,7 +1305,7 @@
   // Animation loop for Live Edge of Stability
   let lastTick = 0;
   function animate(ts) {
-    if (activeTab === 'eos' && eosState.playing && eosState.step < 720 && ts - lastTick > 45) {
+    if (activeTab === 'eos' && eosState.playing && eosState.step < (eosState.stopAt || 720) && ts - lastTick > 45) {
       lastTick = ts;
       for (let i = 0; i < 3; i++) eosTrainOneStep();
       drawEoS();
