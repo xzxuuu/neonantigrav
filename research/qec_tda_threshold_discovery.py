@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #09 — Topological Phase Transitions of Quantum Error Correction:
-Exact F_2 Syndrome Persistent Homology vs. Blossom MWPM Threshold on the 2D Toric Code
-======================================================================================
-Bridges Lab #07 (Surface/Toric Code QEC) x Lab #80 (Holographic QEC) x Lab #96 (Lattice
-Gauge Theory) x Lab #97 (Persistent Homology TDA)!
+NeonAntigrav Discovery #09 — Toric-code MWPM threshold and syndrome winding percolation
+=======================================================================================
+Bit-flip noise on the 2D toric code. For each sample: (a) minimum-weight perfect matching
+(NetworkX Blossom, unit weights) and whether it causes a logical error; (b) whether the
+graph joining syndromes within Manhattan distance r = 2 winds around the torus.
 
 Modules:
-  1. Finite-Size Scaling of Exact Edmonds Blossom MWPM (L = 8, 12, 16, 20 -> 128 to 800
-     physical qubits, 200 trials per (L, p)) vs. Decoder-Free Toroidal Syndrome TDA:
-       - Exact Toroidal H_1 Non-Contractible Winding Percolation P_wind(p, L; r=2)
-       - Exact H_0 MST Persistence Entropy Deficit S_Delta(p) vs Equal-Density Poisson Null
-       - Nearest-to-Second-Nearest Dipole Gap Excess gap_Delta(p) = E[d_2/d_1] - E_Pois[d_2/d_1]
-  2. The Noise-Correlation Inversion Test (L = 10 vs L = 14, 160 trials/p across 3 noise models):
-       - Isotropic Independent Pauli-X (p_wind < p_c^MWPM -> TDA winding precedes decoder failure!)
-       - Anisotropic Biased Pauli-X (p_h = 1.6 p, p_v = 0.4 p)
-       - Correlated 2-Qubit Burst Noise -> INVERTS the ordering (p_c^MWPM < p_wind!) because
-         bursts suppress syndrome density while lengthening error chains!
-  3. Exact F_2 Vietoris-Rips Betti Curves (beta_0, beta_1) on T^2 vs Equal-Density Poisson Null.
-  4. Real Toric Code Visual Snapshots (L = 14 at p = 0.045, 0.103, 0.165) with exact error
-     chains, anyon syndromes, Blossom MWPM corrections, and logical-failure verdict.
+  1. L = 8, 12, 16, 220 trials per (L, p): failure and winding rates; H_0 entropy and
+     nearest-neighbour gap against the same number of uniformly placed points.
+  2. L = 10 vs 14, 180 trials per (L, p): independent, anisotropic and 2-qubit burst noise.
+  3. F_2 Vietoris-Rips Betti numbers at r = 2, L = 14, 80 trials per p, against the same null.
+  4. Three L = 14 snapshots, chosen by whether decoding failed.
 
-Exports verified telemetry to research/qec_tda_threshold_data.json.
+Corrections, 2026-11-30 (ERRATA.md E471-E479). The crossings below come from small samples:
+  - "MWPM 10.30% = winding 10.30%" is two exact ties at the grid point p = 0.103. More trials:
+    MWPM 10.30 +/- 0.08% (the known value), r = 2 winding 10.15% at L = 32-128.
+  - The winding crossing is set by r: none at r = 1, about 5.7% at r = 3.
+  - Under the burst model p is not the error rate per qubit. MWPM still does worse (about 8.7%
+    per qubit against 10.3%). Winding is above MWPM at r = 2 and below it at r = 3.
+  - beta_0 does not change sign against the null; the H_0 and gap zero crossings move with L.
+
+Exports to research/qec_tda_threshold_data.json.
 """
 
 import json
@@ -263,7 +263,7 @@ def find_zero_crossing(ps, ys):
 def main():
     t0 = time.time()
     rng = np.random.default_rng(2026)
-    print("NeonAntigrav Discovery #09 — Topological Phase Transitions of Quantum Error Correction")
+    print("NeonAntigrav Discovery #09 — Toric-code MWPM threshold and syndrome winding percolation")
     print("=" * 88)
 
     # -------------------------------------------------------------------------
@@ -314,18 +314,18 @@ def main():
     p_wind_r2 = find_crossing(ps, [r["P_wind"] for r in fss["8"]], [r["P_wind"] for r in fss["16"]])
     p_sh0_inv = find_zero_crossing(ps, [r["S_H0_def"] for r in fss["16"]])
     p_gap_melt = find_zero_crossing(ps, [r["gap_excess"] for r in fss["16"]])
-    print(f"\n  >>> EXTRACTED ISOTROPIC CRITICAL POINTS (L=8 vs L=16):")
-    print(f"      1. Exact Blossom MWPM Threshold p_c^MWPM     = {p_c_mwpm}  (exact literature: 0.1031)")
-    print(f"      2. Toroidal H_1 Winding Percolation p_wind   = {p_wind_r2}  (PRECEDES p_c^MWPM!)")
-    print(f"      3. H_0 Persistence Entropy Inversion p_H0    = {p_sh0_inv}  (dipole -> hyperuniform!)")
-    print(f"      4. Dipole-to-Plasma Gap Melting p_melt       = {p_gap_melt}  (DKLP optimal: 0.1092)")
+    print(f"\n  >>> CROSSINGS FROM THIS SMALL RUN (L=8 vs L=16; see ERRATA.md E471-E479):")
+    print(f"      1. MWPM crossing                            = {p_c_mwpm}  (literature estimate: 0.1031)")
+    print(f"      2. Winding crossing at r = 2                = {p_wind_r2}  (depends on r)")
+    print(f"      3. H_0 entropy deficit zero (moves with L)  = {p_sh0_inv}")
+    print(f"      4. Neighbour-gap excess zero (moves with L) = {p_gap_melt}")
 
     # -------------------------------------------------------------------------
-    # MODULE 2: NOISE-CORRELATION INVERSION TEST (ISO vs ANISO vs 2-QUBIT BURST)
+    # MODULE 2: NOISE MODELS (ISO vs ANISO vs 2-QUBIT BURST)
     # -------------------------------------------------------------------------
     ps2 = [0.05, 0.07, 0.082, 0.092, 0.102, 0.112, 0.125, 0.14]
     n_t2 = 180
-    print(f"\n[MODULE 2] Noise-Correlation Inversion Test (L=10 vs L=14, {n_t2} trials/pt):")
+    print(f"\n[MODULE 2] Noise models (L=10 vs L=14, {n_t2} trials/pt):")
     noise_models = {}
     for kind, label in [
         ("iso",   "Isotropic Independent Pauli-X"),
@@ -362,7 +362,7 @@ def main():
         pw = find_crossing(ps2, [r["P_wind"] for r in res_by_L["10"]], [r["P_wind"] for r in res_by_L["14"]])
         ph0 = find_zero_crossing(ps2, [r["S_H0_def"] for r in res_by_L["14"]])
         pgap = find_zero_crossing(ps2, [r["gap_excess"] for r in res_by_L["14"]])
-        order_str = "p_wind < p_c (PRECURSOR)" if (pw and pc and pw < pc) else ("p_c < p_wind (INVERTED!)" if (pw and pc) else "—")
+        order_str = "p_wind < p_c" if (pw and pc and pw < pc) else ("p_c < p_wind" if (pw and pc) else "—")
         print(f"  {label:42s} | p_c^MWPM={pc} | p_wind={pw} | p_H0={ph0} | p_melt={pgap} | {order_str}")
         noise_models[kind] = {
             "label": label,
@@ -433,7 +433,7 @@ def main():
                 break
 
     out = {
-        "title": "NeonAntigrav Discovery #09 — Topological Phase Transitions of Quantum Error Correction",
+        "title": "NeonAntigrav Discovery #09 — Toric-code MWPM threshold and syndrome winding percolation",
         "isotropy_critical_points": {
             "p_c_mwpm": p_c_mwpm,
             "p_c_dklp_theory": 0.1092,

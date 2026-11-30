@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #09 · QEC Thresholds via Exact 𝔽₂ Persistent Homology ⊙</title>
+<title>Discovery #09 · Toric-Code MWPM Threshold and Syndrome Percolation ⊙</title>
 <style>
   :root {
     --bg: #070b14;
@@ -138,18 +138,21 @@
 <div class="wrap">
   <header class="hero">
     <div class="kicker">NEONANTIGRAV RESEARCH DISCOVERY #09 · LAB #07 × #80 × #96 × #97 · QUANTUM ERROR CORRECTION × TDA</div>
-    <h1>Topological Phase Transitions of Quantum Error Correction via Exact 𝔽₂ Persistent Homology</h1>
+    <h1>Toric-Code MWPM Threshold and Syndrome Winding Percolation</h1>
     <p class="hero-sub">
-      Compares <strong>Exact Edmonds Blossom MWPM decoding</strong> on the 2D Toric Code (<code>L = 8, 12, 16</code> → up to <code>512</code> physical qubits) against <strong>decoder-free toroidal persistent homology</strong> on the raw syndrome cloud <code>s = ∂e</code>. On independent noise, exact <strong>MWPM (<code>p_c = 10.30%</code>)</strong> and <strong>decoder-free H₁ winding percolation (<code>p_wind = 10.30%</code>)</strong> coincide, while <strong>both β₀ and β₁ flip sign</strong> vs equal-density Poisson right across threshold—yet <strong>correlated 2-qubit burst noise INVERTS the ordering</strong> (<code>p_c = 9.5% &lt; p_wind = 13.05%</code>)!
+      <strong>Minimum-weight perfect matching</strong> (NetworkX Blossom) on the 2D toric code (<code>L = 8, 12, 16</code>, up to <code>512</code> qubits), compared with whether syndromes <code>s = ∂e</code> linked within distance <code>r = 2</code> wind around the torus. The charts and tables show the original small run (220 or 180 trials per point), whose crossings are noisy: read them with the correction below.
+    </p>
+    <p class="hero-sub" id="correction" style="border:1px solid #fbbf24;border-radius:10px;padding:10px 12px">
+      <strong>Correction 2026-11-30</strong> (ERRATA.md E471–E479). Withdrawn: “MWPM 10.30% = winding 10.30%” (two exact ties at the grid point <code>p = 10.3%</code>: 69/220 failures at all three sizes, 165/220 windings at L = 8 and 16; the same file gives 11.02% and 8.2% at L = 10 and 14); the burst “inversion” of an ordering; the sign flip of <code>β₀</code> against random points; “hyperuniform” syndromes; the entropy and gap zero crossings as critical points. With more trials (not shown in the charts): MWPM <code>10.30 ± 0.08%</code>, the known value; winding crosses at <code>10.15%</code> for <code>r = 2</code> (L = 32–128), about <code>5.7%</code> for <code>r = 3</code>, never for <code>r = 1</code>. What survives: matching with unit weights does worse under the burst model, about <code>8.7%</code> error per qubit against <code>10.3%</code>.
     </p>
     <div class="kpi-row" id="kpiRow"></div>
   </header>
 
   <div class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="0">1. Blossom MWPM vs Toroidal Syndrome TDA</button>
+    <button class="tab-btn active" data-tab="0">1. Matching vs Syndrome Winding</button>
     <button class="tab-btn" data-tab="1">2. Live 14×14 Toric Code Visualizer</button>
-    <button class="tab-btn" data-tab="2">3. Noise-Correlation Inversion &amp; 𝔽₂ Betti Curves</button>
-    <button class="tab-btn" data-tab="3">4. Complete Finite-Size &amp; Betti Audit</button>
+    <button class="tab-btn" data-tab="2">3. Noise Models &amp; 𝔽₂ Betti Curves</button>
+    <button class="tab-btn" data-tab="3">4. Noise &amp; Betti Tables</button>
   </div>
 
   <!-- TAB 0 -->
@@ -158,14 +161,14 @@
       <div class="card">
         <div class="card-title">
           <span>Exact Blossom MWPM P_L(p, L) &amp; Toroidal H₁ Winding P_wind(p, L)</span>
-          <span class="mono-dim">Solid = MWPM P_L (3-way crossing @ 10.30%) · Dashed = H₁ Winding</span>
+          <span class="mono-dim">Solid = MWPM P_L · Dashed = winding at r=2 · 220 trials/pt</span>
         </div>
         <canvas id="cvFSS" height="330"></canvas>
       </div>
       <div class="card">
         <div class="card-title">
-          <span>Decoder-Free Syndrome-vs-Poisson Sign Inversions (L = 16)</span>
-          <span class="mono-dim">H₀ Persistence Entropy Deficit SΔ &amp; Dipole Gap Excess gapΔ</span>
+          <span>Syndromes minus Random Points (L = 16)</span>
+          <span class="mono-dim">H₀ entropy deficit SΔ &amp; neighbour-gap excess · zeros move with L</span>
         </div>
         <canvas id="cvInv" height="330"></canvas>
       </div>
@@ -192,8 +195,8 @@
       </div>
       <div class="card">
         <div class="card-title">
-          <span>Topological Diagnosis of Active Toric Snapshot</span>
-          <span class="mono-dim">Exact Blossom + Universal-Cover ℤ² Lift</span>
+          <span>This Snapshot</span>
+          <span class="mono-dim">Blossom matching + winding test</span>
         </div>
         <div id="snapReport" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;"></div>
       </div>
@@ -205,15 +208,15 @@
     <div class="grid-eq">
       <div class="card">
         <div class="card-title">
-          <span>Noise-Correlation Inversion: ISO &amp; ANISO vs 2-Qubit Bursts</span>
-          <span class="mono-dim">Bursts drop p_c^MWPM to 9.5% while pushing p_wind up to 13.05%!</span>
+          <span>Crossings from the L = 10 vs 14 run (180 trials/pt)</span>
+          <span class="mono-dim">Noisy; burst p is not the error rate per qubit</span>
         </div>
         <canvas id="cvNoise" height="320"></canvas>
       </div>
       <div class="card">
         <div class="card-title">
           <span>Exact 𝔽₂ Toroidal Betti Curves (β₀ &amp; β₁ at r=2, L=14) vs Poisson</span>
-          <span class="mono-dim">Both β₀ and β₁ invert sign relative to Poisson across p_c ≈ 10.9%!</span>
+          <span class="mono-dim">80 trials/pt: the small positive Δβ₀ at high p is noise</span>
         </div>
         <canvas id="cvBetti" height="320"></canvas>
       </div>
@@ -225,15 +228,15 @@
   <section id="tab3" class="pane">
     <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
-        <span>Module 2 Audit: 3-Model Noise-Correlation Inversion (L=10 vs L=14, 180 trials/pt)</span>
+        <span>Three noise models (L=10 vs L=14, 180 trials/pt)</span>
         <span class="mono-dim">Reproduce: python3 research/qec_tda_threshold_discovery.py</span>
       </div>
       <div style="overflow-x:auto;"><table id="tblNoise"></table></div>
     </div>
     <div class="card">
       <div class="card-title">
-        <span>Module 3 Audit: Exact 𝔽₂ Vietoris–Rips Betti Numbers (L=14, r=2, 80 trials/pt)</span>
-        <span class="mono-dim">Toric Syndromes ∂e vs Equal-Density Random Poisson Null</span>
+        <span>𝔽₂ Vietoris–Rips Betti Numbers (L=14, r=2, 80 trials/pt)</span>
+        <span class="mono-dim">Toric Syndromes ∂e vs Same number of uniformly placed points</span>
       </div>
       <div style="overflow-x:auto;"><table id="tblBetti"></table></div>
     </div>
@@ -261,11 +264,11 @@
     const c = DATA.isotropy_critical_points;
     const br = DATA.noise_models.burst;
     const items = [
-      { v: `${(c.p_c_mwpm*100).toFixed(2)}%`, c: '#34d399', l: 'Exact Blossom MWPM p_c (Theory: 10.31%)' },
-      { v: `${(c.p_wind_r2*100).toFixed(2)}%`, c: '#38bdf8', l: 'Decoder-Free H₁ Winding Crossing (r=2)' },
-      { v: `${(c.p_sh0_inv*100).toFixed(2)}%`, c: '#c084fc', l: 'H₀ Persistence Entropy Sign Inversion' },
-      { v: `${(c.p_gap_melt*100).toFixed(2)}%`, c: '#fbbf24', l: 'Dipole-to-Plasma Gap Melting (DKLP 10.92%)' },
-      { v: `${(br.p_c_mwpm*100).toFixed(1)}% < ${(br.p_wind_r2*100).toFixed(1)}%`, c: '#fb7185', l: 'Burst Noise INVERTS Ordering (p_c < p_wind!)' },
+      { v: `${(c.p_c_mwpm*100).toFixed(2)}%`, c: '#34d399', l: 'MWPM crossing, small run (known: 10.31%)' },
+      { v: `${(c.p_wind_r2*100).toFixed(2)}%`, c: '#38bdf8', l: 'Winding crossing, r=2, small run' },
+      { v: `${(c.p_sh0_inv*100).toFixed(2)}%`, c: '#c084fc', l: 'H₀ entropy zero, L=16 (moves with L)' },
+      { v: `${(c.p_gap_melt*100).toFixed(2)}%`, c: '#fbbf24', l: 'Neighbour-gap zero, L=16 (moves with L)' },
+      { v: `${(br.p_c_mwpm*100).toFixed(1)}% / ${(br.p_wind_r2*100).toFixed(1)}%`, c: '#fb7185', l: 'Burst: MWPM vs winding (reverses at r=3)' },
     ];
     document.getElementById('kpiRow').innerHTML = items.map(it =>
       `<div class="kpi"><div class="kpi-val" style="color:${it.c}">${it.v}</div><div class="kpi-lbl">${it.l}</div></div>`
@@ -349,7 +352,7 @@
     c2.strokeStyle = '#fb7185'; c2.lineWidth = 1.5; c2.setLineDash([5, 4]);
     c2.beginPath(); c2.moveTo(pL, y0); c2.lineTo(pL + pw2, y0); c2.stroke();
     c2.setLineDash([]);
-    c2.fillStyle = '#fb7185'; c2.textAlign = 'right'; c2.fillText('Poisson Null Baseline (0)', pL + pw2 - 4, y0 + 13);
+    c2.fillStyle = '#fb7185'; c2.textAlign = 'right'; c2.fillText('Random-point baseline (0)', pL + pw2 - 4, y0 + 13);
 
     const rows16 = DATA.fss['16'];
     // gap_excess
@@ -364,15 +367,15 @@
     c2.stroke();
 
     c2.font = '700 9.6px ui-monospace, monospace'; c2.textAlign = 'left'; c2.textBaseline = 'middle';
-    c2.fillStyle = '#fbbf24'; c2.fillRect(pL + 4, 12, 9, 4); c2.fillText('Dipole Gap Δ(d₂/d₁) [0 @ 11.6%]', pL + 16, 14);
-    c2.fillStyle = '#c084fc'; c2.fillRect(pL + 225, 12, 9, 4); c2.fillText('25×S_H0 Deficit [0 @ 9.0%]', pL + 237, 14);
+    c2.fillStyle = '#fbbf24'; c2.fillRect(pL + 4, 12, 9, 4); c2.fillText('Gap excess d₂/d₁', pL + 16, 14);
+    c2.fillStyle = '#c084fc'; c2.fillRect(pL + 225, 12, 9, 4); c2.fillText('25×S_H0 deficit', pL + 237, 14);
 
     const cp = DATA.isotropy_critical_points;
     document.getElementById('fssStrip').innerHTML = [
-      { t: '3-Way MWPM Crossing', c: '#34d399', v: 'L=8, 12, 16 all hit P_L = 0.314 @ p = 10.30%!' },
-      { t: 'Exact H₁ Winding Match', c: '#38bdf8', v: `Decoder-free r=2 winding crosses @ ${(cp.p_wind_r2*100).toFixed(2)}%` },
-      { t: 'H₀ Parity Hyperuniformity', c: '#c084fc', v: `S_H0 flips below Poisson @ ${(cp.p_sh0_inv*100).toFixed(2)}% (∂²=0)` },
-      { t: 'Dipole Melting Point', c: '#fbbf24', v: `gapΔ → 0 @ ${(cp.p_gap_melt*100).toFixed(2)}% (DKLP = 10.92%)` },
+      { t: 'MWPM, more trials', c: '#34d399', v: 'p_c = 10.30 ± 0.08% (6,000 trials/pt): the known value' },
+      { t: 'Winding depends on r', c: '#38bdf8', v: 'Crossing 10.15% at r=2, 5.7% at r=3, none at r=1' },
+      { t: 'The 10.30% tie', c: '#c084fc', v: '69/220 at L = 8, 12, 16; 165/220 at L = 8 and 16' },
+      { t: 'Zeros drift with L', c: '#fbbf24', v: 'Gap zero ≈12.5%, 11.6%, 11.0% at L = 8, 16, 24' },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
@@ -459,17 +462,17 @@
 
     document.getElementById('snapReport').innerHTML = `
       <div class="stat-box" style="border-color:${sn.logical_fail ? '#fb7185' : '#34d399'}66">
-        <strong style="color:${sn.logical_fail ? '#fb7185' : '#34d399'}">Blossom MWPM Verdict: ${sn.logical_fail ? 'LOGICAL ERROR (Homological Winding!)' : 'DECODED CLEANLY (Trivial Cycle)'}</strong>
+        <strong style="color:${sn.logical_fail ? '#fb7185' : '#34d399'}">Blossom MWPM Verdict: ${sn.logical_fail ? 'LOGICAL ERROR' : 'DECODED CLEANLY (Trivial Cycle)'}</strong>
         <code>Physical error rate p = ${(sn.p*100).toFixed(1)}% · ${sn.eh.length + sn.ev.length} flipped qubits / 392</code>
       </div>
       <div class="stat-box" style="border-color:${sn.has_h1_winding ? '#fbbf24' : '#38bdf8'}66">
-        <strong style="color:${sn.has_h1_winding ? '#fbbf24' : '#38bdf8'}">Decoder-Free Toroidal H₁ Winding (r ≤ 2): ${sn.has_h1_winding ? 'NON-CONTRACTIBLE LOOP DETECTED!' : 'Contractible (Localized Dipoles)'}</strong>
+        <strong style="color:${sn.has_h1_winding ? '#fbbf24' : '#38bdf8'}">Syndrome winding (r ≤ 2): ${sn.has_h1_winding ? 'a loop winds around the torus' : 'no winding loop'}</strong>
         <code>${sn.n_syndromes} anyon syndromes (∂e) · ${sn.vr_edges.length} Vietoris–Rips edges (r ≤ 2)</code>
       </div>
       <div class="stat-box">
         <strong style="color:#e2e8f0">How to Read the Flat Torus 𝕋²</strong>
         <div style="font-size:12px;color:#94a3b8;margin-top:4px;">
-          Red edges are actual Pauli-X errors; gold dots are the observable anyon syndromes <code>∂e</code> at error endpoints. Dashed green segments are Edmonds Blossom's minimum-weight matching correction; translucent cyan webs are the decoder-free Vietoris–Rips 1-skeleton at Manhattan radius <code>r ≤ 2</code>. At <code>p = 4.5%</code>, dipoles sit isolated; by <code>p = 10.3%</code>, the cyan VR web percolates around the torus!
+          Red edges are actual Pauli-X errors; gold dots are the observable anyon syndromes <code>∂e</code> at error endpoints. Dashed green segments are Edmonds Blossom's minimum-weight matching correction; translucent cyan webs are the decoder-free Vietoris–Rips 1-skeleton at Manhattan radius <code>r ≤ 2</code>. The snapshots were chosen by whether decoding failed; the one at <code>p = 10.3%</code> has no winding loop.
         </div>
       </div>
     `;
@@ -493,7 +496,7 @@
     const models = [
       ['iso', 'Isotropic X'],
       ['aniso', 'Anisotropic Bias'],
-      ['burst', '2-Qubit Bursts (INVERTED!)'],
+      ['burst', '2-Qubit Bursts'],
     ];
     const grpW = pw / models.length;
     models.forEach(([k, lbl], i) => {
@@ -564,19 +567,19 @@
       });
     });
     c2.font = '700 9.6px ui-monospace, monospace'; c2.textAlign = 'left'; c2.textBaseline = 'middle';
-    c2.fillStyle = '#38bdf8'; c2.fillRect(pL + 4, 13, 9, 4); c2.fillText('Δβ₁ (Loops: + → − @ 10.7%!)', pL + 16, 15);
-    c2.fillStyle = '#fbbf24'; c2.fillRect(pL + 210, 13, 9, 4); c2.fillText('Δβ₀ (Comps: − → + @ 13.5%)', pL + 222, 15);
+    c2.fillStyle = '#38bdf8'; c2.fillRect(pL + 4, 13, 9, 4); c2.fillText('Δβ₁ (loops)', pL + 16, 15);
+    c2.fillStyle = '#fbbf24'; c2.fillRect(pL + 210, 13, 9, 4); c2.fillText('Δβ₀ (components)', pL + 222, 15);
 
     document.getElementById('invStrip').innerHTML = [
-      { t: 'Isotropic Precursor', c: '#34d399', v: 'p_wind = 8.2% & p_H0 = 9.2% < p_c = 11.0% (L=10v14)' },
-      { t: 'Anisotropic Tracking', c: '#38bdf8', v: 'Shifted p_c = 9.5% tracked by p_wind = 8.1%, p_H0 = 8.2%' },
-      { t: 'Burst Noise INVERSION!', c: '#fb7185', v: 'p_c drops to 9.5%, yet p_wind jumps to 13.05% (+3.5%)' },
-      { t: 'Dual Betti Sign Flip', c: '#fbbf24', v: 'β₁ flips +0.47 → −0.82 & β₀ flips −3.36 → +0.11' },
+      { t: 'Independent noise', c: '#34d399', v: 'MWPM 10.30%; winding (r=2) 10.15% at large L' },
+      { t: 'Burst noise', c: '#fb7185', v: 'MWPM ≈ 9.25% in p = 8.7% per qubit' },
+      { t: 'Burst winding', c: '#38bdf8', v: '≈13.3% at r=2, 7.1% at r=3: the order depends on r' },
+      { t: 'Betti vs random points', c: '#fbbf24', v: 'β₀ excess stays negative; β₁ excess changes sign near 9–10%' },
     ].map(it => `<div class="stat-box" style="border-color:${it.c}55"><strong style="color:${it.c}">${it.t}</strong><code>${it.v}</code></div>`).join('');
   }
 
   function renderTab3() {
-    let h1 = `<thead><tr><th>Noise Model</th><th>p_c^MWPM</th><th>p_wind (H₁ r=2)</th><th>p_H0 (Entropy)</th><th>p_melt (Gap)</th><th>Ordering Verdict</th></tr></thead><tbody>`;
+    let h1 = `<thead><tr><th>Noise Model</th><th>p_c^MWPM</th><th>p_wind (H₁ r=2)</th><th>p_H0 (Entropy)</th><th>p_melt (Gap)</th><th>Order at r=2 (this run)</th></tr></thead><tbody>`;
     ['iso', 'aniso', 'burst'].forEach(k => {
       const m = DATA.noise_models[k];
       h1 += `<tr>
@@ -585,7 +588,7 @@
         <td style="color:#38bdf8">${(m.p_wind_r2*100).toFixed(2)}%</td>
         <td style="color:#c084fc">${(m.p_sh0_inv*100).toFixed(2)}%</td>
         <td>${m.p_gap_melt ? (m.p_gap_melt*100).toFixed(2) + '%' : 'None'}</td>
-        <td style="color:${m.inverted ? '#fb7185' : '#34d399'};font-weight:700">${m.inverted ? 'INVERTED (p_c < p_wind!)' : 'Precursor (p_wind < p_c)'}</td>
+        <td style="color:${m.inverted ? '#fb7185' : '#34d399'};font-weight:700">${m.inverted ? 'p_c < p_wind' : 'p_wind < p_c'}</td>
       </tr>`;
     });
     h1 += '</tbody>';

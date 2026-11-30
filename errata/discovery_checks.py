@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about nine minutes on 10 cores (#08 adds about 4 s)
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about nine minutes on 10 cores (#08 adds about 4 s, #09 about 12 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -806,6 +806,66 @@ def d08_lattice_energy_and_cliff():
     print("[E464-E470] #08 identity, closed form and cliff checks hold")
 
 
+def d09_toric_threshold_and_winding():
+    """E471-E478: the 10.30% match is two exact ties on one grid point, and winding crosses wherever the radius puts it."""
+    import qec_tda_threshold_discovery as q
+
+    saved = json.loads((ROOT / "research/qec_tda_threshold_data.json").read_text())
+    at = {L: next(r for r in saved["fss"][L] if r["p"] == 0.103) for L in ("8", "12", "16")}
+    assert {r["P_L"] for r in at.values()} == {0.3136}, "69 of 220 failures at all three sizes"
+    assert at["8"]["P_wind"] == at["16"]["P_wind"] == 0.75, "165 of 220 windings at L = 8 and 16"
+    iso = saved["noise_models"]["iso"]
+    assert (iso["p_c_mwpm"], iso["p_wind_r2"]) == (0.1102, 0.082), "same noise, same file, other sizes"
+    near = next(s for s in saved["torus_snapshots"] if s["p"] == 0.103)
+    assert not near["has_h1_winding"], "the near-threshold snapshot does not wind"
+
+    # E472: the winding crossing is set by the radius.
+    rng = np.random.default_rng(9)
+    wind = {}
+    for L in (12, 32):
+        for p in (0.045, 0.08):
+            hit = {1: 0, 2: 0, 3: 0}
+            for _ in range(200):
+                pts = q.sample_toric_noise(L, p, rng, "iso")[2]
+                for r in hit:
+                    hit[r] += q.vr_torus_winding(pts, L, rad=r)[0]
+            wind[L, p] = {r: h / 200 for r, h in hit.items()}
+    print("\n[E472] P_wind by (L, p) and radius:", wind)
+    assert max(w[1] for w in wind.values()) < 0.02, "radius 1 does not wind"
+    assert wind[32, 0.08][2] < wind[12, 0.08][2] - 0.2 and wind[32, 0.08][3] > 0.95, "p = 8% is below r=2 and above r=3"
+    assert wind[32, 0.045][3] < wind[12, 0.045][3] and wind[32, 0.045][2] < 0.02, "p = 4.5% is below both"
+
+    # E475: under the burst model p is not the error rate per qubit; at an equal rate MWPM still does worse.
+    p_burst = 0.095
+    q_rate = (1 - (1 - p_burst) * (1 - p_burst / 2) ** 2) / 2
+    measured = np.mean([q.sample_toric_noise(64, p_burst, rng, "burst")[0].mean() for _ in range(400)])
+    assert abs(measured - q_rate) < 0.001 < p_burst - q_rate, (measured, q_rate)
+    fail = {}
+    for kind, p in (("iso", q_rate), ("burst", p_burst)):
+        shots = (q.sample_toric_noise(12, p, rng, kind) for _ in range(600))
+        fail[kind] = sum(q.mwpm_decode(eh, ev, pts, 12) for eh, ev, pts in shots) / 600
+    print(f"[E475] per-qubit rate {q_rate:.4f}, L=12 MWPM failure: {fail}")
+    assert fail["burst"] > fail["iso"] + 0.05, fail
+
+    # E476: neighbouring syndromes are positively correlated, and beta_0 never exceeds the null's.
+    fields = np.zeros((600, 32, 32))
+    for field in fields:
+        for r, c in q.sample_toric_noise(32, 0.095, rng, "iso")[2]:
+            field[r, c] = 1
+    cov = np.mean(fields * np.roll(fields, 1, axis=2)) - fields.mean() ** 2
+    u = 1 - 2 * 0.095
+    assert cov > 0.015 and abs(cov - (u ** 6 - u ** 8) / 4) < 0.003, cov
+    for p in (0.12, 0.15):
+        d0 = []
+        for _ in range(500):
+            pts = q.sample_toric_noise(14, p, rng, "iso")[2]
+            null = [divmod(int(x), 14) for x in rng.choice(196, size=len(pts), replace=False)]
+            d0.append(q.exact_f2_betti(pts, 14, 2)[0] - q.exact_f2_betti(null, 14, 2)[0])
+        print(f"[E476] beta_0 excess at p={p}: {np.mean(d0):+.3f}")
+        assert np.mean(d0) < 0, (p, np.mean(d0))
+    print("[E471-E479] #09 tie, radius, burst-rate and correlation checks hold")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -817,4 +877,5 @@ if __name__ == "__main__":
     d06_factored_readout()
     d07_entropy_a5_transformer()
     d08_lattice_energy_and_cliff()
+    d09_toric_threshold_and_winding()
     print("\nAll discovery checks hold.")

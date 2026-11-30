@@ -1320,6 +1320,26 @@ Not examined: why the entropy term helps; tuning was a small grid (weight decay 
 
 Not examined: priority for greedy swap selection; cost with an incremental Gram-Schmidt update or floating-point LLL; larger dimensions and BKZ; real Kyber parameters; the lab pages and `proofs/lattice_pq_crypto_lab.py` (Lab 89). No manuscript reports #08.
 
+### Discovery 9 (toric-code matching threshold and syndrome winding percolation)
+
+The saved numbers are right as outputs of the script; the readings below are not. The reruns used the script's own samplers and decoder, with seeds and sizes in the text; the large runs are not saved in the repository.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E471 | “MWPM (10.30%) and H₁ winding (10.30%) coincide” | Two exact ties at the grid point p = 0.103: failures are 69/220 at L = 8, 12 and 16, windings 165/220 at L = 8 and 16, so the interpolation returns the grid point. The same file gives 11.02% and 8.2% from L = 10 and 14. With 6,000 trials per point at L = 8, 12, 16, a finite-size fit gives MWPM 10.30 ± 0.08% (pairwise crossings 10.0–10.4%). Winding at r = 2 crosses at 10.15% for every pair of L = 32, 64, 128 | App card, explorer, script |
+| E472 | Winding percolation as a “decoder-free” threshold that tracks the decoder | The linking radius r = 2 is a free choice and sets the answer. At r = 1 nothing winds at the sizes tried (syndrome density stays below ½; site percolation needs 0.59), r = 2 gives 10.15%, r = 3 about 5.7%. At the r = 2 crossing the syndrome density is 0.298, near the 0.289 at which independently placed sites wind at the same radius: it is a percolation threshold of the chosen graph | App card, explorer, script |
+| E473 | The 10.30% itself, and “exact” literature values | It agrees with the known independent-flip matching threshold of about 10.31% (Wang, Harrington and Preskill; from memory), so it is a reproduction. That figure is a numerical estimate, not exact. The 10.9% the script calls “DKLP optimal” is the optimal-decoder threshold (from memory) and has no shown link to the gap zero | App card, script |
+| E474 | “2-qubit bursts INVERT the ordering (p_c 9.5% < p_wind 13.05%)” | At r = 2, burst winding (13.3% at L = 32–128) is above MWPM (9.25%). At r = 3 it is 7.1%, below MWPM, the same order as independent noise. The “inversion” is a statement about r | App card, explorer, script |
+| E475 | The two thresholds compared at the same p | In the burst model p is not the error rate per qubit, which is q = [1 − (1−p)(1−p/2)²]/2. The burst threshold p = 9.25 ± 0.09% is q = 8.7%, against 10.3% for independent flips. The drop is real. It is expected for a matcher with unit weights that ignores the correlation; no correlation-aware decoder was run, and the explanation by lower syndrome density was not tested | App card, explorer, script header |
+| E476 | “Both β₀ and β₁ invert sign” against equal-density Poisson “right across threshold”; “hyperuniform” syndromes | The null is the same number of uniformly placed points. With 1,500 samples per p at L = 14, the β₀ excess is negative at every p tried and goes to zero (−0.09 ± 0.02 at 15%, −0.008 ± 0.009 at 25%); the saved +0.11 and +0.05 are noise from 80 samples. The β₁ excess does change sign, near 9–10%, too weakly to place. The excess of close pairs at low p follows from s = ∂e. Neighbouring syndromes have positive covariance ((1−2p)⁶ − (1−2p)⁸)/4, so the field is not hyperuniform | App card, explorer, script summary |
+| E477 | H₀ entropy “inversion” 8.99% and gap “melting” 11.64% as critical points | Both are zeros of small differences against the null at one size, and they move with L: the gap zero is about 12.5%, 11.6%, 11.0% at L = 8, 16, 24, the entropy zero below 8.5% at L = 8 and about 9.3%, 9.7% at L = 16, 24 (600–1,500 samples per point) | Explorer, script summary |
+| E478 | Explorer: at p = 10.3% “the cyan VR web percolates around the torus”; script header: L up to 20, 200 and 160 trials | The saved p = 10.3% snapshot has no winding loop (snapshots were chosen by decoding outcome). The run used L = 8, 12, 16 with 220 trials, and 180 in module 2 | Explorer, script header |
+| E479 | Reproducibility | The saved JSON reproduces byte for byte from the script (138 s, one core). Only the title changed in the regenerated file | Script, JSON |
+
+**What survives.** The matching decoder is correct as far as checked and reproduces the independent-noise threshold of about 10.3% (here 10.30 ± 0.08%). Under the script's 2-qubit burst model, matching with unit weights has a lower threshold, about 8.7% error per qubit. Syndrome clusters at r = 2 start to wind near 10.15% on independent noise, close to but not equal to the matching threshold. Adjacent-pair excess and the β₁ sign change against uniformly placed points are real at low and high p.
+
+Not examined: the anisotropic model (not rerun; the explorer shows only the saved small run); correlation-aware or weighted matching; priority; sizes above L = 16 for matching; other burst shapes, measurement noise or Z errors. No manuscript reports #09.
+
 ## Still open
 
 - **Suspected, untested:** the DeltaNet baseline in `holographic_sok_capacity_discovery.py` appears to under-perform.
