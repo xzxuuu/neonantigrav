@@ -83,7 +83,7 @@
       <span class="badge mono" style="background:rgba(52,211,153,0.14); color:var(--emerald); border:1px solid rgba(52,211,153,0.34);">ord(Tₙ₊₁) &lt; ord(Tₙ) &lt; ε₀ · R(3,3)=6 · P(17)</span>
     </div>
     <p class="text-xs md:text-sm" style="color:var(--muted);">
-      Battle the Kirby–Paris Hydra (click any glowing head to chop it and watch it regrow while its Cantor ordinal &lt; ε₀ strictly falls), race Goodstein's exploding base-b sequence against its descending ordinal mirror, and test unavoidable combinatorial order in Ramsey R(3,3)=6, Paley P(17) (R(4,4)=18), and Van der Waerden W(2,3)=9.
+      Battle the Kirby–Paris Hydra (click any glowing head to chop it and watch it regrow while its Cantor ordinal &lt; ε₀ strictly falls), race Goodstein's exploding base-b sequence against its descending ordinal mirror, and test unavoidable combinatorial order in Ramsey R(3,3)=6, Paley P(17) (R(4,4) ≥ 18), and Van der Waerden W(2,3)=9.
     </p>
     <div class="flex flex-wrap gap-2" id="mainTabs">
       <button class="tab-btn active" data-tab="hydra">Kirby–Paris Hydra &amp; ε₀</button>
@@ -141,8 +141,8 @@
         </div>
 
         <div class="subcard p-3 text-xs space-y-1" style="color:var(--muted);">
-          <div><strong style="color:var(--text);">Rule at Step n:</strong> Chopping a head whose parent has a grandparent sprouts <strong>n fresh copies</strong> of the remaining parent subtree!</div>
-          <div><strong style="color:var(--gold);">Kirby–Paris Theorem (1982):</strong> Although the Hydra explodes, its Cantor Normal Form ordinal strictly decreases on <em>every single chop</em> — guaranteeing Hercules wins under ANY strategy, yet Peano Arithmetic cannot prove it!</div>
+          <div><strong style="color:var(--text);">Rule at Step n:</strong> if the chopped head has a grandparent, its parent (without that head) sprouts <strong>n fresh copies</strong> under the grandparent. The page makes at most 18. Auto-Slay takes the leftmost head; other orders need other numbers of chops.</div>
+          <div><strong style="color:var(--gold);">Kirby–Paris Theorem (1982):</strong> Although the Hydra explodes, its Cantor Normal Form ordinal strictly decreases on <em>every single chop</em> — so every strategy kills every hydra. That last statement, for all hydras, cannot be proved in Peano arithmetic; a single battle can be checked by running it.</div>
         </div>
       </div>
     </div>
@@ -227,7 +227,7 @@
         <div class="flex flex-wrap gap-1.5" id="ramModeBtns">
           <button class="pill-btn active" data-rm="k6">R(3,3)=6 (K₆ Game)</button>
           <button class="pill-btn" data-rm="k5">K₅ Pentagon (0 K₃!)</button>
-          <button class="pill-btn" data-rm="paley17">Paley P(17) · R(4,4)=18</button>
+          <button class="pill-btn" data-rm="paley17">Paley P(17) · R(4,4) ≥ 18</button>
           <button class="pill-btn" data-rm="vdw">Van der Waerden W(2,3)=9</button>
         </div>
 
@@ -258,6 +258,11 @@
 
 </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea (tabs 1 and 2): a process that seems to grow without limit must stop, because something attached to it falls at every step and cannot fall for ever.</strong> Tab 3, on patterns that large enough structures cannot avoid, is a separate subject.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Hydra and Goodstein.</strong> Theorems (Goodstein; Kirby and Paris). The page checks the fall of the ordinal on the steps you run; it cannot run most sequences to the end, and the unprovability in Peano arithmetic is a theorem not shown here.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Ramsey and van der Waerden.</strong> The small cases are checked by trying colourings. One good colouring gives a lower bound only.</p>
+  </section>
 <script>
 (() => {
   function themePalette() {
@@ -580,12 +585,26 @@
   let gdHistory = [];
   let gdPlaying = false;
 
+  // Compare two ordinals written as [[exponent, coefficient], …] with the largest exponent first
+  function cmpHered(a, b) {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      const e = cmpHered(a[i][0], b[i][0]);
+      if (e !== 0) return e;
+      if (a[i][1] !== b[i][1]) return a[i][1] > b[i][1] ? 1 : -1;
+    }
+    return a.length === b.length ? 0 : a.length > b.length ? 1 : -1;
+  }
+  let gdPrevTerms = null;
+  let gdFalls = true;
+
   function resetGoodstein() {
     gdPlaying = false;
     document.getElementById('btnGdPlay').textContent = '▶ Play';
     gdBase = 2n;
     gdVal = BigInt(gdSeed);
     gdStep = 0;
+    gdPrevTerms = toHeredBI(gdVal, gdBase);
+    gdFalls = true;
     gdHistory = [{ step: 0, b: 2, val: Number(gdVal), ord: heredToOrdStr(toHeredBI(gdVal, gdBase)) }];
     drawGoodstein();
   }
@@ -595,6 +614,9 @@
     gdBase += 1n;
     gdVal = evalHeredBI(h, gdBase) - 1n;
     gdStep++;
+    const terms = toHeredBI(gdVal, gdBase);
+    if (cmpHered(terms, gdPrevTerms) >= 0) gdFalls = false;
+    gdPrevTerms = terms;
     const numVal = gdVal > 1000000000000n ? 1e12 : Number(gdVal);
     gdHistory.push({ step: gdStep, b: Number(gdBase), val: numVal, ord: heredToOrdStr(toHeredBI(gdVal, gdBase)) });
     return true;
@@ -609,7 +631,7 @@
     document.getElementById('valGdVal').textContent = gdVal.toString().length > 10 ? gdVal.toString().slice(0, 7) + '…' : Number(gdVal).toLocaleString();
     document.getElementById('valGdStep').textContent = `Step ${gdStep} · Base b = ${gdBase}`;
     document.getElementById('valGdEnd').textContent = gdSeed === 3 ? '5 steps ✓' : (gdSeed === 4 ? '3·2⁴⁰²⁶⁵³²¹¹−3' : '> 10^(10^10)');
-    document.getElementById('gdStatusBadge').textContent = gdVal === 0n ? 'REACHED ZERO ✓' : `ord = ${heredToOrdStr(hTerms)} (DROPPING ✓)`;
+    document.getElementById('gdStatusBadge').textContent = gdVal === 0n ? 'REACHED ZERO ✓' : `ord = ${heredToOrdStr(hTerms)}${gdFalls ? ' (fell ✓)' : ''}`;
 
     const cv = document.getElementById('goodsteinCanvas');
     const ctx = cv.getContext('2d');
@@ -648,24 +670,11 @@
       ctx.beginPath(); ctx.arc(gx(pt.step), gy(pt.val), (i === gdHistory.length - 1 ? 5.5 : 3.2) * dpr, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Plot qualitative strictly-descending Ordinal Mirror dashed curve (emerald!)
-    ctx.strokeStyle = pal.emerald;
-    ctx.setLineDash([5 * dpr, 4 * dpr]);
-    ctx.lineWidth = 2 * dpr;
-    ctx.beginPath();
-    gdHistory.forEach((pt, i) => {
-      const frac = gdVal === 0n && i === gdHistory.length - 1 ? 0 : Math.max(0.08, 1 - i / Math.max(8, gdHistory.length + 2));
-      const x = gx(pt.step), y = pT + ph * (1 - frac);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    ctx.setLineDash([]);
-
     ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
     ctx.fillStyle = pal.accent; ctx.textAlign = 'left';
     ctx.fillText(`━ Finite Value Gₙ(${gdSeed})`, pL + 6 * dpr, 16 * dpr);
     ctx.fillStyle = pal.emerald;
-    ctx.fillText(`┄ Parallel Ordinal < ε₀ (Strictly Decreasing!)`, pL + 165 * dpr, 16 * dpr);
+    ctx.fillText(gdFalls ? 'every ordinal so far is smaller than the one before' : 'ordinal check failed', pL + 165 * dpr, 16 * dpr);
     ctx.fillStyle = pal.axis; ctx.textAlign = 'right';
     ctx.fillText(Math.round(maxV).toLocaleString(), pL - 6 * dpr, pT + 6 * dpr);
     ctx.fillText('0', pL - 6 * dpr, pT + ph);
@@ -690,7 +699,7 @@
   document.getElementById('btnGdReset').addEventListener('click', resetGoodstein);
 
   // =========================================================================
-  // TAB 3: RAMSEY R(3,3)=6, PALEY P(17) R(4,4)=18 & VAN DER WAERDEN W(2,3)=9
+  // TAB 3: RAMSEY R(3,3)=6, PALEY P(17) R(4,4)>=18 & VAN DER WAERDEN W(2,3)=9
   // =========================================================================
   let ramMode = 'k6';
   let ramPaleyFilter = 'both';
@@ -729,6 +738,34 @@
   }
 
   const PALEY_QR = new Set([1, 2, 4, 8, 9, 13, 15, 16]);
+  const scanCache = {};
+  // Every red/blue colouring of the edges of K_n: how many avoid a one-colour triangle, and the fewest
+  function scanColourings(n) {
+    if (scanCache[n]) return scanCache[n];
+    const edge = {};
+    let e = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) edge[`${i},${j}`] = e++;
+    const tris = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) tris.push((1 << edge[`${i},${j}`]) | (1 << edge[`${i},${k}`]) | (1 << edge[`${j},${k}`]));
+    let free = 0, min = Infinity;
+    for (let c = 0; c < (1 << e); c++) {
+      let mono = 0;
+      for (const t of tris) { const x = c & t; if (x === 0 || x === t) mono++; }
+      if (mono === 0) free++;
+      if (mono < min) min = mono;
+    }
+    return (scanCache[n] = { total: 1 << e, free, min });
+  }
+  function paleyMonoK4() {
+    const red = (i, j) => PALEY_QR.has((j - i + 17) % 17);
+    let mono = 0, quads = 0;
+    for (let a = 0; a < 17; a++) for (let b = a + 1; b < 17; b++) for (let c = b + 1; c < 17; c++) for (let d = c + 1; d < 17; d++) {
+      quads++;
+      const col = [red(a, b), red(a, c), red(a, d), red(b, c), red(b, d), red(c, d)];
+      if (col.every(Boolean) || !col.some(Boolean)) mono++;
+    }
+    return { mono, quads };
+  }
 
   function drawRamsey() {
     const pal = themePalette();
@@ -751,7 +788,8 @@
       const n = ramMode === 'k5' ? 5 : 6;
       const tris = findMonoTriangles(n);
       titleEl.textContent = `COMPLETE GRAPH K_${n} · CLICK ANY EDGE TO FLIP GOLD ↔ CYAN!`;
-      badgeEl.textContent = tris.length === 0 ? '0 MONOCHROMATIC K₃ ✓' : `${tris.length} MONOCHROMATIC K₃ FORCED!`;
+      badgeEl.textContent = tris.length === 0 ? '0 MONOCHROMATIC K₃ ✓' : `${tris.length} MONOCHROMATIC K₃ in this colouring`;
+      const scan = scanColourings(n);
       badgeEl.style.background = tris.length === 0 ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
       badgeEl.style.color = tris.length === 0 ? pal.emerald : pal.rose;
 
@@ -803,14 +841,15 @@
         `<span style="color:var(--gold)">Monochromatic K₃ Count: <strong>${tris.length}</strong></span>` +
         `<span style="color:var(--accent)">${n === 6 ? 'Goodman Lower Bound on K₆: ≥ 2 always!' : 'C₅ Pentagon Witness avoids all K₃!'}</span>`;
       metEl.innerHTML =
-        `<div class="subcard p-2"><div style="color:var(--muted)">Exhaustive Scan</div><div class="font-bold text-sm" style="color:var(--accent)">${n === 6 ? '32,768 colorings' : '1,024 colorings'}</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">K₃-Free Count</div><div class="font-bold text-sm" style="color:${n === 6 ? 'var(--rose)' : 'var(--emerald)'}">${n === 6 ? '0 (R(3,3) = 6!)' : '12 (C₅ Witness)'}</div></div>`;
+        `<div class="subcard p-2"><div style="color:var(--muted)">Colourings Checked Here</div><div class="font-bold text-sm" style="color:var(--accent)">${scan.total.toLocaleString()}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Without Any Such K₃</div><div class="font-bold text-sm" style="color:${scan.free ? 'var(--emerald)' : 'var(--rose)'}">${scan.free} (fewest: ${scan.min})</div></div>`;
       expEl.textContent = n === 6
         ? 'Among all 2¹⁵ = 32,768 possible 2-colorings of K₆, ZERO avoid a monochromatic triangle — in fact, Goodman proved every coloring contains at least 2! Try flipping edges to beat 2.'
         : 'K₅ admits exactly 12 triangle-free 2-colorings (all isomorphic to the outer pentagon C₅ in Gold and inner pentagram C₅ in Cyan), proving R(3,3) > 5.';
     } else if (ramMode === 'paley17') {
-      titleEl.textContent = 'PALEY GRAPH P(17) · QUADRATIC RESIDUES MOD 17 (UNIQUE R(4,4)=18 WITNESS!)';
-      badgeEl.textContent = '0 GOLD K₄ & 0 CYAN K₄ ACROSS 2,380 QUADS ✓';
+      titleEl.textContent = 'PALEY GRAPH P(17) · QUADRATIC RESIDUES MOD 17 (SHOWS R(4,4) ≥ 18)';
+      const k4 = paleyMonoK4();
+      badgeEl.textContent = `${k4.mono} one-colour K₄ among ${k4.quads.toLocaleString()} sets of 4`;
       badgeEl.style.background = 'rgba(52,211,153,0.16)'; badgeEl.style.color = pal.emerald;
 
       const n = 17, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.40;
@@ -842,8 +881,8 @@
         `<span style="color:var(--emerald)">Self-Complementary · 0 K₄s ✓</span>`;
       metEl.innerHTML =
         `<div class="subcard p-2"><div style="color:var(--muted)">4-Subsets Checked</div><div class="font-bold text-sm" style="color:var(--accent)">C(17,4) = 2,380</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">Monochromatic K₄</div><div class="font-bold text-sm" style="color:var(--emerald)">0 Gold · 0 Cyan ✓</div></div>`;
-      expEl.textContent = 'Connect (i, j) in Gold if i − j is a nonzero square mod 17, Cyan otherwise. This breathtaking Paley Graph P(17) is self-complementary and is the UNIQUE 2-coloring of K₁₇ avoiding monochromatic K₄, proving R(4,4) = 18!';
+        `<div class="subcard p-2"><div style="color:var(--muted)">Monochromatic K₄</div><div class="font-bold text-sm" style="color:var(--emerald)">${k4.mono}</div></div>`;
+      expEl.textContent = 'Connect (i, j) in Gold if i − j is a nonzero square mod 17, Cyan otherwise. This Paley graph is self-complementary. A colouring of K₁₇ with no one-colour K₄ shows R(4,4) ≥ 18; that R(4,4) = 18 also needs the separate proof that 18 points force one. (It is known to be the only such colouring of K₁₇.)';
     } else {
       // Van der Waerden W(2, 3) = 9 interactive bead strip!
       const n = vdwN;
@@ -854,7 +893,7 @@
             aps.push([a, a + d, a + 2 * d, vdwBits[a]]);
 
       titleEl.textContent = `VAN DER WAERDEN W(2,3) = 9 · CLICK ANY BEAD {1..${n}} TO FLIP COLOR!`;
-      badgeEl.textContent = aps.length === 0 ? '0 MONOCHROMATIC 3-APs ✓' : `${aps.length} FORCED 3-AP(s)!`;
+      badgeEl.textContent = aps.length === 0 ? '0 MONOCHROMATIC 3-APs ✓' : `${aps.length} one-colour 3-AP(s) in this colouring`;
       badgeEl.style.background = aps.length === 0 ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
       badgeEl.style.color = aps.length === 0 ? pal.emerald : pal.rose;
 

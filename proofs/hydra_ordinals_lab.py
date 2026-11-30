@@ -25,13 +25,17 @@ Exact computational verification of unprovable arithmetic truths & unavoidable o
        of K_6 (0 triangle-free; min monochromatic triangles = 2, Goodman's bound!).
      - Exact R(4, 4) >= 18 via Paley Graph P(17) (quadratic residues mod 17):
        exhaustive check of all C(17, 4) = 2,380 4-cliques yields 0 Gold K_4 and
-       0 Cyan K_4 (the UNIQUE extremal Ramsey(4,4) witness!).
+       0 Cyan K_4 (so R(4,4) >= 18; the upper bound is a separate theorem).
      - Exact Van der Waerden W(2, 3) = 9: exhaustive scan of all 2^8 = 256
        2-colorings of {1..8} (exact 6 3-AP-free witnesses) and all 2^9 = 512
        2-colorings of {1..9} (0 witnesses!).
 """
 
 from functools import cmp_to_key
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import itertools
 import random
 
@@ -348,6 +352,71 @@ def verify_ramsey_and_vdw():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['scanColourings', 'paleyMonoK4', 'resetGoodstein', 'stepGoodsteinOnce', 'gdSeed', 'gdVal', 'gdFalls', 'cmpHered', 'toHeredBI', 'resetHydra', 'hyPreset', 'hyTree', 'hyStep', 'hyPeak', 'findLeaves', 'chopPath', 'ordFromTree', 'ordCmp'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { k6: x.scanColourings(6), k5: x.scanColourings(5), paley: x.paleyMonoK4(), good: {} };
+for (const seed of [3, 4]) { x.gdSeed = seed; x.resetGoodstein(); let n = 0; while (x.stepGoodsteinOnce()) n++; out.good[seed] = [n, String(x.gdVal), x.gdFalls]; }
+out.cmp = [x.cmpHered(x.toHeredBI(3n, 2n), x.toHeredBI(4n, 2n)), x.cmpHered(x.toHeredBI(4n, 2n), x.toHeredBI(4n, 2n))];
+out.hydra = {};
+for (const p of ['w', 'w2', 'ww']) {
+  x.hyPreset = p; x.resetHydra();
+  let falls = true;
+  while (x.hyTree.length && x.hyStep < 200) { const before = x.ordFromTree(x.hyTree); x.chopPath(x.findLeaves(x.hyTree)[0]); if (x.ordCmp(x.ordFromTree(x.hyTree), before) >= 0) falls = false; }
+  out.hydra[p] = [x.hyStep, x.hyPeak, falls];
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    print("\nThe page's own code")
+    html, page = run_page("hydra_ordinals_viz.html")
+    for gone in ["whose parent has a grandparent", "proving R(4,4) = 18", "UNIQUE R(4,4)", "qualitative", "Parallel Ordinal", "K₃ FORCED"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    assert page["k6"] == {"total": 32768, "free": 0, "min": 2}, page["k6"]
+    assert page["k5"] == {"total": 1024, "free": 12, "min": 0}, page["k5"]
+    assert page["paley"] == {"mono": 0, "quads": 2380}
+    assert page["good"]["3"][:2] == [5, "0"] and page["good"]["3"][2] and page["good"]["4"][2]
+    assert page["cmp"] == [-1, 0]
+    assert [page["hydra"][p][0] for p in ["w", "w2", "ww"]] == [3, 11, 23] and page["hydra"]["ww"][1] == 17
+    assert all(v[2] for v in page["hydra"].values())
+    print(f"  K6 {page['k6']}, K5 {page['k5']}, Paley {page['paley']}; hydra chops {[v[0] for v in page['hydra'].values()]}; "
+          f"Goodstein ordinals fall at every step")
+
+
 def main():
     print("=" * 74)
     print("LAB #74 — TRANSFINITE ORDINALS (ω, ε₀), KIRBY–PARIS HYDRA & RAMSEY THEORY")
@@ -373,6 +442,7 @@ def main():
     print(f"    Paley P(17) R(4,4)  = {rm['paley17']['gold_k4']} Gold K4 & {rm['paley17']['cyan_k4']} Cyan K4 across all {rm['paley17']['total_quads']:,} 4-subsets -> R(4,4) >= 18!")
     print(f"    Van der Waerden 3AP = {rm['vdw8'][1]}/{rm['vdw8'][0]} free at N=8 (witness: {rm['vdw8'][2]}), {rm['vdw9'][1]}/{rm['vdw9'][0]} at N=9 -> W(2,3) = 9!")
 
+    verify_page()
     print("\nALL LAB #74 ORDINAL, HYDRA, GOODSTEIN & RAMSEY CHECKS PASSED ✓")
 
 

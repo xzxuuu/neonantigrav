@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72 and 73 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73 and 74 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -854,6 +854,17 @@ All the reduction counts (6, 7, 16, 21 against 14, 123 in S and K, 3,873 for the
 | E286 | Every Hilbert-style intuitionistic proof becomes S and K; Peirce “requires a Boolean topos” | The first holds for the implication-only fragment; Peirce holds in any Boolean algebra | Page |
 | E287 | The helix shows the lifted endpoint m + n | Dots were drawn only from −4 to 4, so 20 of 81 settings had none and long paths left the canvas. The helix now runs from −8 to 8 | Page, script |
 | E288 | π₁(S¹) ≅ ℤ “purely inside type theory”; “BOUNDARY ERR = 0.00e+00”; one example as Church–Rosser | The proof uses univalence; the boundary figure was typed; one term illustrates the theorem | Page, script |
+
+### Lab 74 (ordinals, the hydra, Goodstein and Ramsey)
+
+The battle lengths (3, 11, 23 chops), the strict fall of the ordinals, the Goodstein terms, R(3,3) = 6, the Paley colouring on 17 points, W(2,3) = 9 and the unprovability theorems are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E289 | Growth when the chopped head’s “parent has a grandparent”; n copies | The rule applies when the head has a grandparent; copies are capped at 18 and Auto-Slay takes the leftmost head | Page |
+| E290 | A dashed “parallel ordinal” curve | It was a straight ramp unrelated to the ordinals. It is removed; the page now compares each ordinal with the one before | Page, script |
+| E291 | The graph on 17 points is “proving R(4,4) = 18” | A colouring gives R(4,4) ≥ 18 only; equality needs a separate upper bound | Page, script |
+| E292 | “K₃ FORCED” on five points; typed counts | Twelve colourings of K₅ have no one-colour triangle. The counts (32,768, 1,024, 2,380) are now made by the page | Page, script |
 
 ### Concept pass on labs 1–8
 
