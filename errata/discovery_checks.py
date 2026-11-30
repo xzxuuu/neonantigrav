@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s)
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1064,6 +1064,234 @@ def d11_complexity_saturation_and_controls():
     assert [c["r_rmt"] for c in corners] == [0.0, 0.312, 0.386, 0.6]
 
 
+def _d12_run(th, om, eu, ev, w, K1, norm1, steps=520, avg=120, dt=0.05, tri=None, K2=0.0, norm2=1.0):
+    """Batched copy of the #12 RK4 Kuramoto step: th, om are (trials, nodes). Returns final phases and mean R."""
+    B, N = th.shape
+    off = (np.arange(B) * N)[:, None]
+    iu, iv = (off + eu).ravel(), (off + ev).ravel()
+    it = [(off + t).ravel() for t in tri] if tri is not None and K2 else None
+
+    def f(x):
+        e = (K1 / norm1) * (w * np.sin(x[:, ev] - x[:, eu])).ravel()
+        d = np.bincount(iu, e, B * N) - np.bincount(iv, e, B * N)
+        if it is not None:
+            a, b, c = (x[:, t] for t in tri)
+            for idx, v in zip(it, (b + c - 2 * a, a + c - 2 * b, a + b - 2 * c)):
+                d += (K2 / norm2) * np.bincount(idx, np.sin(v).ravel(), B * N)
+        return om + d.reshape(B, N)
+
+    acc = 0.0
+    for step in range(steps):
+        k1 = f(th); k2 = f(th + dt / 2 * k1); k3 = f(th + dt / 2 * k2); k4 = f(th + dt * k3)
+        th = th + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        if step >= steps - avg:
+            acc = acc + np.abs(np.exp(1j * th).mean(1))
+    return th, acc / avg
+
+
+def _d12_cross(K, R, level):
+    for i in range(len(K) - 1):
+        if R[i] <= level <= R[i + 1] and R[i + 1] > R[i]:
+            return float(K[i] + (level - R[i]) / (R[i + 1] - R[i]) * (K[i + 1] - K[i]))
+    return float("nan")
+
+
+def d12_ricci_surgery_hysteresis_and_traps():
+    """E496-E503: the headline numbers of #12 depend on the threshold, the grid floor and an added hub."""
+    import networkx as nx
+    import ricci_simplicial_sync_discovery as D12
+
+    d = json.loads((ROOT / "research" / "ricci_simplicial_sync_data.json").read_text())
+    m1, m2, m4 = (d["module1_bottlenecks_surgery"], d["module2_simplicial_hysteresis"], d["module4_observatory_100"])
+
+    # E496: in the saved curves themselves the sign of the surgery effect depends on the threshold.
+    K = [p["K1"] for p in m1["surgery_curves"]["baseline"]]
+    saved = {(n, t): _d12_cross(K, [p["R"] for p in c], t)
+             for n, c in m1["surgery_curves"].items() for t in (0.5, 0.65)}
+    base5, neg5 = saved["baseline", 0.5], saved["pro_ricci_neg", 0.5]
+    print(f"\n[E496] saved SBM-80 curves: K at R=0.5 uniform {base5:.2f}, Pro-Ricci {neg5:.2f}; "
+          f"at R=0.65 {saved['baseline', 0.65]:.2f}, {saved['pro_ricci_neg', 0.65]:.2f}")
+    assert neg5 > 1.2 * base5 and saved["pro_ricci_neg", 0.65] < 0.6 * saved["baseline", 0.65]
+
+    sp = m1["strain_predictors"]
+    assert abs(sp["ollivier_ricci"]["spearman_rho"] - sp["degree_product"]["spearman_rho"]) < 0.01
+
+    # E496, E497: five graphs, wider K grid, and boosting by betweenness or by the community labels.
+    grid = np.linspace(0.5, 8.5, 21)
+    got = {}
+    for g in range(5):
+        G = nx.stochastic_block_model([40, 40], [[0.24, 0.014], [0.014, 0.24]], seed=42 + g)
+        _, edges, eu, ev, *_ = D12.build_simplicial_arrays(G)
+        E, n = len(edges), int(round(0.10 * len(edges)))
+        rng = np.random.default_rng(1000 + g)
+        kap = D12.ollivier_ricci_exact(G)
+        kap = np.array([kap[e] for e in edges])
+        eb = nx.edge_betweenness_centrality(G)
+        eb = np.array([eb.get(e, eb.get(e[::-1])) for e in edges])
+        inter = [i for i, (u, v) in enumerate(edges) if (u < 40) != (v < 40)]
+        flag = np.isin(np.arange(E), inter).astype(int)
+        assert D12.auroc_score(flag, -kap) > 0.998 and D12.auroc_score(flag, eb) > 0.998
+        k = min(n, len(inter))
+        labels = list(rng.choice(inter, k, replace=False)) + list(
+            rng.choice([i for i in range(E) if i not in inter], n - k, replace=False))
+        sets = {"uniform": [], "kappa": np.argsort(kap)[:n], "betweenness": np.argsort(eb)[-n:],
+                "labels": labels, "random": rng.choice(E, n, replace=False)}
+        om = rng.normal(0.0, 0.55, (8, 80))
+        om[:, :40] -= 0.45
+        om[:, 40:] += 0.45
+        om -= om.mean(1, keepdims=True)
+        th0 = rng.uniform(-np.pi, np.pi, (8, 80))
+        for name, idx in sets.items():
+            w = np.ones(E)
+            w[np.array(idx, dtype=int)] = 5.0
+            w *= E / w.sum()
+            R = [_d12_run(th0, om, eu, ev, w, k1, 2 * w.sum() / 80)[1].mean() for k1 in grid]
+            for t in (0.5, 0.65, 0.8):
+                got.setdefault((name, t), []).append(_d12_cross(grid, R, t))
+    mean = {key: float(np.nanmean(v)) if np.isfinite(v).any() else float("nan") for key, v in got.items()}
+    miss = {key: int(np.isnan(v).sum()) for key, v in got.items()}
+    for name in ("uniform", "kappa", "betweenness", "labels", "random"):
+        print(f"[E496/E497] {name:11s} K at R=0.5 {mean[name, 0.5]:.2f}, 0.65 {mean[name, 0.65]:.2f}, "
+              f"0.8 {mean[name, 0.8]:.2f} (not reached on {miss[name, 0.8]}/5 graphs)")
+    assert mean["kappa", 0.5] > 1.4 * mean["uniform", 0.5]
+    assert 0.0 < 1 - mean["kappa", 0.65] / mean["uniform", 0.65] < 0.3
+    assert miss["uniform", 0.8] >= 3 and miss["kappa", 0.8] == 0
+    assert mean["betweenness", 0.65] < 1.1 * mean["kappa", 0.65] and mean["labels", 0.65] < 1.15 * mean["kappa", 0.65]
+    assert mean["betweenness", 0.8] < 1.1 * mean["kappa", 0.8]
+
+    # E498: on the Observatory graph, other 15% reweightings do about what the curvature one does.
+    lab = json.loads((ROOT / "data" / "labs.json").read_text())
+    ids = {x["id"]: i for i, x in enumerate(lab["labs"])}
+    O = nx.Graph()
+    O.add_nodes_from(range(len(ids)))
+    O.add_edges_from((ids[u], ids[v]) for u, v in lab["cross"])
+    groups = {}
+    for i, x in enumerate(lab["labs"]):
+        groups.setdefault(x["c"], []).append(i)
+    for g in groups.values():
+        O.add_edges_from(zip(g, g[1:]))
+        if len(g) > 2:
+            O.add_edge(g[0], g[-1])
+    N, edges, eu, ev, w1, norm1, ti, tj, tk, norm2 = D12.build_simplicial_arrays(O)
+    kap = D12.ollivier_ricci_exact(O)
+    kap = np.array([kap[e] for e in edges])
+    E, n = len(edges), int(round(0.15 * len(edges)))
+    rng = np.random.default_rng(9)
+    om = rng.normal(0.0, 0.85, (20, N))
+    om -= om.mean(1, keepdims=True)
+    th0 = rng.uniform(-np.pi, np.pi, (20, N))
+    pick = np.random.default_rng(5)
+    sets = {"uniform": [], "kappa": np.argsort(kap)[:n]}
+    sets.update({f"random{i}": pick.choice(E, n, replace=False) for i in range(3)})
+    obs = {}
+    for K1 in (1.5, 2.5):
+        for name, idx in sets.items():
+            w = np.ones(E)
+            w[np.array(idx, dtype=int)] = 4.0
+            w *= E / w.sum()
+            obs[name, K1] = float(_d12_run(th0, om, eu, ev, w, K1, 2 * w.sum() / N, 450, 100)[1].mean())
+        rnd = np.mean([obs[f"random{i}", K1] for i in range(3)])
+        print(f"[E498] Observatory R at K1={K1}: uniform {obs['uniform', K1]:.3f}, kappa {obs['kappa', K1]:.3f}, random {rnd:.3f}")
+        assert obs["kappa", K1] > rnd - 0.01
+    assert abs(obs["kappa", 2.5] - obs["uniform", 2.5]) < 0.02
+
+    # E499: the saved backward branches never fall below 0.5, so the width was set by where the grid stops.
+    for sweep in (m4["sync_simplicial_k2_5"], m2["er_simplicial_k2_5"]):
+        assert sweep["bwd"][0]["R"] > 0.5 and sweep["K1_bwd_05"] == sweep["bwd"][0]["K1"]
+    Kg = np.arange(-4.0, 3.01, 0.25)
+    rng = np.random.default_rng(3)
+    om = rng.normal(0.0, 0.85, (4, N))
+    om -= om.mean(1, keepdims=True)
+    widths = {}
+    for K2 in (0.0, 5.0):
+        branch = []
+        for direction in (1, -1):
+            th = rng.uniform(-np.pi, np.pi, (4, N)) if direction == 1 else rng.normal(0.0, 0.05, (4, N))
+            R = []
+            for K1 in Kg[::direction]:
+                if direction == 1:
+                    th = th + rng.normal(0.0, 0.04, th.shape)
+                th, r = _d12_run(th, om, eu, ev, w1, K1, norm1, 380, 90, tri=(ti, tj, tk), K2=K2, norm2=norm2)
+                R.append(r)
+            branch.append(np.array(R[::direction]))
+        assert (branch[1][0] < 0.5).all()
+        widths[K2] = np.array([_d12_cross(Kg, branch[0][:, i], 0.5) - _d12_cross(Kg, branch[1][:, i], 0.5)
+                               for i in range(4)])
+        print(f"[E499] Observatory width, K2={K2}: " + ", ".join(f"{x:.2f}" for x in widths[K2]))
+    assert np.abs(widths[0.0]).max() < 0.5 and widths[5.0].min() > 1.9
+
+    # E500: the local-global gap on the two-community graph is larger without triangle coupling.
+    G = nx.stochastic_block_model([40, 40], [[0.24, 0.014], [0.014, 0.24]], seed=42)
+    _, _, eu, ev, w, norm1, ti, tj, tk, norm2 = D12.build_simplicial_arrays(G)
+    gap = {}
+    for K2 in (0.0, 5.0):
+        rng = np.random.default_rng(5)
+        om = rng.normal(0.0, 0.65, (8, 80))
+        om[:, :40] -= 0.55
+        om[:, 40:] += 0.55
+        om -= om.mean(1, keepdims=True)
+        th = rng.uniform(-np.pi, np.pi, (8, 80))
+        best = np.zeros(8)
+        for K1 in np.linspace(0.0, 5.5, 23):
+            th, _ = _d12_run(th + rng.normal(0.0, 0.04, th.shape), om, eu, ev, w, K1, norm1, 380, 90,
+                             tri=(ti, tj, tk), K2=K2, norm2=norm2)
+            z = np.exp(1j * th)
+            best = np.maximum(best, 0.5 * (np.abs(z[:, :40].mean(1)) + np.abs(z[:, 40:].mean(1))) - np.abs(z.mean(1)))
+        gap[K2] = float(best.mean())
+    print(f"[E500] largest local-global gap: no triangles {gap[0.0]:.2f}, K2=5 {gap[5.0]:.2f}")
+    assert gap[0.0] > gap[5.0]
+
+    # E501, E502: beta_1 does not decide trapping. Only edges enter these runs (K2 = 0).
+    def trapped(G, steps=650):
+        _, _, eu, ev, w, norm1, *_ = D12.build_simplicial_arrays(G)
+        n = G.number_of_nodes()
+        th = np.random.default_rng(1).uniform(-np.pi, np.pi, (120, n))
+        th, _ = _d12_run(th, np.zeros((120, n)), eu, ev, w, 4.0, norm1, steps, 1, 0.06)
+        rim = th[:, : min(n, 36)]
+        q = np.rint(np.angle(np.exp(1j * (np.roll(rim, -1, 1) - rim))).sum(1) / (2 * np.pi))
+        return 100.0 * float((q != 0).mean())
+
+    beta = lambda G: D12.hodge_betti1(G, D12.extract_triangles(G))["beta1"]
+    ring = nx.Graph()
+    ring.add_nodes_from(range(36))
+    ring.add_edges_from((i, (i + j) % 36) for i in range(36) for j in (1, 2))
+    assert beta(ring) == 1 and D12.hodge_betti1(ring, [])["beta1"] == 37
+    sparse_hub = ring.copy()
+    sparse_hub.add_edges_from((36, i) for i in range(0, 36, 6))
+
+    # A planar triangulated disk with the same rim size and no hub: concentric rings joined by triangles.
+    disk, prev, base = nx.Graph(), None, 0
+    for size in (36, 36, 36, 18, 9, 1):
+        cur = list(range(base, base + size))
+        base += size
+        if size > 1:
+            disk.add_edges_from((cur[i], cur[(i + 1) % size]) for i in range(size))
+        if prev is not None:
+            i = j = 0
+            P = len(prev)
+            disk.add_edge(prev[0], cur[0])
+            if size == 1:
+                disk.add_edges_from((u, cur[0]) for u in prev)
+                i, j = P, size
+            while i < P or j < size:
+                if j >= size or (i < P and (i + 1) / P <= (j + 1) / size):
+                    i += 1
+                else:
+                    j += 1
+                disk.add_edge(prev[i % P], cur[j % size])
+        prev = cur
+    assert nx.check_planarity(disk)[0] and beta(disk) == 0
+    assert disk.number_of_nodes() - disk.number_of_edges() + len(D12.extract_triangles(disk)) == 1
+
+    t_ring, t_hub, t_disk, t_c4 = trapped(ring), trapped(sparse_hub), trapped(disk, 1500), trapped(nx.cycle_graph(4))
+    print(f"[E501/E502] trapped: ring (beta1=1) {t_ring:.0f}%, hub on every 6th (beta1={beta(sparse_hub)}) {t_hub:.0f}%, "
+          f"hubless disk (beta1=0) {t_disk:.0f}%, 4-cycle (beta1={beta(nx.cycle_graph(4))}) {t_c4:.0f}%")
+    assert t_ring > 30 and t_hub > 30 and beta(sparse_hub) == 6 and t_disk > 20 and t_c4 == 0
+
+    # E503: the explorer's typed curvature means were not the saved ones.
+    assert (m1["kappa_or_bridge_mean"], m1["kappa_or_intra_mean"]) == (-0.7069, 0.0202)
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1078,4 +1306,5 @@ if __name__ == "__main__":
     d09_toric_threshold_and_winding()
     d10_e8_paradox_and_equal_rate()
     d11_complexity_saturation_and_controls()
+    d12_ricci_surgery_hysteresis_and_traps()
     print("\nAll discovery checks hold.")

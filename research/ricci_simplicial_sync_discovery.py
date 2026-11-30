@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """
 NeonAntigrav Research Discovery #12 (Labs #28 × #41 × #88 × #97 × #98 × #100):
-Discrete Ricci Curvature & Higher-Order Simplicial Synchronization:
-Negative-Curvature Bottlenecks, Explosive Hysteresis, Hodge β₁ Winding
-Obstructions, and Synchronization of the 100-Lab Observatory Graph.
+Ollivier-Ricci curvature, Kuramoto synchronization with triangle coupling, and
+winding states, on small graphs.
 
 Modules:
-  1. Exact Optimal-Transport Ollivier–Ricci Curvature (HiGHS LP) on Modular
-     SBM-80 Networks: Bottleneck Phase-Strain Prediction & Causal Curvature
-     Surgery (Pro-Ricci κ<0 vs Random vs Anti-Ricci κ>0).
-  2. Higher-Order Simplicial Kuramoto (1-edges K₁ + 2-simplices K₂):
-     Smooth 2nd-Order vs Violent 1st-Order Explosive Hysteresis across
-     Positive-Curvature (Triangle-Rich), Negative-Curvature (Triangle-Starved),
-     and Frustrated SBM-80 Chimera Geometries.
-  3. Exact 1-Hodge Laplacian L₁ = B₁ᵀB₁ + B₂B₂ᵀ & β₁ Topological Winding
-     Obstructions: Hollow Ring (β₁=1) vs Double-Ring (β₁=2) vs Filled Disk (β₁=0).
-  4. Self-Referential Capstone: Exact OT Ollivier–Ricci Curvature, Hodge β₁,
-     Explosive Simplicial Hysteresis & Pro-Ricci Surgery on all 100 Labs,
-     558 Edges, and 534 Triangles of the NeonAntigrav Observatory (Lab #100).
+  1. Ollivier-Ricci curvature (HiGHS LP) on an 80-node two-community graph, edge
+     phase strain, and reweighting 10% of edges at fixed total coupling.
+  2. Forward/backward K1 sweeps with a triangle term K2 on small-world, random
+     and two-community graphs.
+  3. 1-Hodge Laplacian beta_1 and winding states on a ring, two joined rings and
+     a ring with a hub.
+  4. The same measurements on the 100-node graph of lab links.
+
+CORRECTION, 2026-11-30 (ERRATA.md E496-E503; checks in errata/discovery_checks.py):
+  * "K_c" is the coupling where R first reaches a hand-chosen 0.65. At R=0.5 the
+    surgery RAISES it. Edge betweenness does about as well as curvature.
+  * The Module 2/4 widths are cut off where the backward sweep ends; no first-order
+    transition or curvature law is established.
+  * The two-community local-global gap is larger without the triangle term.
+  * "Filled disk" adds a hub joined to every node. Triangles do not enter Module 3
+    dynamics (K2=0), and beta_1 does not decide trapping.
+  * The lab-graph surgery does not test an "expander" explanation.
+The computations below are unchanged; only wording was edited.
 
 Exports: research/ricci_simplicial_sync_data.json
 """
@@ -435,13 +440,13 @@ def run_module2():
     sw_sbm_k2_5 = run_hysteresis_sweep(G_sbm, np.linspace(0.0, 5.5, 23), K2=5.0, rng=rng, omega=om_sbm, comm_split=40)
 
     print(f"  Pos-Curvature WS (κ̄={mean_k_pos:+.3f}, {len(t_pos)} tris):")
-    print(f"    K2=0.0 (Pairwise) : ΔK={sw_pos_k2_0['hysteresis_width']:.3f}, Area={sw_pos_k2_0['hysteresis_area']:.3f} (2nd-order continuous)")
-    print(f"    K2=5.5 (Simplicial): ΔK={sw_pos_k2_5['hysteresis_width']:.3f}, Area={sw_pos_k2_5['hysteresis_area']:.3f} (K_fwd={sw_pos_k2_5['K1_fwd_05']}, K_bwd={sw_pos_k2_5['K1_bwd_05']} EXPLOSIVE!)")
+    print(f"    K2=0.0 (Pairwise) : ΔK={sw_pos_k2_0['hysteresis_width']:.3f}, Area={sw_pos_k2_0['hysteresis_area']:.3f} (pairwise only)")
+    print(f"    K2=5.5 (Simplicial): ΔK={sw_pos_k2_5['hysteresis_width']:.3f}, Area={sw_pos_k2_5['hysteresis_area']:.3f} (K_fwd={sw_pos_k2_5['K1_fwd_05']}, K_bwd={sw_pos_k2_5['K1_bwd_05']})")
     print(f"  Neg-Curvature ER (κ̄={mean_k_neg:+.3f}, {len(t_neg)} tris):")
     print(f"    K2=5.5 (Simplicial): ΔK={sw_neg_k2_5['hysteresis_width']:.3f}, Area={sw_neg_k2_5['hysteresis_area']:.3f}")
     # Max frustration gap R_local - R_global on SBM-80
     max_frust = max(p["R_local"] - p["R"] for p in sw_sbm_k2_5["fwd"])
-    print(f"  SBM-80 Frustrated Chimera Trap (K2=5.0): max (R_local - R_global) = {max_frust:.4f}!")
+    print(f"  SBM-80 local-global gap (K2=5.0; larger with K2=0, E500): max (R_local - R_global) = {max_frust:.4f}!")
 
     return {
         "pos_ws_meta": {"mean_kappa_or": round(mean_k_pos, 4), "n_edges": G_pos.number_of_edges(), "n_triangles": len(t_pos)},
@@ -527,7 +532,7 @@ def run_module3():
 
     res_ring = test_winding(G_ring, [list(range(N))], "Hollow Ring (β₁=1)")
     res_fig8 = test_winding(G_fig8, [ring1, ring2], "Figure-Eight (β₁=2)")
-    res_disk = test_winding(G_disk, [list(range(N))], "Filled Disk (β₁=0)")
+    res_disk = test_winding(G_disk, [list(range(N))], "Ring + hub (β₁=0)")
 
     return {
         "hollow_ring": {"hodge": h_ring, "dynamics": res_ring},
@@ -602,7 +607,7 @@ def run_module4():
     K1_grid = np.linspace(-1.0, 4.0, 21)
     obs_k2_0 = run_hysteresis_sweep(G, K1_grid, K2=0.0, rng=rng, omega=omega)
     obs_k2_5 = run_hysteresis_sweep(G, K1_grid, K2=5.0, rng=rng, omega=omega)
-    print(f"  Observatory 100-Lab Sync: Pairwise (K2=0) ΔK={obs_k2_0['hysteresis_width']:.3f} vs Simplicial (534 Tris, K2=5) ΔK={obs_k2_5['hysteresis_width']:.3f} (Area={obs_k2_5['hysteresis_area']:.3f}!)")
+    print(f"  Observatory 100-Lab Sync: Pairwise (K2=0) ΔK={obs_k2_0['hysteresis_width']:.3f} vs Simplicial (534 Tris, K2=5) ΔK={obs_k2_5['hysteresis_width']:.3f} (Area={obs_k2_5['hysteresis_area']:.3f}; width cut off at the sweep edge, E499)")
 
     # Pro-Ricci Negative-Curvature Surgery on the 100-Lab Observatory!
     edges = sorted((min(u, v), max(u, v)) for u, v in G.edges())
@@ -678,6 +683,8 @@ def main():
         "module4_observatory_100": m4,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2))
+    print("\nNote (ERRATA.md E496-E503): the surgery effect depends on the chosen level R=0.65; "
+          "sweep widths are grid-limited; beta_1 does not decide winding traps.")
     print(f"\nDONE in {time.time()-t0:.1f}s -> wrote {OUT_JSON} ({OUT_JSON.stat().st_size:,} bytes)")
 
 
