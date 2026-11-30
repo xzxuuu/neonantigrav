@@ -17,7 +17,7 @@ Exact computational & algebraic verification of the unifying roof of modern math
   2. MONOIDAL STRING DIAGRAMS IN FdVect_C (TOPOLOGY = ALGEBRA)
      - Interchange Law: (g1 o f1) (x) (g2 o f2) = (g1 (x) g2) o (f1 (x) f2)
      - Snake / Zig-Zag Yanking Equations: (eps (x) I)(I (x) eta) = I_d
-       + Quantum Teleportation as exact topological snake yanking (fidelity = 1.0)
+       + The snake identity is one outcome (probability 1/4) of the teleportation protocol
      - Yang-Baxter Equation (Reidemeister III):
        (R (x) I)(I (x) R)(R (x) I) = (I (x) R)(R (x) I)(I (x) R)
        for both Kauffman-Jones Temperley-Lieb R(A) (all A in C*) and unitary Bell braid R_B!
@@ -34,6 +34,10 @@ Exact computational & algebraic verification of the unifying roof of modern math
        plus induced closure monad T(m) = k * ceil(m/k) idempotence T(T(m)) = T(m).
 """
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import itertools
 import math
 import random
@@ -420,6 +424,64 @@ def verify_adjunctions_and_monads():
     }
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['countNatural', 'CAT_C4', 'CAT_BZ3', 'adjunctionErrors', 'listUnitLaws', 'adjMul', 'adjEye', 'adjKron', 'evalMat', 'unitMat', 'adjDist'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const adj = x.adjunctionErrors([1, 2, -3, 4, 0.5, -1, 2, 2, 0, 1, -2, 3]);
+const wrong = x.unitMat(2).map(r => r.slice().reverse());
+const broken = x.adjDist(x.adjMul(x.evalMat(6), x.adjKron(wrong, x.adjEye(3))), x.adjEye(6));
+console.log(JSON.stringify({ c4: x.countNatural(x.CAT_C4), bz3: x.countNatural(x.CAT_BZ3), adj, adjBroken: broken,
+  unit: x.listUnitLaws([[1, 2], [3], []]) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page():
+    print("\n" + "=" * 78)
+    print("THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("category_yoneda_viz.html")
+    for gone in ["321 of 324", "fidelity = 1.000000", "0.00e+00", "Eckmann–Hilton", "stay invariant", ">id_T ✓<"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    assert page["c4"] == {"natural": 3, "total": 324} and page["bz3"] == {"natural": 3, "total": 27}, page
+    assert max(page["adj"].values()) < 1e-12
+    assert page["adjBroken"] > 0.5  # a wrong unit must fail the first triangle
+    assert page["unit"] == {"left": True, "right": True}
+    print(f"  page counts natural families: C4 {page['c4']['natural']}/{page['c4']['total']}, "
+          f"Z3 {page['bz3']['natural']}/{page['bz3']['total']}; triangle errors {page['adj']['tri1']:.1e}, {page['adj']['tri2']:.1e}")
+
+
 def main():
     print("=" * 74)
     print("LAB #72 — CATEGORY THEORY, STRING DIAGRAMS & THE YONEDA LEMMA")
@@ -452,6 +514,8 @@ def main():
     print(f"     List Monad tests    = {am['n_list_tests']}/{am['n_list_tests']} (assoc + left/right unit)")
     print(f"     Galois Adjunction   = {am['galois_checks']:,}/{am['galois_checks']:,} exact (ceil(m/k)<=n <=> m<=kn)")
     print(f"     Closure Idempotence = {am['closure_checks']:,}/{am['closure_checks']:,} exact (T(T(m)) = T(m))")
+
+    verify_page()
 
     print("\nALL LAB #72 CATEGORY THEORY, STRING DIAGRAM & YONEDA CHECKS PASSED ✓")
 

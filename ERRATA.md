@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70 and 71 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71 and 72 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -832,6 +832,17 @@ The step champions for 1–5 states, the 1,093 programs, the Kraft sum 0.8665, �
 | E278 | The toy machine’s Ω is “Martin-Löf random” and approached “uncomputably slowly” | Halting is decidable for this one-counter machine, so its Ω is computable; no halter needs more than 7 steps. The page now decides every program | Page, script, `data/` |
 | E279 | “True K(x)” of 12, 16, 40, 120 and 2,048 bits; random bits as “Chaitin Ω”, “incompressible” | K cannot be computed and the numbers were typed. The random bits are pseudo-random, not Ω. Counting gives at least 99.8% (not 99.90%) incompressible by 10 bits or more | Page, script |
 | E280 | The “π paradox” shows why K is uncomputable; the header runs BB(5) | π only shows that symbol statistics miss short rules. “Run To Halt” now runs the 5-state champion for all 47,176,870 steps | Page, script |
+
+### Lab 72 (Yoneda, string diagrams, adjunctions and monads)
+
+The Yoneda counts (3 of 324 and 3 of 27), the naturality squares, the interchange, snake, trace and Yang–Baxter identities, the Galois checks and the monad laws are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E281 | “3 / N” typed; “See why 321 of 324 maps fail!” on every preset | The page now counts the natural families itself and the note follows the preset (24 of 27 on ℤ₃) | Page, script |
+| E282 | “TRIANGLE IDENTITIES = 0.00e+00”, “‖Uncurry(Curry f) − f‖ = 0”, unit-law ticks | These were typed. The page now builds the matrices and checks the lists | Page, script |
+| E283 | Teleportation transmits with “fidelity = 1.000000”; deforming keeps contractions invariant; Eckmann–Hilton | The snake identity is one Bell outcome (probability 1/4); the slider moves only the drawing; the interchange law is functoriality of ⊗ | Page, script, `data/` |
+| E284 | Loop value −1/φ “connects directly to Fibonacci anyons”; meaning in an LLM “just as” Yoneda | Fibonacci anyons have +φ; −1/φ is its conjugate. The language comparison is an analogy | Page, `data/` |
 
 ### Concept pass on labs 1–8
 

@@ -134,7 +134,7 @@
       <span class="badge mono" style="background:rgba(52,211,153,0.14); color:var(--emerald); border:1px solid rgba(52,211,153,0.34);">TOPOLOGY = ALGEBRA · Nat(Hom(A,−), F) ≅ F(A)</span>
     </div>
     <p class="text-xs md:text-sm" style="color:var(--muted);">
-      Verify the Yoneda Lemma exhaustively over all 324 candidate transformations of a non-thin category, deform exact complex string diagrams (Snake Yanking, Interchange, Yang–Baxter R3 with Temperley–Lieb δ = −1/φ, Trace Loop ⊙) while watching tensor contractions stay invariant to 10⁻¹⁵, and explore Adjunctions (L ⊣ R) &amp; Monads (T = R ∘ L).
+      Check the Yoneda lemma on a small category by trying all 324 candidate transformations, compare the two sides of string-diagram identities (snake, interchange, Yang–Baxter, trace), and explore Adjunctions (L ⊣ R) &amp; Monads (T = R ∘ L).
     </p>
     <div class="flex flex-wrap gap-2" id="mainTabs">
       <button class="tab-btn active" data-tab="yoneda">Yoneda Lemma &amp; Naturality</button>
@@ -200,7 +200,7 @@
 
         <div class="pt-1 flex flex-wrap items-center gap-2">
           <button id="btnBreakNat" class="pill-btn danger">⚡ Perturb 1 Entry (Break Naturality)</button>
-          <span class="text-[11px]" style="color:var(--muted);">See why 321 of 324 maps fail!</span>
+          <span class="text-[11px]" style="color:var(--muted);" id="yonFailNote">…</span>
         </div>
       </div>
 
@@ -209,7 +209,7 @@
         <div class="text-[11px] font-bold uppercase tracking-wider mono" style="color:var(--muted);">NATURAL TRANSFORMATION COMPONENTS α_X : Hom(A, X) → F(X)</div>
         <div id="yonTable" class="space-y-1.5 text-xs mono"></div>
         <div class="text-[11px] pt-1" style="color:var(--muted);">
-          <strong>Yoneda Philosophy:</strong> An object A is completely determined (up to unique isomorphism) by the totality of morphisms into or out of it — just as an LLM token's meaning is determined by its relational web in semantic space!
+          <strong>Yoneda Philosophy:</strong> An object A is determined, up to unique isomorphism, by the morphisms out of it (or into it). Comparisons with word meaning being fixed by use are analogies, not consequences of the lemma.
         </div>
       </div>
     </div>
@@ -222,7 +222,7 @@
     <div class="lg:col-span-7 card p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs font-bold uppercase tracking-wider mono" style="color:var(--gold);">LIVE TOPOLOGICAL ISOTOPY · CONTINUOUS STRING DEFORMATION</span>
-        <span id="strErrBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">‖LHS − RHS‖_F = 0.00e+00</span>
+        <span id="strErrBadge" class="badge mono" style="background:rgba(52,211,153,0.15); color:var(--emerald); border:1px solid rgba(52,211,153,0.35);">…</span>
       </div>
       <canvas id="stringCanvas" style="height:355px;"></canvas>
       <div class="subcard p-3 space-y-2">
@@ -231,6 +231,7 @@
           <span id="lblIsoT" class="font-bold" style="color:var(--gold);">t = 0.00</span>
         </div>
         <input id="slIsoT" type="range" min="0" max="1" step="0.01" value="0.00" />
+          <p class="text-[11px] leading-snug mt-1" style="color:var(--muted);">The slider only moves the drawing. The two matrices compared are those of the start and end diagrams.</p>
       </div>
     </div>
 
@@ -324,6 +325,12 @@
 
 </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: category theory states a fact once, about arrows and how they compose, and it then holds wherever the pattern occurs.</strong> The three tabs show three such patterns; they are not computed from one another.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Yoneda.</strong> A theorem. Here it is checked by brute force on one small category and one functor, which illustrates it and does not prove it in general.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">String diagrams.</strong> Theorems about monoidal categories, shown with chosen matrices: both sides are computed and compared. The sliding animation is a drawing; the matrices are those of the two end diagrams.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Adjunctions and monads.</strong> Standard definitions, checked on small finite examples.</p>
+  </section>
 <script>
 (() => {
   // =========================================================================
@@ -460,6 +467,59 @@
     return { passCount, total: morphKeys.length, perMorph };
   }
 
+  // The adjunction (− ⊗ V) ⊣ Hom(V, −) written as matrices, dim U = 2, V = 3, W = 2
+  const adjMul = (a, b) => a.map(row => b[0].map((_, j) => row.reduce((s, x, k) => s + x * b[k][j], 0)));
+  const adjZeros = (r, c) => Array.from({ length: r }, () => new Array(c).fill(0));
+  const adjEye = n => { const m = adjZeros(n, n); for (let i = 0; i < n; i++) m[i][i] = 1; return m; };
+  const adjKron = (a, b) => {
+    const m = adjZeros(a.length * b.length, a[0].length * b[0].length);
+    a.forEach((ra, i) => ra.forEach((x, j) => b.forEach((rb, k) => rb.forEach((y, l) => { m[i * b.length + k][j * b[0].length + l] = x * y; }))));
+    return m;
+  };
+  const adjDist = (a, b) => Math.sqrt(a.reduce((s, row, i) => s + row.reduce((t, x, j) => t + (x - b[i][j]) ** 2, 0), 0));
+  const DV = 3;
+  // η_Z : Z → Hom(V, Z ⊗ V), basis of Hom(V, X) indexed by (v, x)
+  const unitMat = dz => { const m = adjZeros(DV * dz * DV, dz); for (let z = 0; z < dz; z++) for (let v = 0; v < DV; v++) m[v * dz * DV + z * DV + v][z] = 1; return m; };
+  // ε_Z : Hom(V, Z) ⊗ V → Z (evaluation)
+  const evalMat = dz => { const m = adjZeros(dz, DV * dz * DV); for (let v = 0; v < DV; v++) for (let z = 0; z < dz; z++) m[z][(v * dz + z) * DV + v] = 1; return m; };
+  function adjunctionErrors(vals) {
+    const dU = 2, dW = 2;
+    const tri1 = adjMul(evalMat(dU * DV), adjKron(unitMat(dU), adjEye(DV)));
+    const tri2 = adjMul(adjKron(adjEye(DV), evalMat(dW)), unitMat(DV * dW));
+    const f = [vals.slice(0, 6), vals.slice(6, 12)];
+    const curried = adjMul(adjKron(adjEye(DV), f), unitMat(dU));
+    const back = adjMul(evalMat(dW), adjKron(curried, adjEye(DV)));
+    return { tri1: adjDist(tri1, adjEye(6)), tri2: adjDist(tri2, adjEye(6)), roundTrip: adjDist(back, f) };
+  }
+  function listUnitLaws(list) {
+    const flat = xs => [].concat(...xs);
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return { left: same(flat([list]), list), right: same(flat(list.map(x => [x])), list) };
+  }
+
+  // Try every candidate family and keep those for which every square commutes
+  const natCache = {};
+  function countNatural(cat) {
+    if (natCache[cat.name]) return natCache[cat.name];
+    const idOf = {};
+    for (const [m, [X, Y]] of Object.entries(cat.morphs)) if (X === Y && cat.F[m].every((v, i) => v === i)) idOf[X] = idOf[X] || m;
+    const slots = [];
+    cat.objs.forEach(X => cat.homA[X].forEach(u => slots.push([X, u, cat.F[idOf[X]].length])));
+    const alpha = Object.fromEntries(cat.objs.map(X => [X, {}]));
+    let total = 0, natural = 0;
+    (function choose(k) {
+      if (k === slots.length) {
+        total++;
+        const r = checkNaturality(cat, alpha);
+        if (r.passCount === r.total) natural++;
+        return;
+      }
+      const [X, u, size] = slots[k];
+      for (let v = 0; v < size; v++) { alpha[X][u] = v; choose(k + 1); }
+    })(0);
+    return (natCache[cat.name] = { natural, total });
+  }
+
   function rebuildMorphBtns() {
     const cat = yonCatKey === 'c4' ? CAT_C4 : CAT_BZ3;
     if (!cat.inspectMorphs.includes(yonMorph)) yonMorph = cat.inspectMorphs[0];
@@ -527,7 +587,9 @@
     const sCol = seedCols[yonSeed];
 
     // Update KPIs & badges
-    document.getElementById('valYonCount').textContent = `3 / ${cat.totalCandidates}`;
+    const counted = countNatural(cat);
+    document.getElementById('valYonCount').textContent = `${counted.natural} / ${counted.total}`;
+    document.getElementById('yonFailNote').textContent = `Of ${counted.total} candidate families, ${counted.total - counted.natural} fail some square.`;
     document.getElementById('valYonSub').textContent = yonCatKey === 'c4'
       ? 'Exact |F(A)| = 3 bijection'
       : 'Exact ℤ₃ ↪ S₃ (Cayley Thm)';
@@ -838,10 +900,10 @@
       const err = matNormDiff(lhs, I2);
       return {
         dim: '2×2 in FdVect_ℂ',
-        eq: '(ε ⊗ I₂) ∘ (I₂ ⊗ η)  =  I₂   (Quantum Teleportation = Snake Yanking!)',
+        eq: '(ε ⊗ I₂) ∘ (I₂ ⊗ η)  =  I₂   (the identity behind teleportation)',
         err,
         html: renderMatrixHTML(lhs, 'Contracted Snake Matrix (ε ⊗ I₂)(I₂ ⊗ η) ≡ I₂', 'var(--emerald)'),
-        explain: 'Bending a wire with a Bell-pair cup η = |00⟩+|11⟩ and Bell-measurement cap ε = ⟨00|+⟨11| is topologically isotopic to a straight wire. Pulling the S-bend taut transmits an arbitrary state U|ψ⟩ with fidelity = 1.000000!'
+        explain: 'Bending a wire with a Bell-pair cup η = |00⟩+|11⟩ and Bell-measurement cap ε = ⟨00|+⟨11| is topologically isotopic to a straight wire. In teleportation this identity describes one outcome of the Bell measurement, which occurs with probability 1/4; the other three outcomes need a correction.'
       };
     }
     if (strMode === 'interchange') {
@@ -853,7 +915,7 @@
         eq: '(g₁ ∘ f₁) ⊗ (g₂ ∘ f₂)  =  (g₁ ⊗ g₂) ∘ (f₁ ⊗ f₂)',
         err,
         html: renderMatrixHTML(lhs, 'Exact 4×4 Kronecker Product (Invariant under vertical box slide)', 'var(--accent)'),
-        explain: 'Sliding boxes g₁ and f₂ vertically past each other changes the order of composition vs. tensor product, yet the 4×4 complex matrix is identically preserved (Eckmann–Hilton functoriality of ⊗).'
+        explain: 'Sliding boxes g₁ and f₂ vertically past each other changes the order of composition vs. tensor product, yet the 4×4 complex matrix is identically preserved (this is functoriality of ⊗ in both arguments).'
       };
     }
     if (strMode === 'ybe') {
@@ -883,7 +945,7 @@
         eq: '(R ⊗ I)(I ⊗ R)(R ⊗ I)  =  (I ⊗ R)(R ⊗ I)(I ⊗ R)   at A = e^(iπ/5)',
         err,
         html: renderMatrixHTML(lhs, '8×8 Braid Matrix R₁₂R₂₃R₁₂ ≡ R₂₃R₁₂R₂₃', 'var(--violet)'),
-        explain: 'Reidemeister III: sliding the middle worldline across a crossing preserves the exact 8×8 Temperley–Lieb / Jones braid matrix at A = e^(iπ/5), where the closed-loop factor δ = −A²−A⁻² = −0.618034 = −1/φ connects directly to Fibonacci Anyons (Lab #09) & Jones Knots (Lab #18)!'
+        explain: 'Reidemeister III: sliding the middle worldline across a crossing preserves the exact 8×8 Temperley–Lieb / Jones braid matrix at A = e^(iπ/5), where the closed-loop factor δ = −A²−A⁻² = −0.618034 = −1/φ appears. Fibonacci anyons have loop value +φ; −1/φ is its algebraic conjugate, and this choice is not their unitary theory.'
       };
     }
     // Trace = Loop (⊙)
@@ -1262,14 +1324,14 @@
       bottomEl.innerHTML =
         `<span style="color:var(--accent)">μ(T(μ)(x)) = ${fmt(end1)}</span>` +
         `<span style="color:var(--emerald)">≡ &nbsp; μ(μ_T(x)) = ${fmt(end2)}</span>`;
+      const unit = listUnitLaws(end1);
       metricsEl.innerHTML =
-        `<div class="subcard p-2"><div style="color:var(--muted)">Left Unit μ∘η_T</div><div class="font-bold text-sm" style="color:var(--emerald)">id_T ✓</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">Right Unit μ∘T(η)</div><div class="font-bold text-sm" style="color:var(--emerald)">id_T ✓</div></div>`;
+        `<div class="subcard p-2"><div style="color:var(--muted)">μ(η(x)) = x on this list</div><div class="font-bold text-sm" style="color:var(--emerald)">${unit.left ? '✓' : '✕'}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">μ(T(η)(x)) = x</div><div class="font-bold text-sm" style="color:var(--emerald)">${unit.right ? '✓' : '✕'}</div></div>`;
       expEl.textContent = 'The Free–Forgetful adjunction Free ⊣ U between Sets and Monoids induces the List Monad (T(X)=List(X), η(x)=[x], μ=flatten). Associativity means flattening inner lists first or outer lists first always produces the exact same sequence.';
     } else {
       // Tensor-Hom Currying Adjunction (- ⊗ V) ⊣ Hom(V, -) for dim(U,V,W) = (2,3,2)
       titleEl.textContent = 'TENSOR–HOM CURRYING · Hom(U ⊗ V, W) ≅ Hom(U, Hom(V, W))';
-      badgeEl.textContent = 'TRIANGLE IDENTITIES = 0.00e+00 ✓';
 
       // Deterministic pseudo-random 2x6 matrix f: U(2)⊗V(3) -> W(2)
       const vals = [];
@@ -1338,19 +1400,22 @@
         }
       }
 
+      const adj = adjunctionErrors(vals);
+      badgeEl.textContent = `triangle errors ${adj.tri1.toExponential(1)}, ${adj.tri2.toExponential(1)}`;
+
       // Triangle identity footer banner inside canvas
       ctx.fillStyle = pal.emerald;
       ctx.font = `700 ${9.5 * dpr}px ui-monospace, monospace`;
       ctx.textAlign = 'left';
-      ctx.fillText('✓ Triangle 1: (ε_{L(U)}) ∘ L(η_U) = I₆   ‖err‖_F = 0.00e+00', lx0, h - 38 * dpr);
-      ctx.fillText('✓ Triangle 2: R(ε_W) ∘ η_{R(W)} = I₆     ‖err‖_F = 0.00e+00', lx0, h - 20 * dpr);
+      ctx.fillText(`Triangle 1: (ε_{L(U)}) ∘ L(η_U) = I₆   ‖err‖ = ${adj.tri1.toExponential(1)}`, lx0, h - 38 * dpr);
+      ctx.fillText(`Triangle 2: R(ε_W) ∘ η_{R(W)} = I₆     ‖err‖ = ${adj.tri2.toExponential(1)}`, lx0, h - 20 * dpr);
 
       bottomEl.innerHTML =
         `<span style="color:var(--accent)">dim Hom(U⊗V, W) = 2×3×2 = 12</span>` +
-        `<span style="color:var(--emerald)">‖Uncurry(Curry(f)) − f‖_F = 0.00e+00</span>`;
+        `<span style="color:var(--emerald)">‖Uncurry(Curry(f)) − f‖ = ${adj.roundTrip.toExponential(1)}</span>`;
       metricsEl.innerHTML =
-        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 1 (εL∘Lη)</div><div class="font-bold text-sm" style="color:var(--emerald)">I₆ (0.00e+00)</div></div>` +
-        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 2 (Rε∘ηR)</div><div class="font-bold text-sm" style="color:var(--emerald)">I₆ (0.00e+00)</div></div>`;
+        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 1 (εL∘Lη) − I₆</div><div class="font-bold text-sm" style="color:var(--emerald)">${adj.tri1.toExponential(1)}</div></div>` +
+        `<div class="subcard p-2"><div style="color:var(--muted)">Triangle 2 (Rε∘ηR) − I₆</div><div class="font-bold text-sm" style="color:var(--emerald)">${adj.tri2.toExponential(1)}</div></div>`;
       expEl.textContent = 'The Tensor–Hom adjunction (− ⊗ V) ⊣ Hom(V, −) is the categorical soul of Currying in functional programming, dual spaces in linear algebra, and closed monoidal categories!';
     }
     ctx.restore();
