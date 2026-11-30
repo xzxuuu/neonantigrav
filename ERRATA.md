@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87 and 88 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 and 89 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1021,6 +1021,17 @@ The SIR first integral, the final-size equation, the herd threshold, the orderin
 | E348 | Typed drift 3.10e−13; peak read from a run cut off at t = 54 | The drift is computed and the run continues until the epidemic fades | Page |
 | E349 | “Verified” small-world curves and λ_max bars; “−58% path, 77% clustering”; “−61% vs −15%, 4.1×” | Curves and bars were typed, and the figures were single seeds. The page now averages 20 graphs: path 49%, clustering 87% at p = 0.05; hub removal −66%, random −16% | Page, script, `data/` |
 | E350 | Scale-free λ_max → ∞ presented as shown | A limit result quoted for infinite networks; a 120-node graph does not show it | Page, script |
+
+### Lab 89 (good and bad lattice bases, toy LWE and LLL)
+
+LLL’s behaviour, the Babai comparison, decryption at σ = 1.5, the failure of naive elimination and the 9×9 attack are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E351 | “Security verdict: SAFE PQ ZONE” for the n = 16 key; “PQ safe” band; “Goldilocks” | Plain LLL recovers the whole secret. The page now runs that attack on its own key on request | Page, script, `data/` |
+| E352 | At the default “H ≈ 0.015” and Babai fails “>98%” | At the default shear H ≈ 0.064; the failure rate is now computed on the page (about 96%) | Page, script |
+| E353 | “Fibonacci (det = −1)”; LLL gives a “near-orthogonal” basis | The determinant’s sign alternates with k; the reduced hexagonal basis meets at 60° | Page, script |
+| E354 | Typed bit-security bars (“ML-KEM-768 quantum ~2^186”, “128-bit PQ safe”), “Verified Python benchmarks”, LLL factor 1.0219ⁿ putting ML-KEM beyond reach | Nothing computed these. Replaced by measured success of this attack against n; security of real parameters is stated as a conjecture | Page, `data/` |
 
 ### Concept pass on labs 1–8
 

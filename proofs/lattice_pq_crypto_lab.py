@@ -2,28 +2,35 @@
 """
 Lab #89 — Lattice Post-Quantum Security: LWE, Babai Nearest-Plane & LLL Reduction
 ================================================================================
-Verifies core theorems & cryptographic primitives of Post-Quantum Lattice Security:
+Toy checks of lattice reduction and LWE.  Every key here is far too small to be
+secure; nothing here measures the security of ML-KEM or any real parameter set.
   1. Exact n-dimensional LLL basis reduction (Lenstra–Lenstra–Lovasz, delta = 3/4):
      - Fibonacci unimodular shear U in GL_2(Z) (|det U| = 1) destroys Hadamard ratio
-       from ~1.0 to < 0.015 while preserving the exact lattice L(B).
-     - LLL restores near-orthogonality (Hadamard ratio > 0.99), preserves |det B| to
+       from about 0.93 to < 0.02 while preserving the exact lattice L(B).
+     - LLL restores near-orthogonality (Hadamard ratio > 0.93), preserves |det B| to
        machine precision, and satisfies every size-reduction & Lovasz condition.
      - 8D skewed integer lattice LLL achieves Hermite factor ||b1|| / det^(1/8) < 1.25.
-  2. Babai Nearest-Plane CVP Trapdoor (GGH):
+  2. Babai Nearest-Plane CVP, good vs bad basis (GGH idea):
      - Bad (sheared public) basis Babai collapses (< 15% recovery at noise r = 0.35),
        while Good/LLL basis Babai tracks the Voronoi inradius with 100.0% recovery.
   3. Regev Learning With Errors (LWE) Cryptosystem (n=16, m=32, q=257):
      - Noise-free (sigma = 0): exact modular Gaussian elimination breaks secret s 100%.
-     - Goldilocks noise (sigma = 1.5): modular Gaussian elimination fails completely (0%),
+     - Goldilocks noise (sigma = 1.5): naive elimination on 16 samples fails,
        while legitimate LWE decryption succeeds 100% (500/500 trials).
      - Excess noise (sigma = 22.0): error wraps past +/- q/4, collapsing accuracy toward 50%.
   4. Kannan Embedding LLL Attack on Tiny LWE (n=4, m=8, q=97, sigma=1.0):
      - Builds the (m+1)-dimensional q-ary Kannan lattice and runs LLL to recover the
        exact secret error vector e and secret key s with 0 error — illustrating both how
-       lattice reduction breaks tiny parameters and why NIST ML-KEM scales to n=512..1024.
+       lattice reduction breaks tiny parameters.
+  5. The page code: its n=16 key is recovered by its own LLL attack (checked here in
+     exact integers), its success-by-size table, and its Babai failure rates.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -385,9 +392,69 @@ def test_4_kannan_lll_attack_tiny_lwe():
     print(f"  LLL recovered e     : {recovered_e.tolist()} (max coord err = {e_err})")
     print(f"  True secret key s   : {s_true.tolist()}")
     print(f"  Recovered key s     : {s_recovered.tolist()} (max coord err = {s_err})")
-    print(f"  -> TINY LWE CRACKED 100% BY LLL! (Why NIST ML-KEM uses n = 512 / 768 / 1024!)")
+    print(f"  -> TINY LWE CRACKED 100% BY LLL! (n=4 is a toy size)")
 
     assert e_err == 0 and s_err == 0
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['attackShare', 'ATTACK_TABLE', 'babaiFailShare', 'B_bad0', 'B_good0', 'lweKey', 'lweAttack', 't0Shear'];
+// this page calls its window.* handlers by bare name, as in a browser
+box.performance = { now: () => 0 };
+Object.assign(box, box.window); box.window = box;
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const table = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48].map(n => [n, x.attackShare(n, 20)]);
+const bad = x.babaiFailShare(x.B_bad0), good = x.babaiFailShare(x.B_good0);
+const key = x.lweKey, res = x.lweAttack(key.A, key.b, 257);
+console.log(JSON.stringify({ table, shown: x.ATTACK_TABLE, bad, good, A: key.A, b: key.b, s: key.s, rec: res.s, e: res.e, k: x.t0Shear }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, got = run_page("lattice_pq_crypto_viz.html")
+    for old in ("SAFE PQ ZONE", "186 ops", "2¹⁸⁶", "0.015", "det=−1", "near-orthogonality", "PQ SAFE", "GOLDILOCKS", "1.0219"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html
+    if got is None:
+        return None
+    assert got["shown"] == got["table"], (got["shown"], got["table"])
+    share = dict(got["table"])
+    assert share[16] == 1.0 and share[28] >= 0.9 and share[48] <= 0.1, share
+    q = 257
+    A, b, s, rec, e = got["A"], got["b"], got["s"], got["rec"], got["e"]
+    assert len(A) == 32 and len(A[0]) == 16
+    assert rec == s, "page attack did not recover the page key"
+    assert all((sum(a * x for a, x in zip(row, rec)) + ei - bi) % q == 0 for row, ei, bi in zip(A, e, b))
+    assert max(abs(v) for v in e) <= 8
+    assert 0.9 < got["bad"] < 0.98 and got["good"] == 0, (got["bad"], got["good"])
+    return got
 
 
 def main():
@@ -396,7 +463,13 @@ def main():
     test_3_regev_lwe()
     test_4_kannan_lll_attack_tiny_lwe()
     print("\n" + "=" * 72)
-    print("ALL LAB #89 LATTICE POST-QUANTUM PROOFS VERIFIED SUCCESSFULLY!")
+    pg = verify_page()
+    if pg:
+        print("5. Page code:")
+        print(f"   LLL recovers the page's n=16 key: {pg['rec'] == pg['s']}")
+        print(f"   attack success by n: {pg['table']}")
+        print(f"   Babai failures (k={pg['k']}): bad {100*pg['bad']:.1f}%  good {100*pg['good']:.1f}%")
+    print("ALL LAB #89 CHECKS PASSED")
     print("=" * 72)
 
 

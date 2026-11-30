@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab #89 — Lattice Post-Quantum Security: LWE, Babai &amp; LLL Reduction ⊙</title>
+  <title>Lab #89 — Lattices: Good and Bad Bases, LWE Noise, and LLL ⊙</title>
   <script src="../shared/tailwindcss.min.js"></script>
   <script src="../shared/lab-bridge.js"></script>
   <style>
@@ -134,21 +134,21 @@
           ● PHASE III · WAVE 9 · LAB #89 · NUMBER THEORY &amp; POST-QUANTUM CRYPTO
         </span>
         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">
-          Lattice Post-Quantum Security: LWE, Babai &amp; LLL Reduction
+          Lattices: Good and Bad Bases, LWE Noise, and LLL
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
         <span class="pill mono" style="color:var(--accent);">H(B) = (|det B| / Π‖bᵢ‖)^(1/n)</span>
         <span class="pill mono" style="color:var(--emerald);">LWE: b = A·s + e (mod q)</span>
-        <span class="pill mono" style="color:var(--violet);">LLL δ = 3/4 · Kannan Attack · ML-KEM</span>
+        <span class="pill mono" style="color:var(--violet);">LLL · Babai · toy LWE (not secure)</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        Shor's quantum algorithm breaks RSA and Elliptic Curves in polynomial time — so modern post-quantum cryptography (<strong style="color:var(--text);">NIST ML-KEM / Kyber</strong>) hides secrets inside high-dimensional integer lattices. Compare a <strong style="color:var(--rose);">razor-sheared public basis</strong> against an <strong style="color:var(--emerald);">LLL-reduced orthogonal basis</strong> in Babai CVP decoding, test <strong style="color:var(--gold);">Regev's Learning With Errors</strong> noise cliff, and watch live <strong style="color:var(--accent);">Kannan LLL</strong> crack tiny LWE!
+        A lattice has many bases. With short ones, finding the nearest lattice point is easy; with long skewed ones the same recipe fails. <strong>Learning With Errors</strong> hides a secret behind small noise, and the standard post-quantum schemes (ML-KEM) build on a structured version of it. Here the sizes are toys: <strong>LLL reduction recovers the secret</strong>, and you can watch it stop working as the size grows.
       </p>
       <div class="flex flex-wrap gap-2 mt-3">
         <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">2D Lattice, LLL &amp; Babai CVP ⊙</button>
         <button id="tabBtn1" class="tab-btn" onclick="switchTab(1)">Regev LWE Encrypt &amp; Noise Cliff</button>
-        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">Kannan LLL Attack &amp; PQ Barrier</button>
+        <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">LLL Attack vs Size</button>
       </div>
     </div>
 
@@ -160,7 +160,7 @@
             2D INTEGER LATTICE L(B) · CLICK ANYWHERE TO DROP NOISY CIPHERTEXT TARGET t = v + e
           </div>
           <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(52,211,153,0.4);">
-            BABAI TRAPDOOR ACTIVE
+            …
           </span>
         </div>
         <canvas id="cv0" width="840" height="490" style="cursor:crosshair;"></canvas>
@@ -179,7 +179,7 @@
             Lattice &amp; Unimodular Shear (U ∈ GL₂(ℤ), |det U| = 1)
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="preFib" class="ctrl-btn active" onclick="loadLatticePreset('fib')">★ Fibonacci (det=−1)</button>
+            <button id="preFib" class="ctrl-btn active" onclick="loadLatticePreset('fib')">★ Fibonacci shear</button>
             <button id="preA2" class="ctrl-btn" onclick="loadLatticePreset('a2')">A₂ Hexagonal</button>
             <button id="preSq" class="ctrl-btn" onclick="loadLatticePreset('sq')">Sheared ℤ² Grid</button>
             <button id="preExt" class="ctrl-btn" onclick="loadLatticePreset('ext')">Extreme Needle</button>
@@ -229,10 +229,11 @@
               <div class="text-[10px]" style="color:var(--muted);">Babai Decode Verdict</div>
               <div id="kpiBabai" class="mono text-sm font-bold" style="color:var(--emerald);">—</div>
             </div>
+              <div class="subcard p-2" style="grid-column:1 / -1"><div style="color:var(--muted)">Babai fails on 1000 random targets (noise 0.35): bad basis · current basis</div><div class="font-bold text-sm" id="kpiFail">—</div></div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Multiplying by any unimodular matrix <span class="mono" style="color:var(--text);">U ∈ GL₂(ℤ)</span> keeps every lattice point &amp; <span class="mono" style="color:var(--gold);">|det B|</span> identical, yet collapses the basis into a razor-thin needle (<span class="mono" style="color:var(--rose);">H ≈ 0.015</span>) where Babai fails <strong style="color:var(--rose);">&gt;98%</strong> of the time. <strong style="color:var(--emerald);">LLL (δ = 3/4)</strong> snaps it back to near-orthogonality!
-          </div>
+            Multiplying by an integer matrix with determinant ±1 keeps every lattice point and the cell area, but can make the basis long and skewed. Babai’s rounding then often picks the wrong point (the rate is measured above). <strong>LLL (δ = 3/4)</strong> returns a short basis; in the hexagonal lattice its vectors meet at 60°, not 90°.
+            </div>
         </div>
       </div>
     </div>
@@ -242,16 +243,16 @@
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--emerald);">
-            REGEV LWE MODULAR WHEEL (q = 257, n = 16, m = 32) &amp; NOISE PHASE CLIFF
+            REGEV LWE MODULAR WHEEL (q = 257, n = 16, m = 32) &amp; NOISE SWEEP
           </div>
-          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">GOLDILOCKS POST-QUANTUM REGIME</span>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">…</span>
         </div>
         <canvas id="cv1" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--emerald);">●</span> Valid Decrypt (|e·r| &lt; q/4 = 64.2)</span>
           <span><span style="color:var(--rose);">●</span> Wraparound Bit Error</span>
           <span><span style="color:var(--gold);">┄</span> ±q/4 Decision Boundary</span>
-          <span><span style="color:var(--accent);">━</span> LWE Decrypt Acc vs GF(257) Gauss Elim</span>
+          <span><span style="color:var(--accent);">━</span> Decrypt accuracy and naive elimination</span>
         </div>
       </div>
 
@@ -273,11 +274,12 @@
             <input id="slSigma" type="range" min="0" max="24" step="0.5" value="1.5" oninput="onSigmaSlider(this.value)" />
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button class="ctrl-btn" onclick="applySigmaPreset(0.0)">σ = 0 (Gauss Breaks!)</button>
-            <button class="ctrl-btn gold-btn" onclick="applySigmaPreset(1.5)">★ σ = 1.5 (Goldilocks)</button>
-            <button class="ctrl-btn" onclick="applySigmaPreset(10.0)">σ = 10.0 (Cliff)</button>
-            <button class="ctrl-btn" onclick="applySigmaPreset(22.0)">σ = 22.0 (Wrap Fail)</button>
+            <button class="ctrl-btn" onclick="applySigmaPreset(0.0)">σ = 0 (no noise)</button>
+            <button class="ctrl-btn gold-btn" onclick="applySigmaPreset(1.5)">★ σ = 1.5</button>
+            <button class="ctrl-btn" onclick="applySigmaPreset(10.0)">σ = 10.0</button>
+            <button class="ctrl-btn" onclick="applySigmaPreset(22.0)">σ = 22.0</button>
           </div>
+          <button class="ctrl-btn gold-btn w-full" id="btnLweAttack" onclick="runLweAttack()">Attack this key with LLL (33-dimensional lattice)</button>
           <button class="ctrl-btn emerald-btn w-full" onclick="runLweExperiment(true)">⚡ Generate Fresh Keys &amp; Run 120 Trials</button>
         </div>
 
@@ -295,17 +297,17 @@
               <div id="kpiLweErr" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">GF(257) Gauss Attack</div>
+              <div class="text-[10px]" style="color:var(--muted);">Naive elimination</div>
               <div id="kpiGauss" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Security Verdict</div>
+              <div class="text-[10px]" style="color:var(--muted);">LLL attack on this key</div>
               <div id="kpiLweSec" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Without noise (<span class="mono" style="color:var(--rose);">σ = 0</span>), exact Gaussian elimination over <span class="mono">GF(257)</span> recovers all 16 secret coordinates instantly. Adding tiny error (<span class="mono" style="color:var(--emerald);">σ = 1.5</span>) destroys linear algebra completely (<strong style="color:var(--emerald);">0/16</strong>) while <span class="mono">v − u·s = e·r + μ⌊q/2⌋</span> decrypts at <strong style="color:var(--emerald);">100%</strong>!
-          </div>
+            With no noise (σ = 0), elimination recovers all 16 secret coordinates. With σ = 1.5 that naive method fails, and decryption (<span>v − u·s = e·r + μ⌊q/2⌋</span>) still works. That does <strong>not</strong> make the key safe: press the attack button. LLL looks for the short error vector and finds the whole secret at this size.
+            </div>
         </div>
       </div>
     </div>
@@ -315,16 +317,15 @@
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--violet);">
-            LIVE 9×9 KANNAN LLL CRACK ON TINY LWE (n=4, q=97) &amp; POST-QUANTUM ML-KEM BARRIER
+            9×9 LLL ATTACK (n=4, q=97) · HOW OFTEN PLAIN LLL SUCCEEDS AS n GROWS (q=257)
           </div>
-          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);">TINY LWE CRACKED IN-BROWSER ✓</span>
+          <span id="t2StatusPill" class="pill mono" style="color:var(--emerald);">…</span>
         </div>
         <canvas id="cv2" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
           <span><span style="color:var(--rose);">●</span> Raw Kannan Basis ‖bᵢ*‖</span>
           <span><span style="color:var(--emerald);">●</span> After LLL (δ=0.99) — Reveals Short [e; 1]</span>
-          <span><span style="color:var(--gold);">▬</span> Classical BKZ-Sieve (0.292β)</span>
-          <span><span style="color:var(--accent);">▬</span> Quantum Sieve (0.265β)</span>
+          <span>Bars: share of 20 random keys recovered exactly</span>
         </div>
       </div>
 
@@ -336,10 +337,6 @@
           <button class="ctrl-btn gold-btn w-full" onclick="runKannanAttack()">
             ⚡ Roll Fresh Tiny LWE (n=4, m=8, q=97) &amp; Crack via LLL
           </button>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="btnSecBoth" class="ctrl-btn active" onclick="setPqMode('both')">Classical + Quantum</button>
-            <button id="btnSecQuant" class="ctrl-btn" onclick="setPqMode('quantum')">Quantum Threat Focus</button>
-          </div>
           <div class="p-2.5 rounded-lg mono text-[11px] space-y-1" style="background:var(--panel);border:1px solid var(--border);">
             <div style="color:var(--muted);">True Secret s: <span id="outTrueS" style="color:var(--text);">—</span></div>
             <div style="color:var(--muted);">LLL Cracked s: <span id="outCrackS" style="color:var(--emerald);">—</span></div>
@@ -350,34 +347,27 @@
 
         <div class="subcard p-3 space-y-2">
           <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted);">
-            Verified Python Proof Benchmarks
+            This attack
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">8D LLL Hermite</div>
-              <div class="mono text-sm font-bold" style="color:var(--emerald);">92.2 → 0.817</div>
-            </div>
-            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Kannan 9×9 Swaps</div>
-              <div id="kpiKannanSwaps" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
-            </div>
-            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">ML-KEM-768 Quantum</div>
-              <div class="mono text-sm font-bold" style="color:var(--gold);">~2¹⁸⁶ ops</div>
-            </div>
-            <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">RSA-2048 vs Shor</div>
-              <div class="mono text-sm font-bold" style="color:var(--rose);">BROKEN (Poly)</div>
-            </div>
+          <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
+            <div class="text-[10px]" style="color:var(--muted);">LLL swaps on the 9×9 lattice</div>
+            <div id="kpiKannanSwaps" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Kannan embedding places <span class="mono" style="color:var(--gold);">[e; 1]</span> as a uniquely short vector inside a <span class="mono">(m+1)</span>-D q-ary lattice. LLL cracks <span class="mono">n=4</span> in milliseconds, yet LLL's approximation factor grows as <span class="mono" style="color:var(--accent);">1.0219ⁿ</span> — pushing <strong style="color:var(--emerald);">ML-KEM-512/768/1024</strong> beyond classical &amp; quantum reach!
+            The embedding makes <span class="mono">[e; 1]</span> an unusually short vector of an (m+1)-dimensional lattice, and LLL finds it. As n grows this plain attack stops succeeding. Real schemes use n = 512 and more; that no efficient attack exists there is a <strong>conjecture</strong>, and nothing on this page measures it (stronger reductions such as BKZ go further than LLL).
           </div>
         </div>
       </div>
     </div>
 
   </div>
+
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: lattice cryptography rests on short vectors being hard to find. In low dimension they are easy: LLL finds them. The third tab shows that stop being true for this method as the dimension grows.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Proved.</strong> A determinant ±1 change of basis keeps the lattice; LLL terminates with a basis whose first vector is within a guaranteed factor of the shortest. <strong style="color:var(--text)">Measured here.</strong> Babai failure rates and attack success on random toy keys.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Conjectured, not shown.</strong> That large LWE instances resist all attacks, classical and quantum. Every key on this page is far too small to be secure.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs.</strong> The 2D picture is an illustration of why basis quality matters. The second and third are LWE keys and the same attack at different sizes; no 2D picture is used in them.</p>
+  </section>
 
   <script>
   (() => {
@@ -454,31 +444,86 @@
       return { Bs, mu, nsq };
     }
 
-    function lllReduce(B_in, delta = 0.75, maxIter = 20000) {
+    // LLL on column vectors with incrementally updated Gram-Schmidt data (Cohen, Algorithm 2.6.3)
+    function lllReduce(B_in, delta = 0.75, maxIter = 2000000) {
       const B = B_in.map(col => Float64Array.from(col));
       const n = B.length;
-      const d = B[0].length;
-      let { Bs, mu, nsq } = gramSchmidt(B);
+      const gs = gramSchmidt(B);
+      const mu = gs.mu, nsq = Float64Array.from(gs.nsq);
       let k = 1, swaps = 0, iters = 0;
-      while (k < n && iters < maxIter) {
-        iters++;
-        for (let j = k - 1; j >= 0; j--) {
-          if (Math.abs(mu[k][j]) > 0.5) {
-            const qInt = Math.round(mu[k][j]);
-            for (let r = 0; r < d; r++) B[k][r] -= qInt * B[j][r];
-            ({ Bs, mu, nsq } = gramSchmidt(B));
-          }
-        }
-        if (nsq[k] >= (delta - mu[k][k - 1] * mu[k][k - 1]) * nsq[k - 1]) {
+      const reduce = (k, j) => {
+        if (Math.abs(mu[k][j]) <= 0.5) return;
+        const c = Math.round(mu[k][j]), bk = B[k], bj = B[j];
+        for (let r = 0; r < bk.length; r++) bk[r] -= c * bj[r];
+        mu[k][j] -= c;
+        for (let i = 0; i < j; i++) mu[k][i] -= c * mu[j][i];
+      };
+      while (k < n && iters++ < maxIter) {
+        reduce(k, k - 1);
+        const m = mu[k][k - 1];
+        if (nsq[k] >= (delta - m * m) * nsq[k - 1]) {
+          for (let j = k - 2; j >= 0; j--) reduce(k, j);
           k++;
-        } else {
-          const tmp = B[k]; B[k] = B[k - 1]; B[k - 1] = tmp;
-          swaps++;
-          ({ Bs, mu, nsq } = gramSchmidt(B));
-          k = Math.max(k - 1, 1);
+          continue;
         }
+        const tot = nsq[k] + m * m * nsq[k - 1], m2 = m * nsq[k - 1] / tot;
+        nsq[k] = nsq[k - 1] * nsq[k] / tot;
+        nsq[k - 1] = tot;
+        [B[k - 1], B[k]] = [B[k], B[k - 1]];
+        for (let j = 0; j < k - 1; j++) { const t = mu[k - 1][j]; mu[k - 1][j] = mu[k][j]; mu[k][j] = t; }
+        mu[k][k - 1] = m2;
+        for (let i = k + 1; i < n; i++) {
+          const t = mu[i][k];
+          mu[i][k] = mu[i][k - 1] - m * t;
+          mu[i][k - 1] = t + m2 * mu[i][k];
+        }
+        swaps++;
+        k = Math.max(k - 1, 1);
       }
-      return { B, swaps, nsq };
+      return { B, swaps, nsq, done: k >= n };
+    }
+
+    // primal embedding attack: find the short error e with b = A s + e (mod q), then s
+    function lweAttack(A, b, q) {
+      const m = A.length, n = A[0].length;
+      // bring the columns to [I; A'] form on n pivot rows
+      const C = Array.from({ length: n }, (_, c) => A.map(row => modNorm(row[c], q)));
+      const pivots = [];
+      for (let c = 0; c < n; c++) {
+        let p = 0;
+        while (p < m && (pivots.includes(p) || C[c][p] === 0)) p++;
+        if (p === m) return { ok: false, s: null, e: null };
+        pivots.push(p);
+        const inv = modInv(C[c][p], q);
+        C[c] = C[c].map(v => (v * inv) % q);
+        for (let d = 0; d < n; d++) if (d !== c && C[d][p] !== 0) { const f = C[d][p]; C[d] = C[d].map((v, r) => modNorm(v - f * C[c][r], q)); }
+      }
+      const basis = C.map(col => [...col.map(v => (v > q / 2 ? v - q : v)), 0]);
+      for (let r = 0; r < m; r++) if (!pivots.includes(r)) { const col = new Array(m + 1).fill(0); col[r] = q; basis.push(col); }
+      basis.push([...b, 1]);
+      const res = lllReduce(basis, 0.99);
+      let best = null;
+      for (const v of res.B) if (Math.abs(Math.round(v[m])) === 1) {
+        const e = Array.from(v.slice(0, m), x => Math.round(x * v[m]) || 0);
+        if (!best || norm2(e) < norm2(best)) best = e;
+      }
+      if (!best) return { ok: false, s: null, e: null };
+      const s = gaussElimModQ(A, b.map((v, i) => modNorm(v - best[i], q)), q);
+      return { ok: s !== null, s, e: best, swaps: res.swaps };
+    }
+
+    // share of random instances (q = 257, σ = 1.5, m = 2n) whose secret plain LLL recovers exactly
+    function attackShare(n, trials) {
+      let wins = 0;
+      for (let t = 0; t < trials; t++) {
+        const rng = makeRng(70000 + 100 * n + t), q = 257;
+        const A = Array.from({ length: 2 * n }, () => Array.from({ length: n }, () => Math.floor(rng() * q)));
+        const s = Array.from({ length: n }, () => Math.floor(rng() * q));
+        const b = A.map(row => modNorm(row.reduce((acc, v, j) => acc + v * s[j], Math.round(randn(rng) * 1.5)), q));
+        const res = lweAttack(A, b, q);
+        if (res.s && res.s.every((v, j) => v === s[j])) wins++;
+      }
+      return wins / trials;
     }
 
     function babai2D(b1, b2, target) {
@@ -777,6 +822,19 @@
       ctx.restore();
     }
 
+    // share of 1000 random noisy lattice points that Babai rounding gets wrong
+    function babaiFailShare(basis) {
+      const rng = makeRng(8902), g = B_good0;
+      let miss = 0;
+      for (let t = 0; t < 1000; t++) {
+        const i = Math.floor(rng() * 11) - 5, j = Math.floor(rng() * 11) - 5, th = rng() * 2 * Math.PI;
+        const v = [i * g[0][0] + j * g[1][0], i * g[0][1] + j * g[1][1]];
+        const got = babai2D(basis[0], basis[1], [v[0] + 0.35 * Math.cos(th), v[1] + 0.35 * Math.sin(th)]);
+        if (Math.hypot(got[0] - v[0], got[1] - v[1]) > 1e-4) miss++;
+      }
+      return miss / 1000;
+    }
+
     function drawTab0() {
       const cv = document.getElementById('cv0');
       const ctx = cv.getContext('2d');
@@ -998,6 +1056,7 @@
       ctx.fillText('H(B): ' + H_bad.toFixed(4) + ' → ' + H_cur.toFixed(4) + '  |  θ = ' + angCur.toFixed(1) + '°', 22, 49);
 
       // Update KPI cards
+      document.getElementById('kpiFail').textContent = (100 * babaiFailShare(B_bad0)).toFixed(0) + '% · ' + (100 * babaiFailShare(B_cur0)).toFixed(0) + '%';
       document.getElementById('kpiHadamard').textContent = H_bad.toFixed(3) + ' → ' + H_cur.toFixed(3);
       document.getElementById('kpiDet').textContent = detCur.toFixed(4) + ' (exact)';
       document.getElementById('kpiAngle').textContent = angCur.toFixed(1) + '° (' + t0Swaps + ' swaps)';
@@ -1100,6 +1159,14 @@
       runLweExperiment(false);
     };
 
+    let lweKey = null, lweAttackRes = null;
+    window.runLweAttack = function() {
+      const res = lweAttack(lweKey.A, lweKey.b, LWE_Q);
+      const got = res.s ? res.s.filter((v, j) => v === lweKey.s[j]).length : 0;
+      lweAttackRes = { got, s: res.s };
+      drawTab1();
+    };
+
     window.runLweExperiment = function(freshSeed) {
       if (freshSeed) lweSeed = (lweSeed + 137) % 99991;
       const rng = makeRng(lweSeed + Math.round(lweSigma * 10));
@@ -1112,6 +1179,8 @@
         return modNorm(sum, LWE_Q);
       });
 
+      lweKey = { A, b, s };
+      lweAttackRes = null;
       const sGuess = gaussElimModQ(A, b, LWE_Q);
       lweGaussMatches = sGuess ? sGuess.filter((v, j) => v === s[j]).length : 0;
 
@@ -1247,17 +1316,10 @@
       ctx.fillStyle = P.text;
       ctx.font = '700 12.5px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('GOLDILOCKS NOISE CLIFF: LWE vs GAUSS ATTACK', px0 + pw * 0.5, 30);
+      ctx.fillText('DECRYPTION AND NAIVE ELIMINATION AGAINST σ', px0 + pw * 0.5, 30);
 
-      // Goldilocks shaded band (sigma 1.0 to 5.0)
       const xOfSig = s => px0 + (s / 24.0) * pw;
       const yOfPct = p => py0 + ph - (p / 100.0) * ph;
-      ctx.fillStyle = 'rgba(52,211,153,0.10)';
-      ctx.fillRect(xOfSig(1.0), py0, xOfSig(5.0) - xOfSig(1.0), ph);
-      ctx.fillStyle = P.emerald;
-      ctx.font = '700 10.5px ui-monospace, monospace';
-      ctx.fillText('PQ SAFE', (xOfSig(1.0) + xOfSig(5.0)) * 0.5, py0 + 16);
-
       // Grid lines
       ctx.strokeStyle = P.grid;
       ctx.lineWidth = 1;
@@ -1331,9 +1393,9 @@
       ctx.textAlign = 'left';
       ctx.font = '700 10.5px ui-monospace, monospace';
       ctx.fillStyle = P.accent;
-      ctx.fillText('━ LWE Decrypt Acc', px0 + pw - 186, py0 + 27);
+      ctx.fillText('● decrypt accuracy', px0 + pw - 186, py0 + 27);
       ctx.fillStyle = P.rose;
-      ctx.fillText('━ GF(257) Gauss Attack', px0 + pw - 186, py0 + 47);
+      ctx.fillText('■ naive elimination', px0 + pw - 186, py0 + 47);
 
       // Update KPI cards
       document.getElementById('kpiLweAcc').textContent = accPct.toFixed(1) + '% (' + okCount + '/120)';
@@ -1344,39 +1406,29 @@
 
       const secEl = document.getElementById('kpiLweSec');
       const pill1 = document.getElementById('t1StatusPill');
-      if (lweSigma === 0) {
-        secEl.textContent = 'CRACKED (σ=0!)';
+      if (!lweAttackRes) {
+        secEl.textContent = lweSigma === 0 ? 'No noise: broken' : 'Not attacked yet';
+        secEl.style.color = 'var(--muted)';
+      } else if (lweAttackRes.got === LWE_N) {
+        secEl.textContent = 'BROKEN: 16/16 recovered';
         secEl.style.color = 'var(--rose)';
-        pill1.textContent = 'ZERO NOISE — GAUSSIAN ELIM BREAKS SECRET 100%!';
-        pill1.style.color = 'var(--rose)';
-      } else if (accPct >= 98 && lweGaussMatches <= 2) {
-        secEl.textContent = 'SAFE PQ ZONE ✓';
-        secEl.style.color = 'var(--emerald)';
-        pill1.textContent = 'GOLDILOCKS LWE · 100% DECRYPT & 0% GAUSS RECOVERY ✓';
-        pill1.style.color = 'var(--emerald)';
       } else {
-        secEl.textContent = 'NOISE WRAP FAIL';
+        secEl.textContent = 'This LLL run failed (' + lweAttackRes.got + '/16)';
         secEl.style.color = 'var(--gold)';
-        pill1.textContent = 'EXCESS NOISE — ERROR WRAPS PAST ±q/4 WALL!';
-        pill1.style.color = 'var(--gold)';
       }
-      ctx.textAlign = 'left';
+      pill1.textContent = (accPct >= 98 ? 'DECRYPTION WORKS' : 'NOISE TOO LARGE: DECRYPTION ERRORS') + ' · n = 16 is a toy, not a secure size';
+      pill1.style.color = accPct >= 98 ? 'var(--accent)' : 'var(--gold)';
     }
 
     // =========================================================================
-    // TAB 2: LIVE 9x9 KANNAN EMBEDDING LLL ATTACK & PQ BARRIER
+    // TAB 2: 9x9 LLL ATTACK AND SUCCESS AGAINST SIZE
     // =========================================================================
     let kannanSeed = 8904;
-    let pqMode = 'both';
+    // [n, share of 20 random keys recovered]: from attackShare(), regenerated by the proof script
+    const ATTACK_TABLE = [[4, 1], [8, 1], [12, 1], [16, 1], [20, 1], [24, 1], [28, 1], [32, 0.8], [36, 0.7], [40, 0.25], [44, 0.1], [48, 0]];
     let kannanData = null;
 
-    window.setPqMode = function(mode) {
-      pqMode = mode;
-      document.getElementById('btnSecBoth').classList.toggle('active', mode === 'both');
-      document.getElementById('btnSecQuant').classList.toggle('active', mode === 'quantum');
-      drawTab2();
-    };
-
+    
     window.runKannanAttack = function() {
       const n = 4, m = 8, q = 97;
       let success = false;
@@ -1457,7 +1509,8 @@
         document.getElementById('outCrackS').textContent = '[' + kannanData.recS.join(', ') + '] ✓';
         document.getElementById('outTrueE').textContent = '[' + kannanData.eTrue.join(', ') + ']';
         document.getElementById('outCrackE').textContent = '[' + kannanData.recE.join(', ') + '] ✓';
-        document.getElementById('kpiKannanSwaps').textContent = kannanData.swaps + ' (' + kannanData.dtMs.toFixed(1) + 'ms)';
+        document.getElementById('kpiKannanSwaps').textContent = kannanData.swaps;
+        document.getElementById('t2StatusPill').textContent = 'n = 4 KEY RECOVERED EXACTLY (toy size)';
       }
       drawTab2();
     };
@@ -1558,107 +1611,30 @@
         ctx.fillText('‖[e;1]‖ = ' + kannanData.gsAfter[0].toFixed(2) + ' → Exact s Recovered', lx0 + 28, Math.max(ly0 + 46, y0v - 20));
       }
 
-      // RIGHT: Post-Quantum Bit-Security Comparison (RSA-2048 vs Tiny LWE vs NIST ML-KEM)
-      const rx0 = splitX + 114, ry0 = 64, rw = W - rx0 - 32, rh = H - 130;
+      // RIGHT: share of random keys recovered by plain LLL, from the table below
+      const rx0 = splitX + 52, ry0 = 64, rw = W - rx0 - 24, rh = H - 130;
       ctx.fillStyle = P.text;
       ctx.font = '700 12px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('POST-QUANTUM SECURITY BARRIER (log₂ OPS)', rx0 + rw * 0.42, 30);
-
-      const schemes = [
-        { name: 'Tiny LWE n=4', sub: 'Kannan LLL', cls: 14, qnt: 14, col: P.rose },
-        { name: 'RSA-2048', sub: 'Shor QFT #10', cls: 112, qnt: 30, col: P.rose },
-        { name: 'ECDSA-256', sub: 'Shor ECDLP', cls: 128, qnt: 28, col: P.rose },
-        { name: 'ML-KEM-512', sub: 'NIST Cat 1', cls: 143, qnt: 130, col: P.emerald },
-        { name: 'ML-KEM-768', sub: 'NIST Cat 3 ★', cls: 207, qnt: 186, col: P.accent },
-        { name: 'ML-KEM-1024', sub: 'NIST Cat 5', cls: 272, qnt: 247, col: P.violet }
-      ];
-
-      const maxBits = 300;
-      const xOfBits = b => rx0 + (b / maxBits) * rw;
-
-      // Grid lines & 128-bit NIST Quantum Security Threshold
-      for (let b = 0; b <= 300; b += 60) {
-        const xx = xOfBits(b);
-        ctx.strokeStyle = P.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(xx, ry0); ctx.lineTo(xx, ry0 + rh); ctx.stroke();
-        ctx.fillStyle = P.muted;
-        ctx.font = '600 10px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(b + 'b', xx, ry0 + rh + 18);
+      ctx.fillText('KEYS RECOVERED BY PLAIN LLL (q=257, σ=1.5, m=2n)', rx0 + rw / 2, 30);
+      ctx.font = '600 10px ui-monospace, monospace';
+      for (let p = 0; p <= 100; p += 25) {
+        const yy = ry0 + rh - p / 100 * rh;
+        ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(rx0, yy); ctx.lineTo(rx0 + rw, yy); ctx.stroke();
+        ctx.fillStyle = P.muted; ctx.textAlign = 'right'; ctx.fillText(p + '%', rx0 - 6, yy + 4);
       }
-
-      // 128-bit quantum security floor line
-      const x128 = xOfBits(128);
-      ctx.save();
-      ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = P.emerald;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x128, ry0 - 6); ctx.lineTo(x128, ry0 + rh); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = P.emerald;
-      ctx.font = '700 10px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('128-bit PQ Safe', x128, ry0 - 12);
-
-      const rowH = rh / schemes.length;
-      schemes.forEach((sc, idx) => {
-        const yMid = ry0 + idx * rowH + rowH * 0.5;
-        ctx.textAlign = 'right';
-        ctx.fillStyle = P.text;
-        ctx.font = '700 11px ui-monospace, monospace';
-        ctx.fillText(sc.name, rx0 - 10, yMid - 2);
-        ctx.fillStyle = P.muted;
-        ctx.font = '600 9.5px ui-monospace, monospace';
-        ctx.fillText(sc.sub, rx0 - 10, yMid + 12);
-
-        if (pqMode === 'both') {
-          // Classical bar (top)
-          const cw = (sc.cls / maxBits) * rw;
-          ctx.fillStyle = 'rgba(245,158,11,0.32)';
-          ctx.strokeStyle = P.gold;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(rx0, yMid - 14, Math.max(4, cw), 12, 3);
-          ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'left';
-          ctx.fillStyle = P.gold;
-          ctx.font = '700 9.5px ui-monospace, monospace';
-          ctx.fillText(sc.cls + 'b', rx0 + cw + 5, yMid - 5);
-
-          // Quantum bar (bottom)
-          const qw = (sc.qnt / maxBits) * rw;
-          const qCol = sc.qnt < 100 ? P.rose : P.accent;
-          ctx.fillStyle = sc.qnt < 100 ? 'rgba(251,113,133,0.45)' : 'rgba(56,189,248,0.45)';
-          ctx.strokeStyle = qCol;
-          ctx.beginPath();
-          ctx.roundRect(rx0, yMid + 1, Math.max(4, qw), 12, 3);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = qCol;
-          ctx.fillText(sc.qnt < 40 ? sc.qnt + 'b (BROKEN)' : sc.qnt + 'b', rx0 + qw + 5, yMid + 10);
-        } else {
-          // Single thick quantum bar
-          const qw = (sc.qnt / maxBits) * rw;
-          const qCol = sc.qnt < 100 ? P.rose : sc.col;
-          ctx.fillStyle = sc.qnt < 100 ? 'rgba(251,113,133,0.52)' : 'rgba(56,189,248,0.45)';
-          ctx.strokeStyle = qCol;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.roundRect(rx0, yMid - 10, Math.max(4, qw), 20, 4);
-          ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'left';
-          ctx.fillStyle = qCol;
-          ctx.font = '700 10.5px ui-monospace, monospace';
-          ctx.fillText(sc.qnt < 40 ? '2^' + sc.qnt + ' (BROKEN!)' : '2^' + sc.qnt + ' ops ✓', rx0 + qw + 6, yMid + 4);
-        }
+      const bw = rw / ATTACK_TABLE.length;
+      ATTACK_TABLE.forEach(([n, share], i) => {
+        const x = rx0 + i * bw + 4, hh = share * rh;
+        ctx.fillStyle = P.accent;
+        ctx.fillRect(x, ry0 + rh - hh, bw - 8, Math.max(1.5, hh));
+        ctx.textAlign = 'center'; ctx.fillStyle = P.text;
+        ctx.fillText(Math.round(share * 100) + '%', x + (bw - 8) / 2, ry0 + rh - hh - 6);
+        ctx.fillStyle = P.muted; ctx.fillText('n=' + n, x + (bw - 8) / 2, ry0 + rh + 18);
       });
-
-      ctx.textAlign = 'center';
       ctx.fillStyle = P.muted;
-      ctx.font = '700 11px ui-monospace, monospace';
-      ctx.fillText('Effective Attack Complexity (Bits of Security)', rx0 + rw * 0.5, ry0 + rh + 40);
-      ctx.textAlign = 'left';
+      ctx.fillText('secret length n (lattice dimension 2n+1)', rx0 + rw / 2, ry0 + rh + 36);
     }
 
     // =========================================================================
