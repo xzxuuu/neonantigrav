@@ -2,30 +2,26 @@
 """
 Lab #94 — Penrose Conformal Diagrams, Causal Horizons & Hawking Radiation
 =========================================================================
-Exact General Relativity & Quantum Field Theory in Curved Spacetime verification:
-  1. Conformal Compactification & Null Light-Cone Invariance:
-     - Minkowski diamond (T, R) = ((atan(t+r) +- atan(t-r))/2): exact conformal
-       metric identity -dT^2 + dR^2 = Omega^2(-dt^2 + dr^2) to < 1e-15; all null
-       geodesics map to exact 45-degree lines (|dR/dT| = 1, err 0.00e+00).
-     - Maximally extended Schwarzschild-Kruskal Penrose diagram (Regions I-IV):
-       singularity r = 0 maps to the exact horizontal spacelike boundary T_P = pi/2
-       (err < 1e-15); verifies non-traversability of the Einstein-Rosen bridge
-       through the bifurcation sphere (0, 0).
-  2. Exact Radial Free-Fall Proper Time vs Distant Schwarzschild Time:
-     - Probe dropped from rest at r_0 = 6M (M = 1): RK4 integration of dr/dtau matches
-       exact cycloid formula tau_hor = 14.374646 and tau_sing = pi*sqrt(27) = 16.324190
-       to < 1e-9, while distant coordinate time t(r) diverges logarithmically as r -> 2M+
-       with surface gravity kappa = 1/(4M) redshift rate.
-  3. Hawking Radiation, First Law, Stefan-Boltzmann & Exact Page Time:
-     - Verifies First Law dM = T_H * dS_BH (exact residual 0.00e+00).
-     - Verifies Planck-Hawking Bogoliubov spectrum <n_w> = 1/(exp(w/T_H) - 1):
-       Wien peak x_max = 2.821439372122 (err < 1e-12) and exact integral
-       int_0^inf x^3/(e^x - 1) dx = pi^4/15 (err < 1e-13).
-     - Verifies Hawking evaporation M(t) = M_0*(1 - t/t_evap)^(1/3) (RK4 err < 1e-10)
-       and exact Page time t_Page / t_evap = 1 - 1/(2*sqrt(2)) = 64.644661%!
+Checks of the page's relativity and of the numbers quoted beside it:
+  1. Conformal map: the radial 2D metric identity for the atan compactification; the
+     Kruskal form -(32 M^3/r) e^(-r/2M) du dv equals Schwarzschild (finite differences);
+     r = 0 sits at U_P + V_P = pi/2. (Region III is unreachable from I because causal
+     curves cannot decrease v; that is a one-line argument, not a numerical test.)
+  2. Radial fall from r0 = 6M: tau_hor = 14.826921 M, tau_sing = pi*sqrt(27) = 16.324194 M;
+     closed-form Schwarzschild time against direct integration; the falling clock's rate.
+  3. Semiclassical formulas (Hawking temperature, Planck integrals, M(t) for dM/dt ~ -1/M^2)
+     and bookkeeping for the turnover of an ASSUMED Page curve: 1 - 2^(-3/2) = 64.64% if the
+     radiation carries exactly the entropy the hole loses; about 53.8% with Page's quoted
+     factor 1.4847 for real emission. No radiation entropy is computed from a quantum state.
+  4. The page: its radius, free-fall times, Hawking-ray endpoints and readouts.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -55,16 +51,17 @@ def test_1_conformal_penrose_and_kruskal():
         rel_err = float(np.max(np.abs(J.T @ eta @ J - Omega2 * eta))) / Omega2
         max_metric_err = max(max_metric_err, rel_err)
 
-        # Outgoing null ray dr = +dt -> dU = 0 -> dR = dT => slope = 1.0 exactly!
-        dt = 1e-5
-        dU_null = math.atan(u) - math.atan(u)
-        dV_null = math.atan(v + 2.0 * dt) - math.atan(v)
-        slope = (0.5 * (dV_null - dU_null)) / (0.5 * (dV_null + dU_null))
-        max_null_err = max(max_null_err, abs(slope - 1.0))
+        # the same Jacobian from finite differences of the map itself
+        def TR(t_, r_):
+            U, V = math.atan(t_ - r_), math.atan(t_ + r_)
+            return np.array([0.5 * (V + U), 0.5 * (V - U)])
+        h = 1e-5
+        Jn = np.column_stack([(TR(t + h, r) - TR(t - h, r)) / (2 * h), (TR(t, r + h) - TR(t, r - h)) / (2 * h)])
+        max_null_err = max(max_null_err, float(np.max(np.abs(Jn - J))) / Omega2 ** 0.5)
 
-    print(f"  Minkowski Conformal Metric -dT^2+dR^2 = Omega^2(-dt^2+dr^2): rel err = {max_metric_err:.2e}")
-    print(f"  Null Geodesic 45-deg Invariance |dR/dT - 1| = {max_null_err:.2e} (EXACT!)")
-    assert max_metric_err < 1e-10 and max_null_err == 0.0
+    print(f"  Radial Minkowski metric -dT^2+dR^2 = Omega^2(-dt^2+dr^2): rel err = {max_metric_err:.2e}")
+    print(f"  Jacobian used vs finite differences of the atan map: {max_null_err:.2e}")
+    assert max_metric_err < 1e-10 and max_null_err < 1e-6
 
     # (b) Kruskal-Szekeres Schwarzschild Penrose Diagram: singularity r = 0 -> T_P = pi/2
     # Interior singularity satisfies u_K * v_K = 1 (with u_K > 0, v_K > 0)
@@ -76,21 +73,21 @@ def test_1_conformal_penrose_and_kruskal():
     print(f"  Schwarzschild Singularity r=0 (u_K*v_K=1) -> horizontal T_P = pi/2: max err = {sing_err:.2e}")
     assert sing_err < 1e-15
 
-    # (c) Einstein-Rosen bridge non-traversability check:
-    # Region I is {X_P > 0, |T_P| < pi/2 - X_P}; Region III is {X_P < 0, |T_P| < pi/2 + X_P}.
-    # Any future-directed causal curve from (T_0, X_0) in Region I obeys X_P(T) >= X_0 - (T - T_0).
-    # Wait: minimum X_P reachable at T_P = pi/2 (singularity) from past null infinity (T_0 = -pi/2 + eps, X_0 = pi/2)
-    # is X_min = pi/2 - (pi/2 - (-pi/2 + eps)) = -pi/2 + eps, wait: in Region I the past horizon is T_P = -X_P!
-    # At T_0 = -X_0 (just inside Region I, X_0 in (0, pi/2)), a left-moving light ray has X_P(T) = X_0 - (T - (-X_0)) = -T.
-    # It hits the bifurcation sphere (0, 0) at T = 0, and for ALL T > 0 has T_P = -X_P > |X_P| -> strictly inside Region II!
-    for x0 in [0.1, 0.5, 1.0, 1.5]:
-        t0 = -x0 + 1e-6  # strictly in Region I (above past horizon T = -X)
-        # Left-moving null ray: X(T) = x0 - (T - t0) = -T + 1e-6
-        # When X(T) crosses 0 (attempting to enter Region III where X < 0), what is T?
-        t_cross = x0 + t0  # = 1e-6 > 0!
-        # Region III requires T < -|X| = 0 at X = 0 -> strictly impossible since t_cross > 0 (Region II!)
-        assert t_cross > 0.0
-    print("  Einstein-Rosen Wormhole Non-Traversability: every causal ray from Region I enters Region II (0 reach Region III!)")
+    # (c) Kruskal coordinates (M = 1): ds^2 = -(32/r) e^(-r/2) du dv reproduces Schwarzschild
+    def uv_of(t, r):
+        a = math.sqrt(r / 2 - 1)
+        return np.array([-a * math.exp((r - t) / 4), a * math.exp((r + t) / 4)])
+    worst = 0.0
+    for t, r in [(0.3, 2.5), (-1.7, 3.0), (2.0, 6.0)]:
+        h = 1e-5
+        dt_ = (uv_of(t + h, r) - uv_of(t - h, r)) / (2 * h)
+        dr_ = (uv_of(t, r + h) - uv_of(t, r - h)) / (2 * h)
+        C = -(32 / r) * math.exp(-r / 2)
+        f = 1 - 2 / r
+        g_tt, g_rr, g_tr = C * dt_[0] * dt_[1], C * dr_[0] * dr_[1], C * 0.5 * (dt_[0] * dr_[1] + dt_[1] * dr_[0])
+        worst = max(worst, abs(g_tt / -f - 1), abs(g_rr * f - 1), abs(g_tr))
+    print(f"  Kruskal metric pulled back to (t, r) vs Schwarzschild: worst error {worst:.2e}")
+    assert worst < 1e-6
 
 
 def test_2_radial_infall_proper_vs_coord():
@@ -154,19 +151,36 @@ def test_2_radial_infall_proper_vs_coord():
     print(f"  Distant coord time Δt(2M+1e-3 -> 2M+1e-6) = {dt_log:.6f}M vs 2M ln 10^3 = {dt_asymp:.6f}M (err {100*asymp_rel_err:.4f}%)")
     assert err_hor < 1e-13 and err_sing < 1e-13 and asymp_rel_err < 1e-3
 
+    # closed-form Schwarzschild time against dt/dtau = E / (1 - 2M/r) integrated in eta
+    E = math.sqrt(1 - 2 * M / r0)
+    a = math.sqrt(r0 / (2 * M) - 1)
+    for frac in (0.3, 0.7, 0.95):
+        eta_end = frac * eta_hor
+        n = 20000
+        es = (np.arange(n) + 0.5) * eta_end / n
+        rs = 0.5 * r0 * (1 + np.cos(es))
+        dtau = math.sqrt(r0 ** 3 / (8 * M)) * (1 + np.cos(es))
+        t_num = float(np.sum(E / (1 - 2 * M / rs) * dtau) * eta_end / n)
+        h_ = math.tan(eta_end / 2)
+        t_closed = 2 * M * math.log((a + h_) / (a - h_)) + 2 * M * a * (eta_end + r0 / (4 * M) * (eta_end + math.sin(eta_end)))
+        assert abs(t_num / t_closed - 1) < 1e-6, (t_num, t_closed)
+    print("  Closed-form t(eta) matches direct integration; falling clock at r = 3M: "
+          f"dtau/dt = {(1 - 2/3) / E:.3f} (a static clock there: {math.sqrt(1/3):.3f})")
+
 
 def test_3_hawking_radiation_and_page_time():
     print("\n" + "=" * 74)
-    print("3. HAWKING RADIATION, FIRST LAW, PLANCK SPECTRUM & EXACT PAGE TIME")
+    print("3. HAWKING RADIATION, FIRST LAW, PLANCK SPECTRUM & TURNOVER BOOKKEEPING")
     print("=" * 74)
 
-    # (a) First Law of Black Hole Thermodynamics (Planck units: T_H = 1/(8*pi*M), S_BH = 4*pi*M^2)
+    # (a) T_H = kappa/2pi from f(r) = 1 - 2M/r, and S = area/4: then T dS = dM
     for M in [0.5, 1.0, 10.0, 100.0]:
-        T_H = 1.0 / (8.0 * math.pi * M)
-        dS_dM = 8.0 * math.pi * M
-        first_law_err = abs(T_H * dS_dM - 1.0)
-        assert first_law_err < 1e-15
-    print("  First Law dM = T_H * dS_BH (kappa = 1/(4M), T_H = kappa/(2*pi)): exact residual = 0.00e+00 ✓")
+        h = 1e-6 * M
+        kappa = 0.5 * ((1 - 2 * M / (2 * M + h)) - (1 - 2 * M / (2 * M - h))) / (2 * h)
+        S = lambda m: 4 * math.pi * (2 * m) ** 2 / 4
+        first_law_err = abs(kappa / (2 * math.pi) * (S(M + h) - S(M - h)) / (2 * h) - 1.0)
+        assert first_law_err < 1e-5
+    print("  kappa from f'(2M)/2 and S = A/4 satisfy dM = (kappa/2pi) dS (numerical derivatives)")
 
     # (b) Bogoliubov-Hawking Planck Spectrum: Wien peak & Stefan-Boltzmann pi^4/15
     # Spectral radiance I(x) ~ x^3 / (e^x - 1) maximized where 3*(1 - e^{-x}) = x
@@ -224,17 +238,87 @@ def test_3_hawking_radiation_and_page_time():
     t_evap_sun_yr = (5120.0 * math.pi * (G ** 2) * (M_sun ** 3)) / (hbar * (c ** 4)) / (365.25 * 86400.0)
 
     print(f"  Evaporation ODE M(0.95 t_evap): RK4 = {M_cur:.10f} vs exact = {M_exact_end:.10f} (err = {evap_err:.2e})")
-    print(f"  Exact Page Time: t_Page / t_evap = 1 - 1/(2*sqrt(2)) = {100*t_page_exact/t_evap:.6f}% (S_BH ratio = {S_ratio_page:.12f}, err {page_err:.2e})")
+    beta = 1.4847  # Page (2013), quoted: radiation entropy produced per unit of entropy lost
+    t_page_real = 1.0 - (beta / (1.0 + beta)) ** 1.5
+    print(f"  With the quoted factor beta = {beta}: turnover at {100*t_page_real:.2f}% of the lifetime")
+    assert abs(t_page_real - 0.5381) < 2e-4
+    print(f"  Half the horizon entropy gone: t / t_evap = 1 - 1/(2*sqrt(2)) = {100*t_page_exact/t_evap:.6f}% (S_BH ratio = {S_ratio_page:.12f}, err {page_err:.2e})")
     print(f"  1 M_sun Black Hole: T_H = {T_sun:.3e} K (<< 2.725 K CMB!), t_evap = {t_evap_sun_yr:.2e} years!")
     assert evap_err < 1e-10 and page_err < 1e-15
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+let rays = [], start = null;
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p]
+  : p === 'moveTo' ? (x, y) => { start = [x, y]; }
+  : p === 'lineTo' ? (x, y) => { if (t.strokeStyle === '#f59e0b' && t.lineWidth === 1.4) rays.push([start, [x, y]]); }
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', checked: true, width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {},
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 840, height: 490 }) });
+const box = { addEventListener() {}, setInterval: () => 1, clearInterval() {},
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={radiusFromUV,infallAt,horizonEta};' + src.slice(end), box);
+const x = box.x, out = {};
+out.radius = [-300, -5, -0.4, 0, 0.3, 0.9, 0.999].map(uv => [uv, x.radiusFromUV(uv)]);
+out.fall = [3, 6, 10].map(r0 => { const e = x.horizonEta(r0), p = x.infallAt(r0, 0.7 * e);
+  box.onR0Slider(String(r0)); return { r0, hor: x.infallAt(r0, e).tau, pill: el('t1StatusPill').textContent, p }; });
+box.setSpacetime('evap'); rays = []; box.drawTab0();
+out.rays = rays.map(([a, b]) => [a, b].map(([sx, sy]) => [(sx - 840 * 0.30) / 170, (490 * 0.56 - sy) / 170]));
+out.mass = []; for (const pct of [50, 64.64]) { box.setEvapPreset(pct); out.mass.push([pct, el('kpiEvapSbh').textContent, el('t2StatusPill').textContent]); }
+console.log(JSON.stringify(out));
+"""
+
+
+def test_4_page():
+    print("\n" + "=" * 74)
+    print("4. THE PAGE AGAINST THIS SCRIPT")
+    print("=" * 74)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "penrose_hawking_horizons_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    for uv, rr in p["radius"]:
+        back = -(rr / 2 - 1) * math.exp(rr / 2)
+        assert abs(back - uv) < 1e-9 * max(1, abs(uv)), (uv, rr, back)
+    print(f"  radius readout inverts u v = -(r/2M - 1) e^(r/2M) at {len(p['radius'])} points")
+    for f in p["fall"]:
+        r0 = f["r0"]
+        pref = math.sqrt(r0 ** 3 / 8)
+        eh = math.acos(4 / r0 - 1)
+        want = f"τ_hor = {pref*(eh+math.sin(eh)):.2f}M · τ_sing = {pref*math.pi:.2f}M"
+        assert f["pill"] == want, (f["pill"], want)
+        q = f["p"]
+        assert abs(q["rate"] - (1 - 2 / q["r"]) / math.sqrt(1 - 2 / r0)) < 1e-12
+    print("  free-fall pill and falling-clock rate agree at r0 = 3, 6, 10")
+    assert len(p["rays"]) == 4
+    for a, b in p["rays"]:
+        assert abs((b[1] - a[1]) - (b[0] - a[0])) < 1e-9 and sum(b) <= 1.6 + 1e-9
+    print("  four Hawking rays are at 45 degrees and stop on future null infinity")
+    for pct, s_bh, pill in p["mass"]:
+        want = 100 * (1 - pct / 100) ** (2 / 3)
+        assert s_bh.startswith(f"{want:.1f}%") and f"{want:.1f}%" in pill, (s_bh, pill)
+    print("  evaporation readouts agree with (1 - t/t_evap)^(2/3)")
 
 
 def main():
     test_1_conformal_penrose_and_kruskal()
     test_2_radial_infall_proper_vs_coord()
     test_3_hawking_radiation_and_page_time()
+    test_4_page()
     print("\n" + "=" * 74)
-    print("ALL LAB #94 PENROSE HORIZONS & HAWKING RADIATION PROOFS VERIFIED!")
+    print("ALL LAB #94 CHECKS PASSED")
     print("=" * 74)
 
 

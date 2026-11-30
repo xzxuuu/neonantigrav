@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 and 93 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93 and 94 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1082,6 +1082,20 @@ The Taylor–Green benchmark, the conservation of energy and enstrophy without v
 | E374 | 2D flows invert energy “into Jupiter’s Great Red Spot” | The spot’s origin is not established and nothing here models it | Page |
 
 Added: a control run with advection switched off, beside the live k_E.
+
+### Lab 94 (black-hole horizons and evaporation)
+
+The Kruskal diagram and its four regions, the free-fall times from 6M, the redshift laws, the Hawking temperature, the Planck integrals and M(t) are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E375 | “Approx Radius r” for the event P | The formula did not invert the Kruskal relation (3.17M shown for 2.37M). The radius is now exact | Page, script |
+| E376 | A static “τ_hor = 14.83M · τ_sing = 16.32M” and paragraph; a clock rate √(1−2M/r) beside the falling astronaut | They held only at r₀=6, and that rate is a static clock’s. All now follow the slider; the falling rate is (1−2M/r)/√(1−2M/r₀) | Page, script |
+| E377 | Distant time from a coarse sum; “Jump to r = 2M” | Closed form now; the button lands on 2M | Page, script |
+| E378 | Evaporating diagram: Hawking rays, event P | Three rays ran past future null infinity and P could be put outside the spacetime. Past cone and constant-t curves, which the controls promised, are drawn | Page, script |
+| E379 | “Exact Page Time 64.64%”, “S_BH = 50.0% S₀” as a fixed pill, “information returning”, “island phase” | 64.64% is when half the horizon entropy is gone in an assumed curve; with Page’s factor for real emission it is about 53.8%. Nothing computes islands or information | Page, script, `data/` |
+| E380 | Every light ray at 45° | Radial rays; angles are suppressed | Page |
+| E381 | Script “verifies” non-traversability, a 45° test and a first law | The first could not fail, the second was x − x, the third multiplied two typed expressions. Replaced; docstring τ_hor was 14.37, not 14.83 | Script |
 
 ### Concept pass on labs 1–8
 
