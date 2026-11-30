@@ -2,26 +2,22 @@
 """
 Lab #96 — Lattice Gauge Theory (Z2 & U(1) Wilson Loops & Confinement)
 =====================================================================
-Exact local gauge invariance, analytical 2D confinement, and live 2D/3D Metropolis
-Monte Carlo verification of Wilson's Lattice Gauge Theory (1974):
-  1. Exact Local Gauge Invariance (Z2 & U(1) on 2D lattice):
-     - Random site gauge transforms U_mu(x) -> g(x) U_mu(x) g^dag(x+mu) scramble
-       ~50% of Z2 links and 100% of U(1) link angles while leaving EVERY plaquette,
-       Wilson action, and rectangular Wilson loop W(R,T) invariant to 0.00e+00 (Z2)
-       and < 1e-15 (U(1))!
-  2. Exact 2D U(1) & Z2 Area Law, Linear Quark Potential & Creutz Ratios:
-     - 12x12 Metropolis Monte Carlo matches exact analytical plaquette <U_p> = I1(b)/I0(b)
-       for U(1) and tanh(b) for Z2, and verifies Wilson loop area law
-       <W(R,T)> = exp(-sigma * R * T) & Creutz ratio chi(R,T) -> exact string tension sigma!
-  3. 3D Z2 Lattice Gauge Theory Confinement <-> Deconfinement Transition (8x8x8 MC):
-     - Exact Kramers-Wannier / Wegner duality sinh(2*beta_c)*sinh(2*J_c) = 1.000000
-       (err < 1e-15) predicts critical coupling beta_c = 0.761413 from 3D Ising J_c = 0.221655!
-     - 8x8x8 3D Metropolis sweep across beta = 0.30..1.15 confirms sharp confinement
-       (Area Law, <U_p> ~ 0.30..0.55, W(2,2) < 0.15) -> deconfinement transition
-       (Perimeter Law, <U_p> > 0.96, W(2,2) > 0.88, vanishing Creutz string tension)!
+Checks of the page's lattice gauge theory:
+  1. Local gauge invariance (Z2 and U(1), 2D): loops unchanged while links change.
+  2. 12x12 2D U(1) Metropolis against the exact plaquette I1/I0 and string tension; both
+     are printed at both couplings, including the less accurate ones.
+  3. 8x8x8 3D Z2 Metropolis at the page's seven couplings: plaquette, W(2,2) and the Creutz
+     ratio chi(2,2) with jackknife error. beta_c follows from Wegner duality and the
+     numerical 3D Ising J_c = 0.2216546. Confinement in SU(3) QCD is not addressed.
+  4. The page: its 3D table equals this run, its gauge readouts, its breaking distance.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -213,25 +209,32 @@ def run_3d_z2_mc(L: int, beta: float, n_therm: int, n_meas: int, seed: int):
                 U[mu] = np.where(flip, -U[mu], U[mu])
 
     def measure():
-        # Average plaquette & 2x2 Wilson loop across all 3 planes
-        p_vals = []
-        w22_vals = []
+        # plaquette, 1x2 and 2x2 Wilson loops averaged over the three planes
+        total = np.zeros(3)
         for (a, b) in ((0, 1), (1, 2), (2, 0)):
             pl = U[a] * np.roll(U[b], -1, axis=a) * np.roll(U[a], -1, axis=b) * U[b]
-            p_vals.append(float(np.mean(pl)))
-            w22 = pl * np.roll(pl, -1, axis=a) * np.roll(pl, -1, axis=b) * np.roll(np.roll(pl, -1, axis=a), -1, axis=b)
-            w22_vals.append(float(np.mean(w22)))
-        return sum(p_vals) / 3.0, sum(w22_vals) / 3.0
+            w12 = pl * np.roll(pl, -1, axis=a)
+            w21 = pl * np.roll(pl, -1, axis=b)
+            w22 = w12 * np.roll(w12, -1, axis=b)
+            total += [pl.mean(), 0.5 * (w12.mean() + w21.mean()), w22.mean()]
+        return total / 3.0
 
     for _ in range(n_therm):
         sweep()
-    ps, w22s = [], []
+    vals = []
     for _ in range(n_meas):
         sweep()
-        p, w = measure()
-        ps.append(p)
-        w22s.append(w)
-    return float(np.mean(ps)), float(np.mean(w22s))
+        sweep()
+        vals.append(measure())
+    v = np.array(vals)
+    blocks = v.reshape(10, -1, 3).mean(axis=1)
+
+    def chi(m):  # Creutz ratio -ln( W22 W11 / W12^2 )
+        return -math.log(m[2] * m[0] / m[1] ** 2)
+
+    jk = [chi((blocks.sum(axis=0) - blocks[i]) / 9) for i in range(10)]
+    p, _, w22 = v.mean(axis=0)
+    return float(p), float(w22), chi(v.mean(axis=0)), float(math.sqrt(9 * np.var(jk)))
 
 
 def test_3_3d_z2_deconfinement_and_duality():
@@ -246,26 +249,74 @@ def test_3_3d_z2_deconfinement_and_duality():
     assert duality_err < 1e-14
     print(f"  Wegner 3D Ising Duality: J_c = {J_c_3d_ising:.7f} -> beta_c = {beta_c:.6f} (sinh*sinh = {duality_prod:.15f}, err {duality_err:.2e})")
 
-    betas = [0.35, 0.55, 0.76, 0.90, 1.15]
+    betas = [0.25, 0.35, 0.55, 0.68, 0.76, 0.90, 1.15]
     results = {}
     for idx, b in enumerate(betas):
-        p_avg, w22_avg = run_3d_z2_mc(8, b, n_therm=90, n_meas=90, seed=9610 + idx)
-        results[b] = (p_avg, w22_avg)
-        phase = "CONFINED (Area Law)" if b < 0.75 else ("CRITICAL (beta_c)" if b < 0.80 else "DECONFINED (Perimeter)")
-        print(f"  beta = {b:.2f} (8^3 MC): <U_plaq> = {p_avg:.4f} | <W(2,2)> = {w22_avg:.4f}  [{phase}]")
+        p_avg, w22_avg, chi, err = run_3d_z2_mc(8, b, n_therm=300, n_meas=2000, seed=9610 + idx)
+        results[b] = (p_avg, w22_avg, chi)
+        print(f"  beta = {b:.2f} (8^3 MC): <U_p> = {p_avg:.4f}  <W(2,2)> = {w22_avg:.4f}  chi(2,2) = {chi:.4f} +- {err:.4f}"
+              f"  (strong-coupling guess -ln tanh = {-math.log(math.tanh(b)):.3f})")
 
-    # Verify sharp confinement -> deconfinement jump across beta_c = 0.7614!
-    assert results[0.55][0] < 0.62 and results[0.55][1] < 0.15, "beta=0.55 must be strongly confined"
-    assert results[1.15][0] > 0.95 and results[1.15][1] > 0.85, "beta=1.15 must be deconfined"
-    assert results[0.90][0] - results[0.55][0] > 0.30, "Must show sharp transition across beta_c"
+    assert results[0.55][0] < 0.62 and results[0.55][1] < 0.15
+    assert results[1.15][0] > 0.95 and results[1.15][1] > 0.85
+    assert results[0.35][2] > 0.9 and results[0.55][2] > 0.4, "string tension must be large below beta_c"
+    assert results[0.90][2] < 0.01 and results[1.15][2] < 0.01, "and nearly vanish above it"
+    assert abs(results[0.35][2] + math.log(math.tanh(0.35))) < 0.15
+    return results
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, textContent: '', value: '', width: 840, height: 490,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, addEventListener() {} });
+const box = { addEventListener() {}, requestAnimationFrame: () => 0,
+  document: { getElementById: el, documentElement: el('_root'), body: el('_body') } };
+box.window = box;
+const end = src.lastIndexOf('})();');
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={MC_3D,get drift(){return [lastActionDrift,lastGaugeDrift,lastLinksFlipped]}};' + src.slice(end), box);
+const x = box.x, out = { table: x.MC_3D, gauge: [], tube: [] };
+for (const g of ['u1', 'z2']) { box.setGaugeGroup(g); box.scrambleGlobalGauge(); out.gauge.push([g, ...x.drift]); }
+for (const r of [1.2, 1.3]) { box.setTubePreset(r, 0.9); out.tube.push([r, el('kpiTubeSt').textContent]); }
+console.log(JSON.stringify(out));
+"""
+
+
+def test_4_page(results):
+    print("\n" + "=" * 74)
+    print("4. THE PAGE AGAINST THIS SCRIPT")
+    print("=" * 74)
+    node = shutil.which("node")
+    if not node:
+        print("  node not found: page code not run")
+        return
+    page = Path(__file__).resolve().parent.parent / "labs" / "lattice_gauge_wilson_viz.html"
+    res = subprocess.run([node, "-e", PAGE_DRIVER, str(page)], capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stderr[-2000:]
+    p = json.loads(res.stdout)
+    assert [row["b"] for row in p["table"]] == list(results)
+    for row in p["table"]:
+        for key, val in zip(("p", "w", "chi"), results[row["b"]]):
+            assert abs(row[key] - val) < 6e-4, (row, key, val)
+    print("  page's seven-point 3D table equals this run")
+    for g, ds, dw, n in p["gauge"]:
+        assert ds < 1e-9 and dw < 1e-12 and n > 50, (g, ds, dw, n)
+        print(f"  page {g}: scramble changed {n} links, |dS| = {ds:.1e}, |dW(2,2)| = {dw:.1e}")
+    assert p["tube"] == [[1.2, "STRING"], [1.3, "2 MESONS"]], p["tube"]
+    print("  schematic string breaks between 1.2 and 1.3 fm at 0.9 GeV/fm")
 
 
 def main():
     test_1_exact_local_gauge_invariance()
     test_2_2d_u1_confinement_and_creutz()
-    test_3_3d_z2_deconfinement_and_duality()
+    results = test_3_3d_z2_deconfinement_and_duality()
+    test_4_page(results)
     print("\n" + "=" * 74)
-    print("ALL LAB #96 LATTICE GAUGE THEORY & CONFINEMENT PROOFS VERIFIED!")
+    print("ALL LAB #96 CHECKS PASSED")
     print("=" * 74)
 
 
