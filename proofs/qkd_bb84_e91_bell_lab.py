@@ -7,8 +7,9 @@ Exact density-matrix, information-theoretic, and Monte Carlo verification of:
      - Exact single-qubit density matrix channel for Eve intercepting fraction p_eve:
        average resend fidelity F = 1 - p_eve/4 (F = 3/4 = 0.75 at p_eve = 1, err < 1e-15)
        and exact sifted QBER = p_eve / 4 (25.00% at full intercept-resend).
-     - Monte Carlo BB84 (N = 40,000 photons) confirms sifted fraction ~50% and QBER ~25%,
-       with eavesdropper detection 1 - (3/4)^40 = 99.9990%!
+     - Monte Carlo BB84 (N = 40,000 photons) confirms sifted fraction ~50% and QBER ~25%.
+       1 - (3/4)^40 is the chance of at least one error on a noiseless line; with the
+       11% abort rule on 40 bits full interception is stopped about 98.4% of the time.
   2. Shor-Preskill & Devetak-Winter Secret Key Rate:
      - Solves r_SP(Q) = 1 - 2*h2(Q) = 0 to machine precision:
        exact critical QBER Q_c = 11.002786443836% (residual < 1e-15).
@@ -21,9 +22,19 @@ Exact density-matrix, information-theoretic, and Monte Carlo verification of:
      - Exact Device-Independent QKD (ABGMPS) Holevo bound chi_DI(S) = h2((1 + sqrt((S/2)^2 - 1))/2):
        chi_DI(2*sqrt(2)) = 0 (zero leakage by entanglement monogamy!), chi_DI(2) = 1.0 bit,
        and exact DI-QKD critical threshold Q_DI = 7.1492% (S_DI = 2.4240).
+  4. The page's code: simulated error rates, its interval-based BB84 verdict, its two
+     key-rate formulas, and that it calls neither protocol secure when its rate is 0.
+
+The Shor-Preskill and device-independent bounds are published theorems evaluated
+here, not proved.  The latter assumes collective attacks and closed loopholes.
+Nothing models finite keys, real sources or the authenticated classical channel.
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -93,7 +104,11 @@ def test_1_bb84_channel_and_mc():
     qber_mc = float(np.mean(a_bits[sifted] != b_bits[sifted]))
     p_detect_40 = 1.0 - (0.75 ** 40)
     print(f"  Monte Carlo BB84 (N={N}, full Eve): sifted = {n_sifted} ({100*n_sifted/N:.2f}%), QBER = {100*qber_mc:.2f}% (theory 25.00%)")
-    print(f"  40-bit sacrifice detection probability: 1 - (3/4)^40 = {100*p_detect_40:.4f}%!")
+    print(f"  At least one error in 40 bits, noiseless line, full Eve: {100*p_detect_40:.4f}%")
+    p_abort = sum(math.comb(40, e) * 0.25**e * 0.75**(40 - e) for e in range(41) if e / 40 > 0.110028)
+    print(f"  Stopped by the 11% abort rule on 40 bits:               {100*p_abort:.1f}%")
+    print(f"  Honest line with 5% noise showing at least one error:   {100*(1-0.95**40):.0f}%")
+    assert abs(p_abort - 0.984) < 0.001
     assert abs(qber_mc - 0.25) < 0.01
     assert abs(n_sifted / N - 0.50) < 0.01
 
@@ -220,12 +235,83 @@ def test_3_e91_werner_bell_and_diqkd():
     assert abs(Q_di - 0.071492) < 1e-4
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['setPevePreset', 'fireBurst', 'totalErrors', 'totalSifted', 'totalSent', 'bb84Verdict', 'e91Verdict', 'rShorPreskill', 'rDIQKD', 'abortProb'];
+Object.assign(box, box.window); box.window = box;
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rates = {};
+for (const p of [0, 24, 44, 100]) {
+  x.setPevePreset(p); x.fireBurst(200000);
+  rates[p] = { q: x.totalErrors / x.totalSifted, sifted: x.totalSifted / x.totalSent };
+}
+const qs = [0, 0.04, 0.07, 0.09, 0.12, 0.14, 0.2];
+console.log(JSON.stringify({ rates,
+  verdicts: [x.bb84Verdict(0, 12), x.bb84Verdict(2, 60), x.bb84Verdict(10, 1000), x.bb84Verdict(250, 1000)],
+  e91: qs.map(q => [q, x.e91Verdict(q), x.rShorPreskill(q), x.rDIQKD(q)]),
+  abort: x.abortProb(40, 0.25) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, got = run_page("qkd_bb84_e91_bell_viz.html")
+    for old in ("any eavesdropper", "unconditionally secure", "CAN SPOOF", "BB84 OK, DI-QKD ZERO", "caught in 40", "EAVESDROPPER DETECTED"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html and "collective" in html
+    if got is None:
+        return None
+    for p, r in got["rates"].items():
+        assert abs(r["q"] - int(p) / 400) < 0.004 and abs(r["sifted"] - 0.5) < 0.005, (p, r)
+    assert got["verdicts"] == ["unsure", "unsure", "below", "abort"], got["verdicts"]
+    for q, verdict, r_sp, r_di in got["e91"]:
+        sp = max(0.0, 1 - 2 * h2(q))
+        s_val = 2 * math.sqrt(2) * (1 - 2 * q)
+        chi = 1.0 if s_val <= 2 else h2((1 + math.sqrt((s_val / 2) ** 2 - 1)) / 2)
+        di = max(0.0, 1 - h2(q) - chi)
+        assert abs(r_sp - sp) < 1e-12 and abs(r_di - di) < 1e-12
+        want = "di" if di > 0 else ("trusted" if s_val > 2 and sp > 0 else ("none" if s_val > 2 else "nobell"))
+        assert verdict == want, (q, verdict, want)
+    assert abs(got["abort"] - 0.984) < 0.001
+    return got
+
+
 def main():
     test_1_bb84_channel_and_mc()
     test_2_shor_preskill_and_holevo()
     test_3_e91_werner_bell_and_diqkd()
     print("\n" + "=" * 74)
-    print("ALL LAB #91 QKD (BB84 / E91) & BELL SECURITY PROOFS VERIFIED SUCCESSFULLY!")
+    pg = verify_page()
+    if pg:
+        print("4. Page code:")
+        print("   simulated error rate by interception %:", {k: round(v["q"], 4) for k, v in pg["rates"].items()})
+        print("   E91 status by Q:", [(q, v) for q, v, _, _ in pg["e91"]])
+    print("ALL LAB #91 CHECKS PASSED")
     print("=" * 74)
 
 

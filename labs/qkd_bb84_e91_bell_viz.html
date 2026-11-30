@@ -147,12 +147,12 @@
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-2.5">
-        <span class="pill mono" style="color:var(--rose);">BB84 QBER = p_eve / 4 (25% max)</span>
+        <span class="pill mono" style="color:var(--rose);">Intercept–resend: QBER = p_eve / 4</span>
         <span class="pill mono" style="color:var(--emerald);">Shor–Preskill: r = 1 − 2 h₂(Q) · Q_c = 11.00%</span>
         <span class="pill mono" style="color:var(--gold);">E91 Bell–CHSH: S = 2√2 · V ≤ 2.828</span>
       </div>
       <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted);">
-        While Lattices (#89) and STARKs (#90) rely on computational hardness, <strong style="color:var(--text);">Quantum Key Distribution</strong> is guaranteed by the laws of physics: by the <strong style="color:var(--violet);">No-Cloning Theorem</strong>, any eavesdropper measuring BB84 photons leaves an unmistakable <strong style="color:var(--rose);">25% QBER scar</strong>, and in <strong style="color:var(--gold);">Ekert E91</strong>, violating the Bell–CHSH inequality (<strong style="color:var(--emerald);">S &gt; 2</strong>) certifies entanglement monogamy — locking Eve out of the key!
+        <strong>Quantum Key Distribution</strong> lets two people turn a measured error rate into a limit on what an eavesdropper can know. Measuring a BB84 photon in the wrong basis disturbs it: intercepting <em>every</em> photon this simple way makes <strong>25%</strong> errors, intercepting fewer makes fewer. The security proofs assume an authenticated classical channel, the stated device model and very long keys; <strong>Ekert E91</strong> ties the limit to a Bell inequality instead.
       </p>
       <div class="flex flex-wrap gap-2 mt-3">
         <button id="tabBtn0" class="tab-btn active" onclick="switchTab(0)">BB84 Live Quantum Channel &amp; Eve ⊙</button>
@@ -169,7 +169,7 @@
             ALICE ⊙ → QUANTUM FIBER (EVE INTERCEPT–RESEND) → BOB · LIVE SIFTED KEY BUFFER
           </div>
           <span id="t0StatusPill" class="pill mono" style="color:var(--emerald);border-color:rgba(52,211,153,0.45);">
-            CHANNEL SECURE · QBER 0.0% &lt; 11.0% ✓
+            …
           </span>
         </div>
         <canvas id="cv0" width="840" height="490"></canvas>
@@ -228,7 +228,7 @@
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Because non-orthogonal states <span class="mono" style="color:var(--accent);">|0⟩, |+⟩</span> cannot be cloned, Eve guesses the wrong basis 50% of the time and collapses the photon — causing a <strong style="color:var(--rose);">25% QBER</strong> at full interception (<strong style="color:var(--gold);">99.999%</strong> caught in 40 test bits!). Above <span class="mono" style="color:var(--rose);">Q_c = 11.00%</span>, Alice &amp; Bob abort!
+            Eve picks the wrong basis half the time and then disturbs the photon, giving <span>25%</span> errors if she intercepts everything. With few sifted bits the observed rate is uncertain, so the verdict uses a 95% interval around it. Smarter attacks learn more per error than this one; the bound <span>1 − 2h₂(Q)</span> is what covers them.
           </div>
         </div>
       </div>
@@ -239,9 +239,9 @@
       <div class="panel p-3.5 lg:col-span-8 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold tracking-wider uppercase" style="color:var(--gold);">
-            EKERT E91 SINGLET SOURCE ⊙ (|Ψ⁻⟩) &amp; BELL–CHSH MONOGAMY METER (S = 2√2 · V)
+            EKERT E91 SINGLET SOURCE ⊙ (|Ψ⁻⟩) &amp; BELL–CHSH METER (S = 2√2 · V)
           </div>
-          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">BELL VIOLATED · S = 2.828 &gt; 2.000 (DI-QKD SECURE ✓)</span>
+          <span id="t1StatusPill" class="pill mono" style="color:var(--emerald);">…</span>
         </div>
         <canvas id="cv1" width="840" height="490"></canvas>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted);">
@@ -296,7 +296,7 @@
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            By <strong style="color:var(--text);">Monogamy of Entanglement</strong>, maximal Bell violation <span class="mono" style="color:var(--emerald);">S = 2√2</span> forces Eve's Holevo knowledge to <strong style="color:var(--emerald);">χ_DI = 0.000 bits</strong> — even if Eve built the detectors herself! Once <span class="mono" style="color:var(--rose);">S ≤ 2.0</span> (<span class="mono">Q ≥ 14.64%</span>), classical correlations can fake the key completely.
+            <strong>Monogamy of entanglement:</strong> a maximal violation <span>S = 2√2</span> leaves Eve nothing (<strong>χ_DI = 0</strong>), without trusting how the detectors work. This device-independent bound (Acín and co-workers, 2007) assumes <strong>collective</strong> attacks and closed Bell-test loopholes. At <span>S ≤ 2</span> the Bell test certifies nothing.
           </div>
         </div>
       </div>
@@ -316,7 +316,7 @@
           <span><span style="color:var(--emerald);">━</span> BB84 Shor–Preskill 1 − 2 h₂(Q)</span>
           <span><span style="color:var(--accent);">━</span> DI-QKD E91 1 − h₂(Q) − χ_DI(S)</span>
           <span><span style="color:var(--rose);">━</span> Eve Holevo Leakage χ_E(Q)</span>
-          <span><span style="color:var(--gold);">━</span> Eve Detection 1 − (1 − Q)^k</span>
+          <span><span style="color:var(--gold);">━</span> At least one error in k bits</span>
         </div>
       </div>
 
@@ -359,22 +359,29 @@
               <div id="kpiT2Di" class="mono text-sm font-bold" style="color:var(--accent);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Eve Leakage h₂(Q)</div>
+              <div class="text-[10px]" style="color:var(--muted);">Bound on Eve, h₂(Q)</div>
               <div id="kpiT2Eve" class="mono text-sm font-bold" style="color:var(--rose);">—</div>
             </div>
             <div class="p-2 rounded-lg" style="background:var(--panel);border:1px solid var(--border);">
-              <div class="text-[10px]" style="color:var(--muted);">Full-Eve Catch (k)</div>
+              <div class="text-[10px]" style="color:var(--muted);">Full Eve: ≥1 error in k</div>
               <div id="kpiT2Catch" class="mono text-sm font-bold" style="color:var(--gold);">—</div>
             </div>
           </div>
           <div class="p-2.5 rounded-lg text-[11.5px] leading-relaxed" style="background:var(--panel);border:1px solid var(--border);color:var(--muted);">
-            Privacy amplification (2-universal Toeplitz hashing) shrinks the sifted key by <span class="mono" style="color:var(--rose);">h₂(Q)</span> for error correction + <span class="mono" style="color:var(--rose);">h₂(Q)</span> to erase Eve's side-information, leaving <strong style="color:var(--emerald);">1 − 2 h₂(Q)</strong> unconditionally secure bits per sifted photon!
+            Error correction costs <span>h₂(Q)</span> and privacy amplification another <span>h₂(Q)</span>, leaving <strong>1 − 2h₂(Q)</strong> bits per sifted photon in the long-key limit. The detection curve counts <em>any</em> error on a noiseless line; a real noisy line also shows errors with no Eve. <span id="lblAbort"></span>
           </div>
         </div>
       </div>
     </div>
 
   </div>
+
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: in quantum key distribution, listening leaves errors, and the error rate limits what the listener can know. Raise Eve’s share and watch errors rise until no key is left.</strong></p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Theorems quoted.</strong> The 11% rate bound (Shor and Preskill) and the device-independent bound (Acín and co-workers) are published results under their assumptions; this page evaluates the formulas and does not prove them.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Simulation.</strong> The photon stream plays one specific attack with pseudo-random numbers. The E91 “samples” are drawn from the quantum formula, so they illustrate it and do not test it. Ideal single photons; no real hardware or finite-key analysis.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">The tabs.</strong> The first is BB84, the second a different, entanglement-based protocol; they share only the noise level Q as a parameter, and their sliders are independent. The third plots the formulas.</p>
+  </section>
 
   <script>
   (() => {
@@ -415,6 +422,31 @@
       const V = 1.0 - 2.0 * Q;
       const S = 2.0 * Math.SQRT2 * V;
       return Math.max(0, 1.0 - h2(Q) - chiDI(S));
+    }
+
+    // 95% Wilson interval for an error rate seen in n bits
+    function wilson(errors, n) {
+      if (!n) return [0, 1];
+      const z = 1.96, p = errors / n, d = 1 + z * z / n;
+      const mid = (p + z * z / (2 * n)) / d, half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+      return [Math.max(0, mid - half), Math.min(1, mid + half)];
+    }
+    const Q_MAX = 0.110028;
+    function bb84Verdict(errors, n) {
+      const [lo, hi] = wilson(errors, n);
+      return hi < Q_MAX ? 'below' : (lo > Q_MAX ? 'abort' : 'unsure');
+    }
+    // chance that k test bits show more than 11% errors when each is wrong with probability q
+    function abortProb(k, q) {
+      let term = Math.pow(1 - q, k), cdf = 0;
+      for (let e = 0; e <= Math.floor(Q_MAX * k); e++) { cdf += term; term *= (k - e) / (e + 1) * q / (1 - q); }
+      return 1 - cdf;
+    }
+    function e91Verdict(Q) {
+      const S = 2 * Math.SQRT2 * (1 - 2 * Q);
+      if (rDIQKD(Q) > 0) return 'di';
+      if (S > 2.0005) return rShorPreskill(Q) > 0 ? 'trusted' : 'none';
+      return 'nobell';
     }
 
     let rngSeed = 9101;
@@ -684,36 +716,35 @@
       const obsQ = totalSifted > 0 ? totalErrors / totalSifted : 0;
       const thQ = 0.25 * pEve;
       const rateSP = rShorPreskill(obsQ);
-      const safe = obsQ < 0.110028;
+      const verdict = bb84Verdict(totalErrors, totalSifted);
+      const safe = verdict === 'below';
+      const vCol = safe ? 'var(--emerald)' : (verdict === 'abort' ? 'var(--rose)' : 'var(--gold)');
+      const ci = wilson(totalErrors, totalSifted).map(v => (100 * v).toFixed(1)).join('–') + '%';
 
       const banY = 434;
-      ctx.fillStyle = safe ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.14)';
-      ctx.strokeStyle = safe ? P.emerald : P.rose;
+      ctx.fillStyle = verdict === 'abort' ? 'rgba(251,113,133,0.14)' : 'rgba(52,211,153,0.10)';
+      ctx.strokeStyle = safe ? P.emerald : (verdict === 'abort' ? P.rose : P.gold);
       ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.roundRect(20, banY, W - 40, 38, 8); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillStyle = safe ? P.emerald : P.rose;
+      ctx.fillStyle = safe ? P.emerald : (verdict === 'abort' ? P.rose : P.gold);
       ctx.font = '700 12px ui-monospace, monospace';
-      if (safe) {
-        ctx.fillText('OBSERVED QBER = ' + (100 * obsQ).toFixed(2) + '% (< 11.00% THRESHOLD)  →  PRIVACY AMPLIFICATION YIELDS ' + (100 * rateSP).toFixed(1) + '% SECRET KEY ✓', W * 0.5, banY + 23);
-      } else {
-        ctx.fillText('⚠ EAVESDROPPER DETECTED! QBER = ' + (100 * obsQ).toFixed(2) + '% > 11.00%  →  ZERO SECRET KEY (r_SP = 0) · PROTOCOL ABORTS ✗', W * 0.5, banY + 23);
-      }
+      ctx.fillText('QBER ' + (100 * obsQ).toFixed(1) + '% (95%: ' + ci + ') · ' + (safe ? 'below 11%: key possible' : (verdict === 'abort' ? 'above 11%: abort' : 'too few bits to decide')), W * 0.5, banY + 23);
 
       // Update KPI cards
       document.getElementById('kpiQber').textContent = (100 * obsQ).toFixed(1) + '% (th ' + (100 * thQ).toFixed(1) + '%)';
-      document.getElementById('kpiQber').style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+      document.getElementById('kpiQber').style.color = vCol;
       document.getElementById('kpiSifted').textContent = totalSifted + ' / ' + totalSent;
       document.getElementById('kpiRate0').textContent = rateSP.toFixed(3) + ' bits/bit';
-      document.getElementById('kpiRate0').style.color = safe ? 'var(--gold)' : 'var(--rose)';
-      document.getElementById('kpiVerdict0').textContent = safe ? 'SECURE KEY ✓' : 'ABORT (EVE!) ✗';
-      document.getElementById('kpiVerdict0').style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+      document.getElementById('kpiRate0').style.color = vCol;
+      document.getElementById('kpiVerdict0').textContent = safe ? 'BELOW 11% ✓' : (verdict === 'abort' ? 'ABORT ✗' : 'UNDECIDED');
+      document.getElementById('kpiVerdict0').style.color = vCol;
 
       const pill0 = document.getElementById('t0StatusPill');
       pill0.textContent = safe
-        ? 'CHANNEL SECURE · QBER ' + (100 * obsQ).toFixed(1) + '% < 11.0% ✓'
-        : '⚠ EVE DETECTED · QBER ' + (100 * obsQ).toFixed(1) + '% > 11.0% · ABORT!';
-      pill0.style.color = safe ? 'var(--emerald)' : 'var(--rose)';
+        ? 'ERROR RATE BELOW 11% · KEY POSSIBLE (ASYMPTOTIC)'
+        : (verdict === 'abort' ? 'ERROR RATE ABOVE 11% · ABORT' : 'TOO FEW BITS TO DECIDE · 95% INTERVAL ' + ci);
+      pill0.style.color = vCol;
       ctx.textAlign = 'left';
     }
 
@@ -939,8 +970,8 @@
       ctx.fillStyle = sCol;
       ctx.font = '700 11.5px ui-monospace, monospace';
       ctx.fillText(ex.S > 2.4245
-        ? 'MONOGAMY LOCK ✓ · EVE LEAKAGE χ_DI = ' + ex.chi.toFixed(3) + ' bits'
-        : (ex.S > 2.0005 ? 'BELL VIOLATED (S>2) · BELOW DI-QKD FLOOR' : 'CLASSICAL ZONE (S≤2.000) · EVE CAN SPOOF KEY!'),
+        ? 'DI BOUND ON EVE χ_DI = ' + ex.chi.toFixed(3) + ' bits'
+        : (ex.S > 2.0005 ? 'S > 2 · NO DEVICE-INDEPENDENT KEY' : 'S ≤ 2 · THE BELL TEST CERTIFIES NOTHING'),
         rx, H - 28);
 
       // Update KPI cards
@@ -953,9 +984,11 @@
       document.getElementById('kpiDiRate').style.color = ex.rDi > 0 ? 'var(--emerald)' : 'var(--rose)';
 
       const pill1 = document.getElementById('t1StatusPill');
-      pill1.textContent = ex.rDi > 0
-        ? 'BELL VIOLATED · S = ' + ex.S.toFixed(3) + ' > 2.000 (DI-QKD SECURE ✓)'
-        : (ex.S > 2.0005 ? 'S = ' + ex.S.toFixed(3) + ' > 2.000 (BB84 OK, DI-QKD ZERO)' : 'BELL WALL REACHED · S = ' + ex.S.toFixed(3) + ' ≤ 2.000 (UNSAFE!)');
+      const ev = e91Verdict(e91Q), sTxt = 'S = ' + ex.S.toFixed(3);
+      pill1.textContent = ev === 'di' ? sTxt + ' · DEVICE-INDEPENDENT RATE > 0 (COLLECTIVE ATTACKS)'
+        : ev === 'trusted' ? sTxt + ' · DI RATE ZERO; TRUSTED-DEVICE RATE > 0'
+        : ev === 'none' ? sTxt + ' > 2 BUT BOTH RATES ARE ZERO'
+        : sTxt + ' ≤ 2 · NO BELL VIOLATION';
       pill1.style.color = ex.rDi > 0 ? 'var(--emerald)' : (ex.S > 2.0005 ? 'var(--gold)' : 'var(--rose)');
       ctx.textAlign = 'left';
     }
@@ -1072,7 +1105,7 @@
       ctx.fillStyle = P.text;
       ctx.font = '700 12px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('EVE DETECTION PROB 1 − (1 − p/4)^k', rx0 + rw * 0.5, 30);
+      ctx.fillText('P(≥1 error in k bits), noiseless line', rx0 + rw * 0.5, 30);
 
       const xK = k => rx0 + (k / 60) * rw;
       const yP = p => ry0 + rh - p * rh;
@@ -1139,6 +1172,7 @@
       document.getElementById('kpiT2Di').style.color = diVal > 0 ? 'var(--accent)' : 'var(--rose)';
       document.getElementById('kpiT2Eve').textContent = eveVal.toFixed(3) + ' bits';
       document.getElementById('kpiT2Catch').textContent = (100 * catchFull).toFixed(4) + '%';
+      document.getElementById('lblAbort').textContent = 'With ' + t2K + ' test bits and the 11% abort rule, full interception is stopped ' + (100 * abortProb(t2K, 0.25)).toFixed(1) + '% of the time; an honest line with 5% noise shows at least one error ' + (100 * (1 - Math.pow(0.95, t2K))).toFixed(0) + '% of the time.';
       ctx.textAlign = 'left';
     }
 

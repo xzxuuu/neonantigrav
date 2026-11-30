@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 and 90 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90 and 91 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -1043,6 +1043,17 @@ The exact division, the degree jump from 8 to 63 on tampering, the four folds an
 | E356 | The cascade checks degree ≤ 8 at rate 1/8 | Four folds to a constant accept every degree up to 15 (rate 1/4). A degree-12 test word was added | Page, script, `data/` |
 | E357 | “60/60 collinearity checks” as verification; a degree-7 bound “forces 64/64” | The fold/line equality is an identity true for any word. The bound forces at least 57 of 64; all 64 differ in this instance | Page, script |
 | E358 | A “6-hop Merkle path ✓” on the page; “164× faster”; “zero-knowledge” header | The page built no tree (the row was a non-cryptographic hash); the speed-up came from an assumed cost model; nothing here is zero-knowledge | Page |
+
+### Lab 91 (BB84, E91 and key rates)
+
+The intercept–resend error rate p/4, the 11.0% and 7.15% thresholds, S = 2√2·V and the curves are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E359 | “Any eavesdropper leaves an unmistakable 25% error scar”; “guaranteed by the laws of physics”, “unconditionally secure” | 25% is for intercept–resend of every photon; the security statements are asymptotic and assume a device model and an authenticated channel | Page, `data/` |
+| E360 | Status “BB84 OK” between Q = 11% and 14.6% | The BB84-type rate is zero there too; the status now follows the rates | Page, script |
+| E361 | “99.999% caught in 40 test bits”; verdicts from a few dozen bits | That is the chance of at least one error on a noiseless line; the 11% rule stops full interception about 98.4% of the time. The verdict now uses a 95% interval and can say “undecided” | Page, script |
+| E362 | Secure “even if Eve built the detectors”; below S = 2 “Eve can spoof the key” | The device-independent bound assumes collective attacks and closed loopholes; at S ≤ 2 the Bell test certifies nothing. h₂(Q) is a bound on the best attack, not what the simulated Eve learns | Page, `data/` |
 
 ### Concept pass on labs 1–8
 
