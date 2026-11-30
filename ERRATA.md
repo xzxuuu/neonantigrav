@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65 and 66 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66 and 67 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -777,6 +777,17 @@ Neighbor joining on the spelling distances (German with English, the Romance lan
 | E258 | “Latin pedis … undergoes *p→f and *d→t to produce native English foot”; “61.9% French compression” | English foot does not come from Latin; both come from an older form (from general knowledge). The percentage used wrong sound counts (43% with corrected ones, on four chosen words) and is dropped from the app | Page, script, `data/` |
 | E259 | At 1400 the rhyme cards showed 1600 sounds and “reason = raisin!”; prove/love “exact”; the drift was typed | The cards now apply only around 1600; the mean is computed from the typed points | Page |
 | E260 | Zipf chart names “the” (35) as the top word; R² = 0.9975 as a finding; 1.85×; “Menzerath–Altmann split” | The top word is “and” (27). Shuffled words fit as well. The eight pairs shown give 1.69×. That law concerns something else | Page, script, `data/` |
+
+### Lab 67 (toy geometry of meaning)
+
+The orthogonal Procrustes fit (8/8 held-out points, ‖WᵀW−I‖ ≤ 4.2e-15) on its synthetic data and the tail law of the Zipf series (slope 0.348 at α = 1.35) are right and kept.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E261 | Hebrew, Greek and Latin concept clouds rotated onto English (“how an LLM sees language”) | No language data: copies of one hand-made cloud, so the shared shape is built in. On the page the three buttons used the same points and changed only labels; each now has its own rotation and noise, and a button feeds wrong pairs, which gives 0/8 | Page, script, `data/` |
+| E262 | Attention collapses entropy “>98%” | 94.4%. Nothing is learned and the context words are not read: the added vectors are placed at the chosen sense. An empty context now leaves the senses equal | Page, script, `data/` |
+| E263 | “Analogy Cosine = 0.991” | Static text, and the arrows are drawn parallel by hand. In the script the offset is added by construction | Page, script |
+| E264 | Zipf’s law “sets” and “directly generates” the Chinchilla exponent; “exact … theorem” | The series result needs the assumption that excess loss is the uncovered frequency, and α = 1.35 was chosen to give 0.35 | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

@@ -1,35 +1,23 @@
 #!/usr/bin/env python3
 """
-Lab #67 — How an LLM Sees Language: Semantic Manifolds, Procrustes & Disambiguation
-====================================================================================
-Numerically verifies the statistical & spatial geometry through which Large Language
-Models unify human languages across scripts and millennia:
-
-1. Cross-Lingual Orthogonal Procrustes Alignment (W* in O(d) via SVD):
-   Independently embeds 16 universal concepts (4 semantic clusters: Cosmos, Humanity,
-   Mind, Order) in 4 distinct language spaces (English, Hebrew, Ancient Greek, Latin),
-   each rotated by an unknown random orthogonal basis Q_L in O(8) + cultural noise.
-   Solves W* = argmin_{W in O(d)} ||X_anc W - Y_anc||_F = U V^T using ONLY 8 anchor
-   concepts, verifying ||W*^T W* - I||_F < 1e-14 and 100% (8/8) zero-shot translation
-   accuracy on the 8 held-out concepts across Hebrew, Greek, and Latin -> English!
-
-2. Self-Attention as Modern Niqqud & Egyptian Determinatives:
-   Runs a 4-layer residual self-attention stack on an unvoweled/polysemous token
-   (Hebrew ספר = book/barber/counted, English bank = river/finance/tilt, Egyptian
-   sn = brother/two/smell) initialized in equal 3-way semantic superposition
-   (H_0 = log2(3) = 1.585 bits). Verifies layer-by-layer Shannon entropy collapse
-   H(Sense | h_L) : 1.585 bits -> < 0.05 bits (>99% confidence on the context sense!).
-
-3. Morphological Vector Arithmetic & Exact Zipf -> Neural Scaling Law Theorem:
-   - Verifies Semitic Hif'il causative binyan translations (katav->hikhtiv,
-     zakhar->hizkir, shalem->hishlim) act as shared parallel vector displacements
-     (cosine > 0.96 on S^(d-1)).
-   - Verifies Hutter (2021) / Maloney-Roberts-Sully (2022) exact Zipf-to-Scaling Law:
-     for Zipfian feature frequencies p_k ~ k^(-alpha), finite-capacity excess tail
-     loss L(N) - L_inf = sum_{k>N} p_k decays as N^(-(alpha - 1)) with R^2 > 0.999!
+Lab #67 — toy geometry of meaning (synthetic data throughout; no language data, no trained model)
+==================================================================================================
+1. Orthogonal Procrustes in R^8: the "languages" are rotated noisy copies of one synthetic cloud, so
+   the shared shape is built in. 8 pairs fit the rotation; 8 held-out points are matched. With wrong
+   pairs it fails.
+2. A hand-built attention-like mixing step: context vectors are placed near the chosen sense, no
+   weights are learned. With an empty context the senses stay equal.
+3. An offset added to vectors by construction is recovered; and the tail of a Zipf series falls as
+   N^-(alpha-1). Linking that tail to model scaling is an assumption, with alpha chosen.
+The page's own code (a 2-dimensional version) is run in node and compared.
 """
 
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 
 
@@ -74,7 +62,7 @@ def solve_procrustes(X_anc, Y_anc):
 
 def verify_procrustes_alignment():
     print("=" * 78)
-    print("[1] CROSS-LINGUAL PROCRUSTES ALIGNMENT (O(8) INVARIANCE: HE / GR / LA -> EN)")
+    print("[1] PROCRUSTES ON SYNTHETIC ROTATED COPIES (labels HE / GR / LA / EN)")
     print("=" * 78)
     rng = np.random.default_rng(67)
     n_c = len(CONCEPTS)
@@ -123,6 +111,12 @@ def verify_procrustes_alignment():
         )
         assert hits == len(test_idx) and cos_after > 0.84
 
+        # Control: the same fit from wrongly paired points must fail
+        wrong = solve_procrustes(X_lang[anc_idx], Y_en[np.roll(anc_idx, 3)])
+        wrong_hits = int(np.sum(np.argmax((X_lang @ wrong)[test_idx] @ Y_en.T, axis=1) == test_idx))
+        print(f"  {'':15s}    with wrong pairs in the fit: {wrong_hits}/{len(test_idx)}")
+        assert wrong_hits <= 4
+
     return results
 
 
@@ -131,7 +125,7 @@ def verify_procrustes_alignment():
 # =============================================================================
 def verify_attention_disambiguation():
     print("\n" + "=" * 78)
-    print("[2] SELF-ATTENTION = MODERN NIQQUD & EGYPTIAN DETERMINATIVES (ENTROPY COLLAPSE)")
+    print("[2] A HAND-BUILT MIXING STEP SHAPED LIKE ATTENTION (no learned weights)")
     print("=" * 78)
     # 3 orthogonal ground-truth senses in R^6:
     #   Hebrew ספר: Sense 0 = sefer (book), Sense 1 = sapar (barber), Sense 2 = safar (counted)
@@ -179,7 +173,18 @@ def verify_attention_disambiguation():
         print(f"  Layer {layer} (Post Self-Attention)       : P(book)={100*pL[0]:5.1f}%, P(barber)={100*pL[1]:5.1f}%, P(counted)={100*pL[2]:5.1f}%  |  H = {HL:.3f} bits")
 
     assert H0 > 1.58 and HL < 0.16 and pL[0] > 0.97
-    print(f"  Entropy collapsed: {H0:.3f} bits -> {HL:.3f} bits ({100*(1 - HL/H0):.1f}% uncertainty erased by contextual attention!)")
+
+    # Control: three copies of a context that favours no sense
+    h = normalize_rows(np.mean(senses, axis=0)[None, :])[0]
+    blank = normalize_rows(np.tile([0.1, 0.6, 0.1, 0.6, 0.1, 0.6], (3, 1)))
+    for _ in range(6):
+        KV = np.vstack([h[None, :], blank])
+        w = np.exp((KV @ h) * 3.2)
+        h = normalize_rows((h + 0.85 * (w / w.sum()) @ KV)[None, :])[0]
+    H_blank = sense_posterior(h)[1]
+    print(f"  With an empty context after 6 steps: H = {H_blank:.3f} bits (no sense chosen)")
+    assert H_blank > 1.58
+    print(f"  Entropy collapsed: {H0:.3f} bits -> {HL:.3f} bits ({100*(1 - HL/H0):.1f}% below the starting entropy; the context vectors were placed at that sense)")
     return {"H0": H0, "HL": HL, "p_final": float(pL[0])}
 
 
@@ -188,7 +193,7 @@ def verify_attention_disambiguation():
 # =============================================================================
 def verify_morphology_and_zipf_scaling():
     print("\n" + "=" * 78)
-    print("[3] MORPHOLOGICAL VECTOR ARITHMETIC & EXACT ZIPF -> SCALING LAW THEOREM")
+    print("[3] AN OFFSET PUT IN BY HAND, AND THE TAIL OF A ZIPF SERIES")
     print("=" * 78)
     rng = np.random.default_rng(108)
     d = 16
@@ -203,14 +208,14 @@ def verify_morphology_and_zipf_scaling():
     pred_vec = normalize_rows((hifil[0] - paal[0] + paal[1:]) )
     cos_analogies = [float(np.dot(pred_vec[i], hifil[i + 1])) for i in range(3)]
     mean_ana_cos = float(np.mean(cos_analogies))
-    print(f"  Semitic Binyan Parallelogram (הכתיב − כתב + זכר ≈ הזכיר): mean analogy cosine = {mean_ana_cos:.4f}")
+    print(f"  Synthetic vectors with one shared offset added: mean analogy cosine = {mean_ana_cos:.4f} (built in)")
     assert mean_ana_cos > 0.95
 
-    # Exact Zipf -> Neural Scaling Law Theorem (Hutter 2021 / Maloney et al. 2022)
+    # Tail of a Zipf series. Reading it as a model's excess loss is an assumption.
     # p_k ~ k^(-alpha), excess loss L(N) - L_inf = sum_{k=N+1}^K p_k ~ N^(-(alpha - 1))
     K_tot = 120_000
     ks = np.arange(1, K_tot + 1, dtype=float)
-    print("\n  Exact Zipf-to-Scaling Exponent Verification (L_excess(N) ~ N^(-beta), theory beta = alpha - 1):")
+    print("\n  Tail sum_{k>N} k^-alpha ~ N^-beta with beta = alpha - 1 (alpha chosen, not measured):")
     for alpha in [1.28, 1.35, 1.50]:
         weights = ks ** (-alpha)
         weights /= np.sum(weights)
@@ -235,10 +240,82 @@ def verify_morphology_and_zipf_scaling():
     return {"mean_ana_cos": mean_ana_cos}
 
 
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {} }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root') } };
+const end = src.lastIndexOf('})();');
+const names = ['procLang', 'procAngleDeg', 'procAngles', 'genNoise', 'mispair', 'drawProcrustes', 'procOut', 'runAttentionLayers', 'drawZipfScale', 'zipfOut'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const out = { proc: {}, attn: [], blank: x.runAttentionLayers(-1)[6].H };
+el('slProcT').value = '100';
+for (const lang of ['hebrew', 'greek', 'latin']) {
+  x.procLang = lang; x.procAngleDeg = x.procAngles[lang]; x.genNoise();
+  x.mispair = false; x.drawProcrustes(); const good = x.procOut;
+  x.mispair = true; x.drawProcrustes(); const bad = x.procOut;
+  out.proc[lang] = [good.hits, good.phi, good.meanCos, bad.hits];
+}
+for (let t = 0; t < 3; t++) out.attn.push(x.runAttentionLayers(t)[6].H);
+out.zipf = [];
+for (const a of ['1.15', '1.35', '1.75']) { el('slZsAlpha').value = a; x.drawZipfScale(); out.zipf.push([x.zipfOut.betaFit, x.zipfOut.r2]); }
+console.log(JSON.stringify(out));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+
+
+def verify_page(attn):
+    print("\n" + "=" * 78)
+    print("[4] THE PAGE'S OWN CODE")
+    print("=" * 78)
+    html, page = run_page("llm_semantic_viz.html")
+    for gone in ["0.991", "Platonic", "R²=0.9999", "Closing the Circle", "Chinchilla scaling exponent", "Modern Niqqud"]:
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return
+    angles = []
+    for lang, (hits, phi, cos, bad) in page["proc"].items():
+        assert hits == 8 and bad <= 4 and cos > 0.99, (lang, hits, bad)
+        angles.append(round(math.degrees(phi)))
+        print(f"  {lang:7s}: fitted angle {math.degrees(phi):7.1f} deg, {hits}/8 held out; with wrong pairs {bad}/8")
+    assert len(set(angles)) == 3  # the three label sets are three different clouds
+    drop = [100 * (1 - h / math.log2(3)) for h in page["attn"]]
+    assert all(93 < d < 96 for d in drop) and page["blank"] > 1.58
+    assert abs(page["attn"][0] - attn["HL"]) < 0.02
+    print(f"  mixing: entropy falls by {min(drop):.1f}-{max(drop):.1f}%; empty context stays at {page['blank']:.3f} bits")
+    assert abs(page["zipf"][1][0] - 0.35) < 0.005 and min(r for _, r in page["zipf"]) > 0.999
+    print("  tail slopes at alpha = 1.15, 1.35, 1.75: " + ", ".join(f"{b:.3f}" for b, _ in page["zipf"]))
+
+
 def main():
     verify_procrustes_alignment()
-    verify_attention_disambiguation()
+    attn = verify_attention_disambiguation()
     verify_morphology_and_zipf_scaling()
+    verify_page(attn)
     print("\n" + "=" * 78)
     print("ALL LAB #67 LLM SEMANTIC MANIFOLD, PROCRUSTES & ZIPF-SCALING CHECKS PASSED")
     print("=" * 78)

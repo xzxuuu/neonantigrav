@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How an LLM Sees Language: Semantic Manifolds, Procrustes &amp; Disambiguation ⊙</title>
+  <title>Toy Geometry of Meaning: Alignment by Rotation, Context Mixing &amp; a Zipf Tail ⊙</title>
   <script src="../shared/tailwindcss.min.js"></script>
   <script src="../shared/lab-bridge.js"></script>
   <style>
@@ -107,16 +107,16 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-full mono" style="background: rgba(244,114,182,0.16); color: #f472b6;">⊙ Lab #67 · LLM Semantic Geometry</span>
-          <h1 class="text-base md:text-lg font-bold tracking-tight">How an LLM Sees Language: Procrustes Alignment, Attention &amp; Zipf Scaling</h1>
+          <h1 class="text-base md:text-lg font-bold tracking-tight">Toy Geometry of Meaning: Rotation, Context Mixing &amp; a Zipf Tail</h1>
         </div>
         <p class="text-xs mt-1" style="color: var(--muted);">
-          Rotate Hebrew, Greek, and Latin concept clouds directly onto English via exact O(d) Procrustes SVD, watch self-attention act as modern niqqud &amp; determinatives, and prove Zipf's Law sets LLM scaling exponents.
+          Three small models of ideas used to talk about language models. Each is built from hand-made points or vectors, not from language data or a trained model.
         </p>
       </div>
       <div class="flex flex-wrap gap-1.5" id="tabBar">
-        <button class="tab-btn active" data-tab="procrustes">Cross-Lingual Procrustes O(d)</button>
-        <button class="tab-btn" data-tab="niqqud">Attention = Modern Niqqud</button>
-        <button class="tab-btn" data-tab="zipfscale">Morphology &amp; Zipf→Scaling</button>
+        <button class="tab-btn active" data-tab="procrustes">Alignment by Rotation</button>
+        <button class="tab-btn" data-tab="niqqud">Mixing With Context</button>
+        <button class="tab-btn" data-tab="zipfscale">Offsets &amp; a Zipf Tail</button>
       </div>
     </div>
 
@@ -126,20 +126,21 @@
     <div id="tab-procrustes" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">Shared Platonic Concept Manifold · min_{W∈O(d)} ‖X W − Y‖_F</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="procBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Zero-Shot Held-Out: 8 / 8 (100%)</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--accent);">One hand-placed set of 16 points, and a rotated noisy copy of it · min over rotations of ‖XW − Y‖</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="procBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">…</span>
         </div>
         <canvas id="procCanvas" style="height: 325px;"></canvas>
         <div class="subcard p-2.5 space-y-2">
           <div class="flex justify-between items-center text-xs">
-            <span style="color: var(--muted);">Orthogonal Procrustes Rotation Progress (0% Unaligned → 100% Exact W* = U Vᵀ)</span>
-            <span class="mono font-bold" id="lblProcT" style="color: var(--gold);">100% Aligned</span>
+            <span style="color: var(--muted);">Rotation applied (0% → 100% of the fitted angle)</span>
+            <span class="mono font-bold" id="lblProcT" style="color: var(--gold);">100%</span>
           </div>
           <input type="range" id="slProcT" min="0" max="100" step="1" value="100" />
           <div class="flex flex-wrap gap-1.5">
-            <button class="pill-btn primary" id="btnAnimProc">⚡ Animate Procrustes SVD Rotation</button>
+            <button class="pill-btn primary" id="btnAnimProc">⚡ Animate The Rotation</button>
             <button class="pill-btn" id="btnResetProc">↺ Unaligned (0%)</button>
-            <button class="pill-btn" id="btnNewRot">🎲 New Random O(2) Basis</button>
+            <button class="pill-btn" id="btnNewRot">🎲 New Random Rotation</button>
+          <button class="pill-btn" id="btnMispair">✗ Give It Wrong Pairs: OFF</button>
           </div>
         </div>
       </div>
@@ -147,29 +148,30 @@
       <div class="lg:col-span-5 card p-3.5 flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Held-Out Zero-Shot Top-1</div>
-            <div class="mono text-lg font-bold" id="valProcAcc" style="color: var(--emerald);">8 / 8 (100%)</div>
-            <div class="mono text-[10px]" id="valProcCos" style="color: var(--muted);">Mean cos = +0.992</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Held-Out Points Matched</div>
+            <div class="mono text-lg font-bold" id="valProcAcc" style="color: var(--emerald);">…</div>
+            <div class="mono text-[10px]" id="valProcCos" style="color: var(--muted);">…</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Procrustes Angle θ*</div>
-            <div class="mono text-lg font-bold" id="valProcAng" style="color: var(--gold);">127.0°</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">Exact O(d) · ‖WᵀW−I‖ &lt; 10⁻¹⁴</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Fitted Angle θ*</div>
+            <div class="mono text-lg font-bold" id="valProcAng" style="color: var(--gold);">…</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">2D: one angle, fitted on 8 pairs</div>
           </div>
         </div>
 
         <div class="subcard p-2.5 space-y-2">
-          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Source Language Space → English Manifold</div>
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Labels (each has its own rotation and noise)</div>
           <div class="flex flex-wrap gap-1.5" id="procLangBtns">
-            <button class="pill-btn active" data-pl="hebrew">Hebrew (עב → EN)</button>
-            <button class="pill-btn" data-pl="greek">Ancient Greek (ΕΛ → EN)</button>
-            <button class="pill-btn" data-pl="latin">Classical Latin (LA → EN)</button>
+            <button class="pill-btn active" data-pl="hebrew">Hebrew labels</button>
+            <button class="pill-btn" data-pl="greek">Greek labels</button>
+            <button class="pill-btn" data-pl="latin">Latin labels</button>
           </div>
         </div>
 
         <div class="subcard p-2.5 flex-1 flex flex-col">
-          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">8 Unseen Held-Out Concepts (Never Used to Fit W*!)</div>
+          <div class="text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--muted);">8 points not used in the fit</div>
           <div id="procTable" class="space-y-1 text-xs flex-1"></div>
+        <p class="text-[11px] mt-2 leading-snug" style="color: var(--muted);">It works because the second cloud is the first one rotated: the shared shape is put in by hand. No word of Hebrew, Greek or Latin is analysed; the words are only labels. Wrong pairs in the fit make it fail.</p>
         </div>
       </div>
     </div>
@@ -180,11 +182,11 @@
     <div id="tab-niqqud" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">3-Sense Probability Simplex · Superposition → Monosemantic Basin</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="niqBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">Layer 6 · H = 0.089 bits</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--gold);">Three senses as the corners of a triangle · a vector moving between them</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" id="niqBadge" style="background: rgba(52,211,153,0.16); color: var(--emerald);">…</span>
         </div>
         <canvas id="simplexCanvas" style="height: 225px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Layer-by-Layer Shannon Entropy Collapse H(Sense | Context) · 1.585 → 0.09 bits</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Entropy of the three-way choice, layer by layer</div>
         <canvas id="entLayerCanvas" style="height: 120px;"></canvas>
       </div>
 
@@ -192,19 +194,19 @@
         <div class="grid grid-cols-2 gap-2">
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Sense Entropy H(S | h_ℓ)</div>
-            <div class="mono text-lg font-bold" id="valNiqH" style="color: var(--emerald);">0.089 bits</div>
-            <div class="mono text-[10px]" id="valNiqDrop" style="color: var(--muted);">94.4% uncertainty erased</div>
+            <div class="mono text-lg font-bold" id="valNiqH" style="color: var(--emerald);">…</div>
+            <div class="mono text-[10px]" id="valNiqDrop" style="color: var(--muted);">…</div>
           </div>
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Top Resolved Meaning</div>
             <div class="mono text-lg font-bold" id="valNiqTop" style="color: var(--gold);">sefer (book)</div>
-            <div class="mono text-[10px]" id="valNiqProb" style="color: var(--emerald);">P = 98.8% confidence</div>
+            <div class="mono text-[10px]" id="valNiqProb" style="color: var(--emerald);">…</div>
           </div>
         </div>
 
         <div class="subcard p-2.5 space-y-2.5">
           <div>
-            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Ambiguous Token / Script System</div>
+            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Ambiguous Word (label)</div>
             <div class="flex flex-wrap gap-1.5" id="niqTokenBtns">
               <button class="pill-btn active" data-nt="hebrew">Hebrew ספר (Unvoweled)</button>
               <button class="pill-btn" data-nt="english">English "bank"</button>
@@ -212,12 +214,12 @@
             </div>
           </div>
           <div>
-            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Context Tokens / Determinative (Pick Sense!)</div>
+            <div class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--muted);">Context: which sense the added vectors point at</div>
             <div class="flex flex-wrap gap-1.5" id="niqCtxBtns"></div>
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span style="color: var(--muted);">Transformer Layer Depth ℓ</span>
+              <span style="color: var(--muted);">Number of mixing steps ℓ</span>
               <span class="mono font-bold" id="lblNiqLayer" style="color: var(--accent);">Layer 6 / 6</span>
             </div>
             <input type="range" id="slNiqLayer" min="0" max="6" step="1" value="6" />
@@ -225,8 +227,9 @@
         </div>
 
         <div class="subcard p-2.5 flex-1 space-y-1.5">
-          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent);">Active Sense Posterior at Current Layer</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent);">Sense weights at this step</div>
           <div id="niqBars" class="space-y-1.5"></div>
+        <p class="text-[11px] pt-1 leading-snug" style="color: var(--muted);">There are no learned weights and the context words are not read: choosing a context places three extra vectors near that sense, and each step mixes them in. With an empty context the three senses stay equal.</p>
         </div>
       </div>
     </div>
@@ -237,11 +240,11 @@
     <div id="tab-zipfscale" class="grid grid-cols-1 lg:grid-cols-12 gap-3 hidden-tab">
       <div class="lg:col-span-7 card p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">Morphology as Parallel Vector Translations on S^(d−1)</div>
-          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(167,139,250,0.16); color: var(--violet);">Analogy Cosine = 0.991 ✓</span>
+          <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--violet);">A drawing: one shared offset applied to several words</div>
+          <span class="mono text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style="background: rgba(167,139,250,0.16); color: var(--violet);">drawing, not data</span>
         </div>
         <canvas id="morphVecCanvas" style="height: 185px;"></canvas>
-        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Exact Zipf-to-Neural-Scaling Theorem · L_excess(N) = ∑_{k&gt;N} k^(−α) ∝ N^(−(α−1))</div>
+        <div class="text-[10px] uppercase tracking-wider px-1" style="color: var(--muted);">Tail of a Zipf distribution · ∑_{k&gt;N} k^(−α) falls like N^(−(α−1))</div>
         <canvas id="zipfScaleCanvas" style="height: 165px;"></canvas>
       </div>
 
@@ -250,42 +253,48 @@
           <div class="subcard p-2.5">
             <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Zipf Exponent α</div>
             <div class="mono text-lg font-bold" id="valZsAlpha" style="color: var(--gold);">1.35</div>
-            <div class="mono text-[10px]" style="color: var(--muted);">p_k ∝ k^(−α) language tail</div>
+            <div class="mono text-[10px]" style="color: var(--muted);">p_k ∝ k^(−α)</div>
           </div>
           <div class="subcard p-2.5">
-            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Predicted Scaling β = α−1</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color: var(--muted);">Tail Exponent β = α−1</div>
             <div class="mono text-lg font-bold" id="valZsBeta" style="color: var(--emerald);">0.350</div>
-            <div class="mono text-[10px]" id="valZsFit" style="color: var(--muted);">Fitted = 0.350 (R²=0.9999)</div>
+            <div class="mono text-[10px]" id="valZsFit" style="color: var(--muted);">…</div>
           </div>
         </div>
 
         <div class="subcard p-2.5 space-y-2.5">
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span style="color: var(--muted);">Language Zipf Exponent α (Chinchilla α_N ≈ 0.348 → α ≈ 1.35!)</span>
+              <span style="color: var(--muted);">Zipf exponent α (1.35 is chosen so that β = 0.35)</span>
               <span class="mono font-bold" id="lblZsAlpha" style="color: var(--gold);">α = 1.35</span>
             </div>
             <input type="range" id="slZsAlpha" min="1.15" max="1.75" step="0.01" value="1.35" />
           </div>
           <div class="flex flex-wrap gap-1.5" id="morphModeBtns">
-            <button class="pill-btn active" data-mm="binyan">Semitic Hif'il Causative (כ-ת-ב)</button>
-            <button class="pill-btn" data-mm="ie">Indo-European Analogy (Latin/EN)</button>
+            <button class="pill-btn active" data-mm="binyan">Hebrew causative pairs</button>
+            <button class="pill-btn" data-mm="ie">Gender pairs (English/Latin)</button>
           </div>
         </div>
 
         <div class="subcard p-3 flex-1 space-y-2 text-xs leading-relaxed" style="color: var(--muted);">
-          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--emerald);">Closing the Circle: Wave 2 + Wave 3 Unified ⊙</div>
+          <div class="font-bold uppercase text-[10px] tracking-wider" style="color: var(--emerald);">What each half assumes</div>
           <p>
-            <strong>1. Spatial Geometry:</strong> Semitic <em>binyan</em> templates (<span class="mono">כתב→הכתיב</span>, <span class="mono">זכר→הזכיר</span>) and Latin/English inflections act as parallel displacement vectors on the hypersphere <span class="mono">S^(d−1)</span>, while whole languages align by rigid <span class="mono">O(d)</span> rotations.
+            <strong>Offsets.</strong> Word vectors from trained models sometimes show roughly parallel differences for pairs such as these. Nothing here tests that: the arrows are drawn parallel by hand.
           </p>
           <p>
-            <strong>2. Statistical Laws:</strong> Because human language frequencies obey a heavy-tailed Zipf power law (<span class="mono">p_k ∝ k^−α</span>), any finite-capacity LLM learning the top <span class="mono">N</span> features leaves an excess tail loss <span class="mono">L(N) − L_∞ ∝ N^−(α−1)</span> — directly generating the exact <strong>Chinchilla scaling exponent (~0.35)</strong> of Lab #62!
+            <strong>Tail.</strong> The mathematics is about a series: what is left after the N largest terms shrinks like <span class="mono">N^−(α−1)</span>. <em>If</em> a model’s excess loss were exactly the frequency it has not covered, its loss would scale the same way. That “if” is an assumption, and α was picked to give 0.35, so this does not derive any measured scaling exponent.
           </p>
         </div>
       </div>
     </div>
   </div>
 
+  <section id="labAbout" class="max-w-6xl mx-auto" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font:12px/1.55 ui-sans-serif,system-ui,sans-serif;color:var(--muted)">
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">One idea: a piece of mathematics can only find the structure that is there to be found.</strong> Each tab builds the structure by hand and then shows the mathematics picking it up, or not. The three tabs are separate, and none uses language data or a trained model.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Rotation.</strong> Orthogonal Procrustes is exact linear algebra: the best rotation from paired points. Whether the word spaces of different languages are close to rotations of one another is an empirical question this page does not test.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Context mixing.</strong> A toy in the shape of attention, with no training. Comparing it with vowel points or Egyptian determinatives, which also settle a reading, is an analogy.</p>
+    <p style="margin:0 0 5px"><strong style="color:var(--text)">Offsets and tail.</strong> The arrows are an illustration. The tail is a fact about the series ∑k^(−α); tying it to how language models improve with size is a hypothesis with a chosen α.</p>
+  </section>
 <script>
 (() => {
   // ---------------- UTILITIES ----------------
@@ -361,7 +370,11 @@
   const CL_COLS = ['#fbbf24', '#fb7185', '#a78bfa', '#34d399'];
 
   let procLang = 'hebrew';
-  let procAngleDeg = 127; // True unknown orthogonal rotation angle
+  const procAngles = { hebrew: 127, greek: 214, latin: 73 }; // each label set: its own rotation (and so its own noise)
+  let procAngleDeg = procAngles[procLang]; // the angle the fit has to find (in reverse)
+  let mispair = false;
+  // wrong partners for the 8 fitting points
+  const WRONG = { 0: 8, 2: 14, 4: 2, 6: 10, 8: 0, 10: 12, 12: 6, 14: 4 };
   let procNoise = [];
   function genNoise() {
     procNoise = CONCEPTS.map((_, i) => [
@@ -387,7 +400,7 @@
     // Fit ONLY on the 8 anchor concepts (even indices 0, 2, 4, ..., 14)
     for (let i = 0; i < CONCEPTS.length; i += 2) {
       const sx = srcPts[i].x, sy = srcPts[i].y;
-      const tx = CONCEPTS[i].x, ty = CONCEPTS[i].y;
+      const tx = CONCEPTS[mispair ? WRONG[i] : i].x, ty = CONCEPTS[mispair ? WRONG[i] : i].y;
       num += sx * ty - sy * tx;
       den += sx * tx + sy * ty;
     }
@@ -397,6 +410,7 @@
   const slProcT = document.getElementById('slProcT');
   const procCanvas = document.getElementById('procCanvas');
   let procAnim = false;
+  let procOut = {};
 
   function drawProcrustes() {
     const pal = themePalette();
@@ -438,12 +452,13 @@
 
     const meanCos = cosSum / 8;
     const pct = Math.round((100 * hits) / 8);
-    document.getElementById('lblProcT').textContent = `${Math.round(tFrac * 100)}% Aligned`;
+    document.getElementById('lblProcT').textContent = `${Math.round(tFrac * 100)}%`;
     document.getElementById('valProcAcc').textContent = `${hits} / 8 (${pct}%)`;
     document.getElementById('valProcAcc').style.color = hits >= 7 ? pal.emerald : pal.rose;
     document.getElementById('valProcCos').textContent = `Mean cos = ${meanCos >= 0 ? '+' : ''}${meanCos.toFixed(3)}`;
     document.getElementById('valProcAng').textContent = `${Math.abs((phiStar * 180) / Math.PI).toFixed(1)}°`;
-    document.getElementById('procBadge').textContent = `Zero-Shot Held-Out: ${hits} / 8 (${pct}%)`;
+    document.getElementById('procBadge').textContent = `Held out: ${hits} / 8 matched`;
+    procOut = { hits, meanCos, phi: phiStar };
     document.getElementById('procBadge').style.color = hits >= 7 ? pal.emerald : pal.rose;
     document.getElementById('procBadge').style.background = hits >= 7 ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)';
 
@@ -502,14 +517,22 @@
   document.getElementById('btnResetProc').addEventListener('click', () => { procAnim = false; slProcT.value = '0'; drawProcrustes(); });
   document.getElementById('btnNewRot').addEventListener('click', () => {
     procAnim = false;
-    procAngleDeg = 45 + Math.floor(Math.random() * 270);
+    procAngleDeg = procAngles[procLang] = 45 + Math.floor(Math.random() * 270);
     genNoise();
     slProcT.value = '0';
+    drawProcrustes();
+  });
+  document.getElementById('btnMispair').addEventListener('click', (e) => {
+    mispair = !mispair;
+    e.currentTarget.textContent = mispair ? '✗ Give It Wrong Pairs: ON' : '✗ Give It Wrong Pairs: OFF';
+    e.currentTarget.classList.toggle('active', mispair);
     drawProcrustes();
   });
   document.querySelectorAll('#procLangBtns [data-pl]').forEach(btn => {
     btn.addEventListener('click', () => {
       procLang = btn.dataset.pl;
+      procAngleDeg = procAngles[procLang];
+      genNoise();
       document.querySelectorAll('#procLangBtns [data-pl]').forEach(b => b.classList.toggle('active', b === btn));
       drawProcrustes();
     });
@@ -563,6 +586,7 @@
     ];
     let h = [1,0,1,0,1,0].map(v => v / Math.sqrt(3));
     const ctx = [0,1,2].map(k => {
+      if (targetSense < 0) return [0.1, 0.6, 0.1, 0.6, 0.1, 0.5]; // empty context: favours no sense
       const v = [0.04, 0.05, 0.04, 0.05, 0.04, 0.05];
       v[targetSense * 2] = 0.96;
       v[targetSense * 2 + 1] = (k - 1) * 0.2;
@@ -606,7 +630,7 @@
     const item = NIQ_DATA[niqTokenKey];
     const el = document.getElementById('niqCtxBtns');
     el.innerHTML = '';
-    item.contexts.forEach((c, idx) => {
+    [...item.contexts, { lbl: 'empty context', target: -1 }].forEach((c, idx) => {
       const b = document.createElement('button');
       b.className = 'pill-btn' + (idx === niqCtxIdx ? ' active' : '');
       b.textContent = c.lbl;
@@ -618,7 +642,7 @@
   function drawNiqqud() {
     const pal = themePalette();
     const item = NIQ_DATA[niqTokenKey];
-    const target = item.contexts[niqCtxIdx].target;
+    const target = niqCtxIdx < item.contexts.length ? item.contexts[niqCtxIdx].target : -1;
     const layer = parseInt(slNiqLayer.value, 10);
     const traj = runAttentionLayers(target);
     const cur = traj[layer];
@@ -627,13 +651,14 @@
     document.getElementById('valNiqH').textContent = `${cur.H.toFixed(3)} bits`;
     document.getElementById('valNiqH').style.color = cur.H < 0.3 ? pal.emerald : cur.H < 1.0 ? pal.gold : pal.rose;
     const dropPct = Math.max(0, 100 * (1 - cur.H / Math.log2(3)));
-    document.getElementById('valNiqDrop').textContent = `${dropPct.toFixed(1)}% uncertainty erased`;
+    document.getElementById('valNiqDrop').textContent = `${dropPct.toFixed(1)}% below 1.585 bits`;
     document.getElementById('niqBadge').textContent = `Layer ${layer} · H = ${cur.H.toFixed(3)} bits`;
 
     let topI = 0;
     for (let i = 1; i < 3; i++) if (cur.p[i] > cur.p[topI]) topI = i;
-    document.getElementById('valNiqTop').textContent = item.senses[topI];
-    document.getElementById('valNiqProb').textContent = `P = ${(100 * cur.p[topI]).toFixed(1)}% confidence`;
+    const tie = Math.max(...cur.p) - Math.min(...cur.p) < 1e-6;
+    document.getElementById('valNiqTop').textContent = tie ? 'no preference' : item.senses[topI];
+    document.getElementById('valNiqProb').textContent = `weight ${(100 * cur.p[topI]).toFixed(1)}%`;
 
     // Posterior bars
     const barsEl = document.getElementById('niqBars');
@@ -747,6 +772,7 @@
   // TAB 3: MORPHOLOGY VECTOR ARITHMETIC & EXACT ZIPF -> SCALING LAW
   // =========================================================================
   let morphMode = 'binyan';
+  let zipfOut = {};
   const slZsAlpha = document.getElementById('slZsAlpha');
   const morphVecCanvas = document.getElementById('morphVecCanvas');
   const zipfScaleCanvas = document.getElementById('zipfScaleCanvas');
@@ -785,7 +811,10 @@
     document.getElementById('lblZsAlpha').textContent = `α = ${alpha.toFixed(2)}`;
     document.getElementById('valZsAlpha').textContent = alpha.toFixed(2);
     document.getElementById('valZsBeta').textContent = betaTh.toFixed(3);
-    document.getElementById('valZsFit').textContent = `Fitted = ${betaFit.toFixed(3)} (R²=0.9999)`;
+    const sse = lxs.reduce((s, lx, i) => s + (lys[i] - (my - betaFit * (lx - mx))) ** 2, 0);
+    const sst = lys.reduce((s, ly) => s + (ly - my) ** 2, 0);
+    zipfOut = { betaFit, r2: 1 - sse / sst };
+    document.getElementById('valZsFit').textContent = `Fitted = ${betaFit.toFixed(3)} (R² = ${zipfOut.r2.toFixed(5)})`;
 
     // --- Top Canvas: Morphological Parallel Vector Translations ---
     const mCtx = morphVecCanvas.getContext('2d');
@@ -805,7 +834,7 @@
           { a: 'father / pater', b: 'mother / mater', y: 0.80, col: pal.gold },
         ];
     const xL = mm.w * 0.27, xR = mm.w * 0.72;
-    const vecLabel = morphMode === 'binyan' ? '+ v_Hif\'il (Causative Operator)' : '+ v_Gender (Affine Shift)';
+    const vecLabel = morphMode === 'binyan' ? '+ one causative offset (drawn)' : '+ one gender offset (drawn)';
     pairs.forEach((p, idx) => {
       const y = mm.h * p.y;
       const off = (idx - 1) * 14 * mm.dpr;
@@ -885,7 +914,7 @@
     zCtx.fillText(`Slope −(α−1) = −${betaFit.toFixed(3)}`, zL + zw - 4 * zm.dpr, zT + 12 * zm.dpr);
     zCtx.fillStyle = pal.axis;
     zCtx.textAlign = 'center';
-    zCtx.fillText('Model Concept Capacity N (10 → 6,000, log10)', zL + zw / 2, zm.h - 6 * zm.dpr);
+    zCtx.fillText('Number of largest terms kept, N (10 → 6,000)', zL + zw / 2, zm.h - 6 * zm.dpr);
     zCtx.restore();
   }
 
