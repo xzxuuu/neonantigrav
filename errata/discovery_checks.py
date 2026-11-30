@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s)
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1292,6 +1292,174 @@ def d12_ricci_surgery_hysteresis_and_traps():
     assert (m1["kappa_or_bridge_mean"], m1["kappa_or_intra_mean"]) == (-0.7069, 0.0202)
 
 
+def d13_damping_mixing_and_vortex_baselines():
+    """E504-E511: the headline effects of #13 under matched controls."""
+    import living_systems_may_vicsek_discovery as D13
+
+    d = json.loads((ROOT / "research" / "living_systems_may_vicsek_data.json").read_text())
+    S = 36
+
+    # E504-E506: paired gLV runs, vectorised copy of D13.simulate_glv (same RK4, floor and blow-up rule).
+    def draws(sig, n, seed, **kw):
+        r = np.random.default_rng(seed)
+        A = np.array([D13.sample_elliptic_matrix(S, sig, 0.0, r, **kw) for _ in range(n)])
+        return A, r.uniform(0.2, 1.1, (n, S))
+
+    def sim(A, x0, extra=None, dt=0.04, steps=1000, last=280):
+        M = A + (-1.2 / S) * (1 - np.eye(S))
+        x, dead, H = x0.copy(), np.zeros(len(x0), bool), []
+
+        def f(z):
+            lin = 1 - z + np.einsum("tij,tj->ti", M, z)
+            return z * (lin + extra(z) if extra else lin)
+
+        for st in range(steps):
+            k1 = f(x)
+            k2 = f(np.maximum(x + 0.5 * dt * k1, 0))
+            k3 = f(np.maximum(x + 0.5 * dt * k2, 0))
+            k4 = f(np.maximum(x + dt * k3, 0))
+            x = np.maximum(x + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4), 1e-7)
+            dead |= ~np.isfinite(x).all(1) | (x.max(1) > 80)
+            x[dead] = 1e-7
+            if st >= steps - last:
+                H.append(x.copy())
+        H = np.array(H)
+        mean, ok = H.mean(0), ~dead
+        alive = mean > 1e-2
+        moving = np.mean([ok[t] and alive[t].any() and H[:, t, alive[t]].std(0).mean() > 0.02
+                          for t in range(len(x0))])
+        return float(dead.mean()), float(alive[ok].mean()), float(moving)
+
+    def cross(c):
+        return lambda z: -(c / S) * ((z * z).sum(1, keepdims=True) - z * z)
+
+    n = 40
+    for sig in (2.2, 3.0):
+        A, x0 = draws(sig, n, 11)
+        C = np.random.default_rng(3).uniform(0, 5, (n, S, S)) * (1 - np.eye(S))
+        runs = {
+            "pairwise only": None,
+            "script damping 2.5": cross(2.5),
+            "damping 0.25": cross(0.25),
+            "random coefficients U(0,5)": lambda z: -np.einsum("tij,tj->ti", C, z * z) / S,
+            "own cubic -0.1 x_i^2": lambda z: -0.1 * z * z,
+            "own cubic -2.5 x_i^2": lambda z: -2.5 * z * z,
+            "extra pairwise competition 2.5": lambda z: -(2.5 / S) * (z.sum(1, keepdims=True) - z),
+        }
+        got = {name: sim(A, x0, ex) for name, ex in runs.items()}
+        print(f"\n[E504] sigma={sig}, {n} paired webs (blow-up, surviving share, still moving): "
+              + "; ".join(f"{k} {v[0]:.2f}/{v[1]:.2f}/{v[2]:.2f}" for k, v in got.items()))
+        assert got["pairwise only"][0] > 0.5
+        assert all(got[k][0] == 0 for k in list(runs)[1:6])
+        assert got["own cubic -2.5 x_i^2"][2] == 0 and got["own cubic -2.5 x_i^2"][1] > got["script damping 2.5"][1] + 0.2
+    assert got["extra pairwise competition 2.5"][0] > 0.4
+    saved = d["module2_higher_order_modularity"]["regimes"]["ho_dissipative"][-1]
+    assert saved["blowup_frac"] == 0 and saved["stable_coexist_frac"] == 0 and saved["chaotic_frac"] == 0.7
+
+    keep = math.sqrt((8 + 27 * 0.08 ** 2) / 35)
+    for sig in (1.8, 2.2):
+        got = {}
+        for name, s, kw in (("base", sig, {}), ("modular, same rms", sig, dict(modular_blocks=4, inter_scale=0.08)),
+                            ("cut", sig, dict(modular_blocks=4, inter_scale=0.08, keep_frobenius=False)),
+                            ("unstructured, variance of cut", sig * keep, {})):
+            got[name] = sim(*draws(s, 100, 21, **kw))
+        print(f"[E506] sigma={sig}, 100 webs, blow-up: " + ", ".join(f"{k} {v[0]:.2f}" for k, v in got.items())
+              + f" (the cut multiplies sigma by {keep:.2f})")
+        assert got["modular, same rms"][0] > got["base"][0] + 0.2
+        assert got["unstructured, variance of cut"][0] <= got["cut"][0] <= 0.1
+
+    # E507: past the linear threshold the plain pairwise web already persists; no onset for predator-prey.
+    m1 = d["module1_may_glv_elliptic"]["sweeps"]
+    row = m1["random"][5]
+    assert row["sigma"] == 1.5 and row["linear_stable_frac"] == 0 and row["blowup_frac"] == 0 and row["survival_frac"] > 0.5
+    assert all(r["blowup_frac"] < 0.3 and r["chaotic_frac"] < 0.3 for r in m1["predator_prey"])
+
+    # E508, E509: rock-paper-scissors.
+    def rps(D, L, T, trials, seed, conserve=False):
+        rng = np.random.default_rng(seed)
+        N = L * L
+
+        def pairs(k):
+            rx, ry, q = rng.integers(0, L, k), rng.integers(0, L, k), rng.integers(0, 4, k)
+            return rx * L + ry, ((rx + (q == 0) - (q == 1)) % L) * L + (ry + (q == 2) - (q == 3)) % L
+
+        coex, vort, changed = 0, [], []
+        for _ in range(trials):
+            g = rng.integers(0, 3, N).astype(np.int8)
+            for _t in range(T):
+                rem = int(round(D * N * 0.35))
+                while rem > 0:
+                    k = min(N // 2, rem)
+                    rem -= k
+                    a, b = pairs(k)
+                    if conserve:  # keep only swaps whose two sites nobody else touches
+                        _, idx, c = np.unique(np.concatenate([a, b]), return_inverse=True, return_counts=True)
+                        ok = (c[idx[:k]] == 1) & (c[idx[k:]] == 1)
+                        a, b = a[ok], b[ok]
+                        rem += k - int(ok.sum())
+                    before = np.bincount(g, minlength=3)
+                    va = g[a].copy()
+                    g[a] = g[b]
+                    g[b] = va
+                    changed.append(np.abs(np.bincount(g, minlength=3) - before).sum() / 2)
+                a, b = pairs(N // 2)
+                s1, s2 = g[a], g[b]
+                p, q = (s1 + 1) % 3 == s2, (s2 + 1) % 3 == s1
+                g[b[p]] = s1[p]
+                g[a[q]] = s2[q]
+                if len(np.unique(g)) == 1:
+                    break
+            if len(np.unique(g)) == 3:
+                coex += 1
+                vort.append(D13.count_rps_vortices(g.reshape(L, L)))
+        return coex / trials, float(np.mean(vort)) if vort else float("nan"), float(np.mean(changed)) if changed else 0.0
+
+    short = {D: rps(D, 22, 180, 16, 1) for D in (0.25, 3, 6)}
+    long_ = rps(0.75, 22, 2880, 16, 2)
+    big = rps(12, 44, 180, 6, 3)
+    cons = rps(6, 22, 180, 16, 1, conserve=True)
+    mid = rps(0.75, 22, 180, 16, 2)
+    print("[E508] three-species runs, plaquette count: " + ", ".join(f"D={D} {v[1]:.0f}" for D, v in short.items() if v[0] > 0)
+          + f"; coexistence at D=0.75: T=180 {mid[0]:.2f}, T=2880 {long_[0]:.2f}; L=44, D=12: {big[0]:.2f}")
+    print(f"[E509] net individuals changed per swap batch {short[6][2]:.1f}; conserving swaps: {cons[2]:.1f}, "
+          f"coexistence at D=6 {cons[0]:.2f}")
+    assert all(v[1] > 15 for v in short.values() if v[0] > 0) and short[0.25][0] > 0.8 and short[6][0] < 0.5
+    assert mid[0] > 0.7 and long_[0] < 0.4 and big[0] == 1.0
+    assert short[6][2] > 2 and cons[2] == 0 and cons[0] <= short[6][0]
+
+    # E510: the plaquette winding count of independent random headings.
+    rng = np.random.default_rng(5)
+    iid = np.array([D13.velocity_vortex_count(rng.uniform(0, 10, (200, 2)), rng.uniform(-np.pi, np.pi, 200), 10.0)
+                    for _ in range(2000)])
+    sw = {r["eta"]: r for r in d["module4_vicsek_tda_vortices"]["sweep"]}
+    print(f"[E510] random headings {iid.mean():.1f} +- {iid.std():.1f} windings; saved at eta=0.92 {sw[0.92]['vortices_mean']}")
+    assert abs(sw[0.92]["vortices_mean"] - iid.mean()) < iid.std()
+    assert sw[0.05]["vortices_mean"] == 0.33 and sw[0.25]["vortices_mean"] == 0.0
+
+    # E511: clustering peaks in the ordered flock, and the susceptibility peak moves with size.
+    assert d["module4_vicsek_tda_vortices"]["eta_c_tda_clustering"] == 0.05
+
+    def chi(eta, N, L, seed, burn=600, steps=900):
+        rng = np.random.default_rng(seed)
+        pos, th, phi = rng.uniform(0, L, (N, 2)), rng.uniform(-np.pi, np.pi, N), []
+        for st in range(burn + steps):
+            dx = pos[:, 0:1] - pos[:, 0]
+            dx -= L * np.round(dx / L)
+            dy = pos[:, 1:2] - pos[:, 1]
+            dy -= L * np.round(dy / L)
+            nbr = dx * dx + dy * dy <= 1
+            th = np.arctan2(nbr @ np.sin(th), nbr @ np.cos(th)) + rng.uniform(-np.pi * eta, np.pi * eta, N)
+            pos = (pos + 0.5 * np.c_[np.cos(th), np.sin(th)]) % L
+            if st >= burn:
+                phi.append(abs(np.exp(1j * th).mean()))
+        return N * np.var(phi)
+
+    small = {e: np.mean([chi(e, 200, 10, 100 + k) for k in range(8)]) for e in (0.45, 0.55)}
+    large = {e: np.mean([chi(e, 800, 20, 200 + k) for k in range(2)]) for e in (0.45, 0.55)}
+    print(f"[E511] chi at eta=0.45/0.55: N=200 {small[0.45]:.2f}/{small[0.55]:.2f}, N=800 {large[0.45]:.2f}/{large[0.55]:.2f}")
+    assert small[0.55] > small[0.45] and large[0.45] > large[0.55]
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1307,4 +1475,5 @@ if __name__ == "__main__":
     d10_e8_paradox_and_equal_rate()
     d11_complexity_saturation_and_controls()
     d12_ricci_surgery_hysteresis_and_traps()
+    d13_damping_mixing_and_vortex_baselines()
     print("\nAll discovery checks hold.")

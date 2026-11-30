@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Research Discovery #13 (Labs #52 × #85 × #86 × #87 × #97 × #98):
-Living Systems, May's Complexity–Stability Paradox & Topological Active Matter:
-Girko Elliptic Spectra, Higher-Order Ecological Interactions, Replicator Spiral
-Vortices, and Vicsek Flocking Persistent Homology.
+NeonAntigrav Research Discovery #13 (Labs #52 x #85 x #86 x #87 x #97 x #98):
+random community matrices, Lotka-Volterra damping, spatial rock-paper-scissors
+and Vicsek flocks.
+
+Corrected 2026-11-30 (ERRATA.md E504-E511; checks in errata/discovery_checks.py):
+  - The cubic damping term bounds growth by construction; many kinds of damping
+    do, including each species damping only itself. Structure is not the cause.
+  - The random 3-body tensor has mean zero and unmatched strength.
+  - Cutting module links lowers the effective sigma; it is no better than an
+    unstructured web of the same variance.
+  - The plaquette count is zero once a species is lost, by construction; no
+    spirals were measured. The D >= 12 extinction depends on run length and size,
+    and the vectorised swap step does not conserve individuals.
+  - The 22.3 windings at high noise are what random headings give. The
+    susceptibility peak moves with N; no bands or vortex unbinding were measured.
 
 Modules:
-  1. May's Paradox vs. Full Nonlinear Generalized Lotka–Volterra (gLV, S=50):
-     Exact Girko–Allesina–Tang Elliptic Law Re(λ_max) = -1 + σ√S(1+γ) across
-     Predator–Prey (γ=-0.75), Random (γ=0), and Competitive (γ=+0.75), vs
-     exact nonlinear survival fraction, chaotic turnover, and blow-up boundaries.
-  2. Higher-Order 3-Species Interactions & Modular Compartments on gLV:
-     Structured dissipative interference (-η x_i Σ x_j²) rescues chaotic
-     ecosystems, whereas unconstrained random 3-body tensors B_{ijk} FALSIFY
-     naive higher-order stabilization by triggering explosive divergence!
-  3. Spatial 2D Rock–Paper–Scissors (RPS) Replicator Spiral Vortices:
-     Mobility/diffusion sweep D showing exact spiral-wavelength extinction cliff
-     (3-species coexistence → monoculture collapse when vortex count drops → 0).
-  4. 2D Vicsek Active Matter Flocking (N=256 on T²) × Spatial TDA & Vortices:
-     Polarization Φ(η), susceptibility χ(η), traveling density-band H₀ MST
-     clustering peak at criticality η_c, exact 𝔽₂ β₁ loops, and velocity-field
-     topological ±1 vortex unbinding across η_c (plus 3 live snapshots).
+  1. Elliptic-law spectra (S=50) and nonlinear generalized Lotka-Volterra runs.
+  2. gLV (S=36) with a cubic damping term, a mean-zero random 3-body tensor,
+     and four-block modular webs with and without equal root-mean-square.
+  3. 22x22 rock-paper-scissors lattice: swap rate against coexistence after
+     180 sweeps.
+  4. 2D Vicsek flock (N=200): polarisation, susceptibility, MST lengths, F2
+     beta_1 of snapshots and plaquette winding counts.
 
 Exports: research/living_systems_may_vicsek_data.json
 """
@@ -191,8 +194,8 @@ def run_module1():
         # Find May linear instability sigma_May = 1/(1+gamma) vs nonlinear chaos onset (chaotic_frac >= 0.3)
         sig_may_th = 1.0 / (1.0 + gam)
         c_pts = [r["sigma"] for r in rows if r["chaotic_frac"] >= 0.3 or r["blowup_frac"] >= 0.3]
-        sig_nl = c_pts[0] if c_pts else sigmas[-1]
-        print(f"  {label:30s} | σ_May(theory)={sig_may_th:.2f} | Nonlinear Chaos/Blowup onset≈{sig_nl:.2f} | @σ=2.25: surv={rows[7]['survival_frac']:.2f}, chaos={rows[7]['chaotic_frac']:.2f}, blow={rows[7]['blowup_frac']:.2f}")
+        sig_nl = f"{c_pts[0]:.2f}" if c_pts else "none on grid"
+        print(f"  {label:30s} | σ_May(theory)={sig_may_th:.2f} | Nonlinear moving/blow-up onset: {sig_nl} | @σ=2.25: surv={rows[7]['survival_frac']:.2f}, chaos={rows[7]['chaotic_frac']:.2f}, blow={rows[7]['blowup_frac']:.2f}")
 
     return {
         "S": S,
@@ -207,7 +210,7 @@ def run_module1():
 # Module 2: Higher-Order 3-Species Interactions & Modular Compartments
 # ---------------------------------------------------------------------------
 def run_module2():
-    print("\n=== MODULE 2: Higher-Order 3-Species Interactions & Modularity (Beyond May Cliff) ===")
+    print("\n=== MODULE 2: Higher-Order 3-Species Interactions & Modularity (S = 36) ===")
     rng = np.random.default_rng(108)
     S = 36
     sigmas = [0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 3.0]
@@ -266,7 +269,7 @@ def count_rps_vortices(grid: np.ndarray) -> int:
 
 
 def run_module3():
-    print("\n=== MODULE 3: Spatial 2D RPS Replicator Spiral Vortices & Mobility Extinction Cliff ===")
+    print("\n=== MODULE 3: Spatial 2D RPS: Swap Rate and Coexistence After 180 Sweeps ===")
     rng = np.random.default_rng(303)
     L = 22
     N_sites = L * L
@@ -345,7 +348,7 @@ def run_module3():
             "biodiversity_entropy": round(float(np.mean(ent_list)), 4),
             "mean_vortices": round(float(np.mean(vort_list)), 1),
         })
-        print(f"  Diffusion D={D_rat:5.2f} | 3-Species Coexistence={coex_prob*100:5.1f}% | Diversity H={np.mean(ent_list):.3f} | Spiral Vortices={np.mean(vort_list):5.1f}")
+        print(f"  Diffusion D={D_rat:5.2f} | 3-Species Coexistence={coex_prob*100:5.1f}% | Diversity H={np.mean(ent_list):.3f} | 3-species plaquettes={np.mean(vort_list):5.1f}")
 
     return {"L": L, "sweep": rows, "snapshots": snapshots}
 
@@ -539,7 +542,7 @@ def run_module4():
 
     peak_clus = max(rows, key=lambda r: r["mst_compression_pct"])
     peak_chi = max(rows, key=lambda r: r["susceptibility"])
-    print(f"  Criticality Peak: max χ @ η={peak_chi['eta']:.2f} | max Spatial MST Clustering @ η={peak_clus['eta']:.2f} ({peak_clus['mst_compression_pct']:+.2f}% vs Poisson!)")
+    print(f"  Grid maxima at N=200: χ @ η={peak_chi['eta']:.2f} | max Spatial MST Clustering @ η={peak_clus['eta']:.2f} ({peak_clus['mst_compression_pct']:+.2f}% vs Poisson!)")
     return {
         "N": N, "L": L, "rho": N / (L * L),
         "poisson_baseline": {"h0": round(base_h0, 5), "mst_len": round(base_len, 4), "beta1": round(base_b1, 2)},
@@ -570,6 +573,9 @@ def main():
         "module4_vicsek_tda_vortices": m4,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2))
+    print("\nRead with ERRATA.md E504-E511: damping bounds growth by construction (any structure);"
+          "\nthe modular cut only lowers sigma; the lattice extinction point depends on run length and size;"
+          "\nhigh-noise winding counts equal those of random headings.")
     print(f"\nDONE in {time.time()-t0:.1f}s -> wrote {OUT_JSON} ({OUT_JSON.stat().st_size:,} bytes)")
 
 
