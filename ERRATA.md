@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80 and 81 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81 and 82 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -942,6 +942,17 @@ The degenerate mixing at fixed frequency, u+ ⊥ u−, the Bessel zeros and over
 | E318 | A “Chladni plate” with grains on “exact Helmholtz nodal lines” | These are membrane modes with free edges; a stiff plate obeys a fourth-order equation. The sand rule builds the collection in. The central bolt drawing, which had no counterpart in the model, is removed | Page, script, `data/` |
 | E319 | “Faraday” quasicrystals “mathematically identical” to Penrose and girih diffraction | N cosines have only N or 2N Fourier spots and no water dynamics. N = 5, 7, 8, 12 are quasiperiodic. For even N the phase slider only rescales the picture (blank at 90°) | Page, script, `data/` |
 | E320 | Typed residuals (3.64e−16, 3.87e−16, 1.37e−14) as verification; “gold” drum curves as exact nodal lines | Both Laplacians were written as −k² times the same terms, so the test could not fail; it is now a finite-difference test. The gold marked small values (a solid disc for (5,2)); exact circles and diameters are now drawn | Page, script, `data/` |
+
+### Lab 82 (tuning, commas and the Tonnetz)
+
+The comma values, the continued fraction, the 53-TET errors, the torus count, the P/L/R group and cycles, λ₂ = 3−√5 and the six roughness valleys are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E321 | 19-TET and 31-TET “CF Champion ✓” | Neither is a convergent, and neither improves the best fifth; they have better thirds. The marked set is now computed (5, 12, 41, 53) | Page, script |
+| E322 | “Western harmony lives on a 2-torus” | The lattice closes only when commas are set to zero (12-tone equal temperament). Said so | Page, `data/` |
+| E323 | Valleys are “zero partial beating” and “prove” Sethares’s “theorem” | D is not zero there (0.17 at the fifth, 2.65 times less than at √2). A fitted model illustrating an observation | Page, `data/` |
+| E324 | A stored “Harmonic Shift max 0.0004” shown for every timbre; a stretched octave at 2.27 off the plot; rounded preset ratios | Valleys are computed per timbre, the plot reaches 2.4, presets use exact ratios, and the 6× magnified spiral gap says so | Page |
 
 ### Concept pass on labs 1–8
 
