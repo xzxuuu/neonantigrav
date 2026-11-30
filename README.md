@@ -55,7 +55,7 @@ for cpp in research/*.cpp; do clang++ -fsyntax-only -std=c++17 -mcpu=native "$cp
 
 | # | Preprint Package | Discoveries | Checks | Figures |
 |---|---|---|---:|---:|
-| 1 | [paper/ricci_schatten_grokking/](paper/ricci_schatten_grokking/main.tex) — *Ricci–Schatten Duality, Moufang Loops & $\mathbb{F}_2$ Barriers in Grokking* | `#04–#07` | `44/44` | `4` |
+| 1 | [paper/ricci_schatten_grokking/](paper/ricci_schatten_grokking/main.tex) — *Entropy and Readout Interventions, a Moufang Loop and an Octonion Stall in Grokking* | `#04–#07` | `44/44` | `4` |
 | 2 | [paper/cartan_so4_circumpunct/](paper/cartan_so4_circumpunct/main.tex) — *Cartan–Dieudonné $\mathrm{SO}(k)$ SSMs, Fused Triton Kernels & $16\times$ Extrapolation* | `#16–#30` | `135/135` | `7` |
 | 3 | [paper/testtime_depth_circumpunct/](paper/testtime_depth_circumpunct/main.tex) — *Test-Time Depth Extrapolation, Looped $\mathrm{SO}(k)$ & Circumpunct Principle* | `#20–#26` | `58/58` | `4` |
 | 4 | [paper/hutter_neon_so16_circumpunct/](paper/hutter_neon_so16_circumpunct/main.tex) — *Hutter-Prize Neural Compression with $\mathrm{SO}(16)$ & ARM64 NEON Codecs* | `#30–#34` | `103/103` | `4` |

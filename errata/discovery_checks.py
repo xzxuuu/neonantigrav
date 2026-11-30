@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy only, about eight minutes on 10 cores
+    python3 -B errata/discovery_checks.py        # NumPy and PyTorch (#07), about nine minutes on 10 cores
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -606,6 +606,139 @@ def d06_factored_readout():
     print("[E443-E450] #06 assertions hold")
 
 
+def d07_copy():
+    """Discovery #07's script, run from memory with a free step size, data fraction and a random push."""
+    path = ROOT / "research/grand_unification_grokking_discovery.py"
+    src = path.read_text()
+
+    def sub(old, new, count=1):
+        nonlocal src
+        assert src.count(old) == count, old
+        src = src.replace(old, new)
+
+    sub("n_epochs=2800, record_traj=False):", 'n_epochs=2800, record_traj=False, lr=4e-3, push="entropy"):')
+    sub("lr=4e-3, betas=(0.9, 0.98), weight_decay=wd)", "lr=lr, betas=(0.9, 0.98), weight_decay=wd)")
+    sub("if lam != 0.0:", 'if lam != 0.0 and push == "entropy":')
+    sub("        loss.backward()\n        opt.step()\n\n        if ep % 40 == 0 or ep == n_epochs:\n            te_a, q_a, er, Se",
+        '        loss.backward()\n        if push == "random":\n            random_push(E, lam, gen); random_push(E2, lam, gen)\n'
+        "        opt.step()\n\n        if ep % 40 == 0 or ep == n_epochs:\n            te_a, q_a, er, Se")
+    sub("    def eval_now():", "    gen = torch.Generator().manual_seed(seed + 10**6)\n\n    def eval_now():")
+    src += """
+def random_push(M, lam, gen):  # a tangential direction with the norm of the entropy term's gradient
+    X = M.detach().clone().requires_grad_(True)
+    g, = torch.autograd.grad(lam * torch_S_eff(X), X)
+    Mc = M.detach() - M.detach().mean(0)
+    D = torch.randn(M.shape, generator=gen)
+    D -= D.mean(0)
+    D -= (D * Mc).sum() / (Mc * Mc).sum() * Mc
+    M.grad += D * g.norm() / D.norm()
+"""
+    ns = {"__name__": "d07_copy", "__file__": str(path)}
+    exec(compile(src, str(path), "exec"), ns)
+    ns["torch"].set_num_threads(1)
+    return ns
+
+
+def d07_tables(g):
+    cd, Z, times = g["build_cd_loop"], g["build_Z"], g["direct_prod"]
+    return {"Z32": (Z(32), None), "D16": (g["build_D"](16), None),
+            "Q32": (times(cd(4), Z(4)), lambda y: ((y // 4) % 4) * 4 + (y % 4)),
+            "O32": (times(cd(8), Z(2)), lambda y: ((y // 2) % 8) * 2 + (y % 2)), "S32": (cd(16), lambda y: y % 16)}
+
+
+def d07_run(job):
+    kind, table, tag, seed, kw = job
+    g = d07_copy()
+    if kind == "a5":
+        r = g["run_A5_experiment"](*g["build_A5_with_projectors"](), seed=seed, record_traj=True, **kw)
+    else:
+        fn = "run_ricci_schatten" if kind == "rs" else "run_transformer"
+        r = g[fn](*d07_tables(g)[table], seed=seed, **kw)
+        del r["traj"]
+    return (kind, table, tag, seed), r
+
+
+def d07_entropy_a5_transformer():
+    """E451-E463: what the third module-by-module follow-up supports."""
+    g = d07_copy()
+    saved = json.loads((ROOT / "research/grand_unification_grokking_data.json").read_text())
+
+    # E453: the 15.8 is a ratio of standard deviations over four seeds.
+    arms = saved["ricci_schatten_duality"]["O32"]["arms"]
+    sd = {k: arms[k]["summary"]["std_te"] for k in ("base", "pro")}
+    assert arms["pro"]["summary"]["n_seeds"] == 4 and abs(sd["base"] / sd["pro"] - 15.8) < 0.1
+
+    # E457, E459: untrained A5 embeddings, and the written Pi_PW.
+    mul, projs = g["build_A5_with_projectors"]()
+    assert np.allclose(sum(P for _, P in projs.values()), np.eye(60)), "summed over all irreps the fraction is 1"
+    rng = np.random.default_rng(0)
+    obs = [g["a5_observables"](rng.normal(0, 1 / 16, (60, 256)), mul, projs) for _ in range(300)]
+    pred = np.array([0, 9, 9, 16, 25]) / 59
+
+    def off(o):
+        return float(np.abs(np.array(list(o["irreps"].values())) - pred).max())
+
+    untrained = {k: np.mean([o[k] for o in obs]) for k in ("delta_bi", "pw_purity")}
+    assert np.mean([off(o) for o in obs]) < 0.01 and untrained["pw_purity"] < 0.88
+
+    rs = {"base": {}, "pro": {"lam": 0.5}, "rand": {"lam": 0.5, "push": "random"}, "lr16": {"lr": 1.6e-2},
+          "wd4pro": {"wd": 4.0, "lam": 0.5}, "anti": {"lam": -0.3}}
+    jobs = [("rs", t, tag, s, kw) for t in ("O32", "S32") for tag, kw in rs.items() for s in range(3)]
+    jobs += [("rs", "O32", "pub", 42, {})]
+    jobs += [("a5", None, tag, s, {"wd": wd}) for tag, wd in [("grok", 1.4), ("ctrl", 0.0)] for s in range(3)]
+    jobs += [("tf", t, "base", s, {"wd": 1.0 if t == "Z32" else 0.8}) for t in ("Z32", "D16", "Q32", "O32", "S32")
+             for s in range(3)]
+    os.environ.update(OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        out = dict(pool.map(d07_run, jobs, chunksize=1))
+
+    def col(kind, table, tag, key):
+        return [out[kind, table, tag, s][key] for s in range(3)]
+
+    te = {(t, a): np.mean(col("rs", t, a, "te_final")) for t in ("O32", "S32") for a in rs}
+    print("\n[E451-E456] #07 test accuracy, seeds 0-2: " + ", ".join(f"{t} {a} {v:.3f}" for (t, a), v in te.items()))
+    assert abs(out["rs", "O32", "pub", 42]["te_final"] - arms["base"]["runs"][0]["te_final"]) < 0.02, "published run"
+    # E452 (kept): the term helps at equal settings and a random push does not.
+    for t in ("O32", "S32"):
+        assert te[t, "pro"] > te[t, "base"] + 0.05 > te[t, "rand"], t
+    assert te["S32", "wd4pro"] > 0.85 and all(x is None for x in col("rs", "S32", "wd4pro", "t_95"))
+    # E452: a faster-learning baseline solves O32 without the term.
+    assert te["O32", "lr16"] > 0.95 and all(x is not None for x in col("rs", "O32", "lr16", "t_95"))
+    # E454: the negative sign collapses the embeddings.
+    assert max(col("rs", "O32", "anti", "S_eff")) < 1.0 < 2.5 < min(col("rs", "O32", "base", "S_eff"))
+    # E455: no lock at 8: the sedenion rank is near 8 too, and the faster baseline sits below 7.
+    assert np.mean(col("rs", "S32", "pro", "eff_rank_W")) < 10 and np.mean(col("rs", "O32", "lr16", "eff_rank_W")) < 7
+
+    # E457-E459: A5 with and without weight decay.
+    end = {}
+    for tag in ("grok", "ctrl"):
+        runs = [out["a5", None, tag, s] for s in range(3)]
+        assert all((r["t_95"] is not None) == (tag == "grok") for r in runs)
+        end[tag] = {k: np.mean([r["obs_final"][k] for r in runs]) for k in ("delta_bi", "pw_purity")}
+        end[tag]["off"] = np.mean([off(r["obs_final"]) for r in runs])
+        if tag == "ctrl":
+            for r in runs:
+                post = [p for p in r["traj"] if p["ep"] >= 80]
+                for k, sign in [("S_eff", 1), ("delta_bi", -1), ("pw_purity", 1)]:
+                    rho = g["spearman_rho"]([p["ep"] for p in post], [p[k] for p in post])
+                    assert abs(rho - sign) < 1e-9, "the control is monotone too"
+    print(f"[E457-E459] #07 A5 worst share error: untrained {np.mean([off(o) for o in obs]):.4f}, "
+          f"wd=0 {end['ctrl']['off']:.4f}, grokked {end['grok']['off']:.4f}")
+    assert end["grok"]["off"] > end["ctrl"]["off"] > np.mean([off(o) for o in obs])
+    assert end["grok"]["delta_bi"] < end["ctrl"]["delta_bi"] < untrained["delta_bi"]
+    assert end["grok"]["pw_purity"] > 0.96 > 0.93 > end["ctrl"]["pw_purity"] > untrained["pw_purity"]
+
+    # E460 (single-threaded runs, loose bounds): groups without a sign cocycle fail in the Transformer too.
+    full = {t: np.mean(col("tf", t, "base", "te_final")) for t in ("Z32", "D16", "Q32", "O32", "S32")}
+    quot = {t: np.mean(col("tf", t, "base", "best_quot")) for t in ("Q32", "O32", "S32")}
+    print("[E460] #07 Transformer, seeds 0-2: " + ", ".join(f"{t} {v:.3f}" for t, v in full.items()))
+    assert all(x is not None for x in col("tf", "Z32", "base", "t_95"))
+    for t in ("D16", "Q32", "O32", "S32"):
+        assert all(x is None for x in col("tf", t, "base", "t_95")) and full[t] < 0.85, t
+    assert min(quot.values()) > 0.9
+    print("[E451-E463] #07 assertions hold")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -615,4 +748,5 @@ if __name__ == "__main__":
     d04_entropy_force()
     d05_moufang_and_octonion()
     d06_factored_readout()
+    d07_entropy_a5_transformer()
     print("\nAll discovery checks hold.")

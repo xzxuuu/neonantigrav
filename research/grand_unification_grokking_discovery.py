@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #07 — Grand Unification Stress Test:
-Ricci-Schatten Duality (#04 x #06), Simple Non-Solvable A_5 (Order 60), & Real Self-Attention Transformers
-=========================================================================================================
-Directly closes every peer-review gap identified in our Zoom-Out Assessment of Discoveries #02-#06:
+NeonAntigrav Discovery #07 — Entropy term plus two-matrix readout, A_5, and a small Transformer
+==============================================================================================
+Corrected 2026-11-30 (ERRATA.md E451-E463). Three separate experiments; no shared theory.
 
-  Module 1 — Ricci-Schatten Duality (#04 x #06, 4 Seeds on O_16 x Z_2 & S_32 at 55% Train):
-    Pairs Discovery #04 (Pro-Ricci tangential embedding uniformization, <grad S_eff, E_c> == 0)
-    with Discovery #06 (Goldilocks Schatten-1 readout compression W_1 W_2).
-    Tests Baseline (lam=0) vs Ricci-Schatten Duality (lam=+0.5) vs Anti-Ricci Ablation (lam=-0.3)
-    + Random Latin L_32 falsification control.
+Module 1: the spectral-entropy term of #04 added to the two-matrix bilinear readout of #06,
+  O_16 x Z_2 and S_32, 55% of pairs, 4 seeds, lambda = 0, +0.5, -0.3; plus a Latin square
+  (lambda = +0.5 only). "Ricci" and "duality" are names: no curvature is computed and the
+  combination is two regularisers used together.
+  Over 10 seeds at these settings: O32 test 88% -> 98% (1/10 -> 9/10 seeds reach 95%), S32
+  66% -> 83% (never 95%); a random tangential push of the same size lowers accuracy. A tuned
+  baseline (learning rate 0.016) also solves O32 (10/10). lambda = -0.3 collapses the
+  embeddings, so it does not show that the positive sign is necessary. The readout rank does
+  not lock onto 8.
 
-  Module 2 — Simple Non-Solvable Icosahedral Group A_5 (|G| = 60, 3,600 Pairs, 3 Seeds):
-    Smallest non-abelian simple group (ZERO normal subgroups, ZERO abelian quotients; 3D irreps
-    contain the Golden Ratio phi = (1+sqrt(5))/2!). Tests:
-      - Exact 5-irrep Peter-Weyl projectors (1D + 3D + 3D' + 4D + 5D -> 1+9+9+16+25 = 60)
-      - All-or-nothing first-order grokking transition (no quotient plateau)
-      - Universal S_eff -> ln(59), delta_bi -> 0, and exact 5-irrep Plancherel equipartition
-        d_rho^2 / 59 = (0%, 15.25%, 15.25%, 27.12%, 42.37%)!
+Module 2: quadratic MLP on A_5 (order 60), 60% of pairs, 3 seeds. It groks with weight decay
+  (13/13 seeds) and not without (0/13). The Plancherel shares d^2/59 hold for UNTRAINED
+  embeddings and grokked ones are farther from them; the rank correlations with epoch of
+  +-1.0 also occur with weight decay 0. The "PW purity" computed here is a block purity of
+  the Gram matrix (untrained 0.87, wd = 0 0.91, grokked 0.98).
 
-  Module 3 — Real 1-Layer 4-Head Self-Attention Transformer ([a, b, =], 2 Seeds, 55% Train):
-    Tests Z_32, O_16 x Z_2, S_32, M_32, and L_32 inside a real softmax Self-Attention Transformer,
-    confirming the exact Quotient-Cocycle Cohomological Wall (Q ~ 100%, full ~ 35-42%) on
-    Octonions & Sedenions while documenting the honest additive-attention vs multiplicative boundary.
+Module 3: one-layer 4-head Transformer on five order-32 tables, 55% of pairs, 2 seeds.
+  O32 and S32 learn the quotient and not the sign at the settings tried, but the groups D_16
+  and Q_8 x Z_4 (not run here) also fail, so there is no wall specific to the octonion signs.
+  Transformer runs do not repeat bit for bit, even with the same seed.
 
-Exports verified telemetry to research/grand_unification_grokking_data.json.
+Exports to research/grand_unification_grokking_data.json.
 """
 
 import itertools
@@ -289,7 +290,7 @@ def a5_observables(E, mul, projs):
 
 
 # =============================================================================
-# 3. MODULE 1: #04 x #06 RICCI-SCHATTEN DUALITY (OCTONIONS & SEDENIONS)
+# 3. MODULE 1: #04 ENTROPY TERM + #06 TWO-MATRIX READOUT (OCTONIONS & SEDENIONS)
 # =============================================================================
 def run_ricci_schatten(mul, qfn, lam=0.0, seed=42, wd=2.0, n_epochs=2800, record_traj=False):
     n = mul.shape[0]
@@ -518,7 +519,7 @@ def run_transformer(mul, qfn=None, seed=42, wd=0.8, lr=3e-3, n_epochs=1800, reco
 
 def main():
     t0 = time.time()
-    print("NeonAntigrav Discovery #07 — Grand Unification Stress Test")
+    print("NeonAntigrav Discovery #07 — entropy term + two-matrix readout, A_5, small Transformer (corrected: E451-E463)")
     print("=" * 82)
 
     Z32 = build_Z(32)
@@ -534,7 +535,7 @@ def main():
     # MODULE 1: #04 x #06 RICCI-SCHATTEN DUALITY (4 SEEDS ON OCTONIONS & SEDENIONS)
     # -------------------------------------------------------------------------
     seeds4 = [42, 7, 137, 256]
-    print(f"\n[MODULE 1] #04 x #06 Ricci-Schatten Duality (55% Train, 4 Seeds {seeds4}):")
+    print(f"\n[MODULE 1] #04 entropy term + #06 two-matrix readout (55% Train, 4 Seeds {seeds4}):")
     duality = {}
     for gkey, gname, mul, qfn in [
         ("O32", "Octonion O₁₆×ℤ₂ (deg 3)", O32, q_O32),
@@ -580,7 +581,7 @@ def main():
         "std_te": round(float(np.std([r["te_final"] for r in l_runs])), 4),
         "runs": [{k: v for k, v in r.items() if k != "traj"} for r in l_runs],
     }
-    print(f"  [CTRL] Latin L₃₂ Ricci-Schatten (λ=+0.5) | grok 0/3 | te={latin_dual['mean_te']:.3f}±{latin_dual['std_te']:.3f} (ZERO LEAKAGE!)")
+    print(f"  [CTRL] Latin L₃₂ Ricci-Schatten (λ=+0.5) | grok {sum(r['t_95'] is not None for r in l_runs)}/3 | te={latin_dual['mean_te']:.3f}±{latin_dual['std_te']:.3f} (chance 1/32 = 0.031)")
 
     # -------------------------------------------------------------------------
     # MODULE 2: SIMPLE NON-SOLVABLE GROUP A_5 (|G|=60, 3 SEEDS)
@@ -687,6 +688,8 @@ def main():
         "transformer_order32": tf_out,
         "tf_order": ["Z32", "O32", "S32", "M32", "L32"],
     }
+    print("\nRead with ERRATA.md E451-E463: untrained embeddings already match the Plancherel shares, wd = 0 runs have the same rho,")
+    print("and groups without a sign cocycle also fail in this Transformer. A few seeds and one setting per arm are not a tuned comparison.")
     with open(OUT_JSON, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nEXPORTED -> {OUT_JSON} ({time.time() - t0:.1f}s)")
