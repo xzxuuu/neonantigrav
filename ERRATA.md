@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81 and 82 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82 and 83 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -953,6 +953,17 @@ The comma values, the continued fraction, the 53-TET errors, the torus count, th
 | E322 | “Western harmony lives on a 2-torus” | The lattice closes only when commas are set to zero (12-tone equal temperament). Said so | Page, `data/` |
 | E323 | Valleys are “zero partial beating” and “prove” Sethares’s “theorem” | D is not zero there (0.17 at the fifth, 2.65 times less than at √2). A fitted model illustrating an observation | Page, `data/` |
 | E324 | A stored “Harmonic Shift max 0.0004” shown for every timbre; a stretched octave at 2.27 off the plot; rounded preset ratios | Valleys are computed per timbre, the plot reaches 2.4, presets use exact ratios, and the 6× magnified spiral gap says so | Page |
+
+### Lab 83 (time-frequency boxes, D4 and scattering)
+
+The uncertainty bound with Gaussian equality, Hann 0.5131, Laplace 0.7071, the D4 orthonormality and vanishing moments, the 2.79× on the burst signal, exact shift invariance and Mallat’s stability theorem are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E325 | “Equal-area Heisenberg cells” | Fixed screen rectangles with unequal areas on a logarithmic axis. They are now computed from the filters, all 2σ_t × 2σ_f = 1/π | Page, script |
+| E326 | Boxcar product 8.876; Laplace 0.7083 | The boxcar product diverges (the number was the grid); Laplace is 1/√2 = 0.7071 | Page, script, `data/` |
+| E327 | “D4 beats FFT” (also shown when it lost) | True for the burst signal at most budgets; at K = 31 Fourier is better on two of the other signals. The badge now says which wins | Page, `data/` |
+| E328 | “58.6% → 3.9%, 15×”, “> 55% error”, “why deep CNNs outperform raw FFT” | The page’s signal gives 34.8% and 3.7%, and |FFT| summed in the same bands gives 3.6%. The control is now shown; the claim about networks is removed. The 58.6% came from a different signal in the script | Page, script, `data/` |
 
 ### Concept pass on labs 1–8
 

@@ -20,6 +20,10 @@ Verifies the three pillars of Multiscale Time–Frequency & Deep Harmonic Analys
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -47,7 +51,7 @@ def uncertainty_product(psi: np.ndarray, t: np.ndarray) -> tuple[float, float, f
 
 
 def verify_gabor_uncertainty():
-    N = 8192
+    N = 2 ** 19
     L = 48.0
     t = np.linspace(-L / 2.0, L / 2.0, N, endpoint=False)
 
@@ -67,20 +71,23 @@ def verify_gabor_uncertainty():
     # Laplace / double-exponential (exact analytical value 1/sqrt(2) = 0.707107)
     lap = np.exp(-np.abs(t))
     _, _, prod_lap = uncertainty_product(lap, t)
-    assert abs(prod_lap - 1.0 / math.sqrt(2.0)) < 5e-3
+    assert abs(prod_lap - 1.0 / math.sqrt(2.0)) < 2e-4
 
-    # Boxcar rectangular window (theoretically infinite sigma_w; explodes on grid)
+    # Boxcar window: sigma_omega diverges, so any grid value grows with refinement
     box = np.where(np.abs(t) <= 1.0, 1.0, 0.0)
     _, _, prod_box = uncertainty_product(box, t)
 
     assert 0.50 < prod_hann < prod_lap < prod_box
-    assert prod_box > 2.0
+    coarse_t = np.linspace(-L / 2.0, L / 2.0, N // 16, endpoint=False)
+    coarse = uncertainty_product(np.where(np.abs(coarse_t) <= 1.0, 1.0, 0.0), coarse_t)[2]
+    assert prod_box > 2.0 * coarse, (coarse, prod_box)
 
     return {
         "gabor_err": max(abs(p - 0.5) for _, _, _, p in gabor_prods),
         "hann": prod_hann,
         "laplace": prod_lap,
         "boxcar": prod_box,
+        "boxcar_coarse": coarse,
     }
 
 
@@ -285,7 +292,12 @@ def verify_mallat_scattering():
     assert scat_drift < 0.14, f"Expected Scattering to be warp-stable, got {scat_drift:.3f}"
     assert stability_ratio > 4.5, f"Expected >4.5x stability gain, got {stability_ratio:.2f}x"
 
+    # Control: the Fourier modulus pooled in the same first-layer bands
+    pooled = lambda v: np.array([np.linalg.norm(np.fft.fft(v) * p) for _, p in psis])
+    pooled_drift = float(np.linalg.norm(pooled(x) - pooled(x_warp)) / np.linalg.norm(pooled(x)))
+
     return {
+        "pooled_drift": pooled_drift,
         "n_paths": len(sx),
         "fft_drift": fft_drift,
         "scat_drift": scat_drift,
@@ -293,6 +305,85 @@ def verify_mallat_scattering():
         "shift_err": shift_err,
         "energy_pct": 100.0 * energy_ratio,
     }
+
+
+# ============================================================================
+# [4] THE PAGE'S OWN CODE
+# ============================================================================
+def atom_spreads(f: float, w0: float, n: int = 256):
+    """Spreads of |psi|^2 and |psi_hat|^2 for the scalogram filter at f cycles per window."""
+    k = np.arange(n)
+    spec = np.where((k >= 1) & (k < n // 2), np.exp(-0.5 * ((k - f) / (f / w0)) ** 2), 0.0)
+    psi = np.fft.ifft(spec)
+    t = ((k + n // 2) % n - n // 2) / n
+    pt, pf = np.abs(psi) ** 2, spec ** 2
+    st = math.sqrt(float(np.sum(t ** 2 * pt) / pt.sum()))
+    fbar = float(np.sum(k * pf) / pf.sum())
+    return st, math.sqrt(float(np.sum((k - fbar) ** 2 * pf) / pf.sum()))
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 83;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['heisenbergBoxes', 'compressionErrors', 'drifts'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rows = {};
+rows.boxes = { wavelet: x.heisenbergBoxes('wavelet', 6), stft: x.heisenbergBoxes('stft', 6), narrow: x.heisenbergBoxes('wavelet', 3) };
+rows.comp = {};
+for (const t of ['burst', 'chirp', 'hop', 'beats']) rows.comp[t] = x.compressionErrors(t, 31);
+rows.warp = {};
+for (const e of [0, 2, 4, 7.5]) rows.warp[e] = x.drifts(e / 100, e === 0 ? 80 : 0);
+console.log(JSON.stringify(rows));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page(gb, dw):
+    html, page = run_page("wavelet_gabor_scattering_viz.html")
+    for gone in ("8.876", "15\u00d7 Stable", "55% error", "CNNs outperform", "1.67e", "58.6"):
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    assert f"{gb['hann']:.4f}" in html and f"{gb['laplace']:.4f}" in html
+    if page is None:
+        return None
+    for b in page["boxes"]["wavelet"]:
+        st, sf = atom_spreads(b["f"], 6.0)
+        assert abs(b["st"] - st) < 0.03 * st and abs(b["sf"] - sf) < 0.03 * sf, (b, st, sf)
+    for mode in page["boxes"].values():
+        assert all(abs(4 * math.pi * b["st"] * b["sf"] - 1) < 1e-12 for b in mode)
+    burst = page["comp"]["burst"]
+    assert abs(burst["d4"] - dw["err_d4"]) < 5e-4 and abs(burst["fft"] - dw["err_fft"]) < 5e-4, (burst, dw)
+    assert any(e["fft"] < e["d4"] for e in page["comp"].values())
+    shift = page["warp"]["0"]
+    assert max(shift["fft"], shift["pooled"], shift["scat"]) < 1e-10
+    for e in ("2", "4", "7.5"):
+        w = page["warp"][e]
+        assert w["scat"] < 0.3 * w["fft"] and 0.5 < w["pooled"] / w["scat"] < 1.5, (e, w)
+    return page
 
 
 def main():
@@ -303,7 +394,7 @@ def main():
     gb = verify_gabor_uncertainty()
     print("\n[1] Heisenberg–Gabor Uncertainty Floor (σ_t · σ_ω >= 1/2):")
     print(f"    Gaussian / Morlet Atom    = 0.5000000000 (max err {gb['gabor_err']:.2e} across scales!)")
-    print(f"    Window Hierarchy          = Gauss 0.500 < Hann {gb['hann']:.4f} < Laplace {gb['laplace']:.4f} << Boxcar {gb['boxcar']:.3f} ✓")
+    print(f"    Window Hierarchy          = Gauss 0.500 < Hann {gb['hann']:.4f} < Laplace {gb['laplace']:.4f} << Boxcar (diverges: {gb['boxcar_coarse']:.0f} then {gb['boxcar']:.0f} on a 16x finer grid)")
 
     dw = verify_dwt_and_compression()
     print("\n[2] Orthonormal DWT (Haar & Daubechies D4) & Top-12% Compression vs FFT:")
@@ -312,10 +403,18 @@ def main():
     print(f"    D4 Advantage over FFT     = {dw['gain_vs_fft']:.2f}× lower L2 error (+{dw['psnr_gain_db']:.2f} dB PSNR!) ✓")
 
     sc = verify_mallat_scattering()
-    print("\n[3] Mallat 2-Layer Wavelet Scattering vs Fourier (4% Time-Warp ε = 0.04):")
+    print("\n[3] Mallat 2-Layer Wavelet Scattering vs Fourier (4% warp; the script's own signal, not the page's):")
     print(f"    Scattering Tree Size      = {sc['n_paths']} invariant paths (shift err {sc['shift_err']:.2e} ✓)")
     print(f"    4% Warp Relative Drift    = |FFT| {100*sc['fft_drift']:.1f}% vs Scattering {100*sc['scat_drift']:.1f}% ({sc['stability_ratio']:.1f}× MORE STABLE!) ✓")
+    print(f"    Control: |FFT| pooled in the same bands drifts {100*sc['pooled_drift']:.1f}%")
     print(f"    2-Layer Energy Capture    = {sc['energy_pct']:.1f}% norm preserved ✓")
+
+    page = verify_page(gb, dw)
+    if page:
+        print("\n[4] Page code:")
+        print("    FFT error / D4 error at K=31: " + ", ".join(f"{t} {e['fft'] / e['d4']:.2f}" for t, e in page["comp"].items()))
+        for e, w in page["warp"].items():
+            print(f"    warp {e:>3s}%: |FFT| {100*w['fft']:5.1f}%  pooled {100*w['pooled']:4.1f}%  scattering {100*w['scat']:4.1f}%  ({w['paths']} paths)")
 
     print("\nALL LAB #83 WAVELET, GABOR & SCATTERING CHECKS PASSED ✓")
 
