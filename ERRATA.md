@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54 and 55 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55 and 56 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -656,6 +656,16 @@ The percolation rule and its exponent, the computed fixed point and eigenvalues 
 | E214 | “Exact” percolation and two-coupling renormalization | Both are approximations; the map puts the critical coupling at K₂ = 0 at 0.244 (exact 0.275). Said, and the fixed point and eigenvalues are now computed on the page | Page, script, `data/` |
 | E215 | “irrelevant couplings vanish by 121× per step”; any K₂ collapses onto “the exact same” curve | K₂ goes to −0.007, not zero; what shrinks 121× is the offset in one direction near the fixed point. The collapse is partly built in (the new K₂ ignores the old), and is only approximate | Page |
 | E216 | At T_c “fractal clusters are scale-invariant”; “C(T_c)=0.708” from blocking | One picture is noisy. The chart now averages: C stays roughly level while the magnetization creeps up; 0.708 is the value before blocking. The two tabs use different lattices | Page, `data/` |
+
+### Lab 56 (Kerr black hole)
+
+The local energy split with E_B < 0, the gain (√(2/r₀) − 1)/2, the area increase, the 29.29% limit, the photon orbits and the shadow outline are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E217 | A gain at any r₀ inside the ergosphere | The orbits often do not exist: below the marginally bound radius the particle cannot arrive, and further in photon A falls in. This construction needs a > 0.828. The page now says which case each setting is | Page, script |
+| E218 | “+18.4% gain” at a = 0.998, r₀ = 1.07 | No such orbits (r_mb = 1.09). The largest at that spin is 17.7%; the quoted error 8.9e−16 belonged to another row | Page, script, `data/` |
+| E219 | Drawn trajectories; “Doppler Boosted”; “frame-dragging exceeds c” | The paths were hand-drawn curves (now computed geodesics); no emission or Doppler shift was computed; the accurate statement is that nothing there can stand still | Page |
 
 ### Concept pass on labs 1–8
 
