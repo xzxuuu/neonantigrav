@@ -23,6 +23,10 @@ Verifies the Random Matrix Theory & nonlinear chaos of complex ecosystems:
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -201,6 +205,82 @@ def verify_glv_and_classic_lv():
     }
 
 
+# ============================================================================
+# [4] THE PAGE'S OWN CODE
+# ============================================================================
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 86;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['cliffSamples', 'lvOrbit', 'glSigG', 'reseedGLV', 'stepGLV', 'glN', 'GL_S'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const rows = {};
+rows.cliff = x.cliffSamples();
+rows.drift = Math.max(...[[3.2, 1.4], [2.5, 2.2], [4.2, 1.0]].map(p => x.lvOrbit(p).drift));
+const webs = sig => {
+  let moving = 0;
+  for (let w = 0; w < 20; w++) {
+    x.glSigG = sig; x.reseedGLV();
+    for (let k = 0; k < 10000; k++) x.stepGLV();
+    const snaps = [];
+    for (let s = 0; s < 20; s++) { for (let k = 0; k < 100; k++) x.stepGLV(); snaps.push(Array.from(x.glN)); }
+    let spread = 0;
+    for (let i = 0; i < x.GL_S; i++) { const m = snaps.reduce((t, v) => t + v[i], 0) / 20; spread += Math.sqrt(snaps.reduce((t, v) => t + (v[i] - m) ** 2, 0) / 20) / x.GL_S; }
+    if (spread > 0.01) moving++;
+  }
+  return moving;
+};
+rows.moving32 = webs(3.2);
+console.log(JSON.stringify(rows));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, page = run_page("may_ecosystem_rmt_viz.html")
+    for gone in ("3.43e", "Math.exp(14", "endless", "solved the paradox", "CHAOTIC TURNOVER"):
+        assert gone not in html, gone
+    assert 'id="labAbout"' in html
+    if page is None:
+        return None
+    # Independent check of the sampled shares with this script's own matrices
+    rng = np.random.default_rng(86)
+    for curve in page["cliff"]:
+        rho = curve["rho"]
+        for q in (curve["pts"][0], curve["pts"][5]):
+            sigma = q["g"] / math.sqrt(44 * 0.5)
+            ok = sum(np.max(np.linalg.eigvals(sample_correlated_community(44, 0.5, sigma, rho, 1.0, rng)).real) < 0
+                     for _ in range(200)) / 200
+            assert abs(ok - q["p"]) < 0.25, (rho, q, ok)
+        assert curve["pts"][0]["p"] > 0.95
+    assert page["drift"] < 1e-5
+    assert page["moving32"] < 12, page["moving32"]  # "most settle"
+    return page
+
+
 def main():
     print("=" * 78)
     print("LAB #86 — MAY'S DIVERSITY–STABILITY PARADOX & RANDOM ECOSYSTEMS ⊙")
@@ -222,6 +302,14 @@ def main():
     print(f"    Subcritical Unique Fixed Pt = ||N_A − N_B|| = {glv['sub_diff']:.2e}, vel = {glv['sub_vel']:.2e} ✓")
     print(f"    Supercritical Bunin Chaos   = tail σ(N) = {glv['tail_std']:.3f}, butterfly div = {glv['chaos_div']:.3f} ✓")
     print(f"    Classic 2D LV Hamiltonian H = RK4 drift = {glv['lv_h_drift']:.2e} (exact closed cycle!) ✓")
+
+    page = verify_page()
+    if page:
+        print("\n[4] Page code:")
+        for curve in page["cliff"]:
+            print(f"    rho={curve['rho']:+.2f}: " + "  ".join(f"{q['g']:.2f}:{q['p']:.2f}" for q in curve["pts"]))
+        print(f"    24-species webs at sigma_g=3.2 still fluctuating at t=600-720: {page['moving32']} of 20")
+        print(f"    Largest drift of H on the default orbits: {page['drift']:.1e}")
 
     print("\nALL LAB #86 MAY'S PARADOX, ELLIPTIC LAW & gLV CHAOS CHECKS PASSED ✓")
 

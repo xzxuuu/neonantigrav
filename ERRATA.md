@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84 and 85 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85 and 86 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -986,6 +986,17 @@ The Lyapunov identity, the Jacobian readouts, the invariant at ε = 0, the share
 | E334 | A typed “Fisher Proof Err 2.30e−15” on games where the law does not apply; the Prisoner’s Dilemma called asymmetric | The gap is computed live and is large when payoffs are not shared. The Dilemma is a symmetric game with A ≠ Aᵀ | Page |
 | E335 | “Defector Takeover” for b > 2; “Chaotic Kaleidoscope” at 2.00 | From a single Defector at 2.15 most Cooperators survive; the labels now give ranges only | Page, script |
 | E336 | “48×48 … 26.0%”, “kaleidoscope 61.5%” | The page grid is 51×51 (about 32% from a random mix at 1.85); 61.5% was one passing generation | `data/` |
+
+### Lab 86 (random community matrices and Lotka–Volterra webs)
+
+The eigenvalue solver, May’s disc, the Allesina–Tang ellipse and its 1/(1+ρ) bound, the single-draw values and the two-species invariant are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E337 | A plot of “Stability Probability” | It drew a typed logistic formula. The shares are now sampled with the page’s solver (60 draws, S = 44) | Page, script |
+| E338 | “Bunin persistent chaos … endless turnover” at σ_g = 3.2; badge “unique fixed point” up to 2.0 | With 24 species most webs at 3.2 settle (3 of 20 still moving at t = 600–720). The badge now reports the run, and says when abundances hit the cap. The threshold is written one way, σ_g = √2 | Page, script, `data/` |
+| E339 | Allesina and Tang “solved the paradox” | Structure moves the bound; the 1/√S limit stays | Page |
+| E340 | Typed drift 3.43e−12 and “100→0%”; orbits clamped into the window; eigenvalues outside the frame dropped | Drift and share are computed, orbits are clipped rather than bent, outliers are drawn on the frame | Page, script |
 
 ### Concept pass on labs 1–8
 
