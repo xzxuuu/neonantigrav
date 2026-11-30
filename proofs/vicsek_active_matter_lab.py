@@ -3,26 +3,28 @@
 ============================================================================
 LAB #87 — COLLECTIVE SWARMS, VICSEK FLOCKING & ACTIVE NEMATICS ⊙
 ============================================================================
-Verifies non-equilibrium flocking, half-integer topological defects & milling:
+Checks what the lab page and its card state:
 
-  [1] Vicsek (1995) 2D Polar Flocking Phase Transition & Giant Fluctuations:
-      - Breaks 2D Mermin–Wagner via self-propulsion (v0 > 0):
-        Ordered flock Φ > 0.90 at η = 0.30 -> Disordered gas Φ < 0.25 at η = 4.80
-      - Active flocking exhibits super-Poissonian Giant Number Fluctuations
-        (Fano factor Var(n)/Mean(n) > 1.3 vs equilibrium Poisson 1.0)
-  [2] Active Nematics (q = +1/2 Comet vs q = -1/2 Trefoil) & Active Force:
-      - Exact head-tail symmetric winding loop integral:
-        q_+ = +0.5000000000, q_- = -0.5000000000 (err < 1e-14!)
-      - Exact active stress force F^a = -ζ ∮ Q · r̂ ds:
-        +1/2 Comet self-propels with exact F_x = -ζ π R (err < 1e-13!)
-        -1/2 Trefoil has identically ZERO net propulsion (|F| < 1e-14!)
-      - Exact topological charge conservation Σ q_k == 0 on periodic 2D torus T²!
-  [3] Emergent Circular Milling Vortex (⊙):
-      - Under central harmonic attraction + local alignment, swarm transitions
-        from polar translation (Φ > 0.90) to coherent vortex mill (M_rot > 0.85, Φ < 0.15)!
+  [1] Vicsek flocking (Python run, N=220): order falls as noise grows; in one run
+      the 5x5 box counts of the ordered flock are far more uneven than the gas.
+      One box size on a small system is not a scaling law.
+  [2] Nematic textures θ = ±φ/2: winding ±1/2; net active-stress force on a disc
+      -ζπR x̂ for +1/2 and zero for -1/2.  The equality N(+1/2) = N(-1/2) on a
+      periodic grid holds for ANY field, so it is shown as an identity, not a test.
+  [3] Mill: it needs the built-in ring force, and in the Python run also a start
+      with the birds already circling (control runs without each).
+  [4] The page's own code: Φ(η) for moving and frozen birds, the table the page
+      plots, the fluctuation slopes, the mill with and without the ring, the force.
+
+Not checked: Toner-Tu long-range order or exponents, the order of the transition,
+the Mermin-Wagner theorem (it concerns equilibrium; nothing here tests it).
 """
 
 import math
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import numpy as np
 
 
@@ -168,7 +170,13 @@ def verify_active_nematics():
                 n_plus += 1
             elif q < -0.25:
                 n_minus += 1
-    assert n_plus == n_minus and n_plus >= 2, f"Poincaré–Hopf charge conservation failed: +={n_plus}, -={n_minus}"
+    assert n_plus == n_minus and n_plus >= 2, f"Charge count: +={n_plus}, -={n_minus}"
+
+    # The same equality holds for an unrelaxed random field: it is an identity on a torus.
+    raw = rng.uniform(0.0, math.pi, size=(G, G))
+    total = sum(nematic_winding(np.array([raw[r, c], raw[r, (c + 1) % G], raw[(r + 1) % G, (c + 1) % G], raw[(r + 1) % G, c]]))
+                for r in range(G) for c in range(G))
+    assert abs(total) < 1e-9
 
     return {
         "q_plus": q_plus,
@@ -184,15 +192,16 @@ def verify_active_nematics():
 # ============================================================================
 # [3] EMERGENT CIRCULAR MILLING VORTEX (⊙)
 # ============================================================================
-def verify_circular_mill():
+def verify_circular_mill(ring: float = 1.0, circling_start: bool = True):
     rng = np.random.default_rng(287)
     N = 100
     # Place swimmers in a ring with biased tangential + noisy headings under harmonic attraction + alignment
     angles = rng.uniform(0.0, 2.0 * math.pi, size=N)
     radii = rng.uniform(1.2, 3.0, size=N)
     pos = np.column_stack([radii * np.cos(angles), radii * np.sin(angles)])
-    # Mild CCW angular bias + big noise so mill self-organizes cleanly
-    vel_ang = angles + 0.5 * math.pi + rng.uniform(-1.2, 1.2, size=N)
+    # This run starts the birds already circling (noisy), unless circling_start is False
+    noisy = angles + 0.5 * math.pi + rng.uniform(-1.2, 1.2, size=N)
+    vel_ang = noisy if circling_start else rng.uniform(0.0, 2.0 * math.pi, size=N)
     vel = np.column_stack([np.cos(vel_ang), np.sin(vel_ang)])
     dt = 0.08
     for _ in range(180):
@@ -204,7 +213,7 @@ def verify_circular_mill():
         align_norm = np.linalg.norm(align, axis=1, keepdims=True) + 1e-9
         align /= align_norm
         r = np.linalg.norm(pos, axis=1, keepdims=True) + 1e-9
-        radial_pull = -1.10 * (r - 2.2) * (pos / r)
+        radial_pull = ring * -1.10 * (r - 2.2) * (pos / r)
         vel = vel + dt * (1.8 * align + radial_pull)
         vel /= np.linalg.norm(vel, axis=1, keepdims=True) + 1e-9
         pos = pos + dt * 0.9 * vel
@@ -214,8 +223,94 @@ def verify_circular_mill():
     r_hat = pos / (np.linalg.norm(pos, axis=1, keepdims=True) + 1e-9)
     cross_z = r_hat[:, 0] * vel[:, 1] - r_hat[:, 1] * vel[:, 0]
     m_rot = float(abs(np.mean(cross_z)))
-    assert m_rot > 0.90 and phi < 0.20, f"Expected coherent circular mill: M_rot={m_rot:.3f}, Φ={phi:.3f}"
+    if ring and circling_start:
+        assert m_rot > 0.90 and phi < 0.20, f"Expected a mill with the ring force: M_rot={m_rot:.3f}, Φ={phi:.3f}"
     return {"m_rot": m_rot, "phi": phi}
+
+
+PAGE_DRIVER = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const ctx = new Proxy({}, { get: (t, p) => p in t ? t[p] : p === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) })
+  : () => ({ addColorStop() {} }), set: (t, p, v) => (t[p] = v, true) });
+const els = {};
+const el = id => els[id] || (els[id] = { style: {}, dataset: {}, textContent: '', innerHTML: '', value: '', width: 600, height: 400,
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+  addEventListener() {}, appendChild() {}, setPointerCapture() {}, getAttribute: () => null, setAttribute() {} });
+for (const m of html.matchAll(/<input[^>]*>/g)) { const i = m[0].match(/id="([^"]+)"/), v = m[0].match(/value="([^"]*)"/); if (i && v) el(i[1]).value = v[1]; }
+let seed = 4242;
+const M = Object.create(Math);
+M.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const box = { Math: M, window: { addEventListener() {}, devicePixelRatio: 1 }, requestAnimationFrame: () => 0, setTimeout: () => 0,
+  fetch: () => new Promise(() => {}),
+  document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('_new'), documentElement: el('_root'), body: el('_body') } };
+const end = src.lastIndexOf('})();');
+const names = ['vcEta', 'vcFrozen', 'vcMode', 'vcRing', 'scatterSwarm', 'stepVicsek', 'vcPhiNow', 'vcMrotNow', 'gnfPoints', 'logSlope', 'VC_SWEEP', 'defectNumbers'];
+vm.createContext(box);
+vm.runInContext(src.slice(0, end) + 'globalThis.x={' + names.map(n => `get ${n}(){return ${n}},set ${n}(v){${n}=v}`).join(',') + '};' + src.slice(end), box);
+const x = box.x;
+const etas = [0, 0.3, 0.8, 1.2, 1.7, 2.2, 2.7, 3.2, 4, 4.8, 5.4];
+const sweep = [], gnf = {};
+for (const eta of etas) {
+  const row = [eta];
+  for (const frozen of [false, true]) {
+    let a = 0;
+    for (let t = 0; t < 3; t++) {
+      x.vcMode = 'torus'; x.vcEta = eta; x.vcFrozen = frozen; x.scatterSwarm();
+      for (let i = 0; i < 365; i++) x.stepVicsek();
+      for (let i = 0; i < 400; i++) { x.stepVicsek(); a += x.vcPhiNow; }
+      if (!frozen && (eta === 0.3 || eta === 4.8) && t === 0) {
+        const g = x.gnfPoints();
+        gnf[eta] = { run: x.logSlope(g, 'dn'), ind: x.logSlope(g, 'ind'), fano5: g[3].dn ** 2 / g[3].mean };
+      }
+    }
+    row.push(Math.round(a / 1200 * 1000) / 1000);
+  }
+  sweep.push(row);
+}
+const mill = {};
+for (const ring of [true, false]) {
+  x.vcMode = 'mill'; x.vcEta = 0.25; x.vcFrozen = false; x.vcRing = ring;
+  const m = [];
+  for (let t = 0; t < 8; t++) { x.scatterSwarm(); for (let i = 0; i < 300; i++) x.stepVicsek(); m.push(x.vcMrotNow); }
+  mill[ring ? 'ring' : 'free'] = m.reduce((p, q) => p + q) / m.length;
+}
+console.log(JSON.stringify({ sweep, shown: x.VC_SWEEP, gnf, mill, plus: x.defectNumbers(0.5, 1), minus: x.defectNumbers(-0.5, 1) }));
+"""
+
+
+def run_page(name):
+    node = shutil.which("node")
+    path = Path(__file__).resolve().parent.parent / "labs" / name
+    if not node:
+        print("node not found: page code not run")
+        return path.read_text(), None
+    done = subprocess.run([node, "-e", PAGE_DRIVER, str(path)], capture_output=True, text=True, check=True)
+    return path.read_text(), json.loads(done.stdout)
+def verify_page():
+    html, got = run_page("vicsek_active_matter_viz.html")
+    for old in ("200-bird", "200-AGENT", "28.56", "BROKEN", "ΔN ~ ⟨N⟩^0.80", "8.44e"):
+        assert old not in html, f"withdrawn text still on page: {old}"
+    assert 'id="labAbout"' in html and "VC_N = 180" in html and "180 model birds" in html
+    if got is None:
+        return None
+    sweep = got["sweep"]
+    assert len(got["shown"]) == len(sweep), "page Φ(η) table is missing rows"
+    for a, b in zip(sweep, got["shown"]):
+        assert a[0] == b[0] and abs(a[1] - b[1]) < 0.002 and abs(a[2] - b[2]) < 0.002, f"page table {b} differs from run {a}"
+    moving = {row[0]: row[1] for row in sweep}
+    frozen = {row[0]: row[2] for row in sweep}
+    assert moving[0.3] > 0.95 and moving[2.2] > 0.5 and moving[5.4] < 0.15
+    # the control: frozen birds order too at low noise, so order alone does not show that motion matters
+    assert frozen[0.3] > 0.9
+    g = got["gnf"]
+    assert g["0.3"]["run"] > g["0.3"]["ind"] + 0.08, g
+    assert abs(g["4.8"]["run"] - g["4.8"]["ind"]) < 0.08, g
+    assert got["mill"]["ring"] > 0.6 and got["mill"]["free"] < 0.4, got["mill"]
+    assert abs(got["plus"]["fx"] + math.pi) < 1e-12 and abs(got["plus"]["q"] - 0.5) < 1e-12
+    assert math.hypot(got["minus"]["fx"], got["minus"]["fy"]) < 1e-12 and abs(got["minus"]["q"] + 0.5) < 1e-12
+    return got
 
 
 def main():
@@ -225,22 +320,33 @@ def main():
 
     vc = verify_vicsek_transition()
     p_str = " | ".join(f"η={e:.1f}:Φ={p:.2f}" for e, p in vc["phis"].items())
-    print("\n[1] Vicsek (1995) 2D Polar Flocking Transition (Breaks Mermin–Wagner!):")
+    print("\n[1] Vicsek model, Python run (N=220, v0=0.5):")
     print(f"    Order Parameter Sweep       = {p_str} ✓")
-    print(f"    Giant Number Fluctuations   = Fano Var(n)/Mean(n) = {vc['fano_mid']:.2f} (> 1.0 Poisson!) ✓")
+    print(f"    Box-count unevenness        = Var/mean {vc['fano_mid']:.2f} ordered vs {vc['fano_gas']:.2f} gas (one box size, one run) ✓")
 
     nm = verify_active_nematics()
-    print("\n[2] Active Nematics (±1/2 Defects, Self-Propulsion & Poincaré–Hopf):")
+    print("\n[2] Nematic textures θ = ±φ/2:")
     print(f"    Half-Integer Winding Loop   = q_+ = {nm['q_plus']:+.10f}, q_- = {nm['q_minus']:+.10f} ✓")
-    print(f"    +1/2 Comet Active Force     = F_x = {nm['fx_comet']:.6f} (-ζπR, err {nm['err_comet']:.2e}) ✓")
-    print(f"    -1/2 Trefoil Active Force   = |F| = {nm['err_tref']:.2e} (EXACT ZERO by C_3 symmetry!) ✓")
-    print(f"    20×20 Torus Conservation    = N(+½)={nm['n_plus']} == N(−½)={nm['n_minus']} -> Σq = 0 = χ(T²) ✓")
+    print(f"    +1/2 net force on disc      = F_x = {nm['fx_comet']:.6f} (-ζπR, err {nm['err_comet']:.2e}) ✓")
+    print(f"    -1/2 Trefoil Active Force   = |F| = {nm['err_tref']:.2e} (zero by three-fold symmetry) ✓")
+    print(f"    20×20 torus identity        = N(+½)={nm['n_plus']} == N(−½)={nm['n_minus']} (holds for any periodic field)")
 
     ml = verify_circular_mill()
-    print("\n[3] Emergent Circular Milling Vortex (⊙):")
-    print(f"    Vortex Mill vs Polar Order  = M_rot = {ml['m_rot']:.4f} (> 0.90!), Φ = {ml['phi']:.4f} (< 0.20!) ✓")
+    free = verify_circular_mill(ring=0.0)
+    rand = verify_circular_mill(circling_start=False)
+    assert free["m_rot"] < 0.5 and rand["m_rot"] < 0.5, (free, rand)
+    print("\n[3] Ring-forced mill (a built-in force, not flocking alone):")
+    print(f"    Vortex Mill vs Polar Order  = M_rot = {ml['m_rot']:.4f} with ring, Φ = {ml['phi']:.4f}; M_rot = {free['m_rot']:.4f} without ring ✓")
+    print(f"    Same force, random headings = M_rot = {rand['m_rot']:.4f}: this run needs its circling start")
 
-    print("\nALL LAB #87 VICSEK, ACTIVE NEMATICS & MILLING CHECKS PASSED ✓")
+    pg = verify_page()
+    if pg:
+        print("\n[4] Page code (N=180, v0=0.18, R=1.15):")
+        print("    η, Φ moving, Φ frozen       =", pg["sweep"])
+        print("    fluctuation slopes          =", {k: {a: round(b, 2) for a, b in v.items()} for k, v in pg["gnf"].items()})
+        print("    mill M_rot ring / no ring   = %.2f / %.2f" % (pg["mill"]["ring"], pg["mill"]["free"]))
+
+    print("\nALL LAB #87 CHECKS PASSED ✓")
 
 
 if __name__ == "__main__":

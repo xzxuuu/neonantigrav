@@ -76,7 +76,7 @@ The inputs are not in the repository; their SHA-256 hashes are recorded in `rese
 
 ## Lab audit: fixes
 
-From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85 and 86 are recorded here so far.
+From a later audit of the 100 labs (branch `lab-audit`). Only labs 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86 and 87 are recorded here so far.
 
 **Seal.** Proof scripts are now being corrected. The Centennial seal `14b9b66e9c3d3bc6` covers the bytes of `proofs/*.py` as they stood at commit `62e18cc` (git tag `sealed-original`). The current files no longer match it, so manuscript checks that recompute the seal fail; run them on that tag to reproduce the sealed state. The seal shown on the lab 100 page is that historical value.
 
@@ -997,6 +997,18 @@ The eigenvalue solver, May’s disc, the Allesina–Tang ellipse and its 1/(1+ρ
 | E338 | “Bunin persistent chaos … endless turnover” at σ_g = 3.2; badge “unique fixed point” up to 2.0 | With 24 species most webs at 3.2 settle (3 of 20 still moving at t = 600–720). The badge now reports the run, and says when abundances hit the cap. The threshold is written one way, σ_g = √2 | Page, script, `data/` |
 | E339 | Allesina and Tang “solved the paradox” | Structure moves the bound; the 1/√S limit stays | Page |
 | E340 | Typed drift 3.43e−12 and “100→0%”; orbits clamped into the window; eigenvalues outside the frame dropped | Drift and share are computed, orbits are clipped rather than bent, outliers are drawn on the frame | Page, script |
+
+### Lab 87 (a model flock and two nematic defects)
+
+The order–disorder change with noise, the ±½ windings, the disc force −ζπR for +½ and zero for −½ are right and unchanged.
+
+| # | Claim | What is actually true | Where corrected |
+|---|---|---|---|
+| E341 | A “200-bird” flock that “breaks Mermin–Wagner” | The page runs 180 birds. Frozen birds order too at low noise (Φ ≈ 0.95 at η = 0.3), so order in this box does not show that motion causes it. The theorem concerns equilibrium; flocks are outside its assumptions. Low-noise runs also started already aligned; headings now start random | Page, script, `data/` |
+| E342 | Fluctuation lines “∼N^0.80 (Toner–Tu)” and “∼N^0.50”; “Fano = 28.56× Poisson” as scaling | Two segments drawn at typed slopes; the 28.56 was one box size in one script run. The panel now plots ΔN against ⟨N⟩ from the running flock, with the exact curve for independent birds, and says it is no scaling test | Page, script, `data/` |
+| E343 | “Verified” Φ(η) curve with a critical point at 2.6; “critical banding” | Typed points from other parameters; no η_c or bands were measured. The curve is now this page’s model (moving and frozen), checked by the script | Page, script |
+| E344 | A vortex mill emerging from flocking | An added force pulls every bird to a ring, with walls. It can now be removed (mean rotation falls from about 0.72 to 0.16). The script’s own mill also needed birds started circling | Page, script, `data/` |
+| E345 | Defects “self-propel” or are “immobile”; torus pairs “attract and annihilate”; N(+½) = N(−½) as a verification | The number is a net force on a disc (it grows with R), not a velocity. The torus is passive smoothing with no activity, and the equality holds for any periodic field. Typed error tiles are now computed | Page, script |
 
 ### Concept pass on labs 1–8
 
