@@ -1,33 +1,29 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #19 — Beating Llama-3 (RoPE + SwiGLU) at Deep Convergence &
-8x Zero-Shot Context Extrapolation (T = 128 -> 1,024) with Cartan–Dieudonné SO(4)
-=================================================================================
-Directly answers the harshest NeurIPS/ICML Reviewer #2 stress tests against Discovery #18:
-  1. Does Cartan–Dieudonné SO(4) still beat a modern frontier Transformer baseline equipped with
-     Rotary Position Embeddings (RoPE), RMSNorm, SwiGLU, and Cosine LR scheduling trained to deep
-     convergence (800 steps = 4.92M official enwik8 Wikipedia bytes, 2 seeds)?
-  2. What happens under zero-shot context-length extrapolation up to 8x training length
-     (T_train = 128 -> T_eval = 128, 256, 512, 1,024) on unseen Wikipedia text?
-  3. Does layer placement obey an exact Induction-Sandwich Law on MQAR
-     ([RoPE, SO4, SO4] vs [SO4, RoPE, SO4] vs [SO4, SO4, RoPE] vs [SO4, SO4, SO4])?
+NeonAntigrav Discovery #19 — a small RoPE byte model against SO(4) state mixers: enwik8,
+evaluation at longer windows (T = 128 -> 1,024), and layer order on 8-pair recall (MQAR).
 
-Modules (Apple Silicon MPS, zero absolute positional embeddings):
-  Module 1 — Deep-Convergence Official enwik8 Shootout (4L, 800 Steps = 4.92M Bytes, 2 Seeds):
-    - 4L Llama-3 (RoPE + RMSNorm + SwiGLU, 100% KV)
-    - 4L RoPE + Pure-⊙ (100% KV, zero nonlinear MLP activation)
-    - 4L 3:1 Diag Sandwich [Diag, RoPE, Diag, Diag] (25% KV, M_t = I commutative ablation)
-    - 4L 3:1 SO(4) Sandwich [SO4, RoPE, SO4, SO4] (25% KV — 75% less KV-cache!)
-    - 4L Pure Cartan-SO(4) (0% KV — 100% linear-time, zero positional embeddings!)
+Corrected (ERRATA E557–E565; the model and training code that produced the saved JSON is unchanged):
+  * "Llama-3" here is a 4-layer, 128-wide byte model (RoPE, RMSNorm, SwiGLU), not Llama-3.
+  * The tied nn.Embedding keeps its N(0,1) default: first loss about 100 nats. With std-0.02
+    weights the attention model is level with the SO(4) model at T = 128.
+  * The loss growth at long T comes from running unrestricted RoPE attention at distances
+    never seen in training. A 128-key sliding window on the same trained weights removes it.
+  * Every T scores the same 8,192 validation bytes. Longer windows leave fewer bytes with a
+    short context, so a causal model falls with T; windowed attention does too.
+  * Order-4 and order-5 byte count models get 2.14 and 2.08 bpb on those bytes.
+  * The recall result needs a binding layer before attention, but not SO(4): diagonal and
+    unconstrained mixers do the same. A previous-token step followed by a matching step is
+    the known induction-head composition. It is not a new law or theorem.
+  * Two reflections give only rotations that fix a plane (see #18, E547).
 
-  Module 2 — Zero-Shot 8x Context-Length Extrapolation (T = 128 -> 256 -> 512 -> 1,024):
-    Evaluates every converged Module 1 model zero-shot across 4 context lengths on unseen enwik8.
+Modules (Apple Silicon MPS, no positional embeddings):
+  1. enwik8, 4 layers, 800 steps (4.92M bytes sampled from the first 1.8M), 1 or 2 seeds.
+  2. The same models evaluated at T = 128, 256, 512, 1,024.
+  3. MQAR, 3 layers, 3 placements of one RoPE attention layer, none, and all attention.
 
-  Module 3 — The Induction-Sandwich Layer-Placement Law on MQAR (3L, 2 Seeds):
-    Tests all 4 placements of a single RoPE Attention layer inside a 3-layer Cartan-SO(4) stack,
-    proving that placing SO(4) BEFORE RoPE Attention unlocks 99.9% MQAR (+83 pts over Layer-0 RoPE!).
-
-Exports verified telemetry to research/llama3_vs_cartan_so4_data.json.
+Writes research/llama3_vs_cartan_so4_data.json (rerunning overwrites the saved data).
+Later scripts (#21, #23, #24) import the blocks defined here, including this initialisation.
 """
 
 import json
@@ -159,7 +155,7 @@ class ModernBlock(nn.Module):
 
 
 class ModernPosFreeLM(nn.Module):
-    """Zero absolute positional embeddings -> evaluates seamlessly at ANY T = 128..1,024!"""
+    """No absolute positional embeddings, so any T can be fed in; distances beyond training are unseen."""
     def __init__(self, mixers, vocab=256, d=128, mlp="pure_odot", tie=True):
         super().__init__()
         self.tok = nn.Embedding(vocab, d)
@@ -189,7 +185,7 @@ def run_enwik_converged(tr_data, va_data, mixers, mlp="pure_odot", steps=800, B=
     @torch.no_grad()
     def eval_len(T_ev):
         m.eval()
-        B_ev = max(2, 2048 // T_ev)  # always 8,192 val bytes per batch * 4 = 32,768 val bytes!
+        B_ev = max(2, 2048 // T_ev)  # 4 batches of 2,048: the same first 8,192 val bytes at every T
         ls = []
         for b in range(4):
             base = b * B_ev * T_ev
@@ -237,7 +233,7 @@ def run_enwik_converged(tr_data, va_data, mixers, mlp="pure_odot", steps=800, B=
 
 
 # =============================================================================
-# 3. MODULE 3: THE INDUCTION-SANDWICH LAW ON MQAR (3-LAYER PLACEMENT SWEEP)
+# 3. MODULE 3: LAYER ORDER ON MQAR (3-LAYER PLACEMENT SWEEP)
 # =============================================================================
 def gen_mqar(n_samp=10000, n_pairs=8, seed=42):
     rng = np.random.default_rng(seed)
@@ -281,15 +277,15 @@ def run_mqar(mixers, mlp="pure_odot", steps=450, seed=42):
 def main():
     t0 = time.perf_counter()
     print("=" * 84)
-    print(f"NEONANTIGRAV DISCOVERY #19 — LLAMA-3 (RoPE+SwiGLU) vs CARTAN-SO(4) 8x OOD (dev={DEV})")
+    print(f"NEONANTIGRAV DISCOVERY #19 — small RoPE byte model vs SO(4) mixers, T=128..1,024 (dev={DEV})")
     print("=" * 84)
 
     raw = np.fromfile(ENWIK_PATH, dtype=np.uint8)
     tr_data = torch.tensor(raw[:1_800_000], dtype=torch.long)
     va_data = torch.tensor(raw[1_800_000:1_950_000], dtype=torch.long)
 
-    # --- MODULE 1 & 2: Converged enwik8 (800 steps = 4.92M bytes) + Zero-Shot T=128->1,024 ---
-    print("\n[Modules 1 & 2] Converged enwik8 (800 steps = 4.92M bytes) + Zero-Shot T=128 -> 1,024...")
+    # --- MODULE 1 & 2: enwik8 (800 steps = 4.92M sampled bytes) + evaluation at T=128->1,024 ---
+    print("\n[Modules 1 & 2] enwik8, 800 steps, evaluated at T=128 -> 1,024 on the same 8,192 bytes...")
     arch_specs = [
         ("llama3_rope",    "Llama-3 (RoPE+SwiGLU)",     "100% KV", ["rope_attn"]*4,                   "swiglu",    [42, 7]),
         ("rope_odot",      "RoPE + Pure-⊙ (0 act)",     "100% KV", ["rope_attn"]*4,                   "pure_odot", [42]),
@@ -312,8 +308,8 @@ def main():
         print(f"  {lbl:26s} ({kv:7s}) | T128={mean_ext['128']:.4f}±{std_128:.4f} | T256={mean_ext['256']:.4f} | "
               f"T512={mean_ext['512']:.4f} | T1024={mean_ext['1024']:.4f} (Δ8×={drift_8x:+.4f})")
 
-    # --- MODULE 3: The Induction-Sandwich Layer-Placement Law on MQAR (3L, 2 Seeds) ---
-    print("\n[Module 3] Induction-Sandwich Layer-Placement Law on MQAR (3L, 2 Seeds)...")
+    # --- MODULE 3: Layer order on MQAR (3L, 2 Seeds) ---
+    print("\n[Module 3] Layer order on MQAR (3L, 2 Seeds)...")
     sandwich_specs = [
         ("pos_L0",    "RoPE at Layer 0 [RoPE, SO4, SO4]",   ["rope_attn", "so4", "so4"],  "pure_odot"),
         ("pos_L1",    "RoPE at Layer 1 [SO4, RoPE, SO4]",   ["so4", "rope_attn", "so4"],  "pure_odot"),
@@ -330,7 +326,7 @@ def main():
         print(f"  {lbl:34s} | MQAR = {summ['mean_acc']:6.2f}% ± {summ['std_acc']:.2f}%")
 
     payload = {
-        "title": "NeonAntigrav Discovery #19 — Beating Llama-3 (RoPE+SwiGLU) at Deep Convergence & 8x Zero-Shot Context Extrapolation",
+        "title": "NeonAntigrav Discovery #19 — small RoPE byte model vs SO(4) mixers (corrected: ERRATA E557-E565)",
         "device": str(DEV),
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "arch_order": [x[0] for x in arch_specs],
@@ -339,6 +335,8 @@ def main():
         "sandwich_order": [x[0] for x in sandwich_specs],
         "mqar_sandwich": mqar_sandwich,
     }
+    print("\nRead with ERRATA E557-E565: poor tied-embedding initialisation; the long-T growth of the attention model "
+          "disappears with a sliding window; the recall result does not need SO(4).")
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"\nSaved verified Discovery #19 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
 

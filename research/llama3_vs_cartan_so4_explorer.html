@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Discovery #19 · Beating Llama-3 (RoPE+SwiGLU) &amp; 8× Zero-Shot Extrapolation</title>
+<title>Discovery #19 · A Small RoPE Byte Model at Longer Windows</title>
 <style>
   :root {
     --bg: #060911;
@@ -109,8 +109,8 @@
     <div class="brand">
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
-        <h1>Discovery #19 · Beating Llama-3 (RoPE+SwiGLU) &amp; 8× Zero-Shot Extrapolation</h1>
-        <div class="sub">Deep Convergence (4.92M enwik8 Bytes) · Monotonic T=128 → 1,024 Improvement (0% KV) · The +82.5 pt Induction-Sandwich Law</div>
+        <h1>Discovery #19 · A Small RoPE Byte Model at Longer Windows</h1>
+        <div class="sub">enwik8 bytes, 800 steps · evaluated at T = 128 → 1,024 · layer order on 8-pair recall (corrected, ERRATA E557–E565)</div>
       </div>
     </div>
     <div class="actions">
@@ -121,21 +121,30 @@
 
   <div class="banner">
     <div>
-      <div class="banner-eq">Pure Cartan-SO(4) (0% KV): T=128 → 2.1397 bpb · T=1,024 (8× OOD) → 2.1004 bpb (Δ = −0.0393!) &nbsp;|&nbsp; Llama-3 → 4.3719 (+1.923!)</div>
-      <div class="banner-sub" id="bannerMeta">Loading converged Apple Silicon MPS Llama-3 vs Cartan-SO(4) telemetry...</div>
+      <div class="banner-eq">Saved runs, same 8,192 bytes: SO(4) 2.140 → 2.100 bpb &nbsp;|&nbsp; 4-layer RoPE attention 2.449 → 4.372 bpb (no sliding window)</div>
+      <div class="banner-sub" id="bannerMeta">Loading saved data...</div>
     </div>
-    <div class="tag" id="devBadge">MPS Verified</div>
+    <div class="tag" id="devBadge">MPS</div>
   </div>
+
+  <section class="card" style="margin-bottom:18px;border-color:var(--gold)">
+    <h2>Correction (ERRATA E557–E565)</h2>
+    <p class="desc"><strong>Not Llama-3.</strong> The baseline is a 4-layer, 128-wide byte model (about 0.8M parameters). The charts below show the saved runs, in which the tied embedding starts near 100 nats and the curves are still falling at step 800. The models are not parameter-matched.</p>
+    <p class="desc"><strong>With std-0.02 weights</strong> (audit reruns, 2 seeds, not in the saved data), bpb at T = 128 is attention 2.08, SO(4) 2.08, diagonal 2.05. SO(4) does not beat attention.</p>
+    <p class="desc"><strong>Long windows.</strong> The attention model's growth comes from distances never seen in training. Limiting each query to the last 128 keys, with the same weights, gives 2.41, 2.39, 2.38, 2.38 bpb at T = 128, 256, 512, 1,024 (saved setup, seed 42) instead of 2.41, 2.92, 3.67, 4.37. With std-0.02 weights at T = 1,024: windowed attention 2.03, SO(4) 2.04, diagonal 2.00.</p>
+    <p class="desc"><strong>“Improves with T” is expected.</strong> Every T scores the same 8,192 bytes; longer windows leave fewer of them with a short context. Windowed attention and the diagonal and unconstrained recurrences improve too. An order-4 byte count model gets 2.14 bpb on these bytes and order 5 gets 2.08.</p>
+    <p class="desc"><strong>Layer order on recall</strong> (audit, 5 seeds): [R,S,S] 16.8%, [S,R,S] 99.8%, [D,R,D] 99.9%, unconstrained [F,R,F] 100.0%, two layers [S,R] 99.8%, all attention [R,R] 100.0%. A binding layer before attention is needed; it need not be SO(4). This is the known induction-head composition, not a new law. The state is not all of SO(4): two reflections only give rotations that fix a plane.</p>
+  </section>
 
   <div class="kpis" id="kpiStrip"></div>
 
   <div class="grid2">
     <section class="card">
       <div class="card-hd">
-        <h2>1. Zero-Shot 8× Context Extrapolation on enwik8 (T = 128 → 1,024)</h2>
-        <span class="tag">4.83× Lower PPL @ 8× Length!</span>
+        <h2>1. Saved runs at longer windows (T = 128 → 1,024)</h2>
+        <span class="tag">No sliding window</span>
       </div>
-      <p class="desc">All 4-layer models trained ONLY at T=128 (800 steps = 4.92M Wikipedia bytes, zero absolute pos embeddings). Llama-3 explodes from 2.45 → 4.37 bpb at 8× length, while Pure Cartan-SO(4) monotonically IMPROVES (2.140 → 2.100 bpb) and 3:1 SO(4) beats Llama-3's T=128 score even at T=1,024!</p>
+      <p class="desc">All models trained only at T = 128. The attention curves rise because RoPE attention looks back further than it ever did in training; with a 128-key window they fall slightly instead (audit, above). Every T scores the same 8,192 bytes.</p>
       <div class="ctrl-row" id="p1Ctrl">
         <button class="pill active" data-v="bpb">Val Bits-Per-Byte (bpb)</button>
         <button class="pill" data-v="ppl">Byte Perplexity (2^bpb)</button>
@@ -145,28 +154,28 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Deep Convergence Curves on Real Wikipedia (4.92M Bytes)</h2>
-        <span class="tag">Cartan-SO(4) Holds Lead All Way</span>
+        <h2>2. Saved training curves (seed 42)</h2>
+        <span class="tag">Still falling at step 800</span>
       </div>
-      <p class="desc">Validation bpb across 800 steps (Cosine LR + RMSNorm). RoPE + Pure-⊙ (zero MLP activation!) beats Llama-3 SwiGLU by −0.144 bpb; 3:1 SO(4) (25% KV) beats Llama-3 by −0.263 bpb; Pure Cartan-SO(4) (0% KV) wins at 2.1397 ± 0.0057 bpb (−0.309 bpb).</p>
+      <p class="desc">Validation bpb on 8,192 bytes. The ordering comes from the poor initialisation: with std-0.02 weights attention and SO(4) tie. The bilinear-MLP attention model led SwiGLU by 0.14 bpb here (1 seed) and by 0.03 with std-0.02 weights (2 seeds, within seed spread).</p>
       <canvas id="c2"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. The Induction-Sandwich Layer-Placement Law (MQAR, 3L, 2 Seeds)</h2>
-        <span class="tag">+82.54 pts · Zero Extra Params!</span>
+        <h2>3. Layer order on 8-pair recall (MQAR, 3 layers, 2 seeds)</h2>
+        <span class="tag">Known induction-head composition</span>
       </div>
-      <p class="desc">Placing a single RoPE Attention layer at Layer 0 ([RoPE, SO4, SO4]) fails MQAR (17.26%) because K-V pairs are not yet bound. Swapping L0 &amp; L1 to the Induction Sandwich [SO4, RoPE, SO4] rockets MQAR +82.54 pts to 99.80% ± 0.01%!</p>
+      <p class="desc">With attention first, it cannot pick a value by the key before it, and the two small recurrences after it do not recover (17%, also 16% at 4× the steps). With a mixer first, the key can be bound to the value before attention. Diagonal or unconstrained mixers work as well as SO(4). The all-recurrent bar varies a lot by seed (16–47% over 5).</p>
       <canvas id="c3"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Interactive Context-Length Comparator (T = 128 → 1,024)</h2>
-        <span class="tag" id="lenBadge">Showing T = 1,024 (8× OOD)</span>
+        <h2>4. Saved runs at one window length</h2>
+        <span class="tag" id="lenBadge">Showing T = 1,024 (8×)</span>
       </div>
-      <p class="desc">Select any evaluation context length T to compare bpb and perplexity advantage vs. Llama-3 (RoPE+SwiGLU) across all 5 architectures.</p>
+      <p class="desc">Pick a window length. Labels give the byte-perplexity ratio to the unwindowed attention model, which is not a fair reference beyond T = 128.</p>
       <div class="ctrl-row" id="p4Ctrl">
         <button class="pill" data-l="128">T = 128 (1×)</button>
         <button class="pill" data-l="256">T = 256 (2×)</button>
@@ -179,22 +188,22 @@
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Full Converged enwik8 &amp; 8× Zero-Shot Extrapolation Table (800 Steps, 4.92M Bytes)</h2>
+      <h2>5. Saved enwik8 table (800 steps, 8,192 val bytes)</h2>
       <span class="tag">llama3_vs_cartan_so4_data.json</span>
     </div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
           <tr>
-            <th>Architecture (All RMSNorm, Pos-Free)</th>
-            <th>KV-Cache</th>
+            <th>Architecture (RMSNorm, no positions)</th>
+            <th>Attention layers</th>
             <th>MLP Act.</th>
             <th>T = 128 (Train)</th>
             <th>T = 256 (2×)</th>
             <th>T = 512 (4×)</th>
             <th>T = 1,024 (8×)</th>
-            <th>8× Drift (Δbpb)</th>
-            <th>PPL Gain vs Llama-3 @ 8×</th>
+            <th>Change 128 → 1,024</th>
+            <th>PPL ratio to unwindowed attention</th>
           </tr>
         </thead>
         <tbody id="convTable"></tbody>
@@ -241,37 +250,20 @@
   function renderKPIs(){
     const e = D.enwik8_converged, mq = D.mqar_sandwich;
     const l3 = e.llama3_rope.summary.mean_extrap, p4 = e.pure_so4.summary.mean_extrap, h3 = e.hyb_3to1_so4.summary.mean_extrap;
-    const pplRatio = Math.pow(2, l3["1024"] - p4["1024"]);
     const items = [
-      {
-        lbl: "Pure Cartan-SO(4) @ 8× OOD (0% KV)",
-        val: `${p4["1024"].toFixed(4)} bpb`,
-        cls: "ok",
-        note: `Improves from ${p4["128"].toFixed(4)} (Δ=−0.0393!) · ${pplRatio.toFixed(2)}× lower PPL than Llama-3`
-      },
-      {
-        lbl: "3:1 SO(4) Sandwich (25% KV)",
-        val: `${h3["128"].toFixed(4)} → ${h3["1024"].toFixed(4)}`,
-        cls: "acc",
-        note: `Beats Llama-3's T=128 (${l3["128"].toFixed(3)}) even at 8× unseen length & 99.80% MQAR!`
-      },
-      {
-        lbl: "Induction-Sandwich Law (MQAR)",
-        val: `17.3% → 99.8%`,
-        cls: "vio",
-        note: `+82.54 pts purely by swapping [RoPE,SO4,SO4] → [SO4,RoPE,SO4] (0 extra params)`
-      },
-      {
-        lbl: "Llama-3 (RoPE+SwiGLU) 8× Explosion",
-        val: `+1.9231 bpb`,
-        cls: "bad",
-        note: `Degrades ${l3["128"].toFixed(3)} → ${l3["1024"].toFixed(3)} at T=1,024; RoPE+Pure-⊙ beats SwiGLU by −0.144`
-      }
+      { lbl: "SO(4), saved, T = 1,024", val: `${p4["1024"].toFixed(4)} bpb`, cls: "acc",
+        note: `${p4["128"].toFixed(4)} at T = 128, on the same bytes with shorter context` },
+      { lbl: "3:1 SO(4) hybrid, saved", val: `${h3["128"].toFixed(4)} → ${h3["1024"].toFixed(4)}`, cls: "acc",
+        note: `Its one attention layer was not windowed; with a 128-key window (audit, 1 seed) 2.156 → 2.115` },
+      { lbl: "Recall layer order (saved, 2 seeds)", val: `17.3% → 99.8%`, cls: "vio",
+        note: `[R,S,S] → [S,R,S]; diagonal [D,R,D] does the same (audit 99.9%)` },
+      { lbl: "RoPE attention, saved, no window", val: `+${(l3["1024"]-l3["128"]).toFixed(4)} bpb`, cls: "gold",
+        note: `${l3["128"].toFixed(3)} → ${l3["1024"].toFixed(3)} at T = 1,024; removed by a sliding window (audit)` }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(i => `
       <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
     document.getElementById("bannerMeta").textContent =
-      `Converged 800 steps (4.92M official enwik8 bytes) · Zero-shot T=128→1,024 · 2-seed MQAR Sandwich · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+      `800 steps (4.92M sampled enwik8 bytes) · same 8,192 val bytes at every T · MQAR 2 seeds · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
     document.getElementById("devBadge").textContent = `${D.device.toUpperCase()} · ${D.elapsed_s}s`;
   }
 
@@ -284,11 +276,11 @@
     const xOf = i => pad.l + (i / 3) * pw;
 
     const lines = [
-      { k: "pure_so4",      l: "Pure Cartan-SO(4) (0% KV · Δ=−0.039!)", c: cvVar("--teal"), d: [] },
-      { k: "hyb_3to1_so4",  l: "3:1 SO(4) [S,RoPE,S,S] (25% KV)",       c: cvVar("--accent"), d: [] },
-      { k: "hyb_3to1_diag", l: "3:1 Diag [D,RoPE,D,D] (25% KV)",        c: cvVar("--gold"), d: [5,3] },
-      { k: "llama3_rope",   l: "Llama-3 RoPE+SwiGLU (100% KV)",         c: cvVar("--rose"), d: [] },
-      { k: "rope_odot",     l: "RoPE + Pure-⊙ (100% KV)",               c: cvVar("--violet"), d: [4,3] },
+      { k: "pure_so4",      l: "SO(4) only", c: cvVar("--teal"), d: [] },
+      { k: "hyb_3to1_so4",  l: "3:1 SO(4) [S,RoPE,S,S]",       c: cvVar("--accent"), d: [] },
+      { k: "hyb_3to1_diag", l: "3:1 diag [D,RoPE,D,D]",        c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_rope",   l: "RoPE+SwiGLU (no window)",         c: cvVar("--rose"), d: [] },
+      { k: "rope_odot",     l: "RoPE+⊙ (no window)",               c: cvVar("--violet"), d: [4,3] },
     ];
 
     const valOf = v => p1Mode === "bpb" ? v : Math.pow(2, v);
@@ -296,7 +288,7 @@
     const yMax = p1Mode === "bpb" ? 4.65 : 23.0;
     const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
 
-    axes(ctx, pad, w, h, "Zero-Shot Evaluation Context Length T (Trained ONLY on T = 128!)",
+    axes(ctx, pad, w, h, "Evaluation window T (trained at T = 128)",
       p1Mode === "bpb" ? "Validation bpb (lower = better)" : "Byte Perplexity 2^bpb (lower = better)");
 
     lines.forEach(ln => {
@@ -338,14 +330,14 @@
     const pad = { l: 48, r: 16, t: 22, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Training Step (800 Steps = 4.92M Official Wikipedia Bytes)", "T=128 Validation bpb (lower = better)");
+    axes(ctx, pad, w, h, "Training step (800 steps = 4.92M sampled bytes)", "T=128 Validation bpb (lower = better)");
 
     const lines = [
-      { k: "pure_so4",      l: "Pure Cartan-SO(4) (2.140)", c: cvVar("--teal"), d: [] },
-      { k: "hyb_3to1_so4",  l: "3:1 SO(4) Sandwich (2.186)",c: cvVar("--accent"), d: [] },
-      { k: "hyb_3to1_diag", l: "3:1 Diag Hybrid (2.268)",   c: cvVar("--gold"), d: [5,3] },
-      { k: "rope_odot",     l: "RoPE + Pure-⊙ (2.305)",     c: cvVar("--violet"), d: [4,3] },
-      { k: "llama3_rope",   l: "Llama-3 SwiGLU (2.449)",    c: cvVar("--rose"), d: [] },
+      { k: "pure_so4",      l: "SO(4) only (2.134)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_3to1_so4",  l: "3:1 SO(4) (2.168)",c: cvVar("--accent"), d: [] },
+      { k: "hyb_3to1_diag", l: "3:1 diag (2.279)",   c: cvVar("--gold"), d: [5,3] },
+      { k: "rope_odot",     l: "RoPE+⊙ (2.305)",     c: cvVar("--violet"), d: [4,3] },
+      { k: "llama3_rope",   l: "RoPE+SwiGLU (2.423)",    c: cvVar("--rose"), d: [] },
     ];
     const yMin = 2.05, yMax = 3.55;
     const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
@@ -390,10 +382,10 @@
 
     const bars = [
       { k: "pos_L0",    l: "RoPE @ L0\n[R, S, S]",   c: cvVar("--rose") },
-      { k: "no_attn",   l: "0% KV\n[S, S, S]",       c: cvVar("--gold") },
-      { k: "pos_L1",    l: "Sandwich L1\n[S, R, S]", c: cvVar("--teal") },
+      { k: "no_attn",   l: "No attention\n[S, S, S]",       c: cvVar("--gold") },
+      { k: "pos_L1",    l: "RoPE @ L1\n[S, R, S]", c: cvVar("--teal") },
       { k: "pos_L2",    l: "RoPE @ L2\n[S, S, R]",   c: cvVar("--accent") },
-      { k: "full_rope", l: "Full Llama-3\n[R, R, R]",c: cvVar("--violet") },
+      { k: "full_rope", l: "All attention\n[R, R, R]",c: cvVar("--violet") },
     ];
     const bw = Math.min(54, pw / (bars.length * 1.6));
     bars.forEach((b, i) => {
@@ -417,14 +409,14 @@
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
     const mult = Number(selLen) / 128;
-    document.getElementById("lenBadge").textContent = `Showing T = ${Number(selLen).toLocaleString()} (${mult}× Length)`;
+    document.getElementById("lenBadge").textContent = `Showing T = ${Number(selLen).toLocaleString()} (${mult}×)`;
 
     const items = [
-      { k: "pure_so4",      l: "Pure SO(4)\n0% KV",   c: cvVar("--teal") },
-      { k: "hyb_3to1_so4",  l: "3:1 SO(4)\n25% KV",   c: cvVar("--accent") },
-      { k: "hyb_3to1_diag", l: "3:1 Diag\n25% KV",    c: cvVar("--gold") },
-      { k: "llama3_rope",   l: "Llama-3\n100% KV",    c: cvVar("--rose") },
-      { k: "rope_odot",     l: "RoPE+⊙\n100% KV",     c: cvVar("--violet") },
+      { k: "pure_so4",      l: "SO(4)\nonly",   c: cvVar("--teal") },
+      { k: "hyb_3to1_so4",  l: "3:1\nSO(4)",   c: cvVar("--accent") },
+      { k: "hyb_3to1_diag", l: "3:1\ndiag",    c: cvVar("--gold") },
+      { k: "llama3_rope",   l: "RoPE\nSwiGLU",    c: cvVar("--rose") },
+      { k: "rope_odot",     l: "RoPE\n+⊙",     c: cvVar("--violet") },
     ];
     const vals = items.map(it => D.enwik8_converged[it.k].summary.mean_extrap[selLen]);
     const yMin = 1.9, yMax = Math.max(2.7, Math.max(...vals) * 1.07);
@@ -461,8 +453,8 @@
       const gain = Math.pow(2, l3_1024 - ex["1024"]);
       const dCls = s.drift_128_to_1024 < 0 ? "ok" : (s.drift_128_to_1024 > 1.0 ? "bad" : "gold");
       return `<tr>
-        <td><strong>${s.label}</strong></td>
-        <td class="mono">${s.kv_cache}</td>
+        <td><strong>${s.label.replace("Llama-3", "RoPE attention").replace("Pure Cartan-SO(4) (0% KV)", "SO(4) only").replace(" (0 act)", "")}</strong></td>
+        <td class="mono">${s.mixers.filter(m => m === "rope_attn").length} of ${s.mixers.length}</td>
         <td class="mono">${s.mlp === "pure_odot" ? "NONE (u⊙v)" : "SwiGLU"}</td>
         <td class="mono"><strong>${ex["128"].toFixed(4)}</strong> ± ${s.std_128.toFixed(4)}</td>
         <td class="mono">${ex["256"].toFixed(4)}</td>
