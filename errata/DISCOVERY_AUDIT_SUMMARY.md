@@ -101,11 +101,11 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 - **Literature**: most priority and “this is known” statements are from memory.
 - **Short training budgets and untuned baselines** remain possible in comparisons not examined (ERRATA “Still open”).
 
-## Inconsistencies noticed while writing this (not fixed)
+## Record inconsistencies
 
-1. `ERRATA.md` “Still open”, “Not corrected in place”, predates the discovery audit: it says five discovery cards carry a correction note (all 25 audited ones do, and 13 later ones) and that `research/` scripts and explorers are not corrected (for #01–#25 many were).
-2. `research/TRIAGE.md` still opens with “Nothing was retrained, nothing was corrected” and says cards keep the original description, although its rows for #01–#25 now record corrections. Its “Recommended audit order” is also from before the audit.
-3. In the TRIAGE table, the risk column reads “audited” for most audited rows but still shows the first-pass letter for #01–#10, #15 and #17.
+Three were found while writing this and fixed on 2026-12-01: a stale “Not corrected in place” item in `ERRATA.md` “Still open”; `research/TRIAGE.md` text from before the audit with no note saying so; and its table, where #01–#10, #15 and #17 still showed first-pass risk letters (and #09 and #17 lacked their errata numbers).
+
+Noticed and not changed: the app header in `index.html` still reads “50 Verified Studies”, although #26–#50 are unaudited and 36 of the 75 old headline claims in #01–#25 were withdrawn.
 
 ## Checking
 
