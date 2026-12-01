@@ -2409,7 +2409,9 @@ def d23_kernel_timings_widths_tuned_baseline_and_kernel_math():
                           *[Ptr(a) for a in out], 4 * T, 4, 16 * T, 16, T)
     err = max([np.abs(y - ref.detach().numpy().ravel()).max()] +
               [np.abs(a - g.numpy().ravel()).max() for a, g in zip(out, grads)])
-    assert err < 1e-10 and src.count("CHUNK_SIZE") == 1  # defined, never used: no chunk checkpointing
+    assert err < 1e-10
+    assert not [n for n in ast.walk(ast.parse(src))  # defined, never used: no chunk checkpointing
+                if isinstance(n, ast.Name) and n.id == "CHUNK_SIZE" and isinstance(n.ctx, ast.Load)]
     assert "bwd_rel" not in d["module1_triton_kernel"]  # the quoted relative error was printed, not saved
     print(f"[E593] #23 kernel forward and backward agree with autograd in float64 to {err:.1e}; state stored every step")
 
