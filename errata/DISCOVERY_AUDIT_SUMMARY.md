@@ -105,7 +105,7 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 
 Three were found while writing this and fixed on 2026-12-01: a stale “Not corrected in place” item in `ERRATA.md` “Still open”; `research/TRIAGE.md` text from before the audit with no note saying so; and its table, where #01–#10, #15 and #17 still showed first-pass risk letters (and #09 and #17 lacked their errata numbers).
 
-Noticed and not changed: the app header in `index.html` still reads “50 Verified Studies”, although #26–#50 are unaudited and 36 of the 75 old headline claims in #01–#25 were withdrawn.
+Also fixed afterwards: the app header in `index.html`, which read “50 Verified Studies”, now says which discoveries were audited. Noticed and not changed: the text of card #50 in `app.js` still says “50 Verified Studies”; #50 is unaudited.
 
 ## Checking
 
