@@ -121,7 +121,7 @@
 
   <div class="banner">
     <div>
-      <div class="banner-eq">Saved runs (550 steps, 2 seeds): SO(4) hybrid 2.81 · attention 2.98 nominal bpb — see the correction below</div>
+      <div class="banner-eq">Saved runs (550 steps, 2 seeds): SO(4) hybrid 2.81 · attention 3.13 nominal bpb — see the correction below</div>
       <div class="banner-sub" id="bannerMeta">Loading saved data...</div>
     </div>
     <div class="tag" id="devBadge">#20</div>
@@ -130,12 +130,12 @@
   <section class="card" style="margin-bottom:18px;border-color:var(--gold)">
     <h2>Correction (ERRATA E566–E573)</h2>
     <p class="desc"><strong>Not Llama-3, not converged.</strong> All four models are 4 layers, 128 wide, trained 550 steps with curves still falling. They are not parameter-matched (771k to 918k). The charts show the saved runs, in which the tied embedding keeps its N(0,1) default.</p>
-    <p class="desc"><strong>The bpb scale is off.</strong> The script divides by the bytes per token of the whole validation split (2.221), but scores the first 8,192 tokens, which average 2.333. True bits per byte on the scored tokens are about 5% lower (saved: attention 2.82, SO(4) hybrid 2.68). Figures below stay on the script's “nominal” scale. A token trigram count model fitted on the same training tokens gets 2.62 on that scale, below every saved arm.</p>
+    <p class="desc"><strong>The bpb scale is off.</strong> The script divides by the bytes per token of the whole validation split (2.221), but scores the first 8,192 tokens, which average 2.333. True bits per byte on the scored tokens are about 5% lower (saved: attention 2.98, SO(4) hybrid 2.68). Figures below stay on the script's “nominal” scale. A token trigram count model fitted on the same training tokens gets 2.62 on that scale, below every saved arm.</p>
     <p class="desc"><strong>With std-0.02 weights</strong> (audit reruns, 2 seeds, not in the saved data), nominal bpb at T = 128 is attention 2.66, SO(4) hybrid 2.46, diagonal hybrid 2.45, and for four recurrent layers SO(4) 2.52, diagonal 2.47, unconstrained 4×4 2.46. The recurrences still beat the attention-only stack at this length of training, but rotations add nothing, and with a diagonal transition they do at least as well.</p>
     <p class="desc"><strong>Long windows.</strong> Every T scores the same tokens. With the same std-0.02 weights, a 128-key window takes attention from 2.66 → 3.14 to 2.66 → 2.65 (T = 128 → 1,024); windowed hybrids give 2.44.</p>
     <p class="desc"><strong>Rank.</strong> “7.4× at L2” is one layer of five: at L4 the saved pure SO(4) model (1.57) is below attention (1.96). With std-0.02 weights r_eff at L2 is 8 for attention and 40, 39, 37 for the SO(4), diagonal and unconstrained recurrences (2-seed means), and attention is already low there before any training (17; 3.0 at L4). The difference is between mixer types, not orthogonality.</p>
     <p class="desc"><strong>Rotation angles.</strong> A Layer-0 angle and gate depend only on the current byte, so “129.9° ± 0.2°” is the difference between space and newline, not a measured regularity. Every class averages 122–131°; two random directions in R⁴ average 126.5°. “[” was 169.2° in the saved seed (a mean of 8 heads, not an involution); in 8 audit runs it is 138–167°, above average, but the top of 33 common characters in only 3.</p>
-    <p class="desc"><strong>What survives: spaces and the gate.</strong> The space byte has the lowest mean Layer-0 gate of the 33 characters in all 8 trained SO(4) runs (0.22–0.29, letters 0.70–0.74) and in 2 diagonal runs (0.23, 0.29; letters 0.63, 0.65), so it is not specific to SO(4). Untrained models do not show it (0.80 for both). Trained on shuffled bytes (1 run), space is still lowest but at 0.57 against 0.73, so part of the effect is byte frequency.</p>
+    <p class="desc"><strong>What survives: spaces and the gate.</strong> The space byte has the lowest mean Layer-0 gate of the 33 characters in all 8 trained SO(4) runs (0.22–0.29, letters 0.69–0.74) and in 2 diagonal runs (0.23, 0.29; letters 0.63, 0.65), so it is not specific to SO(4). Untrained models do not show it (0.80 for both). Trained on shuffled bytes (1 run), space is still lowest but at 0.57 against 0.73, so part of the effect is byte frequency.</p>
   </section>
 
   <div class="kpis" id="kpiStrip"></div>

@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s; two #16 parts, one #18 part and one #19 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s; two #16 parts, one #18 part, one #19 part and one #20 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2007,6 +2007,138 @@ def d19_window_counts_causality_and_diagonal_recall():
     assert r["acc"] > 98
 
 
+def d20_scored_bytes_random_angles_and_untrained_rank():
+    """E566-E573: the bpb divisor, last-layer rank, untrained rank, Layer-0 locality, random angles, space gate."""
+    import torch
+    import torch.nn.functional as F
+    import bpe_so4_mechanistic_discovery as v
+
+    torch.set_num_threads(4)
+    d = json.loads((ROOT / "research/bpe_so4_mechanistic_data.json").read_text())
+    res, anat, bpt = d["bpe_results"], d["so4_anatomy"], d["bpe_info"]["bytes_per_token_val"]
+
+    # "7.4x" is layer 2; at the last layer pure SO(4) is below attention.
+    so4_r, att_r = (res[k]["summary"]["r_layers"] for k in ("pure_so4_bpe", "llama3_bpe"))
+    assert so4_r[2] > 7 * att_r[2] and so4_r[4] < att_r[4]
+
+    # A two-reflection rotation of two random directions in R^4: mean angle 126.5 degrees, like every class.
+    u = np.random.default_rng(0).standard_normal((2, 200_000, 4))
+    u /= np.linalg.norm(u, axis=-1, keepdims=True)
+    mean = np.degrees(2 * np.arccos(np.abs((u[0] * u[1]).sum(-1)).clip(0, 1))).mean()
+    print(f"\n[E571] #20 mean rotation angle for random directions: {mean:.1f} degrees")
+    assert abs(mean - 126.5) < 0.5
+    assert all(abs(r["mean_angle_deg"] - mean) < 6 for r in anat["by_class"]["L0"])
+
+    # A Layer-0 angle and gate depend on the current byte only.
+    torch.manual_seed(42)
+    m = v.ModernPosFreeLM(["so4"] * 4, vocab=256)
+    x = torch.randint(0, 256, (1, 32), generator=torch.Generator().manual_seed(0))
+    y = x.clone()
+    y[0, :20] = (y[0, :20] + 1) % 256
+    with torch.no_grad():
+        parts = [m.blocks[0].ssm(m.blocks[0].n1(m.tok(t)), return_geom=True)[1:] for t in (x, y)]
+    assert torch.allclose(parts[0][0][:, :, 20:], parts[1][0][:, :, 20:])
+    assert torch.allclose(parts[0][1][:, :, 20:], parts[1][1][:, :, 20:])
+
+    # With small weights, attention is low-rank at depth before any training; a recurrence is not.
+    ids = torch.randint(0, 1024, (2, 128), generator=torch.Generator().manual_seed(1))
+    last = {}
+    for name, mixer, mlp in (("attn", "rope_attn", "swiglu"), ("diag", "diag", "pure_odot")):
+        torch.manual_seed(42)
+        m = v.ModernPosFreeLM([mixer] * 4, mlp=mlp)
+        for mod in m.modules():
+            if isinstance(mod, (torch.nn.Linear, torch.nn.Embedding)):
+                torch.nn.init.normal_(mod.weight, std=0.02)
+                if getattr(mod, "bias", None) is not None:
+                    torch.nn.init.zeros_(mod.bias)
+        with torch.no_grad():
+            last[name] = math.exp(float(v.torch_S2(m(ids, return_h=True)[1][-1].reshape(-1, 128))))
+    print(f"[E570] #20 untrained last-layer r_eff: attention {last['attn']:.1f}, diagonal {last['diag']:.1f}")
+    assert last["attn"] < 10 and last["diag"] > 40
+
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if not path.exists():
+        print("[E567/E568/E573] #20 enwik8 bytes not found; skipped")
+        return
+    raw = path.read_bytes()
+
+    def merge(seq, a, b, new):
+        out, i, n = [], 0, len(seq)
+        while i < n:
+            if i + 1 < n and seq[i] == a and seq[i + 1] == b:
+                out.append(new)
+                i += 2
+            else:
+                out.append(seq[i])
+                i += 1
+        return out
+
+    # The script's tokenizer, applied only to the start of validation.
+    train, val = list(raw[:250_000]), list(raw[1_600_000:1_640_000])
+    length = {i: 1 for i in range(256)}
+    for new in range(256, 1024):
+        arr = np.array(train, dtype=np.int64)
+        pairs, counts = np.unique((arr[:-1] << 16) | arr[1:], return_counts=True)
+        a, b = divmod(int(pairs[np.argmax(counts)]), 1 << 16)
+        length[new] = length[a] + length[b]
+        train, val = merge(train, a, b, new), merge(val, a, b, new)
+    assert len(val) > 8193
+    scored = sum(length[t] for t in val[1:8193])
+    print(f"[E567] #20 bytes per scored token {scored / 8192:.3f}, divisor used {bpt}")
+    assert 1.04 < scored / 8192 / bpt < 1.06
+
+    # A byte count model of order 4 on the same bytes is below every saved arm's true bits per byte.
+    start = 1_600_000 + length[val[0]]
+    fit, test = raw[:1_600_000], raw[start - 4:start + scored]
+    tables = []
+    for order in range(5):
+        t = {}
+        for i in range(order, len(fit)):
+            row = t.setdefault(fit[i - order:i], {})
+            row[fit[i]] = row.get(fit[i], 0) + 1
+        tables.append({k: (sum(r.values()), r) for k, r in t.items()})
+    bits = 0.0
+    for i in range(4, len(test)):
+        p = 1 / 256
+        for order in range(5):  # Witten-Bell interpolation
+            e = tables[order].get(test[i - order:i])
+            if e:
+                n, row = e
+                p = (row.get(test[i], 0) + len(row) * p) / (n + len(row))
+        bits -= np.log2(p)
+    count_bpb = bits / (len(test) - 4)
+    best = min(a["summary"]["mean_bpb"]["128"] for a in res.values()) * bpt / (scored / 8192)
+    print(f"[E568] #20 byte order-4 count model {count_bpb:.3f}, best saved arm {best:.3f} true bpb")
+    assert count_bpb < best
+
+    # The space gate does not need SO(4): one diagonal layer, briefly trained, already gives spaces the lower gate.
+    data = torch.tensor(list(raw[:1_600_000]))
+    torch.manual_seed(42)
+    rng = np.random.default_rng(42)
+    m = v.ModernPosFreeLM(["diag"], vocab=256)
+
+    def gates():
+        with torch.no_grad():
+            h = m.blocks[0].n1(m.tok(torch.arange(256)[None]))
+            g = torch.sigmoid(m.blocks[0].ssm.in_g(h) + 1.5)[0].mean(-1)
+        return float(g[32]), float(g[97:123].mean())
+
+    before = gates()
+    opt = torch.optim.AdamW(m.parameters(), lr=2.5e-3, betas=(0.9, 0.95), weight_decay=0.05)
+    for _ in range(200):
+        ix = rng.integers(0, len(data) - 65, size=24)
+        x = torch.stack([data[i:i + 64] for i in ix])
+        y = torch.stack([data[i + 1:i + 65] for i in ix])
+        opt.zero_grad()
+        F.cross_entropy(m(x).reshape(-1, 256), y.reshape(-1)).backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
+    after = gates()
+    print(f"[E573] #20 diagonal gate, space / letters: untrained {before[0]:.2f}/{before[1]:.2f}, "
+          f"trained {after[0]:.2f}/{after[1]:.2f}")
+    assert abs(before[0] - before[1]) < 0.05 and after[1] - after[0] > 0.15
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2029,4 +2161,5 @@ if __name__ == "__main__":
     d17_selected_seeds_forced_solid_and_baselines()
     d18_two_reflections_init_counts_and_unconstrained_control()
     d19_window_counts_causality_and_diagonal_recall()
+    d20_scored_bytes_random_angles_and_untrained_rank()
     print("\nAll discovery checks hold.")
