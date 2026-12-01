@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2335,6 +2335,116 @@ def d22_built_in_permutation_baselines_at_chance_and_depth_controls():
     assert bits / 4096 < best - 0.05
 
 
+def d23_kernel_timings_widths_tuned_baseline_and_kernel_math():
+    import ast
+    import torch
+    research = ROOT / "research"
+    d = json.loads((research / "triton_so4_scaleup_data.json").read_text())
+    rows = {r["T"]: r for r in d["module1_triton_kernel"]["benchmark"]}
+    # E591: forward+backward, the kernel is slower than SDPA at six of the seven lengths
+    ratio = {T: r["flash_fb_ms"] / r["triton_fb_ms"] for T, r in rows.items()}
+    slow = {T: round(1 / v, 2) for T, v in ratio.items() if v < 1}
+    assert sorted(slow) == [256, 512, 1024, 2048, 4096, 8192] and max(slow.values()) > 2.9
+    assert [T for T, r in rows.items() if r["triton_fwd_ms"] < r["flash_fwd_ms"]] == [16384]
+    naive = {T: r["speedup_vs_pytorch_fb"] for T, r in rows.items() if r["speedup_vs_pytorch_fb"]}
+    assert max(naive, key=naive.get) == 512 and min(naive.values()) == 13.48
+    assert rows[256]["triton_fb_ms"] > rows[512]["triton_fb_ms"]  # twice the work, less time: noisy timings
+    print(f"[E591] #23 kernel slower than SDPA (fwd+bwd) by {slow}; faster only at 16,384 ({ratio[16384]:.2f}x)")
+    # E592: the two operators had different widths, so the tensors differ in size
+    flash_in, scan_in = 3 * 4 * 8 * 16384 * 64 * 2, 6 * 4 * 32 * 16384 * 4 * 2
+    assert flash_in == 2 * scan_in and 8 * 64 == 4 * 32 * 4
+    print(f"[E592] #23 at 16K: SDPA inputs {flash_in >> 20} MiB (512 channels), scan inputs {scan_in >> 20} MiB (128 channels)")
+
+    # E593: kernel maths, run on the CPU through a stand-in for triton.language
+    src = (research / "triton_so4_scaleup_gpu.py").read_text()
+    defs = {n.name: n for n in ast.parse(src).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+
+    class Val(float):
+        def to(self, _):
+            return self
+
+    class Ptr:
+        def __init__(self, a, i=0):
+            self.a, self.i = a, i
+
+        def __add__(self, j):
+            return Ptr(self.a, self.i + j)
+
+    class TL:
+        float32 = None
+        constexpr = None
+        stores = []
+
+        def program_id(self, _):
+            return 0
+
+        def load(self, p):
+            return Val(p.a[p.i])
+
+        def store(self, p, v):
+            self.stores.append(p.a)
+            p.a[p.i] = v
+
+    tl = TL()
+    ns = {"torch": torch, "nn": torch.nn, "F": torch.nn.functional, "math": math, "tl": tl}
+    for name in ("_so4_fwd_kernel", "_so4_bwd_kernel", "pytorch_hillis_steele_so4"):
+        defs[name].decorator_list = []
+        exec(compile(ast.Module([defs[name]], []), name, "exec"), ns)
+    gen = torch.Generator().manual_seed(0)
+    T = 24
+    x = [torch.randn(1, 1, T, 4, generator=gen, dtype=torch.float64) for _ in range(6)]
+    for i in (1, 4, 5):
+        x[i] = torch.nn.functional.normalize(x[i], dim=-1)
+    x[3] = torch.sigmoid(x[3] + 1.5)
+    x = [t.requires_grad_(True) for t in x]
+    ref = ns["pytorch_hillis_steele_so4"](*x)
+    dy = torch.randn(ref.shape, generator=gen, dtype=torch.float64)
+    grads = torch.autograd.grad(ref, x, dy)
+    flat = [t.detach().numpy().ravel() for t in x]
+    y, hist = np.zeros(4 * T), np.zeros(16 * T)
+    ns["_so4_fwd_kernel"](*[Ptr(a) for a in flat], Ptr(y), Ptr(hist), 4 * T, 4, 16 * T, 16, T)
+    assert sum(a is hist for a in tl.stores) == 16 * T  # the state goes to memory at every step
+    out = [np.zeros(4 * T) for _ in range(6)]
+    ns["_so4_bwd_kernel"](*[Ptr(a) for a in flat], Ptr(dy.numpy().ravel()), Ptr(hist),
+                          *[Ptr(a) for a in out], 4 * T, 4, 16 * T, 16, T)
+    err = max([np.abs(y - ref.detach().numpy().ravel()).max()] +
+              [np.abs(a - g.numpy().ravel()).max() for a, g in zip(out, grads)])
+    assert err < 1e-10 and src.count("CHUNK_SIZE") == 1  # defined, never used: no chunk checkpointing
+    assert "bwd_rel" not in d["module1_triton_kernel"]  # the quoted relative error was printed, not saved
+    print(f"[E593] #23 kernel forward and backward agree with autograd in float64 to {err:.1e}; state stored every step")
+
+    # E594: parameters, and the same Llama model with another Muon rate in #26's script
+    for name in ("RMSNorm", "apply_rope", "TritonCartanSO4Mixer", "FrontierBlock", "FrontierLM"):
+        exec(compile(ast.Module([defs[name]], []), name, "exec"), ns)
+    m = d["module2_scaleup_50m"]
+    l3, hyb, pure = m.values()
+    with torch.device("meta"):
+        for mixers, mlp, row in (("rope_attn", "swiglu", l3), ("so4", "pure_odot", pure)):
+            net = ns["FrontierLM"]([mixers] * 8, mlp=mlp)
+            assert sum(p.numel() for p in net.parameters()) == row["params"]
+        attn = ns["FrontierBlock"](mixer="rope_attn")
+        scan = ns["FrontierBlock"](mixer="so4")
+    n_attn = sum(p.numel() for k in (attn.qkv, attn.proj) for p in k.parameters())
+    n_scan = sum(p.numel() for p in scan.ssm.parameters())
+    assert (n_attn, n_scan) == (1_048_576, 458_880) and l3["params"] - pure["params"] == 8 * (n_attn - n_scan)
+    sweep = json.loads((research / "reviewer2_stress_data.json").read_text())["module1_llama3_fairness_sweep"]
+    tuned = sweep["arms"]["Llama-3 Muon (0.01 / 1.5e-3)"]
+    assert tuned["params"] == l3["params"] and tuned["tokens_m"] == 7.37 and l3["curve"][-1]["tokens_m"] == 10.65
+    assert tuned["extrap_ppl"]["512"] == 137.4 and l3["extrap_ppl"]["512"] == 197.39
+    assert tuned["extrap_ppl"]["4096"] == 170.52 and l3["extrap_ppl"]["4096"] == 231.78
+    print(f"[E594] #23 Llama arm 197.4 / 231.8 PPL at 10.65M tokens; Muon lr 0.01 (#26) 137.4 / 170.5 at 7.37M; "
+          f"SO(4) arms {hyb['extrap_ppl']['512']} and {pure['extrap_ppl']['512']} at 10.65M")
+    # E595: every evaluation length scores the same 32,768 tokens
+    spans = {L: 4 * max(2, 8192 // L) * L for L in (512, 1024, 2048, 4096)}
+    assert set(spans.values()) == {32768}
+    gain = pure["extrap_ppl"]["512"] / pure["extrap_ppl"]["4096"] - 1
+    assert 0.012 < gain < 0.015 and hyb["extrap_ppl"]["4096"] > hyb["extrap_ppl"]["2048"]
+    print(f"[E595] #23 same {spans[512]} tokens at every length; Pure SO(4) 512 -> 4,096 PPL falls {100 * gain:.1f}%")
+    # E596: speed of the whole models
+    assert l3["toks_per_sec"] > hyb["toks_per_sec"] > pure["toks_per_sec"]
+    print(f"[E596] #23 training throughput: attention model {l3['toks_per_sec'] / pure['toks_per_sec']:.2f}x the pure SO(4) model's")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2360,4 +2470,5 @@ if __name__ == "__main__":
     d20_scored_bytes_random_angles_and_untrained_rank()
     d21_polar_set_vacuous_bound_and_tuned_adamw()
     d22_built_in_permutation_baselines_at_chance_and_depth_controls()
+    d23_kernel_timings_widths_tuned_baseline_and_kernel_math()
     print("\nAll discovery checks hold.")

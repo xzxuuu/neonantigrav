@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #23 — Frontier 50M-Param GPU Scale-Up &amp; Fused Triton Cartan-SO(4) Kernel</title>
+<title>Discovery #23 — SO(4) Triton Kernel &amp; 50M-Parameter Runs</title>
 <style>
   :root {
     --bg: #070b14;
@@ -111,20 +111,22 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #23 · NVIDIA L40 (48 GB) · FUSED TRITON 3.4 KERNEL × 50M-PARAM SCALE-UP</div>
-  <h1>Frontier 50M-Parameter GPU Scale-Up &amp; Fused Triton Cartan-SO(4) Kernel</h1>
+  <h1>SO(4) Triton Kernel &amp; 50M-Parameter WikiText-103 Runs</h1>
   <p class="subtitle">
-    Live-verified on an <strong>NVIDIA L40 (48 GB, CUDA 12.8, PyTorch 2.8, Triton 3.4)</strong> for <strong>$0.12</strong> total cloud compute:
-    our custom register-state <strong>Fused Triton Cartan-SO(4)</strong> kernel matches FP32 autograd to <code>2.95×10⁻⁷</code> relative error,
-    runs <strong>29.9× faster</strong> than naive PyTorch at <code>T=512</code>, and beats <strong>FlashAttention-2 by 1.57×</strong> with
-    <strong>31.5% less VRAM</strong> at <code>T=16,384</code>. At <strong>~46M–50M parameters</strong> on real <code>WikiText-103</code> (<code>GPT-2 50,257 BPE</code>),
-    both <strong>3:1 Cartan-SO(4)</strong> (<code>114.48 PPL</code>) and <strong>Pure Cartan-SO(4)</strong> (<code>116.44 PPL</code>, 0% KV) crush
-    <strong>Llama-3-50M + Muon</strong> (<code>231.78 PPL</code>) by <strong>2.02× lower perplexity</strong> at 8× unseen context (<code>T=4,096</code>).
+    An <strong>NVIDIA L40 (48 GB, CUDA 12.8, PyTorch 2.8, Triton 3.4)</strong> run: a register-state Triton kernel for the
+    SO(4) recurrence, and three ~46M&ndash;51M models on <code>WikiText-103</code> (<code>GPT-2 50,257 BPE</code>), one seed each.
   </p>
 
   <div class="banner">
-    <strong>Both Frontier Objections Retired on Real CUDA Hardware:</strong>
-    (1) <strong>Speed:</strong> Custom Triton register-level Householder reflection scan crosses over and beats FlashAttention-2 at <code>T=16,384</code> (<code>17.96 ms</code> vs <code>28.13 ms</code>, <code>1.57×</code> faster, <code>0%</code> KV).
-    (2) <strong>Scale:</strong> At <code>~47M–50M</code> parameters with full <code>GPT-2 50k</code> BPE and frontier <code>Muon</code> optimization for every model, <code>Cartan-SO(4) + Pure-⊙</code> wins by <code>&gt;80</code> PPL at <code>T=512</code> and <code>2.02×</code> lower PPL at <code>T=4,096</code>!
+    <strong>Correction (2026-12-01, ERRATA E591&ndash;E596).</strong>
+    (1) The kernel does <em>not</em> generally beat FlashAttention-2: forward plus backward it was slower than SDPA attention at six of the
+    seven lengths (up to 2.9&times;) and faster only at <code>T=16,384</code> (1.57&times;). It processed 128 q/k/v channels against attention&rsquo;s 512,
+    which also accounts for much of the VRAM difference.
+    (2) The 2.02&times; margin is withdrawn. The attention model (called Llama-3 below) used one untuned setting, <code>Muon lr 0.02</code>;
+    Discovery #26 reran the same model at <code>lr 0.01</code> and got <code>137.4</code> PPL at T=512 and <code>170.5</code> at T=4,096 with 7.37M tokens
+    (here: <code>197.4</code> and <code>231.8</code> with 10.65M). The SO(4) arms were not tuned either, and no equal-budget comparison was run.
+    Attention was also unwindowed beyond the training length.
+    <strong>What holds:</strong> the kernel matches PyTorch autograd, and the SO(4) models stay flat from T=512 to T=4,096.
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -135,7 +137,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">1. Fused Triton Cartan-SO(4) vs. FlashAttention-2 (NVIDIA L40, bf16 F+B)</div>
-          <div class="card-sub">B=4, d=512 (32 SO(4) heads × 4×4 in 16 GPU registers): 29.9× faster than PyTorch &amp; 1.57× faster than FlashAttn2 @ 16K!</div>
+          <div class="card-sub">B=4; SDPA 8 heads × 64 (512 channels) vs scan 32 heads × 4 (128 channels). Slower than SDPA below 16K; timings are single, noisy measurements.</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c1="ms">Latency (ms)</button>
@@ -155,7 +157,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. ~48M-Param WikiText-103 Training Curves (GPT-2 50,257 BPE, All Muon)</div>
-          <div class="card-sub">10.65M real Wikipedia tokens (T=512): 3:1 SO(4)-47M matches Llama-3's 650-step PPL in ~2.5× fewer tokens!</div>
+          <div class="card-sub">10.65M tokens at T=512, one seed. The attention curve is for the untuned lr 0.02 setting; see the correction above.</div>
         </div>
       </div>
       <canvas id="c2"></canvas>
@@ -171,7 +173,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. 8× Zero-Shot Context Extrapolation at 50M Scale (T = 512 → 4,096)</div>
-          <div class="card-sub">Llama-3-50M degrades 197.4 → 231.8 PPL; Pure SO(4)-46M monotonically improves 118.0 → 116.4 &amp; 3:1 holds 114.5 (2.02×)!</div>
+          <div class="card-sub">Same 32,768 tokens at every length. Unwindowed attention degrades; the SO(4) models stay flat (Pure moves 1.3%).</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -187,7 +189,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Real GPU Throughput (k tok/s) &amp; Natural Layer-4 Effective Rank (50M Scale)</div>
-          <div class="card-sub">Triton SO(4) reaches 81–85% of FlashAttn2 throughput at short T=512 while sustaining 1.65× higher Layer-4 rank!</div>
+          <div class="card-sub">The SO(4) models trained at 81–85% of the attention model's tokens/s. Layer-4 rank is one measurement per model.</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
@@ -202,7 +204,7 @@
   <div class="card">
     <div class="card-head">
       <div>
-        <div class="card-title">Verified ~46M–50M Parameter Scale-Up Telemetry (NVIDIA L40, WikiText-103 GPT-2 50k BPE, All Muon)</div>
+        <div class="card-title">~46M–51M parameter runs, one seed (NVIDIA L40, WikiText-103 GPT-2 50k BPE, all Muon lr 0.02)</div>
         <div class="card-sub">8 layers, d=512, pos-free RMSNorm, bf16 AMP, 650 steps = 10.65M tokens @ T=512, zero-shot 8× eval up to T=4,096</div>
       </div>
     </div>
@@ -242,18 +244,18 @@
   const M2 = D.module2_scaleup_50m;
 
   const kpis = [
-    { val: `${H.triton_vs_flash_16384_speedup}×`, cls: 'amber', lbl: `Faster vs FlashAttn2 @ 16K (${H.triton_16384_fb_ms} vs ${H.flash_16384_fb_ms}ms)` },
-    { val: '29.9×', cls: 'cyan', lbl: 'Triton vs Naive PyTorch @ T=512 (0.54 vs 16.2ms)' },
-    { val: '2.95e-7', cls: 'violet', lbl: 'Max Backward Gradient Rel. Error (Strict FP32)' },
-    { val: `${H.hyb_3to1_47m_ppl_512}`, cls: '', lbl: `3:1 SO(4)-47M T=512 PPL (vs ${H.llama3_50m_ppl_512} Llama-3)` },
-    { val: `${H.hyb_vs_llama3_4096_ppl_ratio}×`, cls: '', lbl: `Lower 4K PPL (114.5 vs 231.8 · 75% less KV)` },
-    { val: `${H.pure_so4_46m_ppl_4096}`, cls: 'cyan', lbl: 'Pure SO(4)-46M 4K PPL (0% KV · monotonic!)' },
+    { val: `${H.triton_vs_flash_16384_speedup}×`, cls: 'amber', lbl: `vs SDPA at 16K only (${H.triton_16384_fb_ms} vs ${H.flash_16384_fb_ms}ms); slower at 256–8K` },
+    { val: '13.5–29.9×', cls: 'cyan', lbl: 'Triton vs naive PyTorch scan, T=256–2,048' },
+    { val: '1.1e-5', cls: 'violet', lbl: 'Largest absolute gradient error vs PyTorch (fp32, T=128)' },
+    { val: `${H.hyb_3to1_47m_ppl_512}`, cls: '', lbl: `3:1 SO(4)-47M T=512 PPL (25% KV layers)` },
+    { val: '137.4', cls: '', lbl: 'Attention model T=512 PPL at Muon lr 0.01 (#26, 7.37M tokens)' },
+    { val: `${H.pure_so4_46m_ppl_4096}`, cls: 'cyan', lbl: 'Pure SO(4)-46M 4K PPL (no KV cache)' },
   ];
   document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
     <div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>
   `).join('');
   document.getElementById('metaFooter').textContent =
-    `GPU: ${D.gpu} · Total Verified GPU Runtime: ${D.total_wall_s}s (~$0.12 Runpod) · Discovery #23`;
+    `GPU: ${D.gpu} · Total Verified GPU Runtime: ${D.total_wall_s}s · Discovery #23`;
 
   const m2Order = [
     'Llama-3-50M + Muon (100% KV)',
@@ -332,7 +334,7 @@
       const x16 = pad.l + pw;
       const yTr = pad.t + ph * (1 - (Math.log10(last.triton_fb_ms) - minL) / (maxL - minL));
       ctx.fillStyle = '#34d399'; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
-      ctx.fillText('1.57× faster than FlashAttn2!', x16 - 4, yTr + 34);
+      ctx.fillText('faster only here (1.57×)', x16 - 4, yTr + 34);
     } else {
       const maxM = 780;
       ctx.strokeStyle = '#1b2944'; ctx.lineWidth = 1;

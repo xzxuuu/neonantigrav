@@ -1,30 +1,22 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #23 — Frontier GPU Scale-Up (~48M Params) & Fused Triton Cartan-SO(4) Kernel
-===================================================================================================
-Runs on an NVIDIA CUDA GPU (RTX 4090 / A100 / L40S, PyTorch 2.8 + Triton 3.x) to answer the two
-remaining frontier objections against Triple-⊙ (Cartan–Dieudonné SO(4) + Pure-⊙ + Muon):
+NeonAntigrav Discovery #23 — SO(4) Triton kernel and ~46M–51M parameter WikiText-103 runs
+=========================================================================================
+Needs an NVIDIA CUDA GPU; writes to /workspace/.
 
-  Module 1 — Custom Fused Triton Cartan-SO(4) Parallel/Register Scan Kernel vs. FlashAttention-2:
-    - Holds the entire 4x4 SO(4) matrix state S in 16 GPU registers (zero intermediate HBM copies!)
-      with exact chunk-checkpointed Triton backward kernel (O(T/C) memory, O(T) FLOPs).
-    - Verifies forward & backward autograd accuracy against exact PyTorch float32 reference.
-    - Benchmarks Forward and Forward+Backward latency (ms) & peak VRAM (MB) across
-      T in {256, 512, 1024, 2048, 4096, 8192, 16384} against:
-        (a) Naive PyTorch Hillis–Steele SO(4) scan (Discovery #18 baseline)
-        (b) PyTorch FlashAttention-2 (F.scaled_dot_product_attention causal)
-        (c) Our Fused Triton Cartan-SO(4) kernel!
+Module 1: a Triton forward and backward kernel for the SO(4) recurrence, checked against a PyTorch
+scan in fp32 at T=128 and timed against PyTorch SDPA attention (which backend SDPA picked was not recorded).
+Module 2: three 8-layer d=512 models (attention + SwiGLU, 3:1 SO(4):attention + product MLP,
+SO(4) + product MLP), 650 steps = 10.65M tokens at T=512, one seed, evaluated to T=4,096.
 
-  Module 2 — ~48M-Parameter Frontier Scale-Up (8L, d=512, GPT-2 50,257 BPE, Real WikiText-103):
-    - Trains three ~46M–50M parameter models (all pos-free, RMSNorm, internal-2D Muon + AdamW,
-      bf16 mixed precision, T_train=512, 600 steps = 9.83M real GPT-2 Wikipedia tokens):
-        (1) Llama-3 (~50M, RoPE + SwiGLU + Muon, 100% KV)
-        (2) 3:1 Cartan-SO(4) Sandwich (~47M, [S,RoPE,S,S,S,RoPE,S,S] + Pure-⊙ + Muon, 25% KV)
-        (3) Pure Cartan-SO(4) (~46M, 8L Pure SO(4) + Pure-⊙ + Muon, 0% KV — 100% linear time!)
-    - Evaluates ZERO-SHOT 8x Context Extrapolation at T in {512, 1024, 2048, 4096},
-      mid-layer (Layer-4) effective rank, and live training throughput (tok/s).
-
-Exports verified telemetry to triton_so4_scaleup_data.json.
+Corrections (2026-12-01, ERRATA E591–E596):
+  * The state is stored to GPU memory at every step (forward too); there is no chunk checkpointing
+    (CHUNK_SIZE is unused) and the scan is sequential in T.
+  * Forward+backward the kernel was slower than SDPA at T=256–8,192 and faster only at 16,384.
+    Attention had 512 q/k/v channels, the scan 128, so latency and VRAM are not like for like.
+  * The attention baseline used one untuned Muon rate (0.02); #26 got 137.4 instead of 197.4 PPL
+    at lr 0.01 with fewer tokens. It was unwindowed beyond the training length.
+Comments below that say otherwise are superseded by this header.
 """
 
 import json
@@ -848,6 +840,9 @@ def main():
     out_path = Path("/workspace/triton_so4_scaleup_data.json")
     out_path.write_text(json.dumps(payload, indent=2))
     print(f"\nALL_DONE! Saved -> {out_path} ({payload['total_wall_s']}s)", flush=True)
+    slower = [r["T"] for r in m1["benchmark"] if r["speedup_vs_flash_fb"] < 1]
+    print(f"Kernel slower than SDPA (fwd+bwd) at T={slower}; widths differ (128 vs 512 channels).")
+    print("The PPL comparison uses an untuned attention baseline (ERRATA E594); it is not a fair margin.")
 
 
 if __name__ == "__main__":
