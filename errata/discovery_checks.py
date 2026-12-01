@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s; two #16 parts and one #18 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s; two #16 parts, one #18 part and one #19 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1922,6 +1922,91 @@ def d18_two_reflections_init_counts_and_unconstrained_control():
     assert r["pos_accs"][5] > 98 > s4["pure_so4"]["summary"]["pos_accs"][5]
 
 
+def d19_window_counts_causality_and_diagonal_recall():
+    """E557-E565: initialisation, scored bytes, count models, causality, and layer order without SO(4)."""
+    import torch
+    import torch.nn.functional as F
+    import llama3_vs_cartan_so4_discovery as v
+
+    torch.set_num_threads(4)
+    v.DEV = torch.device("cpu")
+    d = json.loads((ROOT / "research/llama3_vs_cartan_so4_data.json").read_text())
+    lm, mq = d["enwik8_converged"], d["mqar_sandwich"]
+
+    # Not parameter matched, still falling at step 800, and every T scores the same 8,192 bytes.
+    assert lm["llama3_rope"]["summary"]["params"] - lm["pure_so4"]["summary"]["params"] > 140_000
+    for arm in lm.values():
+        assert arm["curve"][-2]["val_bpb"] - arm["curve"][-1]["val_bpb"] > 0.04
+    assert all(4 * max(2, 2048 // T) * T == 8192 for T in (128, 256, 512, 1024))
+
+    # The tied N(0,1) embedding: first loss near 100 nats.
+    torch.manual_seed(42)
+    attn = v.ModernPosFreeLM(["rope_attn"] * 4, mlp="swiglu")
+    so4 = v.ModernPosFreeLM(["so4"] * 4)
+    x = torch.randint(0, 256, (4, 257), generator=torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        ce = F.cross_entropy(attn(x[:, :128]).reshape(-1, 256), x[:, 1:129].reshape(-1)).item()
+        # Causal models: a longer window changes nothing before position 128, so only the context differs.
+        for model in (attn, so4):
+            short, long = model(x[:, :128]), model(x[:, :256])[:, :128]
+            assert (short - long).abs().max() < 1e-3 * short.abs().max()
+    print(f"\n[E558] #19 first-step loss of the saved attention initialisation: {ce:.1f} nats")
+    assert ce > 40
+
+    # Layer-0 attention: the score on position s does not depend on the token before s.
+    block = attn.blocks[0]
+
+    def scores(tokens):
+        h = block.n1(attn.tok(tokens))
+        q, k, _ = block.qkv(h).chunk(3, dim=-1)
+        q = v.apply_rope(q.view(1, -1, 4, 32).transpose(1, 2))
+        k = v.apply_rope(k.view(1, -1, 4, 32).transpose(1, 2))
+        return q @ k.transpose(-1, -2)
+
+    tokens = x[:1, :16].clone()
+    changed = tokens.clone()
+    changed[0, 4] = (changed[0, 4] + 1) % 256
+    with torch.no_grad():
+        assert torch.allclose(scores(tokens)[..., 12, 5], scores(changed)[..., 12, 5])
+
+    # Byte count models on the 8,192 bytes actually scored (the bytes are kept outside the repository).
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if path.exists():
+        raw = path.read_bytes()
+        train, val = raw[:1_800_000], raw[1_800_000:1_808_192]
+        tables = []
+        for order in range(6):
+            t = {}
+            for i in range(order, len(train)):
+                row = t.setdefault(train[i - order:i], {})
+                row[train[i]] = row.get(train[i], 0) + 1
+            tables.append({k: (sum(r.values()), r) for k, r in t.items()})
+        bpb = {}
+        for top in (4, 5):
+            bits = 0.0
+            for i in range(1, len(val)):
+                p = 1 / 256
+                for order in range(top + 1):  # Witten-Bell interpolation
+                    e = tables[order].get(val[i - order:i]) if i >= order else None
+                    if e:
+                        n, row = e
+                        p = (row.get(val[i], 0) + len(row) * p) / (n + len(row))
+                bits -= np.log2(p)
+            bpb[top] = bits / (len(val) - 1)
+        print(f"[E562] #19 count models: order 4 {bpb[4]:.3f}, order 5 {bpb[5]:.3f} bpb")
+        so4_bpb = lm["pure_so4"]["summary"]["mean_extrap"]["128"]
+        assert bpb[5] < so4_bpb < bpb[4] + 0.01
+        assert bpb[4] < lm["llama3_rope"]["summary"]["mean_extrap"]["128"] - 0.25
+    else:
+        print("[E562] #19 enwik8 bytes not found; count-model comparison skipped")
+
+    # Layer order does not need SO(4): a diagonal mixer then attention, two layers, solves the recall task.
+    assert mq["pos_L0"]["summary"]["mean_acc"] < 20 < 99 < mq["pos_L1"]["summary"]["mean_acc"]
+    r = v.run_mqar(["diag", "rope_attn"], steps=450, seed=42)
+    print(f"[E564] #19 diagonal mixer then attention, 8-pair recall: {r['acc']:.2f}%")
+    assert r["acc"] > 98
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1943,4 +2028,5 @@ if __name__ == "__main__":
     d16_init_scale_penalty_collapse_and_group_control()
     d17_selected_seeds_forced_solid_and_baselines()
     d18_two_reflections_init_counts_and_unconstrained_control()
+    d19_window_counts_causality_and_diagonal_recall()
     print("\nAll discovery checks hold.")
