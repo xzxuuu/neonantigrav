@@ -277,7 +277,7 @@ def make_fig4():
 
 
 def make_fig5():
-    """Discovery #21: Triple-⊙ Polar Optimization (Muon) — enwik8 8x OOD, L2 Rank Rescue & Fisher-Rao Efficiency."""
+    """Discovery #21: saved Muon runs — enwik8 at longer windows, path ratio, S_2(E) and block-2 rank (ERRATA E574-E582)."""
     d21 = json.loads((RES / "thermo_muon_speedlimit_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.95))
 
@@ -286,30 +286,24 @@ def make_fig5():
     x = np.arange(len(lens))
     m3 = d21["module3_enwik8_thermo"]
     series = [
-        ("Llama-3 + AdamW",                   "Llama-3 + AdamW (L2 rk=8.7)",             C_RED,    "--", "^", 2.0),
-        ("Llama-3 + Muon",                    "Llama-3 + Muon (L2 rk=35.3 · 4.0×!)",     C_ORANGE, "-",  "D", 2.2),
-        ("Cartan-SO(4) + AdamW",              "Cartan-$SO(4)$ + AdamW (L2 rk=25.1)",     C_BLUE,   "--", "s", 2.1),
-        ("Triple-Odot (Cartan-SO(4) + Muon)", "Triple-$\\odot$ ($SO(4)$+Muon · L2=36.9)", C_TEAL,   "-",  "o", 2.6),
+        ("Llama-3 + AdamW",                   "Attention + AdamW",             C_RED,    "--", "^", 2.0),
+        ("Llama-3 + Muon",                    "Attention + Muon (unwindowed)",     C_ORANGE, "-",  "D", 2.2),
+        ("Cartan-SO(4) + AdamW",              "$SO(4)$ + AdamW",     C_BLUE,   "--", "s", 2.1),
+        ("Triple-Odot (Cartan-SO(4) + Muon)", "$SO(4)$ + Muon", C_TEAL,   "-",  "o", 2.6),
     ]
     for key, lbl, col, ls, mk, lw in series:
         ys = [m3[key]["mean_extrap_bpb"][L] for L in lens]
         ax1.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=5.0, linewidth=lw)
-    ax1.annotate("Muon fixes $T=128$ rank,\nnot RoPE $8\\times$ drift!", xy=(3.0, 3.88), xytext=(1.75, 3.02),
-                 arrowprops=dict(arrowstyle="->", color=C_ORANGE, lw=1.3),
-                 fontsize=7.4, fontweight="bold", color=C_ORANGE)
-    ax1.annotate("2.459 bpb ($2.72\\times$ lower PPL\nvs. Llama-3 + Muon!)", xy=(3.0, 2.4589), xytext=(1.25, 2.22),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
-                 fontsize=7.5, fontweight="bold", color=C_TEAL)
     ax1.set_xticks(x)
     ax1.set_xticklabels(["$T=128$\n(train)", "$T=256$\n($2\\times$)", "$T=512$\n($4\\times$)", "$T=1{,}024$\n($8\\times$)"])
     ax1.set_ylabel("Validation Bits-per-Byte (bpb $\\downarrow$)")
     ax1.set_ylim(2.12, 4.35)
-    ax1.set_title("(a) enwik8: Muon Rescues Llama-3 at $T=128$, Triple-$\\odot$ Wins $8\\times$")
+    ax1.set_title("(a) enwik8 saved runs: tied $\\mathcal{N}(0,1)$ embedding")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.9)
 
     # (b) Moufang M_32 Fisher-Rao Efficiency & Automatic S_2 + enwik8 L2 Rank Comparison
     m32 = d21["module2_grokking_speed_limit"]["M32"]
-    cats = ["$M_{32}$ Geodesic\n$\\eta_{\\mathrm{FR}}$ (%)", "$M_{32}$ Auto $S_2(E)$\n(% of $\\ln 31$)", "Llama-3 L2\nEff. Rank", "$SO(4)$ L2\nEff. Rank"]
+    cats = ["$M_{32}$ Geodesic\n$\\eta_{\\mathrm{FR}}$ (%)", "$M_{32}$ $S_2(E)$\n(% of $\\ln 31$)", "Attention\nblock-2 rank", "$SO(4)$\nblock-2 rank"]
     ceil_m32 = np.log(31.0)
     adam_vals = [
         m32["All-AdamW"]["mean_eta_fr_pct"],
@@ -326,21 +320,15 @@ def make_fig5():
     x2 = np.arange(len(cats))
     w = 0.34
     b1 = ax2.bar(x2 - w / 2, adam_vals, width=w, color=C_PURPLE, alpha=0.88, label="AdamW")
-    b2 = ax2.bar(x2 + w / 2, muon_vals, width=w, color=C_TEAL, alpha=0.92, label="Muon (Polar $UV^\\top$)")
+    b2 = ax2.bar(x2 + w / 2, muon_vals, width=w, color=C_TEAL, alpha=0.92, label="Muon")
     for i, (av, mv) in enumerate(zip(adam_vals, muon_vals)):
         ax2.text(x2[i] - w / 2, av + 1.8, f"{av:.1f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=C_PURPLE)
         ax2.text(x2[i] + w / 2, mv + 1.8, f"{mv:.1f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=C_TEAL)
-    ax2.annotate("+13.8 pts $\\eta_{\\mathrm{FR}}$\n($2.41\\times$ faster $T_{95}$)", xy=(0.17, 63.0), xytext=(-0.44, 83.0),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.2),
-                 fontsize=7.2, fontweight="bold", color=C_TEAL)
-    ax2.annotate("$4.04\\times$ rank\nrescue!", xy=(2.17, 41.0), xytext=(2.05, 62.0),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.2),
-                 fontsize=7.2, fontweight="bold", color=C_TEAL)
     ax2.set_xticks(x2)
     ax2.set_xticklabels(cats, fontsize=7.8)
     ax2.set_ylabel("Percentage (%) / Effective Rank $r_{\\mathrm{eff}}$")
     ax2.set_ylim(0, 114)
-    ax2.set_title("(b) Polar Gradient $S_2$: Straighter Grokking & Rank Rescue")
+    ax2.set_title("(b) Fixed, untuned settings (tuned AdamW groks first)")
     ax2.legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=7.4)
 
     fig.tight_layout(w_pad=2.4)

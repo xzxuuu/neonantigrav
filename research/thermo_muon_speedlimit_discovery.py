@@ -3,39 +3,27 @@
 NeonAntigrav Discovery #21 — The Thermodynamic Speed Limit of Learning:
 Fisher–Rao Geodesic Efficiency (eta_FR), Grokking Solitons, & Triple-⊙ Polar Optimization (Muon)
 =================================================================================================
-Connects information geometry (Ito–Dechant / Fisher–Rao thermodynamic speed limit) directly to
-modern polar-orthogonal optimization (Muon: 5-step quintic Newton–Schulz UV^T) and our Circumpunct
-(⊙) & Cartan–Dieudonné SO(4) architecture across algebraic grokking and real enwik8 Wikipedia LMs.
-
-Key Theoretical Bridge:
-  Maximizing 1-line Welch Isotropy S_2(X) = -log(||X X^T||_F^2 / ||X||_F^4) over matrices of fixed
-  Frobenius norm has the exact unique polar optimum X* proportional to U V^T — Muon's Newton–Schulz
-  orthogonalization is literally Circumpunct S_2 isotropy applied in GRADIENT space!
+CORRECTED 2026-12-01 (see ../ERRATA.md E574-E582). The title and the names in this file are kept.
+  - S_2 has the same maximum, log r, at EVERY c * (semi-orthogonal matrix), so arg max S_2 is not UV^T.
+    UV^T is the one nearest to G (the polar factor, a standard fact); S_2 plays no part in choosing it,
+    and five Newton-Schulz steps only approximate it.
+  - A_FR * K >= L_FR^2 >= d_FR^2 is Cauchy-Schwarz plus the triangle inequality. It holds for any sequence
+    of outputs, so "bound_ok" cannot fail. It is not a thermodynamic speed limit of training.
+  - The test-velocity peak is early in training, not at T95.
+  - The grokking speed-up is against an AdamW with a quarter of Muon's decay per step and an untuned
+    learning rate. Tuned AdamW is faster than Muon here.
+  - The enwik8 models start from a tied N(0,1) embedding (about 140-165 bits per byte), attention is
+    unwindowed, and "rank" is one layer.
 
 Modules:
-  Module 1 — Exact Verification of the Fisher–Rao Speed Limit & Quintic Polar Map:
-    - Verifies Cauchy–Schwarz thermodynamic action bound A_FR * K >= L_FR^2 >= d_FR^2.
-    - Verifies 5-step quintic Newton–Schulz polar map (zero SVD) on an ill-conditioned matrix
-      (kappa = 1,000), tracking S_2(G), condition number collapse, and polar error ||X X^T - I||_F.
+  Module 1 - 5-step quintic Newton-Schulz on a 32x64 matrix (condition number 1,000) and a CPU timing
+    against torch SVD at one shape.
+  Module 2 - SGD+Mom, AdamW, Muon-on-embeddings and all-Muon on Z_31 and M_32 (3 seeds, one fixed
+    learning rate and weight decay each), with Fisher-Rao step lengths.
+  Module 3 - 4-layer byte models on enwik8 (RoPE attention or SO(4) mixer, AdamW or Muon, 2 seeds,
+    400 steps).
 
-  Module 2 — Grokking Fisher–Rao Solitons & Optimizer Efficiency (Z_31 & Moufang M_32, 3 Seeds):
-    - Compares SGD+Mom, All-AdamW, Split-⊙ (Muon E + AdamW W), and All-Muon across 3 seeds each
-      on commutative Z_31 (50% train) and non-associative Moufang M_32 (55% train).
-    - Records high-resolution Train vs. Test Fisher–Rao velocity curves v_FR^tr(t) vs v_FR^te(t),
-      capturing the hidden Test-Manifold Grokking Soliton Pulse firing right at T_95 while
-      v_FR^tr ~ 0, and proves All-Muon hits ~2.5x faster T_95, higher eta_FR, and automatic ETF S_2(E)!
-
-  Module 3 — Real enwik8 Wikipedia Thermodynamic Shootout (4L Llama-3 & 4L Pure Cartan-SO(4), MPS):
-    - 2 seeds x 400 steps on official enwik8 (4L, d=128, pos-free, RMSNorm):
-        * 4L Llama-3 (RoPE + SwiGLU) x {AdamW, Hybrid Muon (internal 2D)}
-        * 4L Pure Cartan-SO(4) + Pure-⊙ (0% KV) x {AdamW, Hybrid Muon ("Triple-⊙")}
-    - Tracks val_bpb (T=128 & 8x OOD T=1,024), exact validation Fisher–Rao path length L_FR,
-      endpoint geodesic distance d_FR, geodesic efficiency eta_FR = d_FR / L_FR, action efficiency
-      eta_CS = L_FR^2 / (A_FR * K), Layer-2 effective rank, and MPS wall-clock overhead.
-
-  Module 4 — Unified Triple-⊙ Thermodynamic Synthesis.
-
-Exports verified telemetry to research/thermo_muon_speedlimit_data.json.
+Exports telemetry to research/thermo_muon_speedlimit_data.json.
 """
 
 import json
@@ -150,11 +138,11 @@ class HybridMuonAdamW:
 
 
 # =============================================================================
-# 1. MODULE 1: POLAR-ISOTROPY EQUIVALENCE & NEWTON-SCHULZ SPECTRAL TRAJECTORY
+# 1. MODULE 1: NEWTON-SCHULZ SPECTRAL TRAJECTORY
 # =============================================================================
 def run_module1_polar_theory():
-    """Demonstrates that 5-step quintic Newton–Schulz maps an ill-conditioned gradient (kappa=1000)
-    directly to the maximum-S_2 polar isometry UV^T with zero SVD."""
+    """5-step quintic Newton–Schulz applied to a matrix with condition number 1,000: an approximation to the
+    polar factor UV^T (S_2 reaches 94% of log 32, condition number 4.2)."""
     torch.manual_seed(0)
     m, n = 32, 64
     U, _ = torch.linalg.qr(torch.randn(m, m))
@@ -374,7 +362,7 @@ def run_module2_grokking():
     seeds = [42, 43, 44]
 
     out = {"Z31": {}, "M32": {}, "soliton_traces_M32": {}}
-    print("\n=== MODULE 2: GROKKING THERMODYNAMIC SPEED LIMIT (3 SEEDS) ===")
+    print("\n=== MODULE 2: GROKKING, FIXED LEARNING RATES, NOT TUNED (3 SEEDS) ===")
     for tag, T_mat, frac, steps in [("Z31", T_Z31, 0.50, 1400), ("M32", T_M32, 0.55, 2200)]:
         print(f"  -- Algebra {tag} (n={T_mat.shape[0]}, train={int(frac*100)}%, steps={steps}) --")
         for mode in modes:
@@ -526,7 +514,7 @@ def run_enwik_thermo(tr_data, va_data, mixers, mlp, opt_name, muon_lr=0.02, step
 
 
 def run_module3_enwik8():
-    print("\n=== MODULE 3: REAL enwik8 WIKIPEDIA THERMODYNAMIC SPEED LIMIT (2 SEEDS x 400 STEPS, MPS) ===")
+    print("\n=== MODULE 3: enwik8 BYTE MODELS, TIED N(0,1) EMBEDDING (2 SEEDS x 400 STEPS) ===")
     raw = ENWIK_PATH.read_bytes()
     arr = torch.tensor(np.frombuffer(raw, dtype=np.uint8).copy(), dtype=torch.long)
     tr_data, va_data = arr[:1750000], arr[1750000:1900000]
@@ -584,7 +572,7 @@ def run_module3_enwik8():
 # =============================================================================
 def main():
     t_start = time.perf_counter()
-    print("=== DISCOVERY #21: THERMODYNAMIC SPEED LIMIT & TRIPLE-⊙ POLAR OPTIMIZATION ===")
+    print("=== DISCOVERY #21: MUON, FISHER-RAO PATH LENGTHS, SMALL RUNS (corrected, ERRATA.md E574-E582) ===")
     print(f"Device: {DEV}")
 
     m1 = run_module1_polar_theory()
@@ -611,7 +599,7 @@ def main():
 
     payload = {
         "discovery_id": 21,
-        "title": "The Thermodynamic Speed Limit of Learning: Fisher–Rao Geodesic Efficiency, Grokking Solitons, and Triple-⊙ Polar Optimization",
+        "title": "The Thermodynamic Speed Limit of Learning: Fisher–Rao Geodesic Efficiency, Grokking Solitons, and Triple-⊙ Polar Optimization",  # saved title; see header
         "device": str(DEV),
         "total_wall_s": round(time.perf_counter() - t_start, 2),
         "module1_polar_theory": m1,
@@ -635,7 +623,9 @@ def main():
     }
 
     OUT_JSON.write_text(json.dumps(payload, indent=2))
-    print(f"\nSaved verified Discovery #21 telemetry -> {OUT_JSON} (total {payload['total_wall_s']}s)")
+    print("Read with ERRATA.md E574-E582: tuned AdamW groks faster than Muon, the bound cannot fail,")
+    print("and the enwik8 comparisons depend on the initialisation and on unwindowed attention.")
+    print(f"\nSaved Discovery #21 telemetry -> {OUT_JSON} (total {payload['total_wall_s']}s)")
 
 
 if __name__ == "__main__":

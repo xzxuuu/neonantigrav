@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s; two #16 parts, one #18 part, one #19 part and one #20 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s; two #16 parts, one #18 part, one #19 part, one #20 part and one #21 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2139,6 +2139,109 @@ def d20_scored_bytes_random_angles_and_untrained_rank():
     assert abs(before[0] - before[1]) < 0.05 and after[1] - after[0] > 0.15
 
 
+def d21_polar_set_vacuous_bound_and_tuned_adamw():
+    """E574-E582: S2 does not pick out UV^T, the "speed limit" holds for any trajectory, no soliton, tuned AdamW."""
+    import torch
+    import thermo_muon_speedlimit_discovery as w
+
+    torch.set_num_threads(4)
+    d = json.loads((ROOT / "research/thermo_muon_speedlimit_data.json").read_text())
+    grok, traces = d["module2_grokking_speed_limit"], d["module2_grokking_speed_limit"]["soliton_traces_M32"]
+
+    # S2 has the same maximum, log r, at every scaled semi-orthogonal matrix, related to G or not.
+    gen = torch.Generator().manual_seed(0)
+    G = torch.randn(32, 64, generator=gen)
+    U, _, Vh = torch.linalg.svd(G, full_matrices=False)
+    P = U @ Vh
+    Q = torch.linalg.qr(torch.randn(64, 64, generator=gen))[0][:32]
+    for X in (P, Q, -P, 7 * P):
+        assert abs(w.matrix_s2_isotropy(X) - math.log(32)) < 1e-4
+    assert abs(float((P * Q).sum()) / 32) < 0.1
+    # Five quintic steps approximate the polar factor loosely, even for a well-conditioned input.
+    A = U @ torch.diag(torch.logspace(0, -1, 32)) @ Vh
+    sv = torch.linalg.svdvals(w.newton_schulz_5(A)) / 1.6
+    print(f"\n[E574] #21 singular values after 5 steps, condition number 10: {sv.min():.2f} to {sv.max():.2f}")
+    assert sv.min() < 0.75 and sv.max() > 1.1
+
+    # A_FR*K >= L^2 >= d^2 holds for a trajectory of random outputs: it cannot fail and tests nothing.
+    ps = [torch.randn(50, 31, generator=gen) for _ in range(12)]
+    step = [w.fisher_rao_dist(a, b) for a, b in zip(ps, ps[1:])]
+    L = sum(step)
+    assert len(step) * sum(x * x for x in step) >= L * L - 1e-6 and L >= w.fisher_rao_dist(ps[0], ps[-1])
+    # Path efficiency does not rank learning: on Z31 SGD never groks and is "most efficient".
+    z = grok["Z31"]
+    assert z["SGD+Mom"]["n_grok"] == 0 and z["SGD+Mom"]["mean_eta_fr_pct"] > z["All-Muon"]["mean_eta_fr_pct"]
+    # No test-velocity pulse at T95: it peaks early and has decayed by then.
+    for mode, tr in traces.items():
+        t95 = next(p["step"] for p in tr if p["te_acc"] >= 0.95)
+        at = next(p for p in tr if p["step"] == t95)["v_fr_te"]
+        peak = max(tr, key=lambda p: p["v_fr_te"])
+        print(f"[E576] #21 {mode}: test velocity peaks at step {peak['step']} ({peak['v_fr_te']:.1f}), "
+              f"{at:.1f} at T95 = {t95}")
+        assert peak["step"] < t95 and at < 0.2 * peak["v_fr_te"]
+
+    # A high embedding S2 is what an untrained 32 x 64 Gaussian already nearly has.
+    untrained = np.mean([w.safe_s2(torch.randn(32, 64, generator=gen)) for _ in range(20)])
+    assert 2.95 < untrained < 3.1 < math.log(31)
+
+    # Grokking on M32 (seeds 42-44, CPU): the saved gap goes when AdamW gets Muon's decay per step, and
+    # reverses when its learning rate is tuned.
+    T = np.array(w.gu.build_chein_M32(), dtype=np.int64)
+    base = w.HybridMuonAdamW
+
+    def t95(mode, steps, **over):
+        w.HybridMuonAdamW = lambda m, a, **k: base(m, a, **{**k, **over})
+        try:
+            runs = [w.run_grokking_optimizer(T, 0.55, mode, seed=s, steps=steps) for s in (42, 43, 44)]
+        finally:
+            w.HybridMuonAdamW = base
+        return runs
+
+    # Muon: lr 0.015 x wd 0.25. AdamW: 0.004 x 0.25; wd 0.9375 gives the same decay per step.
+    matched = t95("All-AdamW", 900, wd=0.9375)
+    tuned = t95("All-AdamW", 200, adam_lr=0.064, wd=0.9375)
+    muon_best = t95("All-Muon", 400, muon_lr=0.48)
+    m, a, b = ([r["t95"] for r in x] for x in (matched, tuned, muon_best))
+    print(f"[E577] #21 M32 T95: AdamW decay-matched {m}, AdamW lr 0.064 {a}, Muon lr 0.48 {b}")
+    saved_adam = [s["t95"] for s in grok["M32"]["All-AdamW"]["seeds"]]
+    saved_muon = [s["t95"] for s in grok["M32"]["All-Muon"]["seeds"]]
+    assert np.mean(m) < 1.15 * np.mean(saved_muon) < 0.6 * np.mean(saved_adam)
+    assert max(a) < min(b) and max(b) < min(saved_muon)
+    # Grokking without a high S2.
+    assert np.mean([r["s2_e"] for r in tuned]) < 3.0
+
+    # The enwik8 runs start near 150 bits per byte (uniform output: 8).
+    for r in d["module3_enwik8_thermo"].values():
+        assert r["curve_seed42"][0]["val_bpb"] > 100
+
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if not path.exists():
+        print("[E581] #21 enwik8 bytes not found; count-model comparison skipped")
+        return
+    raw = path.read_bytes()
+    train, val = raw[:1_750_000], raw[1_750_000:1_750_000 + 8193]  # the script's split and scored bytes
+    tables = [{} for _ in range(6)]
+    for order in range(6):
+        for i in range(order, len(train)):
+            row = tables[order].setdefault(train[i - order:i], {})
+            row[train[i]] = row.get(train[i], 0) + 1
+    totals = [{k: (sum(v.values()), len(v)) for k, v in t.items()} for t in tables]
+    bits = 0.0
+    for i in range(1, 8193):
+        p = 1 / 256
+        for order in range(6):  # Witten-Bell interpolation
+            ctx = val[i - order:i] if i >= order else None
+            row = tables[order].get(ctx) if ctx is not None else None
+            if row:
+                n, types = totals[order][ctx]
+                p = (row.get(val[i], 0) + types * p) / (n + types)
+        bits -= math.log2(p)
+    bpb = bits / 8192
+    best = min(r["mean_extrap_bpb"]["128"] for r in d["module3_enwik8_thermo"].values())
+    print(f"[E581] #21 order-5 byte count model {bpb:.3f} bpb on the scored bytes; best saved network {best:.3f}")
+    assert bpb < best - 0.05
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2162,4 +2265,5 @@ if __name__ == "__main__":
     d18_two_reflections_init_counts_and_unconstrained_control()
     d19_window_counts_causality_and_diagonal_recall()
     d20_scored_bytes_random_angles_and_untrained_rank()
+    d21_polar_set_vacuous_bound_and_tuned_adamw()
     print("\nAll discovery checks hold.")
