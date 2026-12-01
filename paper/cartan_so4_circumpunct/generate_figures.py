@@ -231,33 +231,30 @@ def make_fig3():
 
 
 def make_fig4():
-    """Discovery #20: Subword BPE-1024 Rank Preservation & Mechanistic SO(4) Syntax-Rotation Anatomy."""
+    """Discovery #20: effective rank by depth and Layer-0 angles by character (saved runs)."""
     d20 = json.loads((RES / "bpe_so4_mechanistic_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.95))
 
-    # (a) BPE-1024 Natural Mid-Layer Rank Preservation (L0 -> L4) without S_2
+    # (a) effective rank by depth, saved BPE-1024 runs
     xs = np.arange(5)
     lines = [
-        ("pure_so4_bpe", "Pure Cartan-$SO(4)$ (L2=38.3 · 7.4×!)", C_TEAL,   "-",  "o"),
-        ("hyb_so4_bpe",  "3:1 $SO(4)$ Sandwich (BPE 2.811 Win!)", C_BLUE,   "-",  "s"),
-        ("hyb_diag_bpe", "3:1 Diag Hybrid (BPE 2.897)",           C_ORANGE, "--", "D"),
-        ("llama3_bpe",   "Llama-3 SwiGLU (BPE 3.133 · L2=5.2)",   C_RED,    "-",  "^"),
+        ("pure_so4_bpe", "Pure $SO(4)$", C_TEAL,   "-",  "o"),
+        ("hyb_so4_bpe",  "$SO(4)$ hybrid", C_BLUE,   "-",  "s"),
+        ("hyb_diag_bpe", "Diagonal hybrid",           C_ORANGE, "--", "D"),
+        ("llama3_bpe",   "Attention (RoPE+SwiGLU)",   C_RED,    "-",  "^"),
     ]
     for k, lbl, col, ls, mk in lines:
         rl = d20["bpe_results"][k]["summary"]["r_layers"]
         ax1.plot(xs, rl, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=2.1)
-    ax1.annotate("7.4× Higher L2 Rank\n(Zero explicit $S_2$!)", xy=(2.05, 38.33), xytext=(2.58, 33.0),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.3),
-                 fontsize=7.6, fontweight="bold", color=C_TEAL)
     ax1.set_xticks(xs)
     ax1.set_xticklabels(["L0 (Emb)", "L1", "L2", "L3", "L4 (Out)"])
-    ax1.set_xlabel("Network Depth on Real BPE-1024 Wikipedia")
-    ax1.set_ylabel("Natural Effective Rank $r_{\\mathrm{eff}} = \\exp(S_2)$")
+    ax1.set_xlabel("Depth (BPE-1024, saved runs)")
+    ax1.set_ylabel("Effective rank $r_{\\mathrm{eff}} = \\exp(S_2)$")
     ax1.set_ylim(0, 62)
-    ax1.set_title("(a) BPE-1024: Natural $SO(4)$ Rank Preservation (No $S_2$)")
+    ax1.set_title("(a) Effective rank: order reverses at L4")
     ax1.legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=7.2)
 
-    # (b) Mechanistic Layer-0 SO(4) Geodesic Character Rotations (Top 5 vs Gentlest 5)
+    # (b) Layer-0 angles, five largest and five smallest characters
     top5 = d20["so4_anatomy"]["top_rotating_chars_L0"][:5]
     bot5 = d20["so4_anatomy"]["gentlest_chars_L0"][:5]
     all_c = top5 + bot5
@@ -268,11 +265,12 @@ def make_fig4():
     ax2.barh(y, vals, height=0.66, color=cols, alpha=0.90)
     for yi, v, g in zip(y, vals, gams):
         ax2.text(v + 1.2, yi, f"{v:.1f}° ($\\gamma$={g:.2f})", va="center", ha="left", fontsize=7.3, fontweight="bold")
+    ax2.axvline(126.5, color="0.3", linestyle="--", linewidth=1.0)
     ax2.set_yticks(y)
     ax2.set_yticklabels([f"'{c['char']}'" for c in all_c], fontsize=8.4, family="monospace", fontweight="bold")
     ax2.set_xlim(90, 198)
-    ax2.set_xlabel("Layer-0 Geodesic $SO(4)$ Angle $\\theta = \\arccos((\\mathrm{Tr}\\,M-2)/2)$")
-    ax2.set_title("(b) Emergent Wikipedia Syntax: '[' 169.2° & Whitespace $\\gamma$=0.24")
+    ax2.set_xlabel("Layer-0 $SO(4)$ angle $\\theta = \\arccos((\\mathrm{Tr}\\,M-2)/2)$")
+    ax2.set_title("(b) One seed; dashed: random directions, 126.5°")
 
     fig.tight_layout(w_pad=2.4)
     save_fig(fig, "fig4_bpe_rank_syntax")

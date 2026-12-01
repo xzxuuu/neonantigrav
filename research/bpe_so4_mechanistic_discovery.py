@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #20 (Vicennial Milestone) — Subword BPE-1024 Generalization,
-Natural Rank Preservation, & Mechanistic SO(4) Rotation Anatomy of Real Language
+NeonAntigrav Discovery #20 -- Small BPE-1024 models, residual-stream rank, and Layer-0 SO(4) gates
 ===================================================================================
-Answers the final Reviewer #2 stress test on Cartan–Dieudonné SO(4) architectures:
-  1. Does Cartan-SO(4) STILL beat modern Llama-3 (RoPE + RMSNorm + SwiGLU) on SUBWORD
-     BPE-tokenized English Wikipedia (vocab = 1,024 real BPE subwords learned from enwik8),
-     or was Discovery #18/#19 merely a byte-level inductive bias?
-  2. Does Cartan-SO(4) STILL monotonically improve out to 8x unseen context length
-     (T = 128 -> 1,024 subword tokens!) on BPE-tokenized text?
-  3. Does exact SO(4) orthogonality NATURALLY prevent Transformer representation collapse
-     across depth (r_eff(L0 -> L4)) without explicit S_2 regularization?
-  4. Mechanistic Interpretability of Real-Language SO(4) Rotations:
-     Computes exact geodesic SO(4) rotation angles theta(x) = sqrt(theta_1^2 + theta_2^2)
-     and retention gates gamma(x) across syntactic token classes (Wiki/XML Delimiters,
-     Whitespace, Punctuation, Digits, Letters) on real Wikipedia!
+Trains four 4-layer, 128-wide models (attention, diagonal hybrid, SO(4) hybrid, pure SO(4)) for 550 steps
+on a 1,024-entry byte-pair vocabulary learned from the first 250 KB of enwik8, and a separate pure SO(4)
+byte model whose Layer-0 rotation angles and gates are read out.
 
-Exports verified telemetry to research/bpe_so4_mechanistic_data.json.
+CORRECTED (ERRATA E566-E573). Read before quoting any number printed or saved by this script:
+  * The attention model is not Llama-3; the models are small, not converged, not parameter-matched.
+  * The tied nn.Embedding keeps its N(0,1) default, so training starts near 100 nats. With std-0.02 weights
+    (audit) the attention/SO(4)-hybrid gap is 0.21 bpb, and a diagonal hybrid does as well as SO(4).
+  * "bpb" divides by the bytes per token of the whole validation split (2.221) but scores only its first
+    8,192 tokens (2.333 bytes each): it is about 5% above the true bits per byte on those tokens.
+  * Every T scores the same tokens; RoPE attention is run unwindowed.
+  * The rank figure is one layer of five and one metric on 256 vectors.
+  * A Layer-0 angle and gate are functions of the current byte alone. Two random directions in R^4 give a
+    mean angle of 126.5 degrees. Which character rotates most depends on the seed.
+The code below that computes is unchanged; only text and printed summaries are corrected.
 """
 
 import collections
@@ -92,7 +92,7 @@ def train_fast_bpe(raw_bytes: np.ndarray, vocab_size: int = 1024, train_slice: i
             seq = out
         return np.array(seq, dtype=np.int64)
 
-    # Encode train (first 1.6M bytes) and val (next 300K bytes) cleanly (zero overlap!)
+    # Encode train (first 1.6M bytes) and val (next 300K bytes), no overlap
     tr_toks = encode_bytes(raw_bytes[:1_600_000])
     va_toks = encode_bytes(raw_bytes[1_600_000:1_900_000])
     bpt_tr = 1_600_000 / len(tr_toks)
@@ -417,7 +417,7 @@ def run_so4_mechanistic_anatomy(raw_bytes: np.ndarray):
 def main():
     t0 = time.perf_counter()
     print("=" * 84)
-    print(f"NEONANTIGRAV DISCOVERY #20 (VICENNIAL) — BPE-1024 + SO(4) SYNTAX ANATOMY (dev={DEV})")
+    print(f"NEONANTIGRAV DISCOVERY #20  — small BPE-1024 models + Layer-0 SO(4) gates (dev={DEV})")
     print("=" * 84)
 
     raw = np.fromfile(ENWIK_PATH, dtype=np.uint8)
@@ -451,16 +451,18 @@ def main():
             "mean_wall_s": round(float(np.mean([r["wall_s"] for r in runs])), 2),
         }
         bpe_results[aid] = {"summary": summ, "curve": runs[0]["curve"], "runs": [{k: v for k, v in r.items() if k != "curve"} for r in runs]}
-        print(f"  {lbl:26s} | BPE-bpb T128={m_bpb['128']:.4f}±{std_128:.4f} T256={m_bpb['256']:.4f} "
+        print(f"  {lbl:26s} | nominal-bpb T128={m_bpb['128']:.4f}±{std_128:.4f} T256={m_bpb['256']:.4f} "
               f"T512={m_bpb['512']:.4f} T1024={m_bpb['1024']:.4f} (Δ8×={drift:+.4f}) | r_L={m_rl}")
 
-    print("\n[Module 3] Mechanistic SO(4) Geodesic Rotation Anatomy on Real Wikipedia...")
+    print("\n[Module 3] Layer-0 and Layer-3 SO(4) angles and gates, one seed...")
     anatomy = run_so4_mechanistic_anatomy(raw)
     print("  Layer-0 SO(4) Rotation Angles & Retention Gates by Syntactic Class:")
     for row in anatomy["by_class"]["L0"]:
         print(f"    {row['class']:26s} | n={row['count']:4d} | θ = {row['mean_angle_deg']:5.1f}° ± {row['std_angle_deg']:4.1f}° | γ = {row['mean_gamma']:.4f}")
     print("  Top Rotating Characters (L0):", [(c["char"], c["mean_angle_deg"], c["mean_gamma"]) for c in anatomy["top_rotating_chars_L0"][:6]])
     print("  Gentlest Characters (L0)    :", [(c["char"], c["mean_angle_deg"], c["mean_gamma"]) for c in anatomy["gentlest_chars_L0"][:6]])
+
+    print("  Note (ERRATA E566-E573): compare angles with 126.5 deg for random directions; bpb is nominal.")
 
     payload = {
         "title": "NeonAntigrav Discovery #20 (Vicennial) — Subword BPE-1024 Generalization, Natural Rank Preservation & SO(4) Syntax Anatomy",
@@ -476,7 +478,7 @@ def main():
         "so4_anatomy": anatomy,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSaved verified Discovery #20 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
+    print(f"\nSaved Discovery #20 data to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
 
 
 if __name__ == "__main__":

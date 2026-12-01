@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Discovery #20 (Vicennial) · Subword BPE-1024 &amp; SO(4) Syntax-Rotation Anatomy</title>
+<title>Discovery #20 · Small BPE-1024 Models and Layer-0 Gates</title>
 <style>
   :root {
     --bg: #060911;
@@ -109,8 +109,8 @@
     <div class="brand">
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
-        <h1>Discovery #20 (Vicennial) · Subword BPE-1024 &amp; SO(4) Syntax-Rotation Anatomy</h1>
-        <div class="sub">3:1 SO(4) Beats Llama-3 on Real BPE Subwords (−0.322 bpb) · 7.4× Mid-Layer Rank Preservation · Emergent '[' 169° &amp; Whitespace 3× Reset</div>
+        <h1>Discovery #20 · Small BPE-1024 Models and Layer-0 Gates</h1>
+        <div class="sub">Four tiny models on a byte-pair vocabulary, residual-stream rank, and what Layer 0 of an SO(4) byte model does with spaces</div>
       </div>
     </div>
     <div class="actions">
@@ -121,23 +121,34 @@
 
   <div class="banner">
     <div>
-      <div class="banner-eq">BPE-1024 (2.34 B/tok): 3:1 SO(4) = 2.811 bpb vs Llama-3 = 3.133 (−0.322!) · Pure SO(4) @ 8× = 2.867 (Δ=−0.004) · '[' θ = 169.2°</div>
-      <div class="banner-sub" id="bannerMeta">Loading verified BPE-1024 &amp; mechanistic SO(4) anatomy telemetry...</div>
+      <div class="banner-eq">Saved runs (550 steps, 2 seeds): SO(4) hybrid 2.81 · attention 2.98 nominal bpb — see the correction below</div>
+      <div class="banner-sub" id="bannerMeta">Loading saved data...</div>
     </div>
-    <div class="tag" id="devBadge">Vicennial #20</div>
+    <div class="tag" id="devBadge">#20</div>
   </div>
+
+  <section class="card" style="margin-bottom:18px;border-color:var(--gold)">
+    <h2>Correction (ERRATA E566–E573)</h2>
+    <p class="desc"><strong>Not Llama-3, not converged.</strong> All four models are 4 layers, 128 wide, trained 550 steps with curves still falling. They are not parameter-matched (771k to 918k). The charts show the saved runs, in which the tied embedding keeps its N(0,1) default.</p>
+    <p class="desc"><strong>The bpb scale is off.</strong> The script divides by the bytes per token of the whole validation split (2.221), but scores the first 8,192 tokens, which average 2.333. True bits per byte on the scored tokens are about 5% lower (saved: attention 2.82, SO(4) hybrid 2.68). Figures below stay on the script's “nominal” scale. A token trigram count model fitted on the same training tokens gets 2.62 on that scale, below every saved arm.</p>
+    <p class="desc"><strong>With std-0.02 weights</strong> (audit reruns, 2 seeds, not in the saved data), nominal bpb at T = 128 is attention 2.66, SO(4) hybrid 2.46, diagonal hybrid 2.45, and for four recurrent layers SO(4) 2.52, diagonal 2.47, unconstrained 4×4 2.46. The recurrences still beat the attention-only stack at this length of training, but rotations add nothing, and with a diagonal transition they do at least as well.</p>
+    <p class="desc"><strong>Long windows.</strong> Every T scores the same tokens. With the same std-0.02 weights, a 128-key window takes attention from 2.66 → 3.14 to 2.66 → 2.65 (T = 128 → 1,024); windowed hybrids give 2.44.</p>
+    <p class="desc"><strong>Rank.</strong> “7.4× at L2” is one layer of five: at L4 the saved pure SO(4) model (1.57) is below attention (1.96). With std-0.02 weights r_eff at L2 is 8 for attention and 40, 39, 37 for the SO(4), diagonal and unconstrained recurrences (2-seed means), and attention is already low there before any training (17; 3.0 at L4). The difference is between mixer types, not orthogonality.</p>
+    <p class="desc"><strong>Rotation angles.</strong> A Layer-0 angle and gate depend only on the current byte, so “129.9° ± 0.2°” is the difference between space and newline, not a measured regularity. Every class averages 122–131°; two random directions in R⁴ average 126.5°. “[” was 169.2° in the saved seed (a mean of 8 heads, not an involution); in 8 audit runs it is 138–167°, above average, but the top of 33 common characters in only 3.</p>
+    <p class="desc"><strong>What survives: spaces and the gate.</strong> The space byte has the lowest mean Layer-0 gate of the 33 characters in all 8 trained SO(4) runs (0.22–0.29, letters 0.70–0.74) and in 2 diagonal runs (0.23, 0.29; letters 0.63, 0.65), so it is not specific to SO(4). Untrained models do not show it (0.80 for both). Trained on shuffled bytes (1 run), space is still lowest but at 0.57 against 0.73, so part of the effect is byte frequency.</p>
+  </section>
 
   <div class="kpis" id="kpiStrip"></div>
 
   <div class="grid2">
     <section class="card">
       <div class="card-hd">
-        <h2>1. Subword BPE-1024 Shootout &amp; 8× Extrapolation (T=128→1,024)</h2>
-        <span class="tag">3:1 SO(4) Wins T=128 · Pure Wins 8×</span>
+        <h2>1. Saved runs at longer windows (T = 128 → 1,024)</h2>
+        <span class="tag">Same tokens at every T · no sliding window</span>
       </div>
-      <p class="desc">On real BPE-1024 Wikipedia subwords ('the ', 'ing', 'vision', 'comp'), 3:1 SO(4) Sandwich (25% KV) wins T=128 (2.811 vs Llama-3 3.133, 10.8× less variance!), while Pure SO(4) (0% KV) monotonically improves to win 8× OOD (2.867 vs 3.174).</p>
+      <p class="desc">Saved 2-seed means. Longer windows give the same scored tokens more context. Attention was run unwindowed over distances it never saw in training.</p>
       <div class="ctrl-row" id="p1Ctrl">
-        <button class="pill active" data-v="extrap">8× Context Extrapolation (bpb)</button>
+        <button class="pill active" data-v="extrap">Longer windows (nominal bpb)</button>
         <button class="pill" data-v="curve">Training Curves (Steps 110–550)</button>
       </div>
       <canvas id="c1"></canvas>
@@ -145,39 +156,39 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Natural Mid-Layer Rank Preservation by SO(4) (L0 → L4)</h2>
-        <span class="tag">7.4× Higher Rank @ L2 (No S₂!)</span>
+        <h2>2. Residual-stream effective rank, saved runs (L0 → L4)</h2>
+        <span class="tag">Order reverses at L4</span>
       </div>
-      <p class="desc">Without any explicit S₂ loss, Llama-3 collapses effective rank 10.8× by Layer 2 (56.1 → 5.2). Exact SO(4) unit-norm rotations naturally preserve 91% of rank at L1 (51.0 vs 17.3) and 7.4× higher rank at L2 (38.3 vs 5.2) before projecting to logits at L4.</p>
+      <p class="desc">r_eff = exp(S₂) of the first 256 residual vectors of one batch. Pure SO(4) is higher than attention at L1 and L2 and lower at L4. A diagonal recurrence without a RoPE layer was not in the saved runs.</p>
       <canvas id="c2"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. Mechanistic SO(4) Syntax Anatomy: Angle θ vs. Retention γ</h2>
-        <span class="tag">Whitespace 3× State Reset!</span>
+        <h2>3. Rotation angle θ and gate γ by byte class (one seed)</h2>
+        <span class="tag">Gate differs; angle does not</span>
       </div>
-      <p class="desc">Exact geodesic rotation angle θ = arccos((Tr(M)−2)/2) and memory retention gate γ across 6 syntactic classes on unseen Wikipedia (zero syntax labels). Whitespace spontaneously learns a 3.0× sharper reset (γ=0.238, θ=129.9°±0.2°).</p>
+      <p class="desc">θ = arccos((Tr(M)−2)/2), averaged over 8 heads, and the mean gate γ, on 4,096 validation bytes. Class mean angles sit near the 126.5° of two random directions; whitespace stands out in γ only. Note the narrow angle axis.</p>
       <div class="ctrl-row" id="p3Ctrl">
-        <button class="pill active" data-l="L0">Layer 0 (Syntax Binding)</button>
-        <button class="pill" data-l="L3">Layer 3 (Deep Context)</button>
+        <button class="pill active" data-l="L0">Layer 0 (current byte only)</button>
+        <button class="pill" data-l="L3">Layer 3</button>
       </div>
       <canvas id="c3"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Strongest vs. Gentlest SO(4) Character Rotations (Real Wiki)</h2>
-        <span class="tag">'[' = 169.2° Near-180° Switch!</span>
+        <h2>4. Largest and smallest Layer-0 angles by character (one seed)</h2>
+        <span class="tag">Ranking changes with the seed</span>
       </div>
-      <p class="desc">Top rotating bytes vs. gentlest bytes in Layer 0. Opening bracket '[' learns a massive 169.2° near-involution (γ=0.754, pushing a Wiki [[link]] frame!), followed by markup quote ''' (147.2°) and period '.' (145.3°), while 's', 'n', ']', 't' rotate gently.</p>
+      <p class="desc">Characters with at least 20 occurrences, the five largest and five smallest mean angles. Retraining with other seeds reorders them; untrained models reach 152–157° on their largest byte.</p>
       <canvas id="c4"></canvas>
     </section>
   </div>
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Verified BPE-1024 Subword Benchmark &amp; Layerwise Rank Matrix (2 Seeds × 550 Steps)</h2>
+      <h2>5. Saved results (2 seeds × 550 steps, nominal bpb)</h2>
       <span class="tag">bpe_so4_mechanistic_data.json</span>
     </div>
     <div style="overflow-x:auto;">
@@ -185,12 +196,12 @@
         <thead>
           <tr>
             <th>Architecture (BPE-1024, 2.22 B/tok val)</th>
-            <th>KV-Cache</th>
+            <th>Attention layers</th>
             <th>T=128 bpb (mean ± std)</th>
             <th>T=128 PPL</th>
             <th>T=512 bpb (4×)</th>
             <th>T=1,024 bpb (8×)</th>
-            <th>8× Drift (Δ)</th>
+            <th>T=1,024 − T=128</th>
             <th>Layerwise r_eff (L0 → L4)</th>
           </tr>
         </thead>
@@ -241,35 +252,19 @@
     const ws = an.by_class.L0.find(x => x.class.startsWith("Whitespace"));
     const lt = an.by_class.L0.find(x => x.class.startsWith("Lowercase"));
     const items = [
-      {
-        lbl: "Best BPE-1024 @ T=128 (25% KV)",
-        val: `${h3.mean_bpb["128"].toFixed(4)} bpb`,
-        cls: "ok",
-        note: `3:1 SO(4) beats Llama-3 (${l3.mean_bpb["128"].toFixed(3)}, −0.322) & 3:1 Diag (2.897) w/ 10.8× less std`
-      },
-      {
-        lbl: "Best BPE-1024 @ 8× OOD (0% KV)",
-        val: `${p4.mean_bpb["1024"].toFixed(4)} bpb`,
-        cls: "acc",
-        note: `Pure Cartan-SO(4) improves Δ=${p4.drift_8x_bpb.toFixed(4)} (−0.308 ahead of Llama-3 @ T=1,024)`
-      },
-      {
-        lbl: "Natural Mid-Layer Rank (No S₂)",
-        val: `${p4.r_layers[2].toFixed(1)} vs ${l3.r_layers[2].toFixed(1)}`,
-        cls: "vio",
-        note: `7.4× higher Layer-2 effective rank than Llama-3 (3.0× higher at L1: 51.0 vs 17.3)`
-      },
-      {
-        lbl: "Emergent Syntax Mechanics (L0)",
-        val: `'[' 169.2° · γ 0.24`,
-        cls: "gold",
-        note: `Wiki '[' rotates 169.2°; Whitespace resets ${(lt.mean_gamma / ws.mean_gamma).toFixed(1)}× faster (γ=${ws.mean_gamma.toFixed(3)} ± 0.2°)`
-      }
+      { lbl: "T=128, saved runs (nominal bpb)", val: `${h3.mean_bpb["128"].toFixed(3)} vs ${l3.mean_bpb["128"].toFixed(3)}`, cls: "ok",
+        note: `SO(4) hybrid vs attention. std-0.02 reruns: 2.46 vs 2.66, diagonal hybrid 2.45` },
+      { lbl: "T=1,024, saved runs", val: `${p4.mean_bpb["1024"].toFixed(3)} vs ${l3.mean_bpb["1024"].toFixed(3)}`, cls: "acc",
+        note: `Pure SO(4) vs unwindowed attention. A 128-key window removes attention's growth` },
+      { lbl: "r_eff at L2 / L4, saved", val: `${p4.r_layers[2].toFixed(1)} / ${p4.r_layers[4].toFixed(2)}`, cls: "vio",
+        note: `Attention: ${l3.r_layers[2].toFixed(1)} / ${l3.r_layers[4].toFixed(2)}. Higher at L2, lower at L4` },
+      { lbl: "Layer-0 gate: space vs letters", val: `${ws.mean_gamma.toFixed(2)} vs ${lt.mean_gamma.toFixed(2)}`, cls: "gold",
+        note: `Holds over 8 seeds, and with a diagonal transition (audit)` }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(i => `
       <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
     document.getElementById("bannerMeta").textContent =
-      `BPE-1024 (${D.bpe_info.train_tokens.toLocaleString()} train toks, ${D.bpe_info.bytes_per_token_val} B/tok val) · 2 seeds × 550 steps + SO(4) Syntax Anatomy · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+      `${D.bpe_info.train_tokens.toLocaleString()} train tokens · ${D.bpe_info.val_tokens.toLocaleString()} validation tokens, of which 8,192 are scored · saved on ${D.device.toUpperCase()} in ${D.elapsed_s}s`;
   }
 
   function drawP1(){
@@ -279,14 +274,14 @@
     const fg = cvVar("--text"), mut = cvVar("--muted");
 
     const lines = [
-      { k: "hyb_so4_bpe",  l: "3:1 SO(4) Sandwich (25% KV · 2.811)", c: cvVar("--teal"), d: [] },
-      { k: "pure_so4_bpe", l: "Pure Cartan-SO(4) (0% KV · Δ=−0.004)",c: cvVar("--accent"), d: [] },
-      { k: "hyb_diag_bpe", l: "3:1 Diag Hybrid (25% KV · 2.897)",    c: cvVar("--gold"), d: [5,3] },
-      { k: "llama3_bpe",   l: "Llama-3 RoPE+SwiGLU (100% KV · 3.133)",c: cvVar("--rose"), d: [] },
+      { k: "hyb_so4_bpe",  l: "SO(4) hybrid [S,R,S,S]", c: cvVar("--teal"), d: [] },
+      { k: "pure_so4_bpe", l: "Pure SO(4)",c: cvVar("--accent"), d: [] },
+      { k: "hyb_diag_bpe", l: "Diagonal hybrid [D,R,D,D]",    c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_bpe",   l: "Attention (RoPE+SwiGLU)",c: cvVar("--rose"), d: [] },
     ];
 
     if (p1View === "curve") {
-      axes(ctx, pad, w, h, "Training Step (BPE-1024 Subword Wikipedia)", "Equivalent Validation bpb (lower = better)");
+      axes(ctx, pad, w, h, "Training step", "Nominal validation bpb (lower = better)");
       const yMin = 2.75, yMax = 3.85;
       const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
       lines.forEach(ln => {
@@ -304,7 +299,7 @@
       ctx.textAlign = "center";
       [110, 220, 330, 440, 550].forEach(s => ctx.fillText(String(s), pad.l + ((s-110)/440)*pw, h - 20));
     } else {
-      axes(ctx, pad, w, h, "Zero-Shot Subword Context Length T (Trained on T = 128 BPE Tokens)", "Equivalent Validation bpb (lower = better)");
+      axes(ctx, pad, w, h, "Window length T in tokens (trained at 128)", "Nominal validation bpb (lower = better)");
       const lens = ["128", "256", "512", "1024"];
       const xOf = i => pad.l + (i / 3) * pw;
       const yMin = 2.76, yMax = 3.24;
@@ -326,7 +321,7 @@
       ctx.fillStyle = mut; ctx.font = "10px monospace"; ctx.textAlign = "right";
       [2.8, 2.9, 3.0, 3.1, 3.2].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
       ctx.textAlign = "center";
-      ["T=128", "T=256", "T=512", "T=1,024 (8×)"].forEach((lb, i) => ctx.fillText(lb, xOf(i), h - 20));
+      ["T=128", "T=256", "T=512", "T=1,024"].forEach((lb, i) => ctx.fillText(lb, xOf(i), h - 20));
     }
 
     const lx = w - 252, ly = pad.t + (p1View === "curve" ? 8 : ph - lines.length * 15 - 8);
@@ -347,13 +342,13 @@
     const pad = { l: 48, r: 22, t: 22, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Network Depth (L0 = Subword Emb → L4 = Final Layer)", "Natural Effective Rank r_eff = exp(S₂)");
+    axes(ctx, pad, w, h, "Depth (L0 = embedding, L4 = after the last block)", "Effective rank r_eff = exp(S₂)");
 
     const lines = [
-      { k: "pure_so4_bpe", l: "Pure Cartan-SO(4) (L1=51.0, L2=38.3!)", c: cvVar("--teal"), d: [] },
-      { k: "hyb_so4_bpe",  l: "3:1 SO(4) Sandwich (L1=27.0, L2=7.1)",  c: cvVar("--accent"), d: [] },
-      { k: "hyb_diag_bpe", l: "3:1 Diag Hybrid (L1=24.8, L2=6.1)",     c: cvVar("--gold"), d: [5,3] },
-      { k: "llama3_bpe",   l: "Llama-3 SwiGLU (L1=17.3, L2=5.2)",      c: cvVar("--rose"), d: [] },
+      { k: "pure_so4_bpe", l: "Pure SO(4)", c: cvVar("--teal"), d: [] },
+      { k: "hyb_so4_bpe",  l: "SO(4) hybrid",  c: cvVar("--accent"), d: [] },
+      { k: "hyb_diag_bpe", l: "Diagonal hybrid",     c: cvVar("--gold"), d: [5,3] },
+      { k: "llama3_bpe",   l: "Attention (RoPE+SwiGLU)",      c: cvVar("--rose"), d: [] },
     ];
     const yOf = v => pad.t + (1 - v / 62) * ph;
     lines.forEach(ln => {
@@ -392,7 +387,7 @@
     const pad = { l: 50, r: 22, t: 24, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Memory Retention Gate γ (Lower = Stronger State Reset!)", "Geodesic SO(4) Rotation Angle θ (Degrees)");
+    axes(ctx, pad, w, h, "Retention gate γ (lower = faster forgetting)", "SO(4) rotation angle θ (degrees)");
 
     const rows = D.so4_anatomy.by_class[anatLayer];
     const xOf = g => pad.l + ((g - 0.15) / (0.85 - 0.15)) * pw;
@@ -449,7 +444,7 @@
       ctx.fillText(v + "°", x, h - 16);
     });
     ctx.fillStyle = mut; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("Layer-0 Geodesic SO(4) Rotation Angle θ (Degrees)", pad.l + pw/2, h - 4);
+    ctx.fillText("Layer-0 SO(4) rotation angle θ (degrees)", pad.l + pw/2, h - 4);
 
     const rowH = ph / all.length;
     all.forEach((c, i) => {
@@ -470,8 +465,8 @@
       const s = D.bpe_results[k].summary, mb = s.mean_bpb;
       const dCls = s.drift_8x_bpb < 0 ? "ok" : (s.drift_8x_bpb > 0.2 ? "gold" : "");
       return `<tr>
-        <td><strong>${s.label}</strong></td>
-        <td class="mono">${s.kv_cache}</td>
+        <td><strong>${k==="llama3_bpe"?"RoPE + SwiGLU attention":s.label.replace("Cartan-","").replace(" (0% KV)","")}</strong></td>
+        <td class="mono">${{llama3_bpe:"4 of 4",hyb_diag_bpe:"1 of 4",hyb_so4_bpe:"1 of 4",pure_so4_bpe:"0 of 4"}[k]}</td>
         <td class="mono ${k==='hyb_so4_bpe'?'ok':''}"><strong>${mb["128"].toFixed(4)}</strong> ± ${s.std_128_bpb.toFixed(4)}</td>
         <td class="mono">${s.mean_ppl["128"].toFixed(1)}</td>
         <td class="mono">${mb["512"].toFixed(4)}</td>
