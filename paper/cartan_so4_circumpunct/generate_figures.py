@@ -183,38 +183,35 @@ def make_fig2():
 
 
 def make_fig3():
-    """Discovery #19: Converged Llama-3 (RoPE+SwiGLU) vs Cartan-SO(4) 8x Extrap & Induction-Sandwich Law."""
+    """Discovery #19, saved runs: longer windows and layer order (see ERRATA E557-E565)."""
     d19 = json.loads((RES / "llama3_vs_cartan_so4_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.95))
 
-    # (a) 8x Zero-Shot Context Extrapolation (T=128 -> 1,024) on Converged enwik8 (4.92M bytes)
+    # (a) saved enwik8 runs at T=128 -> 1,024; attention layers not windowed
     lens = ["128", "256", "512", "1024"]
     x = np.arange(len(lens))
     lines = [
-        ("pure_so4",      "Pure Cartan-$SO(4)$ (0% KV · $\\Delta=-0.039$!)", C_TEAL,   "-",  "o"),
-        ("hyb_3to1_so4",  "3:1 $SO(4)$ [S,RoPE,S,S] (25% KV)",              C_BLUE,   "-",  "s"),
-        ("hyb_3to1_diag", "3:1 Diag [D,RoPE,D,D] (25% KV)",                 C_ORANGE, "--", "D"),
-        ("llama3_rope",   "Llama-3 RoPE+SwiGLU (100% KV)",                  C_RED,    "-",  "^"),
-        ("rope_odot",     "RoPE + Pure-$\\odot$ (100% KV)",                 C_PURPLE, ":",  "v"),
+        ("pure_so4",      "$SO(4)$ only", C_TEAL,   "-",  "o"),
+        ("hyb_3to1_so4",  "3:1 $SO(4)$ [S,RoPE,S,S]",              C_BLUE,   "-",  "s"),
+        ("hyb_3to1_diag", "3:1 diag [D,RoPE,D,D]",                 C_ORANGE, "--", "D"),
+        ("llama3_rope",   "4L RoPE+SwiGLU (no window)",                  C_RED,    "-",  "^"),
+        ("rope_odot",     "4L RoPE+$\\odot$ (no window)",                 C_PURPLE, ":",  "v"),
     ]
     for k, lbl, col, ls, mk in lines:
         ext = d19["enwik8_converged"][k]["summary"]["mean_extrap"]
         ys = [ext[L] for L in lens]
         ax1.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=2.1)
-    ax1.annotate("4.83× Lower PPL\n(2.100 vs 4.372)", xy=(3, 2.13), xytext=(1.92, 3.18),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.3),
-                 fontsize=7.6, fontweight="bold", color=C_TEAL)
     ax1.set_xticks(x)
     ax1.set_xticklabels(["128 (1×)", "256 (2×)", "512 (4×)", "1,024 (8×)"])
-    ax1.set_xlabel("Zero-Shot Eval Context Length $T$ (Trained ONLY at $T=128$)")
+    ax1.set_xlabel("Evaluation window $T$ (trained at $T=128$)")
     ax1.set_ylabel("enwik8 Val bpb (lower = better)")
     ax1.set_ylim(1.95, 4.70)
-    ax1.set_title("(a) Converged enwik8 (4.92M Bytes): $8\\times$ OOD Extrapolation")
+    ax1.set_title("(a) Saved enwik8 runs, poor initialisation")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=7.2)
 
     # (b) Induction-Sandwich Layer-Placement Law on MQAR (3L, 2 Seeds)
     order = ["pos_L0", "no_attn", "pos_L1", "pos_L2", "full_rope"]
-    lbls = ["RoPE @ L0\n[R, S, S]", "0% KV\n[S, S, S]", "Sandwich L1\n[S, R, S]", "RoPE @ L2\n[S, S, R]", "Full Llama-3\n[R, R, R]"]
+    lbls = ["RoPE @ L0\n[R, S, S]", "No attention\n[S, S, S]", "RoPE @ L1\n[S, R, S]", "RoPE @ L2\n[S, S, R]", "All attention\n[R, R, R]"]
     cols = [C_RED, C_ORANGE, C_TEAL, C_BLUE, C_GRAY]
     means = [d19["mqar_sandwich"][k]["summary"]["mean_acc"] for k in order]
     stds = [d19["mqar_sandwich"][k]["summary"]["std_acc"] for k in order]
@@ -222,15 +219,12 @@ def make_fig3():
     ax2.bar(x2, means, 0.58, yerr=stds, capsize=3.5, color=cols, alpha=0.92)
     for i, (m, sd) in enumerate(zip(means, stds)):
         ax2.text(x2[i], m + sd + 2.2, f"{m:.1f}%", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
-    ax2.annotate("+82.5 pts!\n(0 extra params)", xy=(2, 96), xytext=(0.45, 78),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
-                 fontsize=7.8, fontweight="bold", color=C_TEAL)
     ax2.set_xticks(x2)
     ax2.set_xticklabels(lbls, fontsize=8.0)
     ax2.set_ylabel("MQAR Associative Recall (%) (2 Seeds)")
     ax2.set_ylim(0, 116)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.set_title("(b) Induction-Sandwich Law: Layer-0 $SO(4)$ Binds $(k,v)$")
+    ax2.set_title("(b) 8-pair recall: attention needs bound pairs")
 
     fig.tight_layout(w_pad=2.4)
     save_fig(fig, "fig3_llama3_8x_extrap")
