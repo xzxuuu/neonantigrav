@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s, #24 about 3 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s, #24 about 3 s, #25 about 2 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2516,6 +2516,106 @@ def d24_block_size_guessing_floors_head_sum_recall_and_reruns():
     print(f"[E602] S4 t = 6 accuracy {min(t6)}-{max(t6)}% (chance 4.2%)")
 
 
+def d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds():
+    """E603-E610: #25 saved timings and perplexities, kernel math, <BOS> S4 rerun."""
+    import torch
+    root = Path(__file__).resolve().parent.parent
+    d = json.loads((root / "research" / "triton_so16_jubilee_data.json").read_text())
+    src = (root / "research" / "triton_so16_jubilee_gpu.py").read_text()
+    m1, m2, m3, h = d["module1_triton_sok"], d["module2_scaleup_46m_sok"], d["module3_bos_s4"], d["headline"]
+
+    # E603/E604: attention time / scan time, by length; widths and backend
+    r = {k: [round(b["flash_fb_ms"] / b[f"so{k}_fb_ms"], 2) for b in m1["benchmark"]] for k in (4, 8, 16)}
+    assert [b["T"] for b in m1["benchmark"]] == [512, 1024, 2048, 4096, 8192, 16384]
+    assert r[4] == [0.85, 0.47, 0.44, 0.67, 1.22, 2.36] and r[8] == [0.89, 0.27, 0.24, 0.37, 0.67, 1.28]
+    assert r[16] == [0.54, 0.16, 0.14, 0.22, 0.39, 0.76]
+    slow16 = max(b["so16_fb_ms"] / b["flash_fb_ms"] for b in m1["benchmark"])
+    assert round(slow16, 2) == 6.93
+    assert "randn(B_b, 8, T_len, 64" in src and "[(32, 4), (16, 8), (8, 16)]" in src
+    assert "sdpa_kernel" not in src and "enable_flash_sdp" not in src
+    fwd = src[src.index("def _sok_fwd_kernel"):src.index("def _sok_bwd_kernel")]
+    assert "tl.store(SHIST_ptr" in fwd and "dtype=q.dtype)\n\n        _sok_fwd_kernel" in src
+    print("[E603] attention/scan time at 16K: SO(4) 2.36, SO(8) 1.28, SO(16) 0.76; at short T the scans are slower (up to 6.9x)")
+    print("[E604] 128 scan channels vs 512; SDPA backend not forced; state stored at every step in input precision")
+
+    # E605: the kernel's forward and backward, written out in float64, match autograd; saved FP32 errors
+    assert max(v["max_bwd_rel_err"] for v in m1["exactness"].values()) < 4.04e-7
+    for K in (4, 8, 16):
+        g_ = torch.Generator().manual_seed(K)
+        q, k, v, g, u1, u2 = (torch.randn(9, K, dtype=torch.float64, generator=g_) for _ in range(6))
+        k, u1, u2 = (x / x.norm(dim=-1, keepdim=True) for x in (k, u1, u2))
+        g = torch.sigmoid(g + 1.5)
+        leaves = [x.clone().requires_grad_(True) for x in (q, k, v, g, u1, u2)]
+        def step(S, t, a):
+            R = S * a[3][t]
+            R1 = R - 2 * torch.outer(R @ a[4][t], a[4][t])
+            return R, R1, R1 - 2 * torch.outer(R1 @ a[5][t], a[5][t]) + torch.outer(a[1][t], a[2][t])
+        S, hist, ys = torch.zeros(K, K, dtype=torch.float64), [], []
+        for t in range(9):
+            hist.append(S.detach())
+            S = step(S, t, leaves)[2]
+            ys.append(leaves[0][t] @ S)
+        dy = torch.randn(9, K, dtype=torch.float64, generator=g_)
+        auto = torch.autograd.grad(torch.stack(ys), leaves, dy)
+        a = [x.detach() for x in leaves]
+        man = [torch.zeros_like(x) for x in a]
+        dS = torch.zeros(K, K, dtype=torch.float64)
+        for t in reversed(range(9)):
+            P = hist[t]
+            R, R1, S = step(P, t, a)
+            au, aw = R @ a[4][t], R1 @ a[5][t]
+            man[0][t] = S @ dy[t]
+            dS = dS + torch.outer(a[0][t], dy[t])
+            man[1][t], man[2][t] = dS @ a[2][t], a[1][t] @ dS
+            bw = dS @ a[5][t]
+            man[5][t] = -2 * (aw @ dS + bw @ R1)
+            dR1 = dS - 2 * torch.outer(bw, a[5][t])
+            bu = dR1 @ a[4][t]
+            man[4][t] = -2 * (au @ dR1 + bu @ R)
+            dR = dR1 - 2 * torch.outer(bu, a[4][t])
+            man[3][t] = (dR * P).sum(0)
+            dS = dR * a[3][t]
+        assert max(float((x - y).abs().max()) for x, y in zip(man, auto)) < 1e-12
+    print("[E605] kernel recurrence and hand backward match autograd in float64 for k = 4, 8, 16; saved FP32 errors <= 4.03e-7")
+
+    # E606/E607: perplexities, equal parameters, unequal state, untuned baseline from another run
+    a8, a16, h16 = (m2[n] for n in ("Pure Cartan-SO(8)-46M + Muon (0% KV)", "Pure Cartan-SO(16)-46M + Muon (0% KV)",
+                                    "3:1 Cartan-SO(16)-47M + Muon (25% KV)"))
+    d23 = json.loads((root / "research" / "triton_so4_scaleup_data.json").read_text())
+    s4 = d23["module2_scaleup_50m"]["Pure Cartan-SO(4)-46M + Muon (0%)"]
+    assert a8["params"] == a16["params"] == s4["params"] == 45926400
+    assert (a8["state_slots_per_layer"], a16["state_slots_per_layer"]) == (1024, 2048)
+    assert d["gpu"] == "NVIDIA A40" and d23["gpu"] == "NVIDIA L40"
+    assert [s4["extrap_ppl"]["4096"], a8["extrap_ppl"]["4096"], a16["extrap_ppl"]["4096"]] == [116.44, 100.66, 95.15]
+    for arm in (a8, a16, h16):
+        assert arm["curve"][-2]["val_ppl"] - arm["curve"][-1]["val_ppl"] > 10  # still falling
+        assert arm["extrap_ppl"]["512"] / arm["extrap_ppl"]["4096"] < 1.02
+    assert "B_ev = max(2, 8192 // T_ev)" in src and "base = b * B_ev * T_ev" in src
+    assert h["hyb_so16_vs_llama3_4k_ratio"] == 2.47 == round(231.78 / h16["extrap_ppl"]["4096"], 2)
+    d26 = json.loads((root / "research" / "reviewer2_stress_data.json").read_text())
+    tuned = d26["module1_llama3_fairness_sweep"]["arms"]
+    t = tuned["Llama-3 Muon (0.01 / 1.5e-3)"]["extrap_ppl"]
+    assert t["4096"] == 170.52 and round(t["4096"] / a16["extrap_ppl"]["4096"], 2) == 1.79
+    print("[E606] 4K PPL 116.4 (#23, other GPU) / 100.7 / 95.2 at equal parameters, state 512/1024/2048, one seed, still falling")
+    print("[E607] the 231.8 attention figure is one untuned setting; #26's 170.5 (fewer tokens) would make the ratio 1.79, not 2.44")
+
+    # E608/E609: S4
+    assert [m3[f"SO({k})"]["mean_t6"] for k in (4, 8, 16)] == [95.13, 97.5, 46.7]
+    rr = json.loads((root / "errata" / "d25_s4_rerun.json").read_text())
+    assert len(rr["runs"]) == 48 and rr["seeds"] == list(range(42, 50))
+    t6 = {(b, k): [x["acc_by_pos"][5] for x in rr["runs"] if x["bos"] == b and x["k"] == k] for b in (True, False) for k in (4, 8, 16)}
+    assert [round(float(np.mean(t6[True, k])), 1) for k in (4, 8, 16)] == [97.0, 51.5, 38.3]
+    assert [sum(v >= 90 for v in t6[True, k]) for k in (4, 8, 16)] == [7, 4, 1]
+    assert all(2.0 < v < 6.0 for k in (4, 8, 16) for v in t6[False, k])
+    assert min(x["acc_by_pos"][1] for x in rr["runs"]) > 98
+    print("[E608] with <BOS>, 8 seeds >= 90% at t = 6: SO(4) 7, SO(8) 4, SO(16) 1 (means 97.0, 51.5, 38.3); SO(8) is not the sweet spot")
+    print("[E609] without <BOS> all 24 runs are at chance at t = 6 (positions 1-2 learned)")
+
+    # E610: card numbers and provenance
+    assert "cost" not in json.dumps(d) and "0.145" not in json.dumps(d)
+    print("[E610] cloud cost and live verification are not in the saved data")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2543,4 +2643,5 @@ if __name__ == "__main__":
     d22_built_in_permutation_baselines_at_chance_and_depth_controls()
     d23_kernel_timings_widths_tuned_baseline_and_kernel_math()
     d24_block_size_guessing_floors_head_sum_recall_and_reruns()
+    d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds()
     print("\nAll discovery checks hold.")

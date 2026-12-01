@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #25 (Silver Jubilee) — Vectorized Triton SO(16) &amp; Sub-100 PPL at 46M Scale (0% KV)</title>
+<title>Discovery #25 — Triton SO(k) kernels, 46M WikiText-103 runs, BOS S₄ (corrected)</title>
 <style>
   :root {
     --bg: #070b14;
@@ -111,23 +111,22 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #25 · SILVER JUBILEE ⊙ · NVIDIA A40 (48 GB) · VECTORIZED TRITON SO(k)</div>
-  <h1>Silver Jubilee: Vectorized Fused Triton SO(16) &amp; Breaking 100 PPL at 46M Scale (0% KV)</h1>
+  <h1>Triton SO(k) Kernels, 46M-Parameter WikiText-103 Runs and &lt;BOS&gt; S₄ Tracking</h1>
   <p class="subtitle">
-    Live-verified on an <strong>NVIDIA A40 (48 GB, CUDA 12.8, Triton 3.4)</strong> for <strong>$0.145</strong> total cloud compute:
-    our 25-line generalized 2D-tile Triton kernel scales <code>Cartan-SO(k)</code> cleanly across <code>k ∈ {4, 8, 16}</code>
-    (strict FP32 backward error <code>≤ 4.03×10⁻⁷</code>), beating FlashAttention-2 by <strong>2.36×</strong> (<code>SO(4)</code>) and
-    <strong>1.28×</strong> (<code>SO(8)</code>) at <code>16K</code>. At <strong>45.93M identical parameters</strong> on real <code>WikiText-103</code>
-    (<code>GPT-2 50k BPE</code>), <strong>Pure Cartan-SO(16)-46M</strong> (<code>0% KV</code>, zero attention!) shatters the 100-PPL barrier
-    at <strong>95.15 PPL</strong> (<strong>2.44× lower PPL</strong> than <code>Llama-3-50M</code>), <strong>3:1 SO(16)-47M</strong> hits
-    <strong>93.65 PPL</strong> (<strong>2.48×</strong>!), and adding a single <code>&lt;BOS&gt;</code> token unlocks <strong>97.5%</strong>
-    (<code>100.0%</code> best) non-abelian <code>S₄</code> tracking in <strong>Pure Cartan-SO(8)</strong>!
+    One run on an NVIDIA A40. A Triton kernel pair for <code>SO(k)</code>, k ∈ {4, 8, 16} (saved FP32 backward relative error
+    ≤ 4.03×10⁻⁷ at T = 64); SO(8), SO(16) and 3:1 SO(16)+attention language models; and length-6 S₄ tracking with a
+    <code>&lt;BOS&gt;</code> token.
   </p>
 
   <div class="banner">
-    <strong>The Silver-Jubilee Synthesis:</strong>
-    <strong>Pure Cartan-SO(8)</strong> (<code>0% KV</code>, zero attention, zero Delta rule) is the universal sweet spot:
-    <code>97.5%</code> (<code>100%</code> best) non-abelian <code>S₄</code> + <code>97.5%</code> MQAR-8 + <code>1.28×</code> faster than FlashAttention-2 @ <code>16K</code> + <code>100.66 PPL</code> @ <code>4K</code> (<code>2.30×</code> better than Llama-3-50M).
-    Scaling to <strong>SO(16)</strong> at <em>zero extra parameters</em> breaks below 100 PPL at <code>46M</code> scale: <strong>95.15 PPL (0% KV)</strong> &amp; <strong>93.65 PPL (25% KV)</strong>!
+    <strong>Correction (audit, ERRATA E603–E610).</strong>
+    <strong>Speed:</strong> forward + backward, SO(4) is faster than SDPA attention only at T = 8,192 and 16,384, SO(8) only at 16,384, SO(16) nowhere
+    (up to 6.9× slower at shorter lengths); the scan has 128 channels and attention 512, the backend was not recorded, and each timing is one measurement.
+    <strong>Perplexity:</strong> the “2.44× lower than Llama-3” margin is withdrawn: that model came from another GPU at one untuned setting
+    (#26 later reached 170.5 PPL at 4K with fewer tokens). The SO(k) arms share a parameter count but not a state size, use one seed, and do not establish a scaling law.
+    <strong>S₄:</strong> “SO(8) is the sweet spot” is withdrawn. An 8-seed CPU rerun reaches ≥ 90% at step 6 on 7 seeds with SO(4), 4 with SO(8) and 1 with SO(16)
+    (means 97.0, 51.5, 38.3%). Without &lt;BOS&gt; all 24 runs are at chance. The cloud cost is not in the saved data.
+    The charts below show the originally saved run.
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -137,11 +136,11 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. 46M-Param Iso-Parameter Scaling Law on WikiText-103 (T = 512 → 4,096)</div>
-          <div class="card-sub">ZERO extra params across Pure SO(4/8/16) (45.93M exact!): PPL drops 231.8 → 116.4 → 100.7 → 95.2 (0% KV) → 93.7 (25% KV)!</div>
+          <div class="card-title">1. 46M-Parameter Runs by Block Size, WikiText-103 (T = 512 → 4,096)</div>
+          <div class="card-sub">Equal parameters, state 512 / 1,024 / 2,048 per layer, one seed. Every length scores the same 32,768 tokens. The Llama-3 line (#23) was untuned: not a margin.</div>
         </div>
         <div class="controls">
-          <button class="pill active" data-c1="extrap">8× OOD (512→4K)</button>
+          <button class="pill active" data-c1="extrap">T = 512 → 4K</button>
           <button class="pill" data-c1="curve">Training Curves</button>
         </div>
       </div>
@@ -160,7 +159,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. Vectorized 2D-Tile Triton SO(4/8/16) vs. FlashAttention-2 (NVIDIA A40, bf16)</div>
-          <div class="card-sub">Strict O(T) scaling: SO(4) beats FlashAttn2 by 2.36× &amp; SO(8) beats FlashAttn2 by 1.28× at T=16,384 (less VRAM for all k!)</div>
+          <div class="card-sub">Forward + backward. Scans: 128 channels; attention: 512. Attention is faster at short lengths; SO(16) is slower at every length. One measurement per point.</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c2="ms">Latency (ms)</button>
@@ -172,7 +171,7 @@
         <span><span class="dot" style="background:#34d399"></span>Triton SO(4) (2.36× @ 16K)</span>
         <span><span class="dot" style="background:#38bdf8"></span>Triton SO(8) (1.28× @ 16K)</span>
         <span><span class="dot" style="background:#a78bfa"></span>Triton SO(16) (673 MB)</span>
-        <span><span class="dot" style="background:#fb7185"></span>FlashAttention-2 (725 MB)</span>
+        <span><span class="dot" style="background:#fb7185"></span>SDPA attention (725 MB)</span>
       </div>
     </div>
 
@@ -180,8 +179,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. The &lt;BOS&gt; Resolution: Pos-Free 0%-KV Non-Abelian S₄ Tracking (2 Seeds)</div>
-          <div class="card-sub">Adding 1 &lt;BOS&gt; token resolves t=0 write vs t≥1 rotate: Pure SO(8) hits 97.5% mean / 100.0% best (99.3% across all 6 steps!)</div>
+          <div class="card-title">3. &lt;BOS&gt; S₄ Tracking, Original Run (2 Seeds)</div>
+          <div class="card-sub">With 2 seeds SO(8) leads SO(4) by 2.4 points. With 8 seeds (CPU rerun, errata/d25_s4_rerun.json) the means are SO(4) 97.0, SO(8) 51.5, SO(16) 38.3%; chance 4.2%.</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -196,8 +195,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Free Scaling at 46M Params: 4K PPL Drop vs. State Slots (512 → 2,048)</div>
-          <div class="card-sub">Same 45.93M parameters, 0% KV-cache: quadrupling holographic slots drops 4K PPL by −21.3 points (116.4 → 95.2)!</div>
+          <div class="card-title">4. 4K PPL at 46M Parameters by State Size (512 → 2,048)</div>
+          <div class="card-sub">Larger k means more state and compute at the same parameter count. SO(4) values are from #23 (another GPU). The attention bar is untuned.</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
@@ -229,7 +228,7 @@
             <th>T=1,024</th>
             <th>T=2,048</th>
             <th>T=4,096 (8×)</th>
-            <th>vs Llama-3 @ 4K</th>
+            <th>Ratio to untuned Llama-3 @ 4K (not a margin)</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -258,18 +257,18 @@
   const so8_vs_fa = (b16k.flash_fb_ms / b16k.so8_fb_ms).toFixed(2);
 
   const kpis = [
-    { val: `${H.pure_so16_46m_ppl_4096}`, cls: '', lbl: `Pure SO(16)-46M 4K PPL (0% KV · ${H.pure_so16_vs_llama3_4k_ratio}× vs L3!)` },
-    { val: `${H.hyb_so16_47m_ppl_4096}`, cls: 'amber', lbl: `3:1 SO(16)-47M 4K PPL (25% KV · ${H.hyb_so16_vs_llama3_4k_ratio}× vs L3!)` },
-    { val: `${H.pure_so8_46m_ppl_4096}`, cls: 'cyan', lbl: 'Pure SO(8)-46M 4K PPL (0% KV · 2.30× vs L3)' },
-    { val: `${so4_vs_fa}× / ${so8_vs_fa}×`, cls: 'violet', lbl: 'Triton SO(4) & SO(8) vs FlashAttn2 @ 16K (A40)' },
-    { val: `${H.bos_s4_so8_t6}%`, cls: '', lbl: '<BOS> Pure SO(8) S₄ t=6 (100.0% best · 99.3% all)' },
+    { val: `${H.pure_so16_46m_ppl_4096}`, cls: '', lbl: 'Pure SO(16)-46M 4K PPL (0% KV, one seed)' },
+    { val: `${H.hyb_so16_47m_ppl_4096}`, cls: 'amber', lbl: '3:1 SO(16)-47M 4K PPL (25% KV, one seed)' },
+    { val: `${H.pure_so8_46m_ppl_4096}`, cls: 'cyan', lbl: 'Pure SO(8)-46M 4K PPL (0% KV, one seed)' },
+    { val: `${so4_vs_fa}× / ${so8_vs_fa}×`, cls: 'violet', lbl: 'SO(4) & SO(8) vs attention @ 16K only (narrower width)' },
+    { val: `${H.bos_s4_so8_t6}%`, cls: '', lbl: '<BOS> SO(8) S₄ t=6, saved 2-seed mean (8-seed rerun: 51.5%)' },
     { val: '4.03e-7', cls: 'cyan', lbl: 'Max Strict FP32 Grad Rel. Error (SO(4/8/16))' },
   ];
   document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
     <div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>
   `).join('');
   document.getElementById('metaFooter').textContent =
-    `GPU: ${D.gpu} · Total Verified Compute: ${D.total_wall_s}s (~$0.145 Runpod) · Silver Jubilee Discovery #25`;
+    `GPU: ${D.gpu} · Script wall time: ${D.total_wall_s}s · Discovery #25 (corrected)`;
 
   const rows = [
     { name: 'Llama-3-50M + Muon (D#23)',              p: '50.64M', kv: '100%', sl: '—',     t512: 197.39, t1k: 199.42, t2k: 207.88, t4k: 231.78, hi: false },

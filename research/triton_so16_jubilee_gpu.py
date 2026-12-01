@@ -1,32 +1,29 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #25 (Silver Jubilee) — Vectorized Fused Triton Cartan-SO(k) Kernel
-(k = 4, 8, 16) & Scaling Pure 0%-KV Holographic SO(16) to 46M Parameters on Real WikiText-103
+NeonAntigrav Discovery #25 (Silver Jubilee) — Triton SO(k) scan (k = 4, 8, 16) and ~46M-parameter
+WikiText-103 runs
 =============================================================================================
-Runs on an NVIDIA CUDA GPU (L40 / RTX 4090 / A100, PyTorch 2.8 + Triton 3.4):
+Runs on an NVIDIA CUDA GPU (the saved run: A40, PyTorch + Triton).
 
-  Module 1 — Generalized Vectorized Tile-Register Triton Cartan-SO(k) Kernel (k in {4, 8, 16}):
-    - Holds the entire K x K state matrix S in a single 2D Triton register tile (K=4, 8, 16)
-      with vectorized O(K^2) Householder reflections H(u1) H(u2) and single-pass exact backward!
-    - Verifies strict FP32 forward & backward autograd exactness (< 1e-5 relative error) for
-      k=4, 8, 16 against PyTorch Hillis–Steele reference.
-    - Benchmarks Iso-Parameter Triton SO(4) (32x4), SO(8) (16x8), SO(16) (8x16) against
-      PyTorch FlashAttention-2 across T in {256, 512, 1024, 2048, 4096, 8192, 16384}.
+CORRECTED (audit, ERRATA E603-E610). The code below is unchanged except for the printed summary.
 
-  Module 2 — ~46M–47M Parameter Iso-Parameter SO(k) Scale-Up on Real WikiText-103 (GPT-2 50k BPE):
-    - Identical protocol, seed (42), token budget (10.65M tokens, 650 steps, T_train=512), and
-      Muon optimizer as Discovery #23 — ZERO extra parameters vs Pure Cartan-SO(4)-46M!
-    - Trains and evaluates zero-shot 8x OOD (T=512 -> 1024 -> 2048 -> 4096):
-        (1) Pure Cartan-SO(8)-46M  + Muon (0% KV, 1,024 state slots)
-        (2) Pure Cartan-SO(16)-46M + Muon (0% KV, 2,048 state slots — 4x SO(4) state at 0 param cost!)
-        (3) 3:1 Cartan-SO(16)-47M  + Muon (25% KV, [S16,RoPE,S16,S16,...] Induction Sandwich)
-    - Compares directly against Discovery #23 baselines (Llama-3-50M, 3:1 SO(4)-47M, Pure SO(4)-46M).
+  Module 1 — one Triton kernel pair for k in {4, 8, 16}. Saved FP32 backward relative errors against
+    PyTorch autograd are at most 4.03e-7 (T = 64, B = H = 2). The state is written to memory at every
+    step (bf16 when the inputs are bf16, as in the timings); the scan is sequential in T. Forward +
+    backward at d = 512 slots: against SDPA attention SO(4) is faster only at T = 8,192 and 16,384,
+    SO(8) only at 16,384, SO(16) at no length. The scan has 128 q/v/output channels and attention 512,
+    the SDPA backend is not forced or recorded, and each timing is one measurement of 12 iterations.
 
-  Module 3 — <BOS>-Prefixed Non-Abelian S_4 + MQAR-12 0%-KV Unification Check (GPU, ~20s):
-    - Verifies that adding a single <BOS> token (as in every real LLM) resolves the t=0 vs t>=1
-      write/rotate ambiguity and tests whether Pure Cartan-SO(4/8/16) solves S_4 (t=6) cleanly.
+  Module 2 — SO(8), SO(16) and a 3:1 SO(16)+attention model, 650 steps, 10.65M tokens, Muon lr 0.02,
+    one seed each, at one untuned setting. The SO(k) arms have equal parameters (45,926,400 with #23's
+    SO(4) arm) but 512 / 1,024 / 2,048 state numbers per layer. The Llama-3 figure is #23's, from
+    another GPU, and was later found badly tuned (E594). No ordering against attention is established
+    and three points at one budget are not a scaling law. All lengths score the same 32,768 tokens.
 
-Exports verified telemetry to /workspace/triton_so16_jubilee_data.json.
+  Module 3 — <BOS>-prefixed S_4, length 6, 2 seeds. There is no no-<BOS> control in this script; see
+    errata/d25_s4_rerun.py. The 97.5% (SO(8)) against 95.1% (SO(4)) difference is within seed spread.
+
+Writes /workspace/triton_so16_jubilee_data.json.
 """
 
 import itertools
@@ -68,11 +65,11 @@ def _sok_fwd_kernel(
     offs = tl.arange(0, K)
     mat_offs = offs[:, None] * K + offs[None, :]
 
-    # Entire K x K matrix state S lives strictly inside Triton vector registers!
+    # K x K state in a register tile; it is also stored to SHIST at every step
     S = tl.zeros((K, K), dtype=tl.float32)
 
     for t in range(T):
-        # Save S_{t-1} for exact single-pass backward (zero 1/g inversion!)
+        # Save S_{t-1} for the backward pass
         tl.store(SHIST_ptr + s_base + t * stride_s_t + mat_offs, S)
 
         off = base + t * stride_t + offs
@@ -318,7 +315,7 @@ def run_module1_triton_sok_bench():
         print(
             f"  T={T_len:5d} | FlashAttn2={row['flash_fb_ms']:7.3f}ms ({row['flash_fb_mb']:5.1f}MB) | "
             f"SO(4)={row['so4_fb_ms']:6.3f}ms | SO(8)={row['so8_fb_ms']:6.3f}ms | "
-            f"SO(16)={row['so16_fb_ms']:6.3f}ms ({row['so16_fb_mb']:5.1f}MB) | SO16 vs Flash={row['so16_vs_flash']:.2f}x",
+            f"SO(16)={row['so16_fb_ms']:6.3f}ms ({row['so16_fb_mb']:5.1f}MB) | attention/SO16 time ratio (<1: SO16 slower; widths differ)={row['so16_vs_flash']:.2f}x",
             flush=True,
         )
     return {"exactness": exactness, "benchmark": bench}
@@ -737,7 +734,7 @@ def main():
     p16 = m2["Pure Cartan-SO(16)-46M + Muon (0% KV)"]
     h16 = m2["3:1 Cartan-SO(16)-47M + Muon (25% KV)"]
 
-    # Include verified Discovery #23 reference numbers (identical protocol/seed/tokens!) for apples-to-apples headline ratios
+    # Discovery #23 reference numbers (another GPU; its attention arm was untuned, E594: the ratios below are not margins)
     d23_llama3_4k = 231.78
     d23_so4_4k = 116.44
     d23_hyb4_4k = 114.48
@@ -774,6 +771,8 @@ def main():
     out_p = Path("/workspace/triton_so16_jubilee_data.json")
     out_p.write_text(json.dumps(payload, indent=2))
     print(f"\nALL_DONE! Saved -> {out_p} ({payload['total_wall_s']}s)", flush=True)
+    print("Note (ERRATA E603-E610): SO(k) and attention timings use different channel widths; the #23 attention "
+          "baseline was untuned; compare nothing here as a margin over Llama-3 or as a scaling law.", flush=True)
 
 
 if __name__ == "__main__":

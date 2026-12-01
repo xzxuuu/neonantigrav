@@ -375,23 +375,17 @@ def make_fig6():
     bench = d25["module1_triton_sok"]["benchmark"]
     Ts = [b["T"] for b in bench]
     x2 = np.arange(len(Ts))
-    ax2.plot(x2, [b["flash_fb_ms"] for b in bench], label="FlashAttention-2 (PyTorch SDPA, $O(T^2)$)", color=C_RED, linestyle="--", marker="^", markersize=5.2, linewidth=2.3)
-    ax2.plot(x2, [b["so16_fb_ms"] for b in bench],  label="Triton $SO(16)$ (2D-tile, 673 MB @ 16K)",   color=C_PURPLE, linestyle="-", marker="D", markersize=4.8, linewidth=2.1)
-    ax2.plot(x2, [b["so8_fb_ms"] for b in bench],   label="Triton $SO(8)$ (1.28× faster @ 16K!)",      color=C_BLUE,   linestyle="-", marker="s", markersize=4.8, linewidth=2.2)
-    ax2.plot(x2, [b["so4_fb_ms"] for b in bench],   label="Triton $SO(4)$ (2.36× faster @ 16K!)",      color=C_TEAL,   linestyle="-", marker="o", markersize=5.0, linewidth=2.5)
+    ax2.plot(x2, [b["flash_fb_ms"] for b in bench], label="SDPA attention (512 ch.)", color=C_RED, linestyle="--", marker="^", markersize=5.2, linewidth=2.3)
+    ax2.plot(x2, [b["so16_fb_ms"] for b in bench],  label="Triton $SO(16)$ (128 ch.)",   color=C_PURPLE, linestyle="-", marker="D", markersize=4.8, linewidth=2.1)
+    ax2.plot(x2, [b["so8_fb_ms"] for b in bench],   label="Triton $SO(8)$ (128 ch.)",      color=C_BLUE,   linestyle="-", marker="s", markersize=4.8, linewidth=2.2)
+    ax2.plot(x2, [b["so4_fb_ms"] for b in bench],   label="Triton $SO(4)$ (128 ch.)",      color=C_TEAL,   linestyle="-", marker="o", markersize=5.0, linewidth=2.5)
     ax2.set_yscale("log")
-    ax2.annotate("2.36× faster\nthan FlashAttn-2!", xy=(5.0, 16.0), xytext=(3.45, 2.35),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.3),
-                 fontsize=7.3, fontweight="bold", color=C_TEAL)
-    ax2.annotate("1.28× faster\n(30.9 vs 39.6 ms)", xy=(4.95, 31.2), xytext=(2.55, 36.0),
-                 arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.2),
-                 fontsize=7.1, fontweight="bold", color=C_BLUE)
     ax2.set_xticks(x2)
     ax2.set_xticklabels(["512", "1K", "2K", "4K", "8K", "16K"])
     ax2.set_xlabel("Sequence Length $T$ (NVIDIA A40 48 GB, $B=4, d=512$)")
     ax2.set_ylabel("Forward + Backward Latency (ms, log scale)")
     ax2.set_ylim(0.38, 82.0)
-    ax2.set_title("(b) Vectorized Fused Triton $SO(k)$ vs. FlashAttention-2")
+    ax2.set_title("(b) Fwd+bwd time (widths differ)")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.7)
 
     fig.tight_layout(w_pad=2.4)
