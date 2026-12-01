@@ -1,38 +1,28 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #18 — The Cartan–Dieudonné SO(4) Circumpunct Architecture:
-Uniting O(log T) Non-Commutative State Tracking, Associative Recall (MQAR), & Real enwik8 LMs
-=============================================================================================
-Fuses Discovery #16 (zero-activation Pure-⊙ GPT) and Discovery #17 (unit-circle Lie SO(k) state
-tracking) into a 100% GPU/MPS-native linear-time non-commutative State-Space Mixer based on the
-Cartan–Dieudonné Theorem (products of Householder reflections M_t = H(u_1) H(u_2) in SO(4),
-requiring ZERO matrix_exp or linalg.solve!) and an exact O(log T) parallel associative affine scan:
+NeonAntigrav Discovery #18 — a two-reflection SO(4) state mixer: enwik8 bytes, recall and S_4 prefixes
+======================================================================================================
+Recurrence, per head: S_t = S_{t-1} diag(g_t) H(u1_t) H(u2_t) + k_t v_t^T, computed with an associative scan.
 
-    S_t = S_{t-1} (gamma_t M_t) + k_t v_t^T,     M_t = H(u_{1,t}) H(u_{2,t}) in SO(4).
+CORRECTED (ERRATA.md E547-E556); the original header claimed more than the runs show.
 
-Modules (all multi-seed, Apple Silicon MPS):
-  Module 1 — Exact Mathematical & Causality Verification:
-    - Step orthogonality ||M^T M - I||_inf, det(M) = +1, T=128 endpoint orthogonality
-    - O(log T)=7-step parallel affine scan vs sequential recurrence exact match
-    - Strict Causality Audit: perturbing future tokens t >= 32 yields EXACT 0.000e+00 past delta.
+  The rotation: two Householder reflections fix a 2-plane, so M_t ranges over the simple rotations only,
+    not all of SO(4). The step matrix diag(g) M is a contraction, not orthogonal.
+  The scan: causal, O(log T) depth, O(T log T) matrix products. In the saved runs the pure SO(4) model
+    trained 3.9x slower than the attention model.
+  Module 1: orthogonality, scan-versus-loop and causality checks. These hold to float32 precision.
+  Module 2: enwik8 bytes, 4 layers, 2 seeds x 450 steps. The tied N(0,1) embedding starts near 80 nats,
+    only the first 8,192 validation bytes are scored (not 150,000), and parameter counts differ
+    (657k to 837k). With std-0.02 weights SO(4) and the diagonal model tie (audit rerun).
+  Module 3: 8-pair recall. Pure recurrences stall; attention and both hybrids reach about 100%.
+  Module 4: S_4 prefixes of length 6. SO(4) is far ahead of the diagonal and attention models here, but an
+    unconstrained 4x4 transition reaches 100% (audit rerun). The diagonal model, with positive real decays
+    only, also fails on the abelian Z_24.
 
-  Module 2 — Real Official enwik8 Wikipedia Byte-LM Shootout (4-Layer Models, 2 Seeds × 450 Steps):
-    Compares 5 parameter-matched architectures (all with Pure-⊙ zero-activation MLPs):
-      1. 4L Pure-⊙ Attention (100% KV-cache)
-      2. 4L Hybrid Diagonal-SSM + Attn (50% KV-cache, M_t = I commutative ablation)
-      3. 4L Hybrid Cartan-SO(4) + Attn (50% KV-cache, M_t in SO(4) non-commutative!)
-      4. 4L Pure Diagonal-SSM (0% KV-cache, M_t = I)
-      5. 4L Pure Cartan-SO(4) (0% KV-cache, M_t in SO(4)!)
+Matrix-state linear recurrences, parallel scans for them and Householder parametrisations of orthogonal
+recurrences are published (from memory).
 
-  Module 3 — Multi-Query Associative Recall (MQAR, 8 K-V Pairs + 8 Parallel Queries, 2 Seeds):
-    Proves the exact KV-cache memory dichotomy: Pure Attention & Hybrid SO(4)+Attn hit ~100%,
-    while 0%-KV Pure SSMs stall at ~15-17%.
-
-  Module 4 — Non-Abelian S_4 Sequential State Tracking (L = 6 Prefix Scan, 2 Seeds):
-    Tests whether Cartan-SO(4) non-commutative rotations break both the 2-layer Attention depth
-    horizon AND the commutative Diagonal-SSM barrier across positions t = 1..6.
-
-Exports verified telemetry to research/cartan_so4_hybrid_data.json.
+Writes research/cartan_so4_hybrid_data.json.
 """
 
 import itertools
@@ -58,7 +48,7 @@ DEV = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 # 1. O(log T) PARALLEL AFFINE SCAN & CARTAN–DIEUDONNÉ SO(4) MIXER
 # =============================================================================
 def parallel_affine_scan(A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
-    """Exact O(log T) Hillis–Steele parallel associative scan for S_t = S_{t-1} @ A_t + B_t."""
+    """Hillis–Steele associative scan for S_t = S_{t-1} @ A_t + B_t: O(log T) depth, O(T log T) products."""
     T = A.shape[2]
     a, b = A, B
     step = 1
@@ -72,7 +62,7 @@ def parallel_affine_scan(A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
 
 
 class CartanSO4SSM(nn.Module):
-    """GPU-native non-commutative SO(4) state-space mixer (or commutative M_t=I ablation)."""
+    """Matrix-state mixer with a two-reflection rotation times a decay; orthogonal=False keeps the decay only."""
     def __init__(self, d=128, n_heads=8, k=4, orthogonal=True):
         super().__init__()
         self.d = d
@@ -141,7 +131,7 @@ class CircumpunctHybridBlock(nn.Module):
         else:
             x = x + self.ssm(h)
         h2 = self.ln2(x)
-        return x + self.o(self.u(h2) * self.v(h2))  # Zero-activation Pure-⊙ MLP!
+        return x + self.o(self.u(h2) * self.v(h2))  # bilinear MLP
 
 
 class CircumpunctHybridLM(nn.Module):
@@ -344,7 +334,7 @@ def run_s4_word(S4, mixers, steps=600, seed=42):
 def main():
     t_start = time.perf_counter()
     print("=" * 84)
-    print(f"NEONANTIGRAV DISCOVERY #18 — CARTAN–DIEUDONNÉ SO(4) CIRCUMPUNCT HYBRID (dev={DEV})")
+    print(f"NEONANTIGRAV DISCOVERY #18 — TWO-REFLECTION SO(4) STATE MIXER (dev={DEV})")
     print("=" * 84)
 
     # Module 1: Exact Math & Causality Audit
@@ -355,7 +345,7 @@ def main():
 
     raw = np.fromfile(ENWIK_PATH, dtype=np.uint8)
     tr_data = torch.tensor(raw[:1_800_000], dtype=torch.long)
-    va_data = torch.tensor(raw[1_800_000:1_950_000], dtype=torch.long)
+    va_data = torch.tensor(raw[1_800_000:1_950_000], dtype=torch.long)  # eval_bpb reads only the first 8,193
 
     seeds2 = [42, 7]
     arch_specs = [
@@ -367,7 +357,7 @@ def main():
     ]
 
     # Module 2: Real enwik8 Wikipedia (4L, 2 seeds x 450 steps)
-    print("\n[Module 2] Real Official enwik8 Wikipedia 4-Layer Shootout (2 seeds × 450 steps)...")
+    print("\n[Module 2] enwik8 bytes, 4 layers, 2 seeds × 450 steps; first 8,192 val bytes scored...")
     enwik_res = {}
     for aid, lbl, kv, mx4, _ in arch_specs:
         runs = [run_enwik(tr_data, va_data, mx4, steps=450, seed=s, record_curve=(s == 42)) for s in seeds2]
@@ -412,7 +402,9 @@ def main():
         "s4_state_2L": s4_res,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSaved verified Discovery #18 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
+    print("\nRead with ERRATA.md E547-E556: the enwik8 arms start near 80 nats, parameter counts differ, "
+          "and an unconstrained transition (not run here) does better on S_4.")
+    print(f"\nSaved Discovery #18 results to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Discovery #18 · The Cartan–Dieudonné SO(4) Circumpunct Hybrid Architecture</title>
+<title>Discovery #18 · A two-reflection SO(4) state mixer</title>
 <style>
   :root {
     --bg: #070911;
@@ -109,8 +109,8 @@
     <div class="brand">
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
-        <h1>Discovery #18 · The Cartan–Dieudonné SO(4) Circumpunct Hybrid</h1>
-        <div class="sub">GPU-Native Householder SO(4) Parallel Scan · −0.568 bpb on Real Wikipedia (enwik8) · 97.4% Non-Abelian S₄ · 99.75% MQAR Pareto Knee</div>
+        <h1>Discovery #18 · A Two-Reflection SO(4) State Mixer</h1>
+        <div class="sub">enwik8 bytes, 8-pair recall and S₄ prefixes in five small models · corrected</div>
       </div>
     </div>
     <div class="actions">
@@ -121,21 +121,27 @@
 
   <div class="banner">
     <div>
-      <div class="banner-eq">S_t = S_{t−1}·(γ_t H(u₁)H(u₂)) + k_t v_tᵀ &nbsp;[H(u₁)H(u₂) ∈ SO(4)] &nbsp;·&nbsp; O(log T)=7 Parallel Scan &nbsp;·&nbsp; 0.0e+00 Past Leak</div>
-      <div class="banner-sub" id="bannerMeta">Loading verified Cartan–Dieudonné SO(4) multi-seed telemetry...</div>
+      <div class="banner-eq">S_t = S_{t−1}·diag(γ_t)·H(u₁)H(u₂) + k_t v_tᵀ &nbsp;·&nbsp; scan depth 7 at T=128 (O(T log T) work) &nbsp;·&nbsp; causal</div>
+      <div class="banner-sub" id="bannerMeta">Loading saved results...</div>
     </div>
-    <div class="tag" id="devBadge">MPS Verified</div>
+    <div class="tag" id="devBadge">MPS</div>
   </div>
+
+  <section class="card" style="border-color:var(--gold);margin-bottom:16px;">
+    <h2>Correction (ERRATA E547–E556)</h2>
+    <p class="desc"><strong>The charts show the saved 2-seed runs; read them with this.</strong> The enwik8 models start near 80 nats because of the tied unit-variance embedding, only the first 8,192 validation bytes were scored (not 150k), and the models are not parameter-matched (657k–837k). Audit reruns, not in the saved data: with std-0.02 weights, 450 steps and all 150k bytes, attention 3.39, hybrid diagonal 2.67, hybrid SO(4) 2.64, diagonal 2.60, SO(4) 2.61 and an unconstrained 4×4 transition 2.55 bpb (2 seeds); at 1,800 steps (1 seed) 2.56, 2.35, 2.34, 2.33, 2.38, 2.34. So the SO(4) lead over the diagonal model does not survive. An order-3 byte count model gets 2.46 on the bytes the saved runs scored, ahead of all five.</p>
+    <p class="desc">On S₄, position 6, over 8 seeds: SO(4) 87.5% (71–100), diagonal 4.1%, attention 6.7%, unconstrained transition 100% on every seed, a 128-unit GRU 75% (99.8% with four times the steps, 3 seeds). Orthogonality is therefore not what solves it. The diagonal model has only positive real decays and also fails on the abelian ℤ₂₄ (34.5%). Two reflections give only rotations that fix a plane, not all of SO(4). The scan has O(log T) depth but O(T log T) work, and the SO(4) model trained 3.9× slower than attention.</p>
+  </section>
 
   <div class="kpis" id="kpiStrip"></div>
 
   <div class="grid2">
     <section class="card">
       <div class="card-hd">
-        <h2>1. Real Wikipedia (enwik8) 4-Layer Shootout (2 Seeds)</h2>
-        <span class="tag">0% KV: 2.602 bpb (−0.568!)</span>
+        <h2>1. enwik8 bytes, 4 layers, saved runs (2 seeds)</h2>
+        <span class="tag">poor initialisation</span>
       </div>
-      <p class="desc">4-layer causal byte LMs on official enwik8 (1.8M train / 150k val, Pure-⊙ zero-activation MLPs). Pure Cartan-SO(4) (0% KV, 18% fewer params) crushes Pure Attention (−0.568 bpb) AND Pure Diagonal SSM (−0.235 bpb) with ±0.0010 std.</p>
+      <p class="desc">1.8M training bytes, first 8,192 validation bytes, 450 steps. The first loss is about 80 nats (uniform guessing: 5.5), so these compare early training from a poor start; with std-0.02 weights the SO(4) and diagonal models tie. Attention has the most parameters.</p>
       <div class="ctrl-row" id="p1Ctrl">
         <button class="pill active" data-v="bars">Val bpb Comparison (Lower = Better)</button>
         <button class="pill" data-v="curves">Training Curves (Steps 90–450)</button>
@@ -145,28 +151,28 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Non-Abelian S₄ Sequential State Tracking (L = 6, 2 Seeds)</h2>
-        <span class="tag">SO(4) +84.2 pts @ t=6!</span>
+        <h2>2. S₄ prefix products, L = 6 (saved, 2 seeds)</h2>
+        <span class="tag">8-seed audit: 87.5% at t=6</span>
       </div>
-      <p class="desc">Prefix products g₁…g_t on S₄ (2 layers). Pure Diagonal SSM (M=I) collapses at t=3 (19.3% → 4.3%). Pure Attention collapses at t=5 (14.1% → 7.5%). Pure Cartan-SO(4) holds 95.1% at t=5 &amp; 91.6% at t=6 (97.44% mean!).</p>
+      <p class="desc">2 layers, 600 steps. SO(4) stays far above the diagonal and attention models at positions 5 and 6. An unconstrained transition (audit rerun, not plotted) scores 100% at every position.</p>
       <canvas id="c2"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. The ⊙ Pareto Frontier: enwik8 Byte-LM vs. MQAR Recall</h2>
-        <span class="tag">Hybrid = Pareto Knee (50% KV)</span>
+        <h2>3. Saved enwik8 bpb against 8-pair recall</h2>
+        <span class="tag">no frontier claim</span>
       </div>
-      <p class="desc">Pure Cartan-SO(4) dominates enwik8 &amp; S₄ state tracking (0% KV) but stalls on 8-pair MQAR (12.1%). Pure Attention hits 100% MQAR but lags enwik8 (3.17 bpb). Hybrid Cartan-SO(4)+Attn hits the upper-right Pareto knee (2.797 bpb &amp; 99.75% MQAR).</p>
+      <p class="desc">Pure recurrences stall on recall (12–18%); attention and both hybrids reach about 100%, the diagonal hybrid at least as high as the SO(4) one. The bpb axis comes from the poorly initialised runs in panel 1.</p>
       <canvas id="c3"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Exact O(log T) Parallel Affine Scan &amp; Causality Audit</h2>
-        <span class="tag">past_leak = 0.000e+00</span>
+        <h2>4. Associative affine scan and causality check</h2>
+        <span class="tag">past logits unchanged</span>
       </div>
-      <p class="desc">Hillis–Steele associative binary tree composes (A₁,B₁)∘(A₂,B₂) = (A₁A₂, B₁A₂+B₂) in only 7 parallel steps for T=128 — zero matrix_exp, zero linalg.solve, 100% native Apple Silicon MPS.</p>
+      <p class="desc">(A₁,B₁)∘(A₂,B₂) = (A₁A₂, B₁A₂+B₂) gives 7 levels for T=128. The levels do 1,538 matrix products against 127 for a plain loop, so the gain is depth on parallel hardware, not less work. The diagram shows 8 tokens.</p>
       <div class="ctrl-row">
         <button class="pill active" id="scanStepBtn" type="button">Step Tree Level (0 → 3)</button>
         <span class="mono" style="font-size:0.77rem;color:var(--muted);" id="scanInfo">Showing full causal tree</span>
@@ -177,7 +183,7 @@
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Unified 3-Benchmark Architectural Matrix (All Multi-Seed MPS Verified)</h2>
+      <h2>5. Saved results (2 seeds)</h2>
       <span class="tag">cartan_so4_hybrid_data.json</span>
     </div>
     <div style="overflow-x:auto;">
@@ -187,11 +193,11 @@
             <th>Architecture</th>
             <th>KV-Cache</th>
             <th>4L Params</th>
-            <th>enwik8 Val bpb (4L)</th>
+            <th>enwik8 bpb, poor init, 8,192 bytes</th>
             <th>MQAR Recall (2L)</th>
             <th>S₄ State Mean (2L)</th>
             <th>S₄ Step t=6 Acc</th>
-            <th>Role in ⊙ = • ⊥ ○</th>
+            <th>Mixer</th>
           </tr>
         </thead>
         <tbody id="matrixBody"></tbody>
@@ -239,34 +245,34 @@
     const e = D.enwik8_4L, m = D.mqar_2L, s = D.s4_state_2L, a = D.theory_audit;
     const items = [
       {
-        lbl: "Best enwik8 Byte-LM (0% KV!)",
-        val: `${e.pure_so4.summary.mean_bpb.toFixed(4)} bpb`,
-        cls: "ok",
-        note: `Pure Cartan-SO(4) (±${e.pure_so4.summary.std_bpb.toFixed(4)}): −0.568 vs Attn, −0.235 vs Diag-SSM`
-      },
-      {
-        lbl: "Non-Abelian S₄ Step-6 State",
-        val: `${s.pure_so4.summary.pos_accs[5].toFixed(1)}% (97.4% avg)`,
-        cls: "vio",
-        note: `Crushes Pure Attn (${s.pure_attn.summary.pos_accs[5].toFixed(1)}%, +84.2 pts) & Diag-SSM (${s.pure_diag.summary.pos_accs[5].toFixed(1)}%, +87.4 pts)`
-      },
-      {
-        lbl: "Hybrid SO(4)+Attn Pareto Knee",
-        val: `${m.hyb_so4.summary.mean_acc.toFixed(2)}% MQAR`,
-        cls: "acc",
-        note: `50% KV-cache · ${e.hyb_so4.summary.mean_bpb.toFixed(3)} bpb (−0.373 vs Attn) · S₄ t=4: ${s.hyb_so4.summary.pos_accs[3].toFixed(1)}%`
-      },
-      {
-        lbl: "Strict Causality & SO(4) Audit",
-        val: `0.0e+00 Leak`,
+        lbl: "enwik8, saved runs (poor start)",
+        val: `${e.pure_so4.summary.mean_bpb.toFixed(3)} bpb`,
         cls: "gold",
+        note: `SO(4); diagonal ${e.pure_diag.summary.mean_bpb.toFixed(3)}, attention ${e.pure_attn.summary.mean_bpb.toFixed(3)}. Std init (audit): SO(4) 2.61, diagonal 2.60`
+      },
+      {
+        lbl: "S₄ position 6, saved 2 seeds",
+        val: `${s.pure_so4.summary.pos_accs[5].toFixed(1)}%`,
+        cls: "vio",
+        note: `SO(4); diagonal ${s.pure_diag.summary.pos_accs[5].toFixed(1)}%, attention ${s.pure_attn.summary.pos_accs[5].toFixed(1)}%. Unconstrained transition (audit): 100%`
+      },
+      {
+        lbl: "8-pair recall, hybrid SO(4)+attention",
+        val: `${m.hyb_so4.summary.mean_acc.toFixed(2)}%`,
+        cls: "acc",
+        note: `Diagonal hybrid ${m.hyb_diag.summary.mean_acc.toFixed(2)}%, attention ${m.pure_attn.summary.mean_acc.toFixed(0)}%, pure SO(4) ${m.pure_so4.summary.mean_acc.toFixed(1)}%`
+      },
+      {
+        lbl: "Float32 checks",
+        val: `causal`,
+        cls: "ok",
         note: `ortho_err=${a.step_ortho_err.toExponential(1)} · det_err=${a.det_err.toExponential(1)} · scan_err=${a.parallel_vs_seq_scan_err.toExponential(1)}`
       }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(i => `
       <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
     document.getElementById("bannerMeta").textContent =
-      `Official enwik8 (4L, 2 seeds) + MQAR (8 K-V, 2 seeds) + Non-Abelian S₄ (L=6, 2 seeds) · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+      `Saved runs: enwik8 (4L), 8-pair recall and S₄ (L=6), 2 seeds each · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
     document.getElementById("devBadge").textContent = `${D.device.toUpperCase()} · ${D.elapsed_s}s`;
   }
 
@@ -281,11 +287,11 @@
       { k: "hyb_so4",   l: "Hybrid SO(4)\n50% KV", c: cvVar("--violet") },
       { k: "hyb_diag",  l: "Hybrid Diag\n50% KV",  c: cvVar("--accent") },
       { k: "pure_diag", l: "Pure Diag\n0% KV",     c: cvVar("--gold") },
-      { k: "pure_attn", l: "Pure-⊙ Attn\n100% KV", c: cvVar("--rose") },
+      { k: "pure_attn", l: "Attention\n100% KV", c: cvVar("--rose") },
     ];
 
     if (p1View === "curves") {
-      axes(ctx, pad, w, h, "Training Step (Official enwik8 Wikipedia Bytes)", "Validation bpb (lower = better)");
+      axes(ctx, pad, w, h, "Training step", "bpb, first 8,192 val bytes (poor init)");
       const yMin = 2.50, yMax = 4.30;
       const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
       meta.forEach(it => {
@@ -315,7 +321,7 @@
       return;
     }
 
-    axes(ctx, pad, w, h, "", "enwik8 Validation bpb (zoomed 2.40–3.28)");
+    axes(ctx, pad, w, h, "", "bpb, poor init (axis from 2.40)");
     const yMin = 2.40, yMax = 3.28;
     const bw = Math.min(54, pw / (meta.length * 1.6));
     meta.forEach((it, i) => {
@@ -341,14 +347,14 @@
     const pad = { l: 46, r: 16, t: 22, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Prefix Step t on Non-Abelian S₄ (g₁ · g₂ · … · g_t)", "Test Accuracy (%)");
+    axes(ctx, pad, w, h, "Prefix position t on S₄", "Test Accuracy (%)");
 
     const lines = [
-      { k: "pure_so4",  l: "Pure Cartan-SO(4) (t=6: 91.6%!)", c: cvVar("--teal"), d: [] },
+      { k: "pure_so4",  l: "Pure Cartan-SO(4) (t=6: 91.6%)", c: cvVar("--teal"), d: [] },
       { k: "hyb_so4",   l: "Hybrid SO(4)+Attn (t=4: 87.5%)",  c: cvVar("--violet"), d: [] },
-      { k: "pure_attn", l: "Pure-⊙ Attn (t=6: 7.5%)",         c: cvVar("--accent"), d: [5,3] },
+      { k: "pure_attn", l: "Attention (t=6: 7.5%)",         c: cvVar("--accent"), d: [5,3] },
       { k: "hyb_diag",  l: "Hybrid Diag+Attn (t=4: 53.1%)",   c: cvVar("--gold"), d: [4,3] },
-      { k: "pure_diag", l: "Pure Diag-SSM M=I (t=3: 19.3%)",  c: cvVar("--rose"), d: [2,3] },
+      { k: "pure_diag", l: "Pure diagonal (t=3: 19.3%)",  c: cvVar("--rose"), d: [2,3] },
     ];
     const yOf = v => pad.t + (1 - v / 106) * ph;
     lines.forEach(ln => {
@@ -387,28 +393,18 @@
     const pad = { l: 52, r: 22, t: 24, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Associative Recall MQAR Accuracy (% → higher = better)", "enwik8 Val bpb (↑ higher = BETTER / lower bpb)");
+    axes(ctx, pad, w, h, "8-pair recall accuracy (%)", "bpb, poor init (lower is higher up)");
 
-    // Inverted y-axis so TOP-RIGHT = ideal! (2.52 at top, 3.25 at bottom)
+    // Inverted y-axis: 2.52 at top, 3.26 at bottom
     const xOf = acc => pad.l + (acc / 108) * pw;
     const yOf = bpb => pad.t + ((bpb - 2.52) / (3.26 - 2.52)) * ph;
-
-    // Pareto frontier curve connecting Pure SO(4) -> Hybrid SO(4)+Attn -> Pure Attn
-    const pKeys = ["pure_so4", "hyb_so4", "pure_attn"];
-    ctx.strokeStyle = "rgba(167,139,250,0.45)"; ctx.setLineDash([5,4]); ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    pKeys.forEach((k, i) => {
-      const x = xOf(D.mqar_2L[k].summary.mean_acc), y = yOf(D.enwik8_4L[k].summary.mean_bpb);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke(); ctx.setLineDash([]);
 
     const pts = [
       { k: "pure_so4",  l: "Pure Cartan-SO(4) [0% KV]",   c: cvVar("--teal"),   dx: 10,  dy: 4,   al: "left" },
       { k: "pure_diag", l: "Pure Diag-SSM [0% KV]",       c: cvVar("--gold"),   dx: 10,  dy: 4,   al: "left" },
       { k: "hyb_so4",   l: "Hybrid SO(4)+Attn [50% KV]",  c: cvVar("--violet"), dx: -10, dy: -12, al: "right" },
       { k: "hyb_diag",  l: "Hybrid Diag+Attn [50% KV]",   c: cvVar("--accent"), dx: -10, dy: 16,  al: "right" },
-      { k: "pure_attn", l: "Pure-⊙ Attn [100% KV]",       c: cvVar("--rose"),   dx: -10, dy: -10, al: "right" },
+      { k: "pure_attn", l: "Attention [100% KV]",       c: cvVar("--rose"),   dx: -10, dy: -10, al: "right" },
     ];
     pts.forEach(p => {
       const acc = D.mqar_2L[p.k].summary.mean_acc, bpb = D.enwik8_4L[p.k].summary.mean_bpb;
@@ -424,8 +420,6 @@
     [0, 25, 50, 75, 100].forEach(v => ctx.fillText(v + "%", xOf(v), h - 20));
     ctx.textAlign = "right";
     [2.6, 2.8, 3.0, 3.2].forEach(v => ctx.fillText(v.toFixed(1), pad.l - 6, yOf(v) + 3));
-    ctx.fillStyle = cvVar("--teal"); ctx.font = "bold 9.8px sans-serif"; ctx.textAlign = "right";
-    ctx.fillText("★ IDEAL (Low bpb + 100% MQAR)", w - pad.r - 4, pad.t + 14);
   }
 
   function drawP4(){
@@ -439,7 +433,7 @@
     const yOf = lv => padT + (lv / 3) * ch;
 
     document.getElementById("scanInfo").textContent =
-      `Showing levels 0..${scanLevel} (strides ${[1,2,4].slice(0, scanLevel).join(", ") || "none"} · causal left-to-right only)`;
+      `Showing levels 0..${scanLevel} (strides ${[1,2,4].slice(0, scanLevel).join(", ") || "none"} · left-to-right merges only)`;
 
     // Draw causal connections up to scanLevel
     for (let lv = 1; lv <= scanLevel; lv++) {
@@ -476,16 +470,16 @@
       }
     }
     ctx.fillStyle = gold; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
-    ctx.fillText("T=128 requires only log₂(128) = 7 parallel steps · Zero future edges → 0.0e+00 leak!", w / 2, h - 4);
+    ctx.fillText("T=128: 7 levels · no edge from a later token", w / 2, h - 4);
   }
 
   function renderTable(){
     const roles = {
-      pure_attn: "○ Global Lookup Only",
-      hyb_diag:  "Commutative 50% Hybrid",
-      hyb_so4:   "⊙ PARETO HYBRID (• ⊥ ○)",
-      pure_diag: "Commutative 0%-KV SSM",
-      pure_so4:  "• Non-Commutative State King",
+      pure_attn: "attention ×4 (2L tasks: ×2)",
+      hyb_diag:  "diagonal + attention",
+      hyb_so4:   "SO(4) + attention",
+      pure_diag: "positive diagonal decay",
+      pure_so4:  "two-reflection rotation × decay",
     };
     document.getElementById("matrixBody").innerHTML = D.arch_order.map(k => {
       const e = D.enwik8_4L[k].summary, m = D.mqar_2L[k].summary, s = D.s4_state_2L[k].summary;
@@ -493,10 +487,10 @@
         <td><strong>${e.label}</strong></td>
         <td class="mono">${e.kv_cache}</td>
         <td class="mono">${e.params.toLocaleString()}</td>
-        <td class="mono ${k==='pure_so4'?'ok':''}"><strong>${e.mean_bpb.toFixed(4)}</strong> ± ${e.std_bpb.toFixed(4)}</td>
+        <td class="mono "><strong>${e.mean_bpb.toFixed(4)}</strong> ± ${e.std_bpb.toFixed(4)}</td>
         <td class="mono ${m.mean_acc>95?'ok':''}"><strong>${m.mean_acc.toFixed(2)}%</strong></td>
-        <td class="mono ${s.mean_acc>90?'vio':''}"><strong>${s.mean_acc.toFixed(2)}%</strong></td>
-        <td class="mono ${s.pos_accs[5]>85?'ok':''}"><strong>${s.pos_accs[5].toFixed(1)}%</strong></td>
+        <td class="mono "><strong>${s.mean_acc.toFixed(2)}%</strong></td>
+        <td class="mono "><strong>${s.pos_accs[5].toFixed(1)}%</strong></td>
         <td><strong>${roles[k]}</strong></td>
       </tr>`;
     }).join("");

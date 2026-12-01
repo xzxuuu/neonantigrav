@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s; two #16 parts need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s; two #16 parts and one #18 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1806,6 +1806,122 @@ def d17_selected_seeds_forced_solid_and_baselines():
     assert r["accs"]["6"] < 80
 
 
+def d18_two_reflections_init_counts_and_unconstrained_control():
+    """E547-E556: what two reflections span, the initialisation, count models, and a non-orthogonal control."""
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+    import cartan_so4_hybrid_discovery as c
+
+    torch.set_num_threads(4)
+    c.DEV = torch.device("cpu")
+    d = json.loads((ROOT / "research/cartan_so4_hybrid_data.json").read_text())
+    lm, mq, s4 = d["enwik8_4L"], d["mqar_2L"], d["s4_state_2L"]
+
+    # Two reflections fix a 2-plane (rank(M - I) = 2); a general rotation of R^4 moves all four directions.
+    g = torch.Generator().manual_seed(0)
+    u = F.normalize(torch.randn(100, 2, 4, generator=g, dtype=torch.float64), dim=-1)
+    I = torch.eye(4, dtype=torch.float64)
+    H = I - 2 * u[..., :, None] * u[..., None, :]
+    sv = torch.linalg.svdvals(H[:, 0] @ H[:, 1] - I)
+    A = torch.randn(4, 4, generator=g, dtype=torch.float64)
+    general = torch.linalg.matrix_exp(A - A.T)
+    print(f"\n[E547] #18 two reflections: largest 3rd singular value of M - I {sv[:, 2].max():.1e}")
+    assert sv[:, 2].max() < 1e-12 and torch.linalg.svdvals(general - I)[-1] > 1e-2
+
+    # The scan is exact and causal, but does about T log T matrix products against T for the loop.
+    At = torch.randn(1, 1, 128, 4, 4, generator=g) * 0.4
+    Bt = torch.randn(1, 1, 128, 4, 4, generator=g)
+    cur, seq = Bt[:, :, 0], [Bt[:, :, 0]]
+    for t in range(1, 128):
+        cur = cur @ At[:, :, t] + Bt[:, :, t]
+        seq.append(cur)
+    assert (c.parallel_affine_scan(At, Bt) - torch.stack(seq, 2)).abs().max() < 1e-4
+    products = sum(2 * (128 - 2 ** j) for j in range(7))
+    assert products == 1538
+
+    # Saved runs: not parameter matched, SO(4) about 4x slower to train than attention, hybrids not separable.
+    assert lm["pure_attn"]["summary"]["params"] - lm["pure_diag"]["summary"]["params"] > 150_000
+    assert lm["pure_so4"]["summary"]["mean_wall_s"] > 3.5 * lm["pure_attn"]["summary"]["mean_wall_s"]
+    gap = lm["hyb_diag"]["summary"]["mean_bpb"] - lm["hyb_so4"]["summary"]["mean_bpb"]
+    assert 0 < gap < lm["hyb_diag"]["summary"]["std_bpb"] + lm["hyb_so4"]["summary"]["std_bpb"]
+    assert mq["hyb_diag"]["summary"]["mean_acc"] > mq["hyb_so4"]["summary"]["mean_acc"]
+    assert mq["pure_so4"]["summary"]["mean_acc"] < mq["pure_diag"]["summary"]["mean_acc"]
+    assert min(r["pos_accs"][5] for r in s4["pure_so4"]["runs"]) < 85
+
+    # The tied N(0,1) embedding again: first loss tens of nats.
+    torch.manual_seed(42)
+    m = c.CircumpunctHybridLM(["so4"] * 4, ctx=128)
+    x = torch.randint(0, 256, (16, 129), generator=torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        ce = F.cross_entropy(m(x[:, :-1]).reshape(-1, 256), x[:, 1:].reshape(-1)).item()
+    print(f"[E549] #18 first-step loss of the saved initialisation: {ce:.1f} nats")
+    assert ce > 40
+
+    # Byte count models on the 8,192 bytes actually scored (the bytes are kept outside the repository).
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if path.exists():
+        raw = path.read_bytes()
+        train, val = raw[:1_800_000], raw[1_800_000:1_808_192]
+        tables = []
+        for order in range(4):
+            t = {}
+            for i in range(order, len(train)):
+                row = t.setdefault(train[i - order:i], {})
+                row[train[i]] = row.get(train[i], 0) + 1
+            tables.append({k: (sum(v.values()), v) for k, v in t.items()})
+        bpb = {}
+        for top in (2, 3):
+            bits = 0.0
+            for i in range(1, len(val)):
+                p = 1 / 256
+                for order in range(top + 1):  # Witten-Bell interpolation
+                    e = tables[order].get(val[i - order:i]) if i >= order else None
+                    if e:
+                        n, row = e
+                        p = (row.get(val[i], 0) + len(row) * p) / (n + len(row))
+                bits -= np.log2(p)
+            bpb[top] = bits / (len(val) - 1)
+        print(f"[E550] #18 count models: order 2 {bpb[2]:.3f}, order 3 {bpb[3]:.3f} bpb")
+        assert bpb[3] < lm["pure_so4"]["summary"]["mean_bpb"] < lm["pure_diag"]["summary"]["mean_bpb"] < bpb[2]
+        assert bpb[2] < lm["pure_attn"]["summary"]["mean_bpb"]
+    else:
+        print("[E550] #18 enwik8 bytes not found; count-model comparison skipped")
+
+    # Drop the orthogonality: the same mixer with an unconstrained (norm-scaled) 4x4 transition on S_4.
+    class Dense(c.CartanSO4SSM):
+        def __init__(self):
+            super().__init__(orthogonal=False)
+            self.in_u = nn.Linear(128, 8 * 16, bias=False)
+
+        def forward(self, x):
+            B, T, _ = x.shape
+            kv = self.in_kv(x).view(B, T, 8, 2, 4).permute(0, 2, 1, 3, 4)
+            Bt = F.normalize(kv[:, :, :, 0], dim=-1, eps=1e-5)[..., None] * kv[:, :, :, 1][..., None, :]
+            gate = torch.sigmoid(self.in_g(x) + 1.5).view(B, T, 8, 4).permute(0, 2, 1, 3)
+            M = self.in_u(x).view(B, T, 8, 4, 4).permute(0, 2, 1, 3, 4)
+            M = 2 * M / M.flatten(-2).norm(dim=-1).clamp_min(1e-5)[..., None, None]
+            S = c.parallel_affine_scan(M * gate[..., None], Bt)
+            q = self.in_q(x).view(B, T, 8, 4).permute(0, 2, 1, 3)
+            return self.out_proj((q[..., None, :] @ S).squeeze(-2).permute(0, 2, 1, 3).reshape(B, T, 32))
+
+    original = c.CircumpunctHybridLM
+
+    def dense_model(mixers, **kw):
+        model = original(["diag"] * len(mixers), **kw)
+        for block in model.blocks:
+            block.ssm = Dense()
+        return model
+
+    c.CircumpunctHybridLM = dense_model
+    try:
+        r = c.run_s4_word(c.build_S4(), ["diag", "diag"], steps=600, seed=42)
+    finally:
+        c.CircumpunctHybridLM = original
+    print(f"[E552] #18 unconstrained 4x4 transition on S4, positions 1-6: {r['pos_accs']}")
+    assert r["pos_accs"][5] > 98 > s4["pure_so4"]["summary"]["pos_accs"][5]
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1826,4 +1942,5 @@ if __name__ == "__main__":
     d15_penalty_small_models_and_degree4()
     d16_init_scale_penalty_collapse_and_group_control()
     d17_selected_seeds_forced_solid_and_baselines()
+    d18_two_reflections_init_counts_and_unconstrained_control()
     print("\nAll discovery checks hold.")

@@ -133,18 +133,18 @@ def make_fig1():
 
 
 def make_fig2():
-    """Discovery #18: Non-Abelian S_4 State Tracking & ⊙ Pareto Frontier (enwik8 vs MQAR)."""
+    """Discovery #18 saved runs: S_4 prefix accuracy, and enwik8 bpb against MQAR (ERRATA E547-E556)."""
     d18 = json.loads((RES / "cartan_so4_hybrid_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.95))
 
     # (a) Non-Abelian S_4 Sequential Prefix Tracking (t=1..6)
     xs = np.arange(1, 7)
     lines = [
-        ("pure_so4",  "Pure Cartan-$SO(4)$ ($t=6$: 91.6%!)", C_TEAL,   "-",  "o"),
+        ("pure_so4",  "Pure $SO(4)$ ($t=6$: 91.6%)", C_TEAL,   "-",  "o"),
         ("hyb_so4",   "Hybrid $SO(4)$+Attn ($t=4$: 87.5%)",  C_PURPLE, "-",  "s"),
-        ("pure_attn", "Pure-$\\odot$ Attn ($t=6$: 7.5%)",     C_BLUE,   "--", "^"),
+        ("pure_attn", "Attention ($t=6$: 7.5%)",     C_BLUE,   "--", "^"),
         ("hyb_diag",  "Hybrid Diag+Attn ($t=4$: 53.1%)",      C_ORANGE, "-.", "D"),
-        ("pure_diag", "Pure Diag-SSM $M=I$ ($t=3$: 19.3%)",   C_RED,    ":",  "v"),
+        ("pure_diag", "Pure diagonal ($t=3$: 19.3%)",   C_RED,    ":",  "v"),
     ]
     for k, lbl, col, ls, mk in lines:
         ys = d18["s4_state_2L"][k]["summary"]["pos_accs"]
@@ -154,21 +154,16 @@ def make_fig2():
     ax1.set_xlabel("Prefix Step $t$ on Non-Abelian $S_4$ ($g_1 \\cdots g_t$)")
     ax1.set_ylabel("Test Accuracy (%) (2 Seeds)")
     ax1.set_ylim(-4, 108)
-    ax1.set_title("(a) Non-Abelian $S_4$ State Tracking (+87.4 pts vs Diag)")
+    ax1.set_title("(a) $S_4$ prefixes, saved 2 seeds")
     ax1.legend(loc="lower left", frameon=True, framealpha=0.94, fontsize=7.2)
 
     # (b) ⊙ Pareto Frontier: MQAR Recall (%) vs enwik8 Val bpb (inverted y-axis: top-right = ideal)
-    p_keys = ["pure_so4", "hyb_so4", "pure_attn"]
-    px = [d18["mqar_2L"][k]["summary"]["mean_acc"] for k in p_keys]
-    py = [d18["enwik8_4L"][k]["summary"]["mean_bpb"] for k in p_keys]
-    ax2.plot(px, py, color=C_PURPLE, linestyle="--", linewidth=1.4, alpha=0.55, label="$\\odot$ Pareto Frontier")
-
     pts = [
-        ("pure_so4",  "Pure Cartan-$SO(4)$ (0% KV)\n2.602 bpb", C_TEAL,   (10, -4),  "left"),
+        ("pure_so4",  "Pure $SO(4)$ (0% KV)\n2.602 bpb", C_TEAL,   (10, -4),  "left"),
         ("pure_diag", "Pure Diag-SSM (0% KV)\n2.837 bpb",       C_ORANGE, (10, -2),  "left"),
         ("hyb_so4",   "Hybrid $SO(4)$+Attn (50% KV)\n2.797 bpb · 99.8% MQAR", C_PURPLE, (-14, 24), "right"),
         ("hyb_diag",  "Hybrid Diag+Attn (50% KV)\n2.816 bpb",   C_BLUE,   (-14, -22), "right"),
-        ("pure_attn", "Pure-$\\odot$ Attn (100% KV)\n3.170 bpb",C_RED,    (-12, 4), "right"),
+        ("pure_attn", "Attention (100% KV)\n3.170 bpb",C_RED,    (-12, 4), "right"),
     ]
     for k, lbl, col, (dx, dy), ha in pts:
         mx = d18["mqar_2L"][k]["summary"]["mean_acc"]
@@ -180,9 +175,8 @@ def make_fig2():
     ax2.set_xlim(0, 108)
     ax2.set_ylim(3.26, 2.50)  # Inverted: lower bpb (better) is UP!
     ax2.set_xlabel("Multi-Query Associative Recall MQAR (%)")
-    ax2.set_ylabel("enwik8 Val bpb (↑ Better / Lower bpb)")
-    ax2.set_title("(b) $\\odot$ Pareto Frontier: enwik8 Byte-LM vs. MQAR")
-    ax2.text(105, 2.55, "★ IDEAL", ha="right", color=C_TEAL, fontsize=8.0, fontweight="bold")
+    ax2.set_ylabel("enwik8 bpb, 8,192 bytes (lower is higher up)")
+    ax2.set_title("(b) Poor-initialisation enwik8 bpb vs. MQAR")
 
     fig.tight_layout(w_pad=2.4)
     save_fig(fig, "fig2_pareto_s4_mqar")
