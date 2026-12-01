@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s, #24 about 3 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2447,6 +2447,75 @@ def d23_kernel_timings_widths_tuned_baseline_and_kernel_math():
     print(f"[E596] #23 training throughput: attention model {l3['toks_per_sec'] / pure['toks_per_sec']:.2f}x the pure SO(4) model's")
 
 
+def d24_block_size_guessing_floors_head_sum_recall_and_reruns():
+    """E597-E602: #24 saved numbers, guessing floors, a k = 2 recall construction, audit reruns."""
+    research = Path(__file__).resolve().parent.parent / "research"
+    d = json.loads((research / "holographic_sok_capacity_data.json").read_text())
+    m1, m2, m3 = (d[k] for k in ("module1_capacity_phase", "module2_three_pillars", "module3_enwik8_iso_k"))
+    so = [f"Cartan-SO({k}) ({n}×{k})" for n, k in ((16, 2), (8, 4), (4, 8), (2, 16))]
+
+    # E597: sixteen SO(2) heads (M_t = I), summed in the readout, recall 31 pairs exactly
+    H = np.array([[1.0]])
+    while len(H) < 32:
+        H = np.block([[H, H], [H, -H]])
+    keys = H[1:].reshape(31, 16, 2) / math.sqrt(2.0)  # unit norm per head, as the model normalises
+    vals = np.random.default_rng(0).standard_normal((31, 2))
+    S = np.einsum("ihk,iv->hkv", keys, vals)
+    assert np.abs(np.einsum("ihk,hkv->iv", keys, S) / 16 - vals).max() < 1e-12
+    acc = lambda name, M: m1[name]["by_M"][str(M)]["mean_acc"]
+    assert acc(so[2], 8) == 97.5 and acc(so[2], 12) == 71.42 and acc(so[1], 4) == 90.77
+    print("[E597] 16 x SO(2) hand-set: 31 pairs recalled exactly with k = 2; saved SO(8) 97.5% at M = 8, 71.4% at M = 12")
+
+    # E598: the saved DeltaNet and diagonal arms sit near the floor of guessing a value from the sequence
+    def floor(M, n=1500):
+        rng = np.random.default_rng(542)
+        hit = 0.0
+        for _ in range(n):
+            rng.choice(32, size=M, replace=False)
+            vs = rng.integers(32, 64, size=M)
+            rng.permutation(M)
+            hit += (vs[:, None] == vs[None, :]).mean()
+        return 100 * hit / n
+
+    floors = [floor(M) for M in (4, 8, 12)]
+    assert all(abs(a - b) < 0.2 for a, b in zip(floors, (27.5, 15.4, 11.2))), floors
+    delta = [acc("DeltaNet (4×8)", M) for M in (4, 8, 12)]
+    assert all(0 < a - f < 4.5 for a, f in zip(delta, floors))
+    assert abs(m2["DeltaNet (4×8)"]["overwrite_mqar"]["mean_acc"] - 19.3) < 0.5
+    assert m1["DeltaNet (4×8)"]["state_slots"] == 256 and m1[so[3]]["state_slots"] == 512
+    run = json.loads((Path(__file__).resolve().parent / "d24_recall_rerun.json").read_text())["runs"]
+
+    def got(task, mode, k, steps, lr=0.004):
+        return [r["acc"] for r in run if (r["task"], r["mode"], r["k"], r["schedule_steps"], r["lr"]) == (task, mode, k, steps, lr)]
+
+    assert got("mqar8", "deltanet", 8, 2400) == [98.6, 98.61] and got("mqar8", "deltanet", 8, 2400, 0.001) == [98.01]
+    assert got("mqar8", "deltanet", 8, 480) == [18.57] and got("mqar8", "so", 16, 480) == [99.92]
+    assert got("mqar8", "deltanet", 16, 480) == [98.03, 18.0] and got("mqar8", "deltanet", 16, 2400) == [99.74, 99.82]
+    assert got("overwrite", "deltanet", 8, 2400) == [96.24] and got("overwrite", "deltanet", 16, 480) == [82.72, 18.76]
+    print(f"[E598] guessing floors {floors[0]:.1f}/{floors[1]:.1f}/{floors[2]:.1f}%, saved DeltaNet {delta}; at 2,400 steps 98.6/98.6%")
+    # E599: no rotation, SO(16)'s state, same budget
+    assert got("mqar8", "diag", 16, 480) == [99.32, 91.15] and got("overwrite", "diag", 16, 480) == [48.9, 47.11]
+    assert got("mqar8", "so", 2, 2400) == [11.75, 13.16] and got("mqar8", "so", 4, 2400) == [45.71, 60.13]
+    print("[E599] diagonal 2x16 at 480 steps: 99.3 / 91.2% MQAR-8, 48.9 / 47.1% overwrite")
+
+    # E600: equal parameters for the SO(k) arms only; the state grows 8x
+    assert {m1[n]["params"] for n in so} == {336320}
+    assert (m1["DeltaNet (4×8)"]["params"], m1["Diag-SSM (4×8)"]["params"]) == (320968, 319936)
+    assert [m1[n]["state_slots"] for n in so] == [64, 128, 256, 512]
+    arms = list(m3.values())
+    assert {a["params"] for a in arms} == {672512} and (arms[0]["mean_wall_s"], arms[-1]["mean_wall_s"]) == (71.8, 175.1)
+    print("[E600] state 64 -> 512 numbers (8x); enwik8 run time 71.8 -> 175.1 s")
+    # E601: enwik8 means fall with k, the first step inside the seed spread; same bytes at every length
+    at128 = [a["mean_extrap_bpb"]["128"] for a in arms]
+    assert all(x > y for x, y in zip(at128, at128[1:])) and at128[0] - at128[1] < arms[1]["std_128"]
+    assert {4 * max(2, 2048 // L) * L for L in (128, 256, 512, 1024)} == {8192}
+    print(f"[E601] T=128 means {at128}; k=4 seed std {arms[1]['std_128']}; every length scores 8,192 bytes")
+    # E602: the S4 pillar is at chance for every arm
+    t6 = [r["s4_tracking"]["t6_acc"] for r in m2.values()]
+    assert max(t6) < 6.5 and m2["Cartan-Delta SO(8)"]["overwrite_mqar"]["std_acc"] == 27.3
+    print(f"[E602] S4 t = 6 accuracy {min(t6)}-{max(t6)}% (chance 4.2%)")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2473,4 +2542,5 @@ if __name__ == "__main__":
     d21_polar_set_vacuous_bound_and_tuned_adamw()
     d22_built_in_permutation_baselines_at_chance_and_depth_controls()
     d23_kernel_timings_widths_tuned_baseline_and_kernel_math()
+    d24_block_size_guessing_floors_head_sum_recall_and_reruns()
     print("\nAll discovery checks hold.")

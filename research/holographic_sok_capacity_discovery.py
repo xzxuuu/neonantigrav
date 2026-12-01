@@ -1,38 +1,25 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #24 — The Iso-Parameter Holographic Capacity Law of Cartan–SO(k):
-Breaking the 0%-KV Associative Recall Wall & Scaling State Memory Without Adding Parameters
-===========================================================================================
-In Discovery #18, Pure Cartan-SO(4) (nh=8, k=4, 0% KV) crushed Transformers on enwik8 and
-non-abelian S_4 tracking yet appeared blocked on 8-pair MQAR (12.1%–44.4%). Here we uncover
-and prove the exact linear-algebraic reason — and shatter the 0%-KV MQAR wall with ZERO extra
-parameters and ZERO attention layers!
+NeonAntigrav Discovery #24 — Block size, state size and 0%-KV recall in SO(k) mixers
+====================================================================================
+Fixed projection width nh * k = 32. The SO(k) arms (k = 2, 4, 8, 16) have equal parameters;
+the recurrent state holds nh * k^2 = 32 k numbers, so it grows 8x with k. Apple Silicon MPS, 2 seeds.
 
-Core Iso-Parameter Holographic Capacity Law:
-  For fixed projection width D_s = nh * k (constant parameter count O(d * D_s)), reshaping
-  nh x (k x k) heads into fewer larger Cartan–Dieudonné SO(k) blocks increases holographic
-  state capacity linearly:  State_Slots = nh * k^2 = D_s * k  at ZERO parameter cost, while
-  preserving exact O(k^2) two-reflection transitions H(u_1) H(u_2) in SO(k)!
-  To retrieve M arbitrary unseen key-value pairs interference-free in a single state matrix
-  requires head rank k >= M AND non-commutative Layer-0 SO(k) rotation to bind adjacent (k_i, v_i).
+  Module 1: 8/4/12-pair recall (MQAR), 2 layers, 480 steps; also diagonal and DeltaNet-style arms (k=8).
+  Module 2: 8-pair recall, variable overwrite and S_4 tracking.
+  Module 3: 4-layer byte models on 2 MB of enwik8, 360 steps, Muon, evaluated at T = 128..1,024.
 
-Modules (Apple Silicon MPS, all multi-seed):
-  Module 1 — Iso-Parameter Holographic Capacity Phase Transition (2 Seeds, 0% KV-Cache):
-    Sweeps Pure Cartan-SO(k) across k in {2, 4, 8, 16} (nh in {16, 8, 4, 2}, IDENTICAL params!)
-    on 2L MQAR for M in {4, 8, 12} K-V pairs, alongside commutative Diag-SSM (k=8) and
-    DeltaNet (k=8, beta in [0,1]).
+Writes research/holographic_sok_capacity_data.json.
 
-  Module 2 — The Three-Pillar 0%-KV Unification (2 Seeds):
-    Tests Diag-SSM (k=8), DeltaNet (k=8), Pure Cartan-SO(8), and Cartan-Delta SO(8) across:
-      (a) Static 8-Pair MQAR (0% KV)
-      (b) Mutable Variable-Overwrite MQAR (keys updated mid-sequence with new values, 0% KV)
-      (c) Non-Abelian S_4 Prefix State Tracking (t=6 accuracy, 0% KV)
-
-  Module 3 — Real enwik8 Wikipedia Iso-Parameter Scaling across k in {2, 4, 8, 16} (2 Seeds, MPS):
-    4L pos-free RMSNorm + Pure-⊙ + Muon (IDENTICAL ~690k params across all k!), trained at
-    T=128 (350 steps) and evaluated zero-shot out to 8x OOD (T=128, 256, 512, 1,024).
-
-Exports verified telemetry to research/holographic_sok_capacity_data.json.
+Corrections (2026-12-01, ERRATA E597-E602):
+  * There is no k >= M capacity law: heads add up in the readout, and 16 heads of SO(2) with
+    hand-set keys recall 31 pairs exactly.
+  * The DeltaNet and diagonal arms of Module 1 had half of SO(16)'s state and had not learned in
+    480 steps. DeltaNet 4x8 reaches 98.6% on MQAR-8 at 2,400 steps; at 480 steps DeltaNet 2x16 gets
+    98.0 / 18.0% and diagonal 2x16 99.3 / 91.2% (errata/d24_recall_rerun.py).
+  * Module 2's S_4 arms are all at chance (4.2% at t = 6); it unifies nothing.
+  * The enwik8 arms use one untuned setting and a tied default-initialised embedding; every length
+    scores the same 8,192 bytes. No record is claimed.
 """
 
 import json
@@ -220,7 +207,7 @@ def run_mqar_eval(n_pairs, nh, k, mode, seeds=(42, 43), steps=450):
 
 
 def run_module1_capacity_phase():
-    print("\n=== MODULE 1: ISO-PARAMETER HOLOGRAPHIC CAPACITY LAW (nh*k=32, 0% KV, 2 SEEDS) ===")
+    print("\n=== MODULE 1: RECALL BY BLOCK SIZE (nh*k=32, 0% KV, 2 SEEDS) ===")
     configs = [
         ("Cartan-SO(2) (16×2)", 16, 2, "so"),
         ("Cartan-SO(4) (8×4)",   8, 4, "so"),
@@ -353,7 +340,7 @@ def run_s4_eval(nh, k, mode, seeds=(42, 43), steps=550):
 
 
 def run_module2_three_pillars(m1_out):
-    print("\n=== MODULE 2: THREE-PILLAR 0%-KV UNIFICATION (MQAR, OVERWRITE, NON-ABELIAN S_4, 2 SEEDS) ===")
+    print("\n=== MODULE 2: 0%-KV TASKS (MQAR, OVERWRITE, NON-ABELIAN S_4, 2 SEEDS) ===")
     models = [
         ("Diag-SSM (4×8)",        4, 8, "diag"),
         ("DeltaNet (4×8)",        4, 8, "deltanet"),
@@ -470,7 +457,7 @@ def run_module3_enwik8_iso_k():
 
 def main():
     t0 = time.perf_counter()
-    print("=== DISCOVERY #24: ISO-PARAMETER HOLOGRAPHIC CAPACITY LAW OF CARTAN-SO(k) ===")
+    print("=== DISCOVERY #24: BLOCK SIZE, STATE SIZE AND 0%-KV RECALL IN SO(k) MIXERS ===")
     print(f"Device: {DEV}")
 
     m1 = run_module1_capacity_phase()
@@ -479,7 +466,7 @@ def main():
 
     payload = {
         "discovery_id": 24,
-        "title": "The Iso-Parameter Holographic Capacity Law of Cartan–SO(k): Breaking the 0%-KV Associative Recall Wall Without Attention",
+        "title": "Block size, state size and 0%-KV recall in SO(k) mixers (see ERRATA E597-E602)",
         "device": str(DEV),
         "total_wall_s": round(time.perf_counter() - t0, 1),
         "module1_capacity_phase": m1,
@@ -503,7 +490,8 @@ def main():
         },
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2))
-    print(f"\nSaved verified Discovery #24 telemetry -> {OUT_JSON} (total {payload['total_wall_s']}s)")
+    print("Note: MQAR at 480 steps measures what each arm has learned by then, not what it can hold (ERRATA E598).")
+    print(f"\nSaved Discovery #24 data -> {OUT_JSON} (total {payload['total_wall_s']}s)")
 
 
 if __name__ == "__main__":

@@ -336,12 +336,12 @@ def make_fig5():
 
 
 def make_fig6():
-    """Discoveries #24 & #25: Iso-Parameter Holographic Capacity Law (0%-KV MQAR) & Vectorized Triton SO(4/8/16) vs FlashAttn-2."""
+    """Discoveries #24 & #25: block size on 0%-KV MQAR & Vectorized Triton SO(4/8/16) vs FlashAttn-2."""
     d24 = json.loads((RES / "holographic_sok_capacity_data.json").read_text())
     d25 = json.loads((RES / "triton_so16_jubilee_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.05))
 
-    # (a) Iso-Parameter Holographic Capacity Phase Transition on 0%-KV MQAR (336,320 exact params)
+    # (a) 0%-KV MQAR by block size at 480 steps (SO(k) arms 336,320 params)
     m1 = d24["module1_capacity_phase"]
     ms = ["4", "8", "12"]
     x = np.arange(len(ms))
@@ -356,19 +356,19 @@ def make_fig6():
     for k, lbl, col, ls, mk, lw in series:
         ys = [m1[k]["by_M"][M]["mean_acc"] for M in ms]
         ax1.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=5.0, linewidth=lw)
-    ax1.annotate("99.9% @ M=8 · 99.3% @ M=12\n(0% KV · 0 extra params!)",
+    ax1.annotate("99.9% @ M=8 · 99.3% @ M=12\n(512 state numbers)",
                  xy=(2.0, 99.29), xytext=(0.48, 86.0),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_TEAL)
-    ax1.annotate("DeltaNet: 18.4%→15.4%", xy=(1.0, 18.42), xytext=(0.12, 51.0),
+    ax1.annotate("DeltaNet 4×8: not yet learned\nat 480 steps", xy=(1.0, 18.42), xytext=(0.12, 51.0),
                  arrowprops=dict(arrowstyle="->", color=C_RED, lw=1.1),
                  fontsize=7.0, fontweight="bold", color=C_RED)
     ax1.set_xticks(x)
     ax1.set_xticklabels(["$M=4$ pairs", "$M=8$ pairs", "$M=12$ pairs"])
-    ax1.set_xlabel("MQAR Key–Value Pairs $M$ (Zero Attention, Iso-Param 336k)")
+    ax1.set_xlabel("MQAR Key–Value Pairs $M$ (no attention, 480 steps, 2 seeds)")
     ax1.set_ylabel("0%-KV Associative Recall (%)")
     ax1.set_ylim(-4, 112)
-    ax1.set_title("(a) Iso-Parameter Holographic Capacity Law ($k \\geq M$)")
+    ax1.set_title("(a) Recall by block size (state grows with $k$)")
     ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.44), frameon=True, framealpha=0.95, fontsize=6.4, ncol=1)
 
     # (b) Vectorized 2D-Tile Triton SO(4/8/16) vs FlashAttention-2 on NVIDIA A40 (Fwd+Bwd ms, log-log)
