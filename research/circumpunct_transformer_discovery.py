@@ -1,38 +1,25 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #16 — The Circumpunct (⊙) Transformer:
-Curing Representation Collapse on Real Wikipedia (enwik8) & the 2^D Compositional Horizon
-=========================================================================================
-Takes the 1-line Circumpunct (⊙) Law out of toy MLPs and tests it inside REAL multi-layer
-causal GPT Transformers on Apple Silicon MPS across three rigorous, falsifiable modules:
+NeonAntigrav Discovery #16 — Bilinear (⊙) MLPs and an S_2 rank penalty in small byte Transformers
+=================================================================================================
+Corrected 2026-12-01 (ERRATA.md E528-E535). The earlier header claimed rank collapse "cured", a 2^D
+compositional horizon and a Barrington NC^1 barrier. Those are withdrawn.
 
-  Module 1 — Real Natural Language Modeling on Official enwik8 Wikipedia Bytes (4-Layer GPT):
-    Compares 8 causal GPT architectures/regimes (d=128, 4 heads, 4 layers, ctx=128, ~850k params,
-    2 seeds × 600 steps on 1.8M Wikipedia train bytes / 150k unseen val bytes):
-      - GeLU Base, GeLU + S_2(hid), GeLU + S_2(emb) [static vs contextual control],
-        GeLU + Anti-S_2(hid) [causal collapse control]
-      - Pure-⊙ Base (ZERO ReLU/GeLU/SiLU activation function in the MLP!)
-      - Pure-⊙ + S_2(hid) (Pure Circumpunct GPT!)
-      - SwiGLU Base, SwiGLU + S_2(hid)
-    Tracks val_bpb trajectories AND layer-by-layer representation collapse (effective rank r_eff(l)
-    and pairwise cosine anisotropy across layers l = 0..4).
+  Module 1: 4-layer causal GPT (d=128, 4 heads, ctx 128, ~840k params), enwik8 bytes, 2 seeds x 600
+    steps, MLP = GeLU, bilinear o(u(h)*v(h)) or SwiGLU, with or without -lam*S_2. Only the first 8,192
+    validation bytes are scored. The tied N(0,1) embedding makes the first loss about 80-85 nats, so
+    all arms end behind an order-2 byte count model. With a std-0.02 initialisation (audit runs)
+    lam = 0.05 drives the GeLU and bilinear models to byte-frequency level (0.005 and 0.0005 do not,
+    and give no gain).
+  Module 2: lam sweep, 1 seed x 500 steps. lam = 0 has the lowest bpb of the non-negative values.
+  Module 3: prefix products [g_1, g_1 g_2, ...] in S_4 and A_5, 2 seeds. The A_5 fall at position 3
+    also happens for the dihedral and cyclic groups of order 60, so it is not a complexity barrier.
 
-  Module 2 — Circumpunct λ Goldilocks Curve on enwik8:
-    Sweeps λ ∈ {-0.05, 0.0, +0.01, +0.03, +0.05, +0.10, +0.25} on Pure-⊙ GPT, mapping the exact
-    trade-off between contextual rank collapse (λ < 0), natural anisotropy (λ = 0), optimal
-    Circumpunct rank rescue (λ ≈ 0.03–0.05), and over-isotropization (λ = 0.25).
+The bilinear MLP has no elementwise activation; the product u*v is its nonlinearity (a gated linear
+unit variant). S_2 is the Renyi-2 entropy of the centred Gram spectrum; r_eff = exp(S_2) is its
+participation ratio, and the penalty acts on the first sequence of each batch.
 
-  Module 3 — Compositional Reasoning Horizon (S_4 ACC^0 vs Barrington NC^1-Complete A_5):
-    Tests 1-, 2-, and 3-layer causal Transformers on sequential non-abelian group composition
-    [g_1, g_2, ..., g_L] -> prefix scan [g_1, g_1 g_2, ..., g_1...g_L]:
-      - Proves Pure-⊙ (zero nonlinear activations!) doubles the compositional horizon on S_4
-        compared to GeLU (+75 pts at step 4 in 2 layers; scaling cleanly with depth D = 1, 2, 3).
-      - Documents two honest falsifications: (i) the Barrington NC^1 barrier on simple non-solvable
-        A_5 (where all shallow 2-layer Transformers stall at step 3 due to zero solvable shortcuts),
-        and (ii) over-regularizing S_2(hid) above an algebra's intrinsic rank |S_4|=24 hurts S_4,
-        proving the Circumpunct Rank-Matching Principle.
-
-Exports verified telemetry to research/circumpunct_transformer_data.json.
+Writes research/circumpunct_transformer_data.json (overwrites the saved record).
 """
 
 import itertools
@@ -297,13 +284,13 @@ def run_word_arm(mul, seq_len=6, nl=2, mlp="gelu", lam=0.0, steps=700, B=128, se
 def main():
     t_start = time.perf_counter()
     print("=" * 82)
-    print(f"NEONANTIGRAV DISCOVERY #16 — THE CIRCUMPUNCT (⊙) TRANSFORMER (dev={DEV})")
+    print(f"NEONANTIGRAV DISCOVERY #16 — BILINEAR (⊙) MLPs AND AN S_2 PENALTY (dev={DEV})")
     print("=" * 82)
 
     raw = np.fromfile(ENWIK_PATH, dtype=np.uint8)
     tr_data = torch.tensor(raw[:1_800_000], dtype=torch.long)
     va_data = torch.tensor(raw[1_800_000:1_950_000], dtype=torch.long)
-    print(f"Loaded official enwik8 bytes: train={len(tr_data):,}, val={len(va_data):,}")
+    print(f"Loaded enwik8 bytes: train={len(tr_data):,}, val={len(va_data):,} (only the first 8,192 are scored)")
 
     # --- MODULE 1: 4-Layer Causal GPT on enwik8 (2 seeds x 600 steps) ---
     print("\n[Module 1] 4-Layer Causal GPT on Real Wikipedia enwik8 (2 seeds × 600 steps)...")
@@ -342,7 +329,7 @@ def main():
         print(f"  {label:22s} | bpb={summ['mean_bpb']:.4f}±{summ['std_bpb']:.4f} | last_r={summ['mean_last_r']:5.2f} | r_L={mean_r_layers} ({summ['mean_wall_s']}s)")
 
     # --- MODULE 2: Circumpunct λ Goldilocks Curve on enwik8 (Pure-⊙ GPT, 500 steps) ---
-    print("\n[Module 2] Circumpunct λ Goldilocks Sweep on enwik8 Pure-⊙ GPT (500 steps)...")
+    print("\n[Module 2] λ sweep, bilinear GPT (1 seed, 500 steps)...")
     lam_sweep = []
     for lam_v in [-0.05, 0.0, 0.01, 0.03, 0.05, 0.12, 0.25]:
         r = run_enwik_arm(tr_data, va_data, mlp="pure_odot", s2_where="hid", lam=lam_v, steps=500, seed=42, record_curve=False)
@@ -356,7 +343,7 @@ def main():
         print(f"  lam={lam_v:+6.2f} | val_bpb={r['val_bpb']:.4f} | last_r={r['last_r']:5.2f} | r_L={r['r_layers']}")
 
     # --- MODULE 3: Compositional Horizon (S_4 ACC^0 vs Barrington NC^1 A_5, 2 seeds) ---
-    print("\n[Module 3] Compositional Horizon: S_4 (Depth D=1,2,3) & Barrington NC^1 A_5 (2 seeds)...")
+    print("\n[Module 3] Prefix products in S_4 (depth 1,2,3) and A_5 (2 seeds)...")
     S4 = build_S4()
     A5, _ = gu.build_A5_with_projectors()
     word_results = {}
@@ -390,7 +377,7 @@ def main():
         print(f"  {label:22s} | pos_accs={mean_pos} | r_eff={summ['mean_last_r']:5.2f}")
 
     payload = {
-        "title": "NeonAntigrav Discovery #16 — The Circumpunct (⊙) Transformer: Curing Representation Collapse on enwik8 & the 2^D Compositional Horizon",
+        "title": "NeonAntigrav Discovery #16 — bilinear MLPs and an S_2 rank penalty in small byte Transformers (corrected, ERRATA.md E528-E535)",
         "device": str(DEV),
         "elapsed_s": round(time.perf_counter() - t_start, 2),
         "enwik_order": [x[0] for x in enwik_order],
@@ -400,7 +387,9 @@ def main():
         "word_results": word_results,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSaved verified Discovery #16 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
+    print(f"\nSaved Discovery #16 results to {OUT_JSON} in {payload['elapsed_s']:.1f}s.")
+    print("Read with ERRATA.md E528-E535: the enwik8 arms share a large-scale initialisation, the bpb covers\n"
+          "8,192 bytes, and the A_5 fall is not specific to A_5.")
 
 
 if __name__ == "__main__":

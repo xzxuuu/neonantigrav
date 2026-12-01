@@ -13,7 +13,7 @@ Complete arXiv / NeurIPS / ICLR-ready LaTeX preprint package synthesizing **Neon
 - `figures/fig6_holographic_triton_gpu.{pdf,png}` — Holographic $\mathrm{SO}(k)$ capacity scaling & fused Triton $\mathrm{SO}(4)/\mathrm{SO}(16)$ GPU kernels.
 - `figures/fig7_50m_deep_passkey.{pdf,png}` — 50M Tricennial unified scale-up, NoPE passkey retrieval, and $16\times$ zero-shot context extrapolation beyond tuned Llama-3-50M.
 - `generate_figures.py` — Programmatically regenerates all 7 vector PDF + high-DPI PNG figures directly from `../../research/*_data.json`.
-- `verify_paper_numbers.py` — Automated audit checking all 7 PDF/PNG figures, `23/23` BibTeX keys, `30` refs → `42` labels, **135/135 exact verbatim JSON cross-checks**, and invariance of the 100-Lab Centennial Seal (`14b9b66e9c3d3bc6`).
+- `verify_paper_numbers.py` — Automated audit checking all 7 PDF/PNG figures, `23/23` BibTeX keys, `31` refs → `42` labels, **135/135 exact verbatim JSON cross-checks**, and invariance of the 100-Lab Centennial Seal (`14b9b66e9c3d3bc6`).
 
 ## Compiling to PDF
 ```bash

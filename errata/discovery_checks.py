@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s; two #16 parts need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1647,6 +1647,106 @@ def d15_penalty_small_models_and_degree4():
         assert gone not in atlas, gone
 
 
+def d16_init_scale_penalty_collapse_and_group_control():
+    """E528-E535: the shared initialisation, the saved comparisons, and A5's fall being no barrier."""
+    import torch
+    import torch.nn.functional as F
+    import circumpunct_transformer_discovery as c
+
+    torch.set_num_threads(4)
+    c.DEV = torch.device("cpu")
+    d = json.loads((ROOT / "research/circumpunct_transformer_data.json").read_text())
+    arms, words = d["enwik_arms"], d["word_results"]
+
+    # Saved runs: the penalty is worse on seed 42 for the bilinear and SwiGLU models; lam = 0 beats the
+    # non-negative sweep values; the mean cosine stays near 0.97 with or without the penalty.
+    for base in ("odot", "swiglu"):
+        assert arms[base + "_s2_hid"]["runs"][0]["val_bpb"] > arms[base + "_base"]["runs"][0]["val_bpb"]
+    sweep = {r["lam"]: r["val_bpb"] for r in d["lam_goldilocks_sweep"]}
+    assert min((v, lam) for lam, v in sweep.items() if lam >= 0)[1] == 0.0
+    assert all(a["summary"]["cos_layers"][-1] > 0.96 for a in arms.values())
+    # 3 layers below 2 at step 4; with S_2 on S4 one seed is above and one below the unpenalised mean.
+    assert words["S4_3L_odot"]["summary"]["pos_accs"][3] < words["S4_2L_odot"]["summary"]["pos_accs"][3]
+    pen = [r["pos_accs"][3] for r in words["S4_2L_odot_s2"]["runs"]]
+    assert min(pen) < words["S4_2L_odot"]["summary"]["pos_accs"][3] < max(pen)
+
+    # The tied N(0,1) embedding: first loss tens of nats, against log(256) = 5.5 for uniform guessing.
+    torch.manual_seed(42)
+    m = c.CircumpunctGPT(256, 128, mlp="gelu")
+    x = torch.randint(0, 256, (16, 129), generator=torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        ce = F.cross_entropy(m(x[:, :-1]).reshape(-1, 256), x[:, 1:].reshape(-1)).item()
+    print(f"[E528] #16 first-step loss of the saved initialisation: {ce:.1f} nats")
+    assert ce > 40
+
+    # An order-2 byte count model beats every saved arm (needs the enwik8 bytes, kept outside the repository).
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if path.exists():
+        raw = path.read_bytes()
+        train, val = raw[:1_800_000], raw[1_800_000:1_808_193]
+        tables = []
+        for order in range(3):
+            t = {}
+            for i in range(order, len(train)):
+                row = t.setdefault(train[i - order:i], {})
+                row[train[i]] = row.get(train[i], 0) + 1
+            tables.append({k: (sum(v.values()), v) for k, v in t.items()})
+        bits = 0.0
+        for i in range(1, len(val)):
+            p = 1 / 256
+            for order, t in enumerate(tables):  # Witten-Bell interpolation
+                e = t.get(val[i - order:i]) if i >= order else None
+                if e:
+                    n, row = e
+                    p = (row.get(val[i], 0) + len(row) * p) / (n + len(row))
+            bits -= np.log2(p)
+        bpb = bits / (len(val) - 1)
+        print(f"[E528] #16 order-2 count model {bpb:.3f} bpb; lowest saved arm "
+              f"{min(a['summary']['mean_bpb'] for a in arms.values()):.3f}")
+        assert bpb < min(a["summary"]["mean_bpb"] for a in arms.values()) - 0.1
+    else:
+        print("[E528] #16 enwik8 bytes not found; count-model comparison skipped")
+
+    # With a std-0.02 initialisation the saved penalty weight stops the bilinear model learning (50 steps).
+    if path.exists():
+        data = torch.tensor(np.frombuffer(train, dtype=np.uint8).astype(np.int64))
+        last = {}
+        for lam in (0.0, 0.05):
+            torch.manual_seed(42)
+            rng = np.random.default_rng(42)
+            m = c.CircumpunctGPT(256, 128, mlp="pure_odot")
+            g = torch.Generator().manual_seed(1042)
+            with torch.no_grad():
+                for name, p in m.named_parameters():
+                    if p.dim() == 2:
+                        p.copy_(torch.randn(p.shape, generator=g) * 0.02)
+                    elif name.endswith("bias"):
+                        p.zero_()
+            opt = torch.optim.AdamW(m.parameters(), lr=2.5e-3, betas=(0.9, 0.95), weight_decay=0.05)
+            for step in range(1, 51):
+                for group in opt.param_groups:
+                    group["lr"] = 2.5e-3 * step / 50
+                ix = rng.integers(0, len(data) - 129, size=48)
+                xb = torch.stack([data[i:i + 128] for i in ix])
+                yb = torch.stack([data[i + 1:i + 129] for i in ix])
+                opt.zero_grad()
+                logits, hs = m(xb, return_h=True)
+                ce = F.cross_entropy(logits.view(-1, 256), yb.view(-1))
+                loss = ce - lam * c.torch_S2(hs[-1].reshape(-1, 128)[:128]) if lam else ce
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+                opt.step()
+            last[lam] = ce.item() / np.log(2)
+        print(f"[E532] #16 std-0.02 init, step-50 training bpb: no penalty {last[0.0]:.2f}, with S_2 {last[0.05]:.2f}")
+        assert last[0.05] > last[0.0] + 0.5
+
+    # Same data budget, cyclic group of order 60: it falls at step 3 as A5 does (chance 1.7%).
+    Z60 = np.array([[(a + b) % 60 for b in range(60)] for a in range(60)])
+    z = c.run_word_arm(Z60, seq_len=5, nl=2, mlp="gelu", steps=700, seed=42)["pos_accs"]
+    print(f"[E534] #16 cyclic group of order 60, positions 1-5: {z}")
+    assert z[1] > 50 and z[2] < 10 and words["A5_2L_gelu"]["summary"]["pos_accs"][2] < 10
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1665,4 +1765,5 @@ if __name__ == "__main__":
     d13_damping_mixing_and_vortex_baselines()
     d14_roundoff_convergence_and_causality()
     d15_penalty_small_models_and_degree4()
+    d16_init_scale_penalty_collapse_and_group_control()
     print("\nAll discovery checks hold.")

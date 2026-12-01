@@ -110,7 +110,7 @@
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
         <h1>Discovery #16 · The Circumpunct (⊙) Transformer</h1>
-        <div class="sub">Zero-Activation Pure-⊙ GPT on Real Wikipedia (enwik8) · 6.2× Contextual Rank Rescue · 2^D Non-Abelian Compositional Horizon</div>
+        <div class="sub">Bilinear (⊙) MLPs and an S₂ rank penalty in small byte Transformers · prefix products in S₄ and A₅</div>
       </div>
     </div>
     <div class="actions">
@@ -124,8 +124,15 @@
       <div class="banner-eq">Pure-⊙ MLP: o(u(h) ⊙ v(h)) [0 ReLU/GeLU/SiLU] &nbsp;+&nbsp; 1-Line Contextual S₂(H_L) = −log(‖H_c H_cᵀ‖_F² / ‖H_c‖_F⁴)</div>
       <div class="banner-sub" id="bannerMeta">Loading verified Apple Silicon MPS Transformer telemetry...</div>
     </div>
-    <div class="tag" id="devBadge">MPS Verified</div>
+    <div class="tag" id="devBadge">MPS</div>
   </div>
+
+  <section class="card" id="correction" style="border-left:3px solid #f59e0b; margin-bottom:16px;">
+    <p class="desc" style="margin:0;"><strong>Correction 2026-12-01 (ERRATA.md E528–E535).</strong>
+    The enwik8 figures below are the saved runs, in which a tied, unit-variance embedding makes the first training loss about 80–85 nats (uniform guessing is 5.5). All of them trail an order-2 byte-counting model (3.06 bpb on the 8,192 bytes scored). With a std-0.02 initialisation, 600 steps give GeLU 2.73, SwiGLU 2.53 and bilinear ⊙ 2.46 bpb (2 seeds), and adding S₂ at λ = 0.05 takes GeLU and ⊙ to 4.96 bpb, the byte-frequency level; at λ = 0.005 or 0.0005 training is unharmed but gains nothing (within 0.01 bpb in the mean). By 2,400 steps (1 seed) the three MLPs are level on all validation bytes (2.275, 2.284, 2.276).
+    Withdrawn: that S₂ improves Transformers in general or “rescues” them; the 2^D horizon; the Barrington NC¹ wall (a solvable and a cyclic group of order 60 stall at the same step); the λ “Goldilocks” optimum (λ = 0 has the lowest bpb of the non-negative values); the rank-matching principle.
+    What holds, in the original setup over 5 seeds on all 150k validation bytes: ⊙ 3.45, SwiGLU 3.50, GeLU 3.59 bpb, and S₂ lowers each by 0.03–0.06. On S₄ in 2 layers, ⊙ is ahead of GeLU at step 4 (72.8% against 15.2%, 8 seeds). These control figures come from the audit and are not in the data file.</p>
+  </section>
 
   <div class="kpis" id="kpiStrip"></div>
 
@@ -133,9 +140,9 @@
     <section class="card">
       <div class="card-hd">
         <h2>1. Real Wikipedia (enwik8) 4-Layer GPT Shootout</h2>
-        <span class="tag">Pure-⊙ + S₂ Wins · 3.245 bpb</span>
+        <span class="tag">Saved runs · broken-scale init</span>
       </div>
-      <p class="desc">4-layer causal GPT (d=128, 4 heads, 2 seeds × 600 steps, 1.8M Wikipedia train / 150k unseen val bytes). Pure-⊙ (zero nonlinear activation!) beats both GeLU (−0.211 bpb) and SwiGLU (−0.072 bpb), and 1-line S₂(hid) improves all 3 architectures.</p>
+      <p class="desc">4-layer causal GPT (d=128, 4 heads, 2 seeds × 600 steps, 1.8M training bytes; the saved bpb scores only 8,192 validation bytes). The ⊙ MLP has no elementwise activation, but the product u⊙v is itself a nonlinearity. Most of the gap to GeLU is the MLP form (⊙ 3.261 against 3.457 without any penalty). In these 2 seeds S₂ made ⊙ and SwiGLU worse on one seed each.</p>
       <div class="ctrl-row" id="p1Ctrl">
         <button class="pill active" data-v="bars">Val bpb Leaderboard (Lower = Better)</button>
         <button class="pill" data-v="curves">Training Curves (Steps 100–600)</button>
@@ -145,23 +152,23 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Curing Transformer Representation Collapse (Layers 0 → 4)</h2>
-        <span class="tag">5.9×–6.2× Rank Rescue</span>
+        <h2>2. Participation ratio of the hidden states (Layers 0 → 4)</h2>
+        <span class="tag">5.1×–6.2× with S₂</span>
       </div>
-      <p class="desc">Standard GPT collapses contextual effective rank 8.8× across depth (39.1 → 4.5). Static S₂(emb) fails to fix it (4.5), Anti-S₂ collapses to rank 1.1, while contextual S₂(hid) rescues every layer back to r_eff = 25–28.</p>
+      <p class="desc">r_eff = exp(S₂), measured on 256 validation positions. S₂(hid) raises the quantity it is computed from (4.5 → 27.7 for GeLU); S₂ on the embedding table does not. Anti-S₂’s r_eff = 1.1 is one large direction: after the final LayerNorm its value (about 4.5–5.8) is like the baseline’s (about 4.9–5.1). The mean cosine between hidden states stays near 0.97 with or without the penalty.</p>
       <div class="ctrl-row" id="p2Ctrl">
         <button class="pill active" data-v="rank">Effective Rank r_eff(ℓ) by Layer</button>
-        <button class="pill" data-v="goldilocks">λ Goldilocks Thermostat (−0.05 → +0.25)</button>
+        <button class="pill" data-v="goldilocks">λ sweep, 1 seed (−0.05 → +0.25)</button>
       </div>
       <canvas id="c2"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. Non-Abelian S₄ Compositional Horizon (2L Transformer)</h2>
-        <span class="tag">Pure-⊙ +75.4 pts @ Step 4!</span>
+        <h2>3. Prefix products in S₄</h2>
+        <span class="tag">2L step 4: ⊙ ahead</span>
       </div>
-      <p class="desc">Sequential group prefix scan [g₁, …, g₆] on S₄ (2 seeds). At position 4 (g₁g₂g₃g₄), 2-layer Pure-⊙ hits 91.0% — crushing GeLU (15.7%, +75.4 pts) and even SwiGLU (41.8%, +49.2 pts) because SiLU distorts exact algebraic multiplication.</p>
+      <p class="desc">Saved 2 seeds at position 4 with 2 layers: ⊙ 91.0%, GeLU 15.7%, SwiGLU 41.8%. Over 8 seeds: 72.8%, 15.2%, 26.6% (⊙ is below 50% on 3 of 8). With 1 layer the order reverses at position 3 (GeLU 68%, ⊙ 26%, 3,000 steps, 3 seeds). The saved 3-layer ⊙ is below the 2-layer one at position 4, so there is no 2^D law. Why SiLU does worse was not tested.</p>
       <div class="ctrl-row" id="p3Ctrl">
         <button class="pill active" data-v="2l">2-Layer Shootout (GeLU vs SwiGLU vs Pure-⊙)</button>
         <button class="pill" data-v="depth">Depth Scaling (1L vs 2L vs 3L Pure-⊙)</button>
@@ -171,17 +178,17 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Honest Falsification: Barrington NC¹ Barrier (A₅) &amp; Rank Matching</h2>
-        <span class="tag">TC⁰ ⊊ NC¹ Verified</span>
+        <h2>4. Prefix products in A₅: a stall not specific to A₅</h2>
+        <span class="tag">No complexity result</span>
       </div>
-      <p class="desc">On simple non-solvable A₅ (Barrington's NC¹-complete word problem, zero solvable quotients), Pure-⊙ beats GeLU at step 2 (80.2% vs 71.0%), yet all shallow 2L/3L Transformers hit the NC¹ wall at step 3 (2.2–3.6%). And on S₄, forcing S₂ above |S₄|=24 (r=31.3) slightly hurts (91.0% → 83.7%).</p>
+      <p class="desc">The A₅ runs fall to 2–4% at position 3 (chance 1.7%). The audit found the same fall for the dihedral group of order 60 (solvable) and the cyclic group of order 60 (3–5%), so it does not show Barrington’s theorem or separate TC⁰ from NC¹, an open question. 8,000 training words cover at most 3.7% of the 216,000 triples. With S₂ on S₄ one seed did worse at position 4 (70.7%) and one better (96.7%).</p>
       <canvas id="c4"></canvas>
     </section>
   </div>
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Full Verified enwik8 4-Layer GPT Telemetry Table (2 Seeds × 600 Steps)</h2>
+      <h2>5. Saved enwik8 runs (2 seeds × 600 steps, 8,192 bytes scored)</h2>
       <span class="tag">circumpunct_transformer_data.json</span>
     </div>
     <div style="overflow-x:auto;">
@@ -189,7 +196,7 @@
         <thead>
           <tr>
             <th>Architecture / Regularizer</th>
-            <th>MLP Activation</th>
+            <th>MLP form</th>
             <th>S₂ Target / λ</th>
             <th>Val bpb (mean ± std)</th>
             <th>Δ vs GeLU Base</th>
@@ -248,34 +255,34 @@
     const swBase = e.swiglu_base.summary.mean_bpb;
     const items = [
       {
-        lbl: "Best enwik8 4L GPT (0 Activations!)",
+        lbl: "Lowest saved bpb (2 seeds)",
         val: `${oS2.toFixed(4)} bpb`,
-        cls: "ok",
-        note: `Pure-⊙ + S₂(hid): ${(oS2 - gBase).toFixed(4)} vs GeLU & ${(oS2 - swBase).toFixed(4)} vs SwiGLU`
+        cls: "warn",
+        note: `⊙ + S₂; order-2 byte counts score 3.06 on the same bytes`
       },
       {
-        lbl: "Contextual Rank Collapse Rescue",
+        lbl: "GeLU r_eff with S₂",
         val: `${e.gelu_base.summary.mean_last_r.toFixed(1)} → ${e.gelu_s2_hid.summary.mean_last_r.toFixed(1)}`,
         cls: "acc",
-        note: `6.2× rank rescue on GeLU (−0.087 bpb); Anti-S₂ collapses to r = ${e.gelu_anti_s2.summary.mean_last_r.toFixed(2)}`
+        note: `The penalised quantity; bpb −0.087 here, −0.06 over 5 seeds. Anti-S₂ gives ${e.gelu_anti_s2.summary.mean_last_r.toFixed(2)}`
       },
       {
-        lbl: "S₄ Step-4 Compositional Leap (2L)",
+        lbl: "S₄ step 4, 2 layers (2 saved seeds)",
         val: `${w.S4_2L_odot.summary.pos_accs[3].toFixed(1)}%`,
         cls: "ok",
-        note: `Pure-⊙ vs GeLU ${w.S4_2L_gelu.summary.pos_accs[3].toFixed(1)}% (+75.4 pts) & SwiGLU ${w.S4_2L_swiglu.summary.pos_accs[3].toFixed(1)}% (+49.2 pts)`
+        note: `⊙; GeLU ${w.S4_2L_gelu.summary.pos_accs[3].toFixed(1)}%, SwiGLU ${w.S4_2L_swiglu.summary.pos_accs[3].toFixed(1)}%. 8 seeds: 72.8 / 15.2 / 26.6`
       },
       {
-        lbl: "Barrington NC¹ Wall (Simple A₅)",
+        lbl: "A₅, step 2 → step 3 (3L ⊙)",
         val: `${w.A5_3L_odot.summary.pos_accs[1].toFixed(1)}% → ${w.A5_3L_odot.summary.pos_accs[2].toFixed(1)}%`,
         cls: "warn",
-        note: `Pure-⊙ wins step 2 (+9.1 pts over GeLU) then hits NC¹ barrier at step 3`
+        note: `Dihedral and cyclic groups of order 60 fall the same way`
       }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(i => `
       <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
     document.getElementById("bannerMeta").textContent =
-      `Official enwik8 (1.8M train / 150k val bytes) · 8 × 2 seeds 4L GPT + 7-pt λ sweep + 11 × 2 seeds S₄/A₅ Word Problem · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
+      `Official enwik8 (1.8M train bytes, 8,192 val bytes scored) · 8 × 2 seeds 4L GPT + 7-pt λ sweep + 11 × 2 seeds S₄/A₅ Word Problem · ${D.elapsed_s}s on ${D.device.toUpperCase()}`;
     document.getElementById("devBadge").textContent = `${D.device.toUpperCase()} · ${D.elapsed_s}s`;
   }
 
@@ -367,7 +374,7 @@
     const fg = cvVar("--text"), mut = cvVar("--muted");
 
     if (p2View === "goldilocks") {
-      axes(ctx, pad, w, h, "Circumpunct Regularization Strength λ", "Val bpb (Cyan) / Final Rank r_eff (Gold)");
+      axes(ctx, pad, w, h, "S₂ penalty weight λ", "Val bpb (Cyan) / Final Rank r_eff (Gold)");
       const sw = D.lam_goldilocks_sweep;
       const xOf = i => pad.l + (i / (sw.length - 1)) * pw;
       const yBpb = v => pad.t + (1 - (v - 3.38) / (3.65 - 3.38)) * ph;
@@ -400,14 +407,14 @@
       return;
     }
 
-    axes(ctx, pad, w, h, "Transformer Depth (Layer 0 = Emb → Layer 4 = Final)", "Contextual Effective Rank r_eff = exp(S₂)");
+    axes(ctx, pad, w, h, "Transformer Depth (Layer 0 = Emb → Layer 4 = Final)", "Participation ratio r_eff = exp(S₂)");
     const lines = [
       { k: "gelu_s2_hid",  l: "GeLU + S₂(hid) → r=27.7",   c: cvVar("--teal"), d: [] },
       { k: "odot_s2_hid",  l: "Pure-⊙ + S₂(hid) → r=26.3", c: cvVar("--accent"), d: [5,3] },
       { k: "swiglu_s2_hid",l: "SwiGLU + S₂(hid) → r=25.1", c: cvVar("--gold"), d: [2,3] },
-      { k: "gelu_base",    l: "GeLU Base → r=4.5 (8.8× collapse)", c: "#64748b", d: [] },
-      { k: "gelu_s2_emb",  l: "GeLU + S₂(emb) → r=4.5 (no fix)",   c: cvVar("--violet"), d: [4,3] },
-      { k: "gelu_anti_s2", l: "Anti-S₂ → r=1.1 (rank-1 collapse)", c: cvVar("--rose"), d: [3,3] },
+      { k: "gelu_base",    l: "GeLU Base → r=4.5 (GeLU)", c: "#64748b", d: [] },
+      { k: "gelu_s2_emb",  l: "GeLU + S₂(emb) → r=4.5 (unchanged)",   c: cvVar("--violet"), d: [4,3] },
+      { k: "gelu_anti_s2", l: "Anti-S₂ → r=1.1 (one outlier direction)", c: cvVar("--rose"), d: [3,3] },
     ];
     const yOf = v => pad.t + (1 - v / 44) * ph;
     lines.forEach(ln => {
@@ -450,13 +457,13 @@
     axes(ctx, pad, w, h, "Sequence Position t (Prefix Product g₁ · g₂ · … · g_t on S₄)", "Test Accuracy (%)");
 
     const lines = p3View === "2l" ? [
-      { k: "S4_2L_odot",    l: "2L Pure-⊙ (Step 4: 91.0%!)", c: cvVar("--teal"), d: [] },
+      { k: "S4_2L_odot",    l: "2L ⊙ (step 4: 91.0%, 2 seeds)", c: cvVar("--teal"), d: [] },
       { k: "S4_2L_odot_s2", l: "2L Pure-⊙ + S₂ (83.7%)",     c: cvVar("--accent"), d: [5,3] },
       { k: "S4_2L_swiglu",  l: "2L SwiGLU (Step 4: 41.8%)",  c: cvVar("--gold"), d: [] },
       { k: "S4_2L_gelu",    l: "2L GeLU (Step 4: 15.7%)",    c: cvVar("--rose"), d: [4,3] },
     ] : [
-      { k: "S4_1L_odot", l: "1L Pure-⊙ (2¹ = 2 steps)",   c: cvVar("--gold"), d: [4,3] },
-      { k: "S4_2L_odot", l: "2L Pure-⊙ (2² = 4 steps!)",  c: cvVar("--teal"), d: [] },
+      { k: "S4_1L_odot", l: "1L ⊙",   c: cvVar("--gold"), d: [4,3] },
+      { k: "S4_2L_odot", l: "2L ⊙",  c: cvVar("--teal"), d: [] },
       { k: "S4_3L_odot", l: "3L Pure-⊙ (Step 3: 98.0%)",  c: cvVar("--accent"), d: [5,3] },
       { k: "S4_3L_gelu", l: "3L GeLU (Step 4: 10.8%)",    c: cvVar("--rose"), d: [3,3] },
     ];
@@ -497,22 +504,22 @@
     const pad = { l: 46, r: 16, t: 24, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Prefix Position t (Simple Non-Solvable A₅ vs Solvable S₄)", "Test Accuracy (%)");
+    axes(ctx, pad, w, h, "Prefix Position t (A₅ and S₄)", "Test Accuracy (%)");
 
     const lines = [
-      { k: "S4_2L_odot", l: "S₄ (ACC⁰) 2L Pure-⊙ [4 steps]",  c: cvVar("--teal"), d: [] },
-      { k: "A5_3L_odot", l: "A₅ (NC¹) 3L Pure-⊙ [t=2: 80.2%]", c: cvVar("--gold"), d: [] },
-      { k: "A5_2L_odot", l: "A₅ (NC¹) 2L Pure-⊙ [t=2: 79.6%]", c: cvVar("--accent"), d: [5,3] },
-      { k: "A5_2L_gelu", l: "A₅ (NC¹) 2L GeLU [t=2: 71.0%]",   c: cvVar("--rose"), d: [3,3] },
+      { k: "S4_2L_odot", l: "S₄ 2L ⊙",  c: cvVar("--teal"), d: [] },
+      { k: "A5_3L_odot", l: "A₅ 3L ⊙ [t=2: 80.2%]", c: cvVar("--gold"), d: [] },
+      { k: "A5_2L_odot", l: "A₅ 2L Pure-⊙ [t=2: 79.6%]", c: cvVar("--accent"), d: [5,3] },
+      { k: "A5_2L_gelu", l: "A₅ 2L GeLU [t=2: 71.0%]",   c: cvVar("--rose"), d: [3,3] },
     ];
     const yOf = v => pad.t + (1 - v / 106) * ph;
-    // Vertical Barrington NC^1 wall line at t=3 (idx=2)
+    // Vertical marker at t=3 (idx=2)
     const xWall = pad.l + (2 / 4) * pw;
     ctx.strokeStyle = cvVar("--rose"); ctx.setLineDash([5,4]); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(xWall, pad.t); ctx.lineTo(xWall, pad.t + ph); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = cvVar("--rose"); ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
-    ctx.fillText("BARRINGTON NC¹ WALL (A₅ t≥3)", xWall + 6, pad.t + ph - 12);
+    ctx.fillText("all runs fall at t=3", xWall + 6, pad.t + ph - 12);
 
     lines.forEach(ln => {
       const pa = D.word_results[ln.k].summary.pos_accs.slice(0, 5);
@@ -553,7 +560,7 @@
       const dCls = diff < -0.05 ? "ok" : (diff > 0.005 ? "bad" : "");
       return `<tr>
         <td><strong>${s.label}</strong></td>
-        <td class="mono">${s.mlp === "pure_odot" ? "NONE (u⊙v)" : s.mlp}</td>
+        <td class="mono">${s.mlp === "pure_odot" ? "bilinear u⊙v" : s.mlp}</td>
         <td class="mono">${s.s2_where} (${s.lam >= 0 ? "+" : ""}${s.lam})</td>
         <td class="mono"><strong>${s.mean_bpb.toFixed(4)}</strong> ± ${s.std_bpb.toFixed(4)}</td>
         <td class="mono ${dCls}">${diff >= 0 ? "+" : ""}${diff.toFixed(4)}</td>
