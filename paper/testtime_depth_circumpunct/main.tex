@@ -26,7 +26,7 @@
 \newcommand{\NC}{\mathsf{NC}^1}
 \newcommand{\Tr}{\operatorname{Tr}}
 
-\title{\textbf{Test-Time Thinking and the 2D Space--Depth Extrapolation Law:\\Isometric $\mathrm{SO}(k)$ Depth, Spherical Geodesic $\odot$-Gating, and $31\text{M}$-Parameter Joint Space--Depth Scaling}}
+\title{\textbf{Weight-Tied Loops at Greater Depth and Longer Context:\\Rotation Matrices, a Spherical Geodesic $\odot$-Gate, and $31\text{M}$-Parameter Looped Models}}
 
 \author{
   NeonAntigrav Research Observatory\\
@@ -39,11 +39,11 @@
 \maketitle
 
 \begin{abstract}
-Scaling inference-time compute by looping a weight-tied neural block across depth $D$ \citep{dehghani2019universal,bai2019deep,geiping2025scaling} promises parameter-efficient test-time reasoning, yet standard looped Transformers collapse rapidly when evaluated deeper than their training loop horizon ($D \gg D_{\mathrm{train}}$) and simultaneously explode along context length ($T \gg T_{\mathrm{train}}$). We resolve both instabilities through a unified spectral theory---the \textbf{Two-Regime Vertical $\odot$ Spectral Law}---verified from exact $64\times$ algorithmic depth ($D = 256$) up to $31\text{M}$-parameter real \texttt{WikiText-103} language modeling on an NVIDIA A40 GPU (NeonAntigrav Discoveries \#22 \& \#29):
+Looping a weight-tied neural block over depth $D$ \citep{dehghani2019universal,bai2019deep,geiping2025scaling} lets a model be run deeper than it was trained. We report small experiments of this kind (NeonAntigrav Discovery \#22) and a $31\text{M}$-parameter language-modeling experiment on \texttt{WikiText-103} (Discovery \#29). This version corrects an earlier one that announced a ``Two-Regime Spectral Law'' and a $2\times 2$ Space$\times$Depth factorization; neither is established.
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Regime I ($|\lambda| \equiv 1$ Exact Isometric Depth --- $64\times$ Unseen Reasoning Depth):} On unseen $N=12$ random-graph pointer chasing trained \emph{only} at depth $D \le 4$, \texttt{Looped Transformers} ($8.92\%$), unconstrained $\GL(d)$ ($8.01\%$), and even approximate polar Newton--Schulz loops ($29.30\%$) collapse by $D=256$ due to spectral norm blow-up ($254.7\times$ to $10^9\times$), whereas \texttt{Looped Exact Isometric $\odot$} ($|\lambda|\equiv 1$) holds \textbf{$100.0\%$ accuracy at $D = 1, 2, 4, 8, 16, 32, 64, 128$, and $D = 256$ ($64\times$ depth, exact median norm $1.0000$)}. On Barrington's $\NC$-complete non-abelian $A_5$ group composed vertically across alternating depth, \texttt{Looped Cartan-$\SO(4)$} maintains \textbf{$99.87\%$ at $D=64$ and $91.21\%$ mean ($94.53\%$ best seed) at $D=256$}, versus $1.95\%$ for a looped residual MLP and $5.92\%$ for $\GL(4)$.
-  \item \textbf{Regime II ($|\lambda| < 1$ Spherical Geodesic $\odot$-Gated Looping):} For open-ended language modeling where representations must converge to a semantic equilibrium rather than cycle perpetually, we study an input-anchored \textbf{Spherical Geodesic $\odot$-Gate} on $\sqrt{d}\,S^{d-1}$. It keeps iterates on the sphere; convergence ($\delta_k = \|h_k - h_{k-1}\|/\|h_k\| \to 0$) is observed empirically and is not guaranteed.
-  \item \textbf{Exact $2\times 2$ Space $\times$ Depth Factorization on \texttt{enwik8} ($258\text{k}$ Params, $32\times$ Corner):} On official \texttt{enwik8} Wikipedia (weight-tied 1-block models trained only at $T=128, D \le 4$ with \texttt{Muon}), \texttt{Looped Llama-3 Naive} fails \emph{both} axes ($3.3201 \to 5.0134$ bpb at $(T{=}1{,}024, D{=}16)$); \texttt{Looped Llama-3 + Geodesic-$\odot$} fixes depth ($2.8946 \to 2.8948$) yet fails space ($3.3991$); \texttt{Looped Cartan-$\SO(4)$ Naive} fixes space ($3.2139 \to 3.1989$) yet explodes in depth ($5.6107$, $\delta_{16} = 950.4$); \textbf{only \texttt{Looped Triple-$\odot$} ($\SO(4)$ + Geodesic-$\odot$ + \texttt{Muon})} improves monotonically across \emph{both} axes simultaneously ($2.9094 \to \mathbf{2.8883}$ bpb at the $32\times$ joint corner, $\Delta = -0.0211$, $\delta_{16}=0.0026$, \textbf{$4.36\times$ lower perplexity} than \texttt{Looped Llama-3 Naive} and $1.42\times$ lower than \texttt{Looped Llama-3 + Geodesic-$\odot$}).
+  \item \textbf{Pointer chasing is solved by construction:} the \texttt{Exact Isometric} arm writes the input permutation as a matrix in an orthonormal frame and applies it $D$ times. Its $100.0\%$ at $D=256$ needs no training and is not evidence about learning.
+  \item \textbf{$A_5$ products:} a model whose matrices are forced into $\SO(4)$, trained at $D\le 4$, scores $99.87\%$ at $D=64$ and $91.21\%$ mean ($94.53\%$ best seed) at $D=256$. The unconstrained baselines first reported ($1.95\%$ MLP, $5.92\%$ $\GL(4)$) had not learned the training depths; fairly trained ones learn them and reach at most $19\%$ at $D=256$ (3 seeds).
+  \item \textbf{Looped byte models on \texttt{enwik8}} ($226\text{k}$--$295\text{k}$ parameters, 300 steps): a gated, renormalised residual update keeps the loss near its $D=4$ value at $D=16$. The $\SO(4)$ model's advantage at long context disappears when attention is given a 128-key window, and an order-5 byte count model ($2.19$ bpb) beats every network.
   \item \textbf{Frontier $31\text{M}$-Parameter GPU Scale-Up on Real \texttt{WikiText-103} (NVIDIA A40, Triton 3.4):} Scaling weight-tied 2-block recurrent cores ($31.37\text{M}$--$32.55\text{M}$ params, $4\times$ fewer block weights than 8-layer untied models) to GPT-2 $50{,}257$-vocab \texttt{WikiText-103} ($T_{\mathrm{train}}=512, D \le 4$, evaluated zero-shot across $T \in \{512\dots 4\text{K}\} \times D \in \{1\dots 16\}$, up to $32$ effective layers): \texttt{Looped Llama-3 Naive} collapses on both axes ($488.66 \to 777.28$ PPL, $\delta_{16}=0.04553$); Spherical Geodesic $\odot$-Gating tightens Banach contraction \textbf{$19.8\times$} ($\delta_{16}=0.00229$--$0.00285$); \textbf{\texttt{Looped Pure $\SO(16)$} ($0\%$ KV, $31.37\text{M}$)} improves across $8\times$ Space ($388.18 \to \mathbf{386.65}$) and dominates $16\times$ joint Space$\times$Depth at \textbf{$390.08$ PPL at $(4\text{K}, D{=}8 = 16\text{L})$} (\textbf{$1.70\times$ lower PPL} than \texttt{Looped Llama-3 Naive} $662.43$ and $1.45\times$ lower than \texttt{Looped Llama-3 Geodesic} $564.42$); and zero-position \textbf{\texttt{Looped 1:1 $\SO(16)$+NoPE}} ($31.96\text{M}$, zero positional encodings) wins the extreme $32\times$ corner $(4\text{K}, D{=}16 = 32\text{L})$ overall at \textbf{$529.52$ PPL} (\textbf{$1.47\times$} lower than Naive $777.28$).
 \end{enumerate}
 \end{abstract}
@@ -51,22 +51,22 @@ Scaling inference-time compute by looping a weight-tied neural block across dept
 \section{Introduction}
 \label{sec:intro}
 
-Sequence models extrapolate along two orthogonal axes at inference time: \textbf{horizontal space} (processing sequences $T \gg T_{\mathrm{train}}$) and \textbf{vertical depth} (applying a weight-tied recurrent block for $D \gg D_{\mathrm{train}}$ test-time thinking iterations \citealp{dehghani2019universal,giannou2023looped,geiping2025scaling}). In our companion studies of horizontal sequence geometry, we showed that Cartan--Dieudonn{\'e} $\SO(k)$ state-space transitions \citep{cartan1938theory} paired with zero-activation Hadamard ($\odot$) MLPs, polar-orthogonal \texttt{Muon} optimization \citep{jordan2024muon}, and zero-position \texttt{NoPE} attention \citep{kazemnejad2023impact} shatter the commutative Illusion of State \citep{merrill2024illusion} and extrapolate monotonically out to $16\times$--$32\times$ unseen context length.
+A looped sequence model can be pushed beyond training along two axes: \textbf{horizontal space} (processing sequences $T \gg T_{\mathrm{train}}$) and \textbf{vertical depth} (applying a weight-tied recurrent block for $D \gg D_{\mathrm{train}}$ test-time thinking iterations \citealp{dehghani2019universal,giannou2023looped,geiping2025scaling}). Our companion study of horizontal sequence length compares Cartan--Dieudonn{\'e} $\SO(k)$ state-space transitions \citep{cartan1938theory} with rotary attention, using the Hadamard ($\odot$) MLP and \texttt{Muon} \citep{jordan2024muon}; there, as here, a sliding window removes most of attention's loss at long context.
 
-Yet the \emph{vertical} axis obeys an equally sharp geometric law that has remained conflated in prior recurrent-depth literature:
+Two elementary facts motivate the depth experiments:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Naive Looped Residuals Diverge:} Iterating $h_{k+1} = h_k + F(h_k)$ with a shared block $F$ compounds any radial spectral mismatch $(1 + \epsilon)^D$, causing catastrophic representation drift beyond $D_{\mathrm{train}}$ whether $F$ is a Transformer \citep{vaswani2017attention,su2024roformer} or an $\SO(k)$ SSM.
-  \item \textbf{Isometric vs.\ Contractive Tension:} Exact algorithmic reasoning (such as $D$-step pointer chasing or Barrington's $\NC$-complete $A_5$ word problem \citealp{barrington1989bounded}) benefits from lossless state transport ($|\lambda| \equiv 1$, zero dissipation across $256$ steps), whereas natural-language next-token prediction benefits from a stable \emph{semantic fixed point} ($|\lambda| < 1$, Banach contraction \citealp{banach1922operations,bai2019deep}) so that extra thinking loops refine predictions without drifting off-manifold.
+  \item Iterating $h_{k+1} = h_k + F(h_k)$ without any normalisation lets the state grow with depth.
+  \item Orthogonal maps keep norms, which suits exact state transport; contractions have a fixed point. Neither property is necessary for stability.
 \end{itemize}
 
-This paper formalizes both regimes in a single spectral framework (Section~\ref{sec:theory}), verifies Regime I ($|\lambda|\equiv 1$) out to $64\times$ unseen reasoning depth ($D=256$, Section~\ref{sec:regime1}), proves an exact $2\times 2$ Space$\times$Depth factorization on real \texttt{enwik8} Wikipedia (Section~\ref{sec:enwik8}), and scales the 2D Space--Depth Extrapolation Law to $31\text{M}$-parameter real \texttt{WikiText-103} \citep{merity2016pointer} models via our fused Triton $\SO(16)$ kernel \citep{tillet2019triton} on an NVIDIA A40 GPU (Section~\ref{sec:gpu31m}).
+Section~\ref{sec:theory} states these facts, Section~\ref{sec:regime1} reports the synthetic tasks, Section~\ref{sec:enwik8} the \texttt{enwik8} runs with their controls, and Section~\ref{sec:gpu31m} the $31\text{M}$-parameter \texttt{WikiText-103} \citep{merity2016pointer} models trained with a Triton $\SO(16)$ kernel \citep{tillet2019triton} on an NVIDIA A40 GPU.
 
-\section{The Two-Regime Vertical $\odot$ Spectral Law}
+\section{Two Sufficient Conditions and a Gate}
 \label{sec:theory}
 
 Consider a weight-tied recurrent-depth model computing $h_k = \Phi(h_{k-1}; x)$ for $k = 1, \dots, D$ iterations, with Jacobian $J_k = \partial \Phi / \partial h_{k-1}$.
 
-\begin{theorem}[Two Sufficient Conditions for Depth Stability]
+\begin{theorem}[Two Sufficient Conditions for Depth Stability; standard]
 \label{thm:two_regime}
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Regime I (isometry).} If $h_k=M_kh_{k-1}$ with every $M_k\in\Orth(d)$, then $\|h_D\|=\|h_0\|$ for all $D$, and a perturbation of $h_0$ is neither amplified nor damped.
@@ -80,7 +80,7 @@ Consider a weight-tied recurrent-depth model computing $h_k = \Phi(h_{k-1}; x)$ 
 
 \noindent\emph{Correction.} The earlier version stated both conditions as \emph{necessary}. Neither is. A snap-to-state update has zero Jacobian almost everywhere and still computes a permutation exactly at any depth (\texttt{errata/checks.py}), and non-contracting maps can converge from the relevant initial points.
 
-\begin{theorem}[Spherical Geodesic $\odot$-Gate on $\sqrt{d}\,S^{d-1}$]
+\begin{proposition}[The Gate of Discovery \#29 Keeps Iterates on $\sqrt{d}\,S^{d-1}$]
 \label{thm:geodesic_gate}
 Let $h_0 = \mathrm{RMSNorm}(E(x))$ be the input embedding anchor \citep{zhang2019root} and let $F$ be any shared sequence-mixing + MLP block. Define the \textbf{Spherical Geodesic $\odot$-Gate} loop update:
 \begin{align}
@@ -90,33 +90,30 @@ Let $h_0 = \mathrm{RMSNorm}(E(x))$ be the input embedding anchor \citep{zhang201
   h_k = \mathrm{RMSNorm}\!\bigl((1 - \alpha_k)\odot h_{k-1} + \alpha_k \odot c_k\bigr). \label{eq:geo_update}
 \end{align}
 Then every iterate satisfies $\|h_k\|_2=\sqrt d$ (with unit RMSNorm gain, and provided the normalised argument is nonzero).
-\end{theorem}
+\end{proposition}
+
+\noindent This is the definition of RMSNorm applied to the last step, nothing more. The update ending in Eq.~\eqref{eq:geo_update} is the gate of Discovery \#29. The Discovery \#22 models use a different one: the block input is a linear map of $[h_{k-1};h_0]$, and the gate reads $[h_{k-1};F(\cdot)]$.
 
 \noindent\emph{Correction.} The earlier version also asserted that the residual $\delta_k=\|h_k-h_{k-1}\|_2/\|h_k\|_2$ decays whenever $F$ is Lipschitz and damped by the gate. That is false: with $\beta=0$, $\alpha=\tfrac12$ and $F$ a plane rotation, $\delta_k$ is the same positive constant for every $k$. The claim that the anchor prevents memory erasure is not proved. Convergence in our experiments is an empirical observation.
 
 
-\begin{theorem}[2D Space--Depth Factorization Principle]
+\begin{remark}[No factorization theorem]
 \label{thm:2d_factor}
-In a looped sequence model evaluated at joint out-of-distribution coordinates $(T, D)$ with $T \gg T_{\mathrm{train}}$ and $D \gg D_{\mathrm{train}}$, horizontal stability and vertical stability factorize cleanly across architectural choices:
-\begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Horizontal Axis ($T$):} Controlled by the sequence mixer---rotary attention (\texttt{RoPE}, \citealp{su2024roformer}) suffers phase drift for $T > T_{\mathrm{train}}$, whereas Cartan--Dieudonn{\'e} $\SO(k)$ mixers and zero-position \texttt{SO(k)+NoPE} hybrids are length-invariant.
-  \item \textbf{Vertical Axis ($D$):} Controlled by the depth update---unconstrained residual looping diverges ($\delta_k \not\to 0$), whereas Spherical Geodesic $\odot$-Gating (Eq.~\eqref{eq:geo_update}) stabilizes depth via Banach contraction.
-\end{itemize}
-Consequently, joint 2D $(T \times D)$ extrapolation succeeds if and only if \emph{both} axes satisfy their respective $\odot$-geometric invariants.
-\end{theorem}
+The earlier version stated, as a theorem without proof, that the sequence mixer alone controls stability in $T$ and the depth update alone controls stability in $D$, and that joint extrapolation succeeds if and only if both are of the stated kind. It is withdrawn. Attention with a 128-key window and the gate extrapolates on both axes in the audit below, and the experiment did not vary one factor at a time.
+\end{remark}
 
-\section{Regime I Verification: $64\times$ Unseen Depth ($D = 256$) in Algorithmic Reasoning}
+\section{Two Synthetic Tasks up to Depth $256$}
 \label{sec:regime1}
 
-We first test Regime I ($|\lambda| \equiv 1$, Discovery \#22) on two exact multi-step reasoning benchmarks trained \emph{strictly} on shallow depths $D \le 4$ (3 seeds each) and evaluated zero-shot up to $D = 256$ ($64\times$ training depth):
+Discovery \#22 uses two synthetic tasks trained \emph{strictly} on shallow depths $D \le 4$ (3 seeds each) and evaluated zero-shot up to $D = 256$ ($64\times$ training depth):
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Unseen Random-Graph Pointer Chasing ($N=12$ nodes):} Given a random permutation graph $P$ and start node $s_0$, compute $P^D(s_0)$ after $D$ recurrent iterations.
-  \item \textbf{Vertical Non-Abelian $A_5$ Alternating Depth:} Given a pair of group elements $(a, b) \in A_5 \times A_5$ ($|A_5|=60$, $\NC$-complete), compute the alternating product $(ab)^{D/2}$ vertically across $D$ weight-tied loops.
+  \item \textbf{Unseen Random-Graph Pointer Chasing ($N=12$ nodes):} Given a random permutation graph $P$ and start node $s_0$, compute $P^D(s_0)$ after $D$ recurrent iterations. The ``exact isometric'' model is given $M=\sum_i q_{P(i)}q_i^{\top}$ for orthonormal $q_i$, so $M^Dq_{s_0}=q_{P^D(s_0)}$ for every $D$: only a 12-way readout is learned, and with the readout set to the frame it is exact without training.
+  \item \textbf{$A_5$ Alternating Product:} Given $(s_0,g_1,g_2)$ in $A_5$ ($|A_5|=60$), compute $s_0g_1g_2g_1\cdots$ ($D$ factors after $s_0$). Because every element of $A_5$ has order $1$, $2$, $3$ or $5$, the answer is periodic in $D$ with period dividing $60$.
 \end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Regime I ($|\lambda|\equiv 1$): $64\times$ Zero-Shot Depth Extrapolation ($D_{\mathrm{train}} \le 4 \to D=256$, Discovery \#22, 3 Seeds).} Only exact unit-circle isometry holds $100.0\%$ on pointer chasing (norm $1.0000$) and $91.21\%$ mean ($94.53\%$ best) on non-abelian $A_5$ at $D=256$.}
+\caption{\textbf{Saved runs, trained at $D\le 4$ (Discovery \#22, 3 seeds).} The first pointer row is a built-in solution. The $\GL(4)$ and MLP $A_5$ rows had not learned $D=1,2$ (about $2\%$; chance $1.7\%$), so they are not evidence about depth; see the text.}
 \label{tab:regime1}
 \vspace{4pt}
 \footnotesize
@@ -131,9 +128,9 @@ Task & Looped Architecture (Trained $D \le 4$) & $D=4$ & $D=16$ & $D=64$ & $D=25
   & Looped Unconstrained $\GL(d)$                             & $99.61\%$ & $37.89\%$ & $9.70\%$  & $8.01\%$  & $1.00\times 10^9$ \\
 \midrule
 \multirow{3}{*}{Non-Abelian $A_5$}
-  & \textbf{Looped Cartan-$\SO(4)$ ($|\lambda|{=}1$)}         & $\mathbf{100.0\%}$ & $\mathbf{100.0\%}$ & $\mathbf{99.87\%}$ & $\mathbf{91.21\%}$ ($\mathbf{94.53\%}$ best) & $1.0000$ \\
-  & Looped Unconstrained $\GL(4)$                             & $20.70\%$ & $10.22\%$ & $6.97\%$  & $5.92\%$  & diverges \\
-  & Looped Residual MLP                                       & $23.83\%$ & $5.53\%$  & $2.08\%$  & $1.95\%$  & diverges \\
+  & \textbf{Looped Cartan-$\SO(4)$ ($|\lambda|{=}1$)}         & $\mathbf{100.0\%}$ & $\mathbf{100.0\%}$ & $\mathbf{99.87\%}$ & $\mathbf{91.21\%}$ ($\mathbf{94.53\%}$ best) & not recorded \\
+  & Looped Unconstrained $\GL(4)$                             & $20.70\%$ & $10.22\%$ & $6.97\%$  & $5.92\%$  & not recorded \\
+  & Looped Residual MLP                                       & $23.83\%$ & $5.53\%$  & $2.08\%$  & $1.95\%$  & not recorded \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -141,20 +138,20 @@ Task & Looped Architecture (Trained $D \le 4$) & $D=4$ & $D=16$ & $D=64$ & $D=25
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_isometric_pointer_a5.pdf}
-  \caption{\textbf{Regime I ($|\lambda|\equiv 1$): $64\times$ Unseen Depth Reasoning (Discovery \#22, 3 Seeds).} (a) On unseen $N=12$ pointer chasing, \texttt{Looped Transformer} ($8.9\%$), $\GL(d)$ ($8.0\%$), and even 5-step polar approximation ($29.3\%$) collapse as norms explode, whereas \texttt{Exact Isometric $\odot$} holds $100.0\%$ to $D=256$ (exact norm $1.0000$). (b) On vertical non-abelian $A_5$, \texttt{Looped Cartan-$\SO(4)$} holds $99.87\%$ at $D=64$ and $91.21\%$ mean ($94.53\%$ best) at $D=256$ versus $1.95\%$ for a looped residual MLP.}
+  \caption{\textbf{Saved runs on the two synthetic tasks (Discovery \#22).} (a) Pointer chasing; the exact isometric curve is a built-in solution. (b) $A_5$; the $\GL(4)$ and MLP curves are from baselines that had not learned the training depths.}
   \label{fig:regime1}
 \end{figure}
 
-Table~\ref{tab:regime1} and Figure~\ref{fig:regime1} are consistent with Theorem~\ref{thm:two_regime}(1): even a 5-step Newton--Schulz polar approximation drifts from $100.0\%$ ($D=16$) to $29.30\%$ ($D=256$) as its tiny residual spectral error compounds to norm ratio $9.87\times 10^8$, which is consistent with isometry helping here; it does not show that isometry is necessary.
+\paragraph{Controls.} Table~\ref{tab:regime1} and Figure~\ref{fig:regime1} show the saved runs. The $\GL(4)$ baseline was trained at learning rate $10^{-2}$ and the $\SO(4)$ model at $2.5\times 10^{-2}$. At $2.5\times 10^{-2}$, $\GL(4)$ reaches $100\%$ at $D=1$ and $99$--$100\%$ at $D=2$ ($75$--$100\%$ at $D=4$); a $3{,}000$-step run does no better in depth. The MLP, given $6{,}000$ steps instead of $750$, reaches $100\%$ at $D\le 4$. These fairer baselines score $15$--$34\%$ at $D=64$ and $0.6$--$19\%$ at $D=256$, against $91.21\%$ for $\SO(4)$: the advantage of the rotation constraint in depth survives, with only these settings tried. $A_5$ is a group of rotations, so an exact solution lies inside the constrained model. The unconstrained pointer arms (\texttt{GL(d)}, NS-5, Transformer) are not given the tied orthonormal frame, and their failure says nothing about what a frame-sharing unconstrained model would do.
 
-\section{Exact $2\times 2$ Space $\times$ Depth Factorization on Official \texttt{enwik8}}
+\section{Looped Byte Models on \texttt{enwik8}}
 \label{sec:enwik8}
 
-To test Theorem~\ref{thm:geodesic_gate} and Theorem~\ref{thm:2d_factor} on real human language, we train four ultra-compact weight-tied 1-block models ($\sim 226\text{k}$--$295\text{k}$ parameters, $d=128$, \texttt{Muon}, 2 seeds) on official \texttt{enwik8} Wikipedia strictly at $T_{\mathrm{train}}=128$ and stochastic depth $D_{\mathrm{train}} \le 4$, then evaluate zero-shot across the entire $4 \times 5$ 2D grid $T \in \{128, 256, 512, 1{,}024\} \times D \in \{1, 2, 4, 8, 16\}$---reaching the \textbf{$32\times$ joint Space$\times$Depth corner $(T{=}1{,}024, D{=}16)$} (Discovery \#22).
+We train four ultra-compact weight-tied 1-block models ($\sim 226\text{k}$--$295\text{k}$ parameters, $d=128$, \texttt{Muon}, 2 seeds) on official \texttt{enwik8} Wikipedia strictly at $T_{\mathrm{train}}=128$ and stochastic depth $D_{\mathrm{train}} \le 4$, then evaluate zero-shot across the entire $4 \times 5$ 2D grid $T \in \{128, 256, 512, 1{,}024\} \times D \in \{1, 2, 4, 8, 16\}$ (Discovery \#22). All four use \texttt{Muon}. The two gated arms are also supervised at every depth $1$--$4$, and the $\SO(4)$ arms use a different MLP from the attention (\texttt{Llama-3}) arms. The tied embedding keeps its $\mathcal N(0,1)$ initialisation.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Exact $2\times 2$ Space $\times$ Depth Factorization on Official \texttt{enwik8} Wikipedia (Discovery \#22, 1-Block Weight-Tied, 2 Seeds, \texttt{Muon}).} Only \texttt{Looped Triple-$\odot$} ($\SO(4)$ + Geodesic-$\odot$ + \texttt{Muon}, $258\text{k}$ params) improves monotonically along \emph{both} axes simultaneously ($4.36\times$ lower PPL than \texttt{Looped Llama-3 Naive} at the $32\times$ corner).}
+\caption{\textbf{Saved \texttt{enwik8} runs (Discovery \#22, one block, 2 seeds, bpb).} Attention is not windowed. \texttt{Triple-$\odot$} is $\SO(4)$ with the gate. $\delta_{16}$ is the absolute step norm $\|h_{16}-h_{15}\|$; ungated states are not renormalised.}
 \label{tab:enwik8_2d}
 \vspace{4pt}
 \footnotesize
@@ -165,7 +162,7 @@ To test Theorem~\ref{thm:geodesic_gate} and Theorem~\ref{thm:2d_factor} on real 
 \texttt{Looped Llama-3 (Naive)}              & $262\text{k}$ & $3.3201$ & $4.9919$ & $3.5759$ & $5.0134$ & $+1.6933$ & $199.40$ \\
 \texttt{Looped Llama-3 + Geodesic-$\odot$}   & $295\text{k}$ & $2.8946$ & $2.8948$ & $3.3980$ & $3.3991$ & $+0.5045$ & $0.0000$ \\
 \texttt{Looped Cartan-$\SO(4)$ (Naive)}      & $226\text{k}$ & $3.2139$ & $5.6121$ & $3.1989$ & $5.6107$ & $+2.3968$ & $950.40$ \\
-\textbf{\texttt{Looped Triple-$\odot$} ($\SO(4)$+Geo)} & $\mathbf{258\text{k}}$ & $\mathbf{2.9094}$ & $\mathbf{2.9092}$ & $\mathbf{2.8886}$ & $\mathbf{2.8883}$ & $\mathbf{-0.0211}$ & $\mathbf{0.0026}$ \\
+\texttt{Looped Triple-$\odot$} ($\SO(4)$+Geo) & $258\text{k}$ & $2.9094$ & $2.9092$ & $2.8886$ & $2.8883$ & $-0.0211$ & $0.0026$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -173,16 +170,30 @@ To test Theorem~\ref{thm:geodesic_gate} and Theorem~\ref{thm:2d_factor} on real 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_enwik8_2d_factorization.pdf}
-  \caption{\textbf{Exact $2\times 2$ Space $\times$ Depth Factorization on \texttt{enwik8} (Discovery \#22, $258\text{k}$ Params).} (a) Across the four corners of the 2D extrapolation grid, \texttt{Llama-3 Naive} fails both axes ($5.013$ bpb), \texttt{Llama-3 Geodesic} fixes depth but fails space ($3.399$), \texttt{SO(4) Naive} fixes space but explodes in depth ($5.611$), and \textbf{\texttt{Looped Triple-$\odot$}} improves monotonically to $2.8883$ bpb at the $32\times$ joint corner ($4.36\times$ lower PPL than Naive Llama-3). (b) Relative step residuals $\delta_k$: Naive loops diverge to $199.4$--$950.4$, while Geodesic-$\odot$ contracts exponentially to $\delta_{16} = 0.0026$.}
+  \caption{\textbf{Saved \texttt{enwik8} runs (Discovery \#22).} (a) Four corners of the grid, attention unwindowed. (b) Absolute step norms; gated and ungated states are on different scales.}
   \label{fig:enwik8_2d}
 \end{figure}
 
-Table~\ref{tab:enwik8_2d} and Figure~\ref{fig:enwik8_2d} exhibit a textbook $2\times 2$ factorial proof of Theorem~\ref{thm:2d_factor}: \texttt{Geodesic-$\odot$} drives vertical drift to $\le 0.0002$ bpb across both mixers, \texttt{Cartan-$\SO(4)$} flips horizontal $8\times$ drift negative ($\Delta_{\mathrm{space}} = -0.0208$ bpb), and their composition \texttt{Looped Triple-$\odot$} achieves $-0.0211$ bpb net \emph{improvement} at the $32\times$ corner ($4.36\times$ lower perplexity than \texttt{Looped Llama-3 Naive}, $1.42\times$ lower than \texttt{Looped Llama-3 + Geodesic-$\odot$}).
+In Table~\ref{tab:enwik8_2d} (plotted in Figure~\ref{fig:enwik8_2d}) the gated attention model is \emph{ahead} of \texttt{Triple-$\odot$} at the training length ($2.8946$ against $2.9094$). The saved $4.36\times$ perplexity ratio compares \texttt{Triple-$\odot$} with the ungated attention model run four times deeper than its training depths; $1.42\times$ is against gated attention without a window. All four models score the same $4{,}096$ bytes at every $T$, so a longer chunk simply gives more context, and a small improvement with $T$ is expected.
+
+\paragraph{Controls (2 seeds; audit runs, scripts not archived).} With the embedding initialised at standard deviation $0.02$ (first loss $7.9$ bpb instead of about $140$), bpb at $(T,D)$ for gated models supervised at every depth:
+\begin{center}\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & $(128,4)$ & $(128,16)$ & $(1024,4)$ & $(1024,16)$ \\
+\midrule
+Attention, unwindowed & $2.43$ & $2.52$ & $3.50$ & $3.57$ \\
+Attention, 128-key window & $2.43$ & $2.52$ & $2.38$ & $2.47$ \\
+$\SO(4)$ & $2.60$ & $2.63$ & $2.57$ & $2.59$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+At the saved initialisation, rerun gated attention with the window scores $2.85$ at $(1024,16)$, against $2.89$ saved for \texttt{Triple-$\odot$}. The gate, not the supervision, gives depth stability: from standard deviation $0.02$, gated models drift by $0.03$--$0.11$ bpb from $D=4$ to $D=16$ with either supervision, and ungated ones by $0.72$--$1.37$. Renormalisation without a gate was not tried. An order-5 byte count model (Witten--Bell, same training bytes) scores $2.19$ bpb on the same bytes, below every network.
 
 \section{Frontier $31\text{M}$-Parameter GPU Scale-Up on Real \texttt{WikiText-103}}
 \label{sec:gpu31m}
 
-To verify whether the 2D Space--Depth Extrapolation Law holds at realistic vocabulary ($V = 50{,}257$ GPT-2 BPE) and parameter scale ($> 30\text{M}$ params), we train four weight-tied 2-block recurrent cores ($d=512$, tied embeddings $25.73\text{M}$ + $2$ shared blocks $\approx 5.6$--$6.8\text{M}$, total $31.37\text{M}$--$32.55\text{M}$ params---$4\times$ fewer block parameters than an untied 8-layer model) on real \texttt{WikiText-103} \citep{merity2016pointer} for $900$ steps ($14.75\text{M}$ tokens, \texttt{Muon}, $T_{\mathrm{train}}=512$, stochastic $D_{\mathrm{train}} \in \{2,3,4\}$) using our vectorized fused Triton $\SO(16)$ kernel \citep{tillet2019triton} on an NVIDIA A40 48\,GB GPU (Discovery \#29). Every model is evaluated zero-shot across the full $4 \times 5$ grid $T \in \{512, 1\text{K}, 2\text{K}, 4\text{K}\} \times D \in \{1, 2, 4, 8, 16\}$---up to \textbf{$32$ effective layers} and the \textbf{$32\times$ joint corner $(4\text{K}, D{=}16)$}.
+To look at looped models at realistic vocabulary ($V = 50{,}257$ GPT-2 BPE) and parameter scale ($> 30\text{M}$ params), we train four weight-tied 2-block recurrent cores ($d=512$, tied embeddings $25.73\text{M}$ + $2$ shared blocks $\approx 5.6$--$6.8\text{M}$, total $31.37\text{M}$--$32.55\text{M}$ params---$4\times$ fewer block parameters than an untied 8-layer model) on real \texttt{WikiText-103} \citep{merity2016pointer} for $900$ steps ($14.75\text{M}$ tokens, \texttt{Muon}, $T_{\mathrm{train}}=512$, stochastic $D_{\mathrm{train}} \in \{2,3,4\}$) using our vectorized fused Triton $\SO(16)$ kernel \citep{tillet2019triton} on an NVIDIA A40 48\,GB GPU (Discovery \#29). Every model is evaluated zero-shot across the full $4 \times 5$ grid $T \in \{512, 1\text{K}, 2\text{K}, 4\text{K}\} \times D \in \{1, 2, 4, 8, 16\}$---up to \textbf{$32$ effective layers} and the \textbf{$32\times$ joint corner $(4\text{K}, D{=}16)$}.
 
 \begin{table}[t]
 \centering
@@ -229,17 +240,20 @@ Table~\ref{tab:gpu31m}, Figure~\ref{fig:gpu31m}, and Figure~\ref{fig:banach31m} 
 We candidly highlight three boundaries of our current recurrent-depth results:
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Weight-Tying Capacity Tax vs.\ Untied Models:} Tying 8 layers into a 2-block recurrent core cuts block parameters $4\times$ ($20.2\text{M} \to 5.6\text{M}$), which yields higher raw perplexity at $14.75\text{M}$ tokens ($388$ PPL) than an untied $46\text{M}$ 8-layer $\SO(16)$ model ($95$ PPL at $10.65\text{M}$ tokens). Closing this gap via deeper training ($100\text{M}+$ tokens) and hybrid Prelude--Core--Coda architectures \citep{geiping2025scaling} is a key next step.
-  \item \textbf{Equilibrium Convergence vs.\ Active Test-Time Gain:} On open-ended language modeling, Geodesic-$\odot$ guarantees \emph{non-degrading} Banach stability at $D=8$--$16$ (and monotonic $-0.0211$ bpb 2D gain on \texttt{enwik8}), whereas large active test-time accuracy \emph{gains} at $D > D_{\mathrm{train}}$ require explicit multi-step reasoning tasks (Section~\ref{sec:regime1}) or verifiable reasoning supervision.
+  \item \textbf{No convergence guarantee:} Nothing here guarantees that the gated loop converges or does not degrade; both are observations over $D\le 16$.
   \item \textbf{Pure $\SO(16)$ Deep-Loop Shift at $D=16$ ($31\text{M}$):} Training strictly at $D \le 4$ kept \texttt{Looped Pure $\SO(16)$} rock-solid to $D=8$ ($390.08$) before shifting at $D=16$ ($572.59$); adding explicit depth-contraction regularization ($\lambda \|\delta_k\|^2$) or wider training loop distributions ($D \in \{2\dots 8\}$) should eliminate this gap.
 \end{enumerate}
 
 \paragraph{Reproducibility.}
-All experiments use deterministic seeds with verified JSON telemetry archived under \texttt{research/testtime\_depth\_extrap\_data.json} (Discovery \#22) and \texttt{research/looped\_30m\_2d\_data.json} (Discovery \#29). All four vector figures are regenerated via \texttt{generate\_figures.py} and every numerical claim is verified verbatim by \texttt{verify\_paper\_numbers.py}.
+The saved results are under \texttt{research/testtime\_depth\_extrap\_data.json} (Discovery \#22) and \texttt{research/looped\_30m\_2d\_data.json} (Discovery \#29). All four vector figures are regenerated via \texttt{generate\_figures.py} and \texttt{verify\_paper\_numbers.py} checks that selected numbers appear in this file.
+
+\section{What Was Corrected in the Discovery \#22 Material}
+Earlier versions claimed a two-regime law in which exact isometry ``unlocks'' reasoning depth; a pointer-chasing result that is in fact built into the model; $A_5$ baselines that had not been trained to the task; a $2\times 2$ factorization from runs that changed supervision together with the gate and the MLP together with the mixer; and that only the $\SO(4)$ gated model is stable on both axes, which does not survive a windowed attention control. The perplexity ratio $4.36\times$ should not be quoted. The statements that remain are Theorem~\ref{thm:two_regime} (standard), Proposition~\ref{thm:geodesic_gate} and Remark~\ref{thm:2d_factor}. Details are in \texttt{ERRATA.md}, entries E583--E590. Discovery \#29 results below have not yet been re-examined; its attention arms are not windowed.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Horizontal context extrapolation and vertical test-time depth obey one unified spectral geometry: \textbf{exact $|\lambda|\equiv 1$ isometry} unlocks $64\times$ unseen reasoning depth ($100.0\%$ pointer chasing and $94.53\%$ best $A_5$ at $D=256$), while \textbf{Spherical Geodesic $\odot$-Gating} paired with \textbf{Cartan--Dieudonn{\'e} $\SO(k)$} (and zero-position \texttt{NoPE}) delivers $19.8\times$ tighter Banach contraction and simultaneous $16\times$--$32\times$ 2D Space$\times$Depth stability from $258\text{k}$ \texttt{enwik8} bytes ($4.36\times$ lower PPL) up to $31\text{M}$-parameter real \texttt{WikiText-103} models on NVIDIA GPUs ($1.70\times$ at $16\times$, $1.47\times$ at $32\times$).
+For Discovery \#22, two limited observations hold: constraining a small group-product model to rotations makes it degrade much more slowly with depth, and a gated, renormalised residual update keeps a small looped byte model's loss nearly flat from depth $4$ to $16$. No unified law or factorization is established. The $31\text{M}$-parameter measurements of Section~\ref{sec:gpu31m} are reported as run and have not yet been re-examined.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -248,7 +262,7 @@ Horizontal context extrapolation and vertical test-time depth obey one unified s
 \section{Experimental Protocol Summary}
 \label{app:details}
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Discovery \#22 (Apple Silicon MPS):} Module 1: $N=12$ unseen pointer chasing, train $D \le 4$, eval $D \in \{1,2,4,8,16,32,64,128,256\}$, 3 seeds; Module 2: vertical $A_5$ alternating depth, train $D \le 4$, eval $D \le 256$, 3 seeds; Module 3: official \texttt{enwik8} 1-block weight-tied ($d=128$, $226\text{k}$--$295\text{k}$ params, \texttt{Muon}, 2 seeds, $T_{\mathrm{train}}=128, D \le 4$, eval $T \in \{128\dots 1{,}024\} \times D \in \{1\dots 16\}$).
+  \item \textbf{Discovery \#22 (Apple Silicon MPS):} Module 1: $N=12$ unseen pointer chasing, train $D \le 4$, eval $D \in \{1,2,4,8,16,32,64,128,256\}$, 3 seeds (AdamW $3\times10^{-3}$, 550 steps); Module 2: $A_5$ alternating product, train $D \le 4$, eval $D \le 256$, 3 seeds, 750 steps, AdamW $2.5\times10^{-2}$ ($\SO(4)$), $10^{-2}$ ($\GL(4)$), $3\times10^{-3}$ (MLP); Module 3: official \texttt{enwik8} 1-block weight-tied ($d=128$, $226\text{k}$--$295\text{k}$ params, \texttt{Muon}, 2 seeds, $T_{\mathrm{train}}=128, D \le 4$, eval $T \in \{128\dots 1{,}024\} \times D \in \{1\dots 16\}$).
   \item \textbf{Discovery \#29 (NVIDIA A40 48\,GB, CUDA 12.8, Triton 3.4):} Weight-tied 2-block recurrent cores ($d=512$, GPT-2 $50{,}257$ BPE, $31.37\text{M}$--$32.55\text{M}$ params), $900$ steps ($14.75\text{M}$ \texttt{WikiText-103} tokens, $B=8\times 4$ accum, $T_{\mathrm{train}}=512$, stochastic $D \in \{2,3,4\}$ with $p=[0.15, 0.25, 0.60]$, \texttt{Muon}), zero-shot evaluated across $T \in \{512, 1\text{K}, 2\text{K}, 4\text{K}\} \times D \in \{1, 2, 4, 8, 16\}$.
 \end{itemize}
 

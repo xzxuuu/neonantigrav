@@ -61,7 +61,7 @@ def make_fig1():
     x = np.arange(len(ds))
     m1 = d22["module1_pointer_chasing"]
     for k, lbl, col, ls, mk, lw in [
-        ("Looped Exact Isometric ⊙ (|λ|=1)", "Exact Isometric $\\odot$ (100% @ 256 · norm=1.0)", C_TEAL,   "-",  "o", 2.7),
+        ("Looped Exact Isometric ⊙ (|λ|=1)", "Exact isometric (built-in solution)", C_TEAL,   "-",  "o", 2.7),
         ("Looped Polar-Approx (NS-5)",        "Polar-Approx NS-5 (29.3% @ 256)",                  C_BLUE,   "--", "s", 2.1),
         ("Looped Transformer (Attn+SwiGLU)",  "Looped Transformer (8.9% @ 256)",                  C_RED,    "-.", "^", 2.1),
         ("Looped Unconstrained GL(d)",        "Unconstrained $GL(d)$ (8.0% @ 256)",               C_ORANGE, ":",  "D", 2.0),
@@ -75,14 +75,14 @@ def make_fig1():
     ax1.set_xlabel("Zero-Shot Thinking Depth $D$ (Trained ONLY $D \\leq 4$)")
     ax1.set_ylabel("Unseen $N=12$ Pointer Acc (%)")
     ax1.set_ylim(-5, 112)
-    ax1.set_title("(a) Pointer Chasing: $64\\times$ Depth Requires Exact $|\\lambda|\\equiv 1$")
+    ax1.set_title("(a) Pointer chasing (exact arm needs no training)")
     ax1.legend(loc="lower left", frameon=True, framealpha=0.94, fontsize=6.6)
 
     m2 = d22["module2_a5_depth"]
     for k, lbl, col, ls, mk, lw in [
         ("Looped Cartan-SO(4) (|λ|=1)", "Looped Cartan-$SO(4)$ (91.2% mean · 94.5% best)", C_TEAL,   "-",  "o", 2.7),
-        ("Looped Unconstrained GL(4)",  "Unconstrained $GL(4)$ (5.9% @ 256)",               C_ORANGE, "--", "D", 2.0),
-        ("Looped Residual MLP",         "Looped Residual MLP (1.9% @ 256)",                 C_RED,    "-.", "^", 2.0),
+        ("Looped Unconstrained GL(4)",  "$GL(4)$, not trained to $D\\leq 2$",               C_ORANGE, "--", "D", 2.0),
+        ("Looped Residual MLP",         "MLP, not trained to $D\\leq 2$",                 C_RED,    "-.", "^", 2.0),
     ]:
         ys = [m2[k]["mean_accs"][D] for D in ds]
         ax2.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.5, linewidth=lw)
@@ -94,7 +94,7 @@ def make_fig1():
     ax2.set_xlabel("Zero-Shot Thinking Depth $D$ on Non-Abelian $A_5$")
     ax2.set_ylabel("Vertical $A_5$ Composition Acc (%)")
     ax2.set_ylim(-5, 112)
-    ax2.set_title("(b) Vertical Barrington $\\mathsf{NC}^1$ $A_5$: $99.9\\%$ @ $D{=}64$, $94.5\\%$ @ $D{=}256$")
+    ax2.set_title("(b) $A_5$ alternating product, saved runs")
     ax2.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), frameon=True, framealpha=0.94, fontsize=6.6)
 
     fig.tight_layout(w_pad=2.4)
@@ -112,31 +112,28 @@ def make_fig2():
     x = np.arange(len(corners))
     w = 0.19
     arms = [
-        ("Looped Triple-⊙ (SO4+Geo+Muon)", "Looped Triple-$\\odot$ (2.888 @ 32×!)", C_TEAL),
-        ("Looped Llama-3 + Geodesic-⊙",    "Llama-3 + Geodesic-$\\odot$ (3.399)",   C_BLUE),
-        ("Looped Llama-3 (Naive)",         "Llama-3 Naive (5.013)",                 C_RED),
-        ("Looped Cartan-SO(4) (Naive)",    "Cartan-$SO(4)$ Naive (5.611)",          C_ORANGE),
+        ("Looped Triple-⊙ (SO4+Geo+Muon)", "$SO(4)$ + gate (2.888 at 1K, D16)", C_TEAL),
+        ("Looped Llama-3 + Geodesic-⊙",    "Attention + gate, unwindowed (3.399)",   C_BLUE),
+        ("Looped Llama-3 (Naive)",         "Attention, no gate (5.013)",                 C_RED),
+        ("Looped Cartan-SO(4) (Naive)",    "$SO(4)$, no gate (5.611)",          C_ORANGE),
     ]
     for ai, (k, lbl, col) in enumerate(arms):
         ys = [m3[k]["corners"][c] for c in corners]
         ax1.bar(x + (ai - 1.5) * w, ys, w, color=col, alpha=0.92, label=lbl)
-    ax1.annotate("4.36× Lower PPL\nvs. Naive Llama-3!", xy=(3 - 1.5 * w, 2.95), xytext=(1.62, 4.45),
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
-                 fontsize=7.3, fontweight="bold", color=C_TEAL)
     ax1.set_xticks(x)
     ax1.set_xticklabels(xlbls)
     ax1.set_ylabel("enwik8 Val Bits-per-Byte (bpb $\\downarrow$)")
     ax1.set_ylim(2.4, 6.05)
-    ax1.set_title("(a) Exact $2\\times 2$ Space $\\times$ Depth Factorization (258k Params)")
+    ax1.set_title("(a) Saved enwik8 grid corners")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.5)
 
     # (b) Step deltas delta_1..delta_16 (log scale)
     ks = np.arange(1, 17)
     for k, lbl, col, ls, mk in [
-        ("Looped Cartan-SO(4) (Naive)",    "Cartan-$SO(4)$ Naive ($\\delta_{16}=950.4$)",   C_ORANGE, "--", "D"),
-        ("Looped Llama-3 (Naive)",         "Llama-3 Naive ($\\delta_{16}=199.4$)",          C_RED,    "-.", "^"),
-        ("Looped Triple-⊙ (SO4+Geo+Muon)", "Looped Triple-$\\odot$ ($\\delta_{16}=0.0026$)",C_TEAL,   "-",  "o"),
-        ("Looped Llama-3 + Geodesic-⊙",    "Llama-3 Geodesic ($\\delta_{16}\\to 0$)",       C_BLUE,   ":",  "s"),
+        ("Looped Cartan-SO(4) (Naive)",    "$SO(4)$, no gate ($\\delta_{16}=950.4$)",   C_ORANGE, "--", "D"),
+        ("Looped Llama-3 (Naive)",         "Attention, no gate ($\\delta_{16}=199.4$)",          C_RED,    "-.", "^"),
+        ("Looped Triple-⊙ (SO4+Geo+Muon)", "$SO(4)$ + gate ($\\delta_{16}=0.0026$)",C_TEAL,   "-",  "o"),
+        ("Looped Llama-3 + Geodesic-⊙",    "Attention + gate",       C_BLUE,   ":",  "s"),
     ]:
         ys = [max(1e-4, v) for v in m3[k]["step_deltas_d1_to_16"]]
         ax2.plot(ks, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=3.8, linewidth=2.1)
@@ -145,7 +142,7 @@ def make_fig2():
     ax2.set_xlabel("Thinking Loop Iteration $k$")
     ax2.set_ylabel("Step Delta $\\delta_k = \\|h_k - h_{k-1}\\|$ (log)")
     ax2.set_ylim(5e-5, 3000)
-    ax2.set_title("(b) Banach Contraction vs. Naive Divergence (enwik8)")
+    ax2.set_title("(b) Step norms (gated states renormalised)")
     ax2.legend(loc="center right", frameon=True, framealpha=0.94, fontsize=6.6)
 
     fig.tight_layout(w_pad=2.4)

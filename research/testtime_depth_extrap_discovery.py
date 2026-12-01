@@ -1,36 +1,32 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #22 — Test-Time Thinking & the 2D Space–Depth Extrapolation Law:
-Exact Isometric Depth (|lambda| = 1) vs. Spherical Geodesic Equilibrium (|lambda| < 1)
-=======================================================================================
-Establishes the vertical (test-time depth) dual of Cartan–Dieudonné SO(4) horizontal length
-extrapolation, uncovering a clean two-regime spectral law governed by the Circumpunct (• ⊥ ○):
+NeonAntigrav Discovery #22 — Weight-Tied Loops at Greater Depth and Longer Context
+==================================================================================
+Corrected (ERRATA.md E583-E590). Earlier header: "Exact Isometric Depth vs. Spherical Geodesic
+Equilibrium", a "two-regime spectral law". There is no law here beyond two textbook sufficient
+conditions: orthogonal maps keep norms, and contractions converge. Neither is necessary, and the
+gate below is not shown to be a contraction.
 
-  Regime I — Reversible / Algorithmic Multi-Hop Reasoning (Exact |lambda| = 1 in Depth):
-    Module 1 — Parallel-Input Random-Graph Pointer Chasing (N=12, 3 Seeds):
-      Given a brand-new unseen random permutation graph P in parallel at step 0 and a start node u,
-      compute P^D(u) via D weight-tied internal thinking steps. Trained ONLY on D in {1..4},
-      evaluated ZERO-SHOT at D in {1, 2, 4, 8, 16, 32, 64, 128, 256} (64x deeper thinking!).
-      Compares:
-        - Looped Transformer (Attention + SwiGLU): collapses past D=4 (~96% -> ~9% @ D=64..256)
-        - Looped Unconstrained GL(d) Operator: spectral radius != 1 -> exponential drift
-        - Looped Polar-Approx (NS-5 on rank-N subspace): polynomial ripple compounds past D=32
-        - Looped Exact Isometric ⊙-Operator (Exact QR Isometry |lambda|=1): 100.0% out to D=256!
+  Module 1 — pointer chasing (N=12, 3 seeds, train D <= 4, test to D=256).
+    The "exact_iso" arm is handed the solution: it writes the input permutation as a matrix in an
+    orthonormal frame and applies it D times. It scores 100% with no training (E583). Only the
+    12-way readout is learned. The other arms are not given the tied orthonormal frame.
 
-    Module 2 — Parallel-Input Non-Abelian A_5 Alternating State-Machine Depth (3 Seeds):
-      Given (s_0, g_1, g_2) in A_5, apply D alternating non-abelian transitions (g_1, g_2, g_1, ...).
-      Trained ONLY on D in {1..4}, tested zero-shot out to D=256 (64x deeper thinking!).
-      Compares Looped Residual MLP vs Looped Unconstrained GL(4) vs Looped Exact Lie SO(4).
+  Module 2 — A5 product s0*g1*g2*g1*g2... (3 seeds, train D <= 4, test to D=256).
+    The answer is periodic in D (period divides 60). The saved MLP and GL(4) baselines did not
+    learn the training depths (about 2% at D=1 and 2), and GL(4) got lr 1e-2 against SO(4)'s 2.5e-2
+    (E584). With that rate, or an MLP trained for 6,000 steps, they learn D <= 2 and still fall to
+    19% or less at D=256, so SO(4)'s better depth behaviour survives (E585, E586).
 
-  Regime II — Convergent / Equilibrium Natural-Language Refinement (|lambda| < 1 in Depth):
-    Module 3 — Real enwik8 Wikipedia 2D (Space T x Depth D) Zero-Shot Extrapolation Grid (MPS, 2 Seeds):
-      2x2 orthogonal factorization of Space Stability (Cartan-SO(4)) x Depth Stability (Spherical
-      Geodesic ⊙-Gate + Anytime Supervision) on 1-block weight-tied LMs (~4x fewer block params),
-      all trained with internal-2D Muon at (T=128, D<=4) and evaluated ZERO-SHOT across the full
-      2D grid T in {128, 256, 512, 1024} x D in {1, 2, 4, 8, 16}, plus Banach contraction norms
-      ||x_{d+1} - x_d||_2 across d=1..16.
+  Module 3 — looped one-block byte models on enwik8 (2 seeds, 300 steps, train T=128, D <= 4).
+    The gated arms also use supervision at every depth; the SO(4) arms also use a different MLP.
+    All four arms use Muon. The tied embedding is initialised N(0,1) (first values 40 to 150 bits
+    per byte). Audit controls: the gate, not the supervision, keeps depth stable; a 128-key window
+    removes most of the attention model's loss at long context and puts it ahead of SO(4) at
+    (T=1024, D=16); an order-5 byte count model (2.19 bpb) beats every network (E587-E589).
 
-Exports verified telemetry to research/testtime_depth_extrap_data.json.
+The code below is unchanged apart from this header, labels in comments and the closing note, so it
+reproduces the saved data. Exports to research/testtime_depth_extrap_data.json.
 """
 
 import json
@@ -581,7 +577,10 @@ def main():
     }
 
     OUT_JSON.write_text(json.dumps(payload, indent=2))
-    print(f"\nSaved verified Discovery #22 telemetry -> {OUT_JSON} (total {payload['total_wall_s']}s)")
+    print(f"\nSaved Discovery #22 results -> {OUT_JSON} (total {payload['total_wall_s']}s)")
+    print("Reading these numbers (ERRATA.md E583-E590): module 1's exact arm needs no training; module 2's")
+    print("MLP and GL(4) baselines do not learn the training depths at these settings; module 3's 'PPL ratio vs")
+    print("naive' compares with a model run deeper than trained, and attention is not windowed at T > 128.")
 
 
 if __name__ == "__main__":

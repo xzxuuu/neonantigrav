@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s; two #16 parts, one #18 part, one #19 part, one #20 part and one #21 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -2242,6 +2242,99 @@ def d21_polar_set_vacuous_bound_and_tuned_adamw():
     assert bpb < best - 0.05
 
 
+def d22_built_in_permutation_baselines_at_chance_and_depth_controls():
+    """E583-E590: the exact pointer chaser needs no training, the A5 baselines had not learned, what the grid compares."""
+    import torch
+    import torch.nn.functional as F
+    import testtime_depth_extrap_discovery as w
+
+    torch.set_num_threads(4)
+    d = json.loads((ROOT / "research/testtime_depth_extrap_data.json").read_text())
+
+    # Untrained, with the readout set to its own frame: 100% at any depth.
+    torch.manual_seed(42)
+    m = w.LoopedPointerOperator(mode="exact_iso", d=48)
+    with torch.no_grad():
+        m.head.weight.copy_(m._orthonormal_frame())
+        for D in (1, 4, 256, 1024):
+            P, u, y = w.gen_pointer_batch(256, D, np.random.default_rng(D))
+            assert bool((m(P, u, D).argmax(-1) == y).all())
+    print("\n[E583] #22 untrained exact-isometric pointer chaser: 100% at D = 1, 4, 256 and 1024")
+
+    # A5: the baselines sat at the "answer s0" rate, i.e. they had not learned the training depths.
+    T = w.build_a5_table()
+    ident = next(g for g in range(60) if all(T[a, g] == a for a in range(60)))
+    same2 = np.mean([T[a, b] == ident for a in range(60) for b in range(60)])
+    same4 = np.mean([T[T[T[a, b], a], b] == ident for a in range(60) for b in range(60)])
+    a5 = d["module2_a5_depth"]
+    for name in ("Looped Residual MLP", "Looped Unconstrained GL(4)"):
+        acc = a5[name]["mean_accs"]
+        print(f"[E584] #22 saved {name}: D=1 {acc['1']}%, D=2 {acc['2']}%, D=4 {acc['4']}% "
+              f"(answering s0 gets {100 * same2:.1f}% at D=2, {100 * same4:.1f}% at D=4)")
+        assert acc["1"] < 3 and acc["2"] < 3 and acc["4"] < 100 * same4 + 1
+
+    # The same GL(4) at the SO(4) arm's learning rate (2.5e-2, not 1e-2) learns, then fails in depth.
+    torch.manual_seed(44)
+    rng = np.random.default_rng(44)
+    m = w.A5DepthModel(mode="gl4")
+    lr = 2.5e-2
+    opt = torch.optim.AdamW(m.parameters(), lr=lr, weight_decay=1e-4)
+    for step in range(1, 751):
+        for g in opt.param_groups:
+            g["lr"] = lr * (0.1 + 0.45 * (1.0 + math.cos(math.pi * step / 750)))
+        D = int(rng.integers(1, 5))
+        s0, g1, g2, y = w.gen_a5_depth_batch(T, 256, D, rng)
+        opt.zero_grad()
+        F.cross_entropy(m(s0, g1, g2, D), y).backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
+    acc = {}
+    with torch.no_grad():
+        for D in (1, 2, 256):
+            s0, g1, g2, y = w.gen_a5_depth_batch(T, 512, D, np.random.default_rng(2000 + 44 * 41 + D))
+            acc[D] = 100 * float((m(s0, g1, g2, D).argmax(-1) == y).float().mean())
+    print(f"[E585] #22 GL(4) at lr 2.5e-2, seed 44: D=1 {acc[1]:.1f}%, D=2 {acc[2]:.1f}%, D=256 {acc[256]:.1f}%")
+    assert acc[1] > 95 and acc[2] > 95 and acc[256] < 40 < a5["Looped Cartan-SO(4) (|λ|=1)"]["mean_accs"]["256"]
+
+    # The alternating product is periodic in D (period divides 60), so D = 256 repeats a shallow answer.
+    s0, g1, g2 = np.arange(60).repeat(3600), np.tile(np.arange(60).repeat(60), 60), np.tile(np.arange(60), 3600)
+    cur, seen = s0.copy(), {}
+    for step in range(64):
+        cur = T[cur, g1 if step % 2 == 0 else g2]
+        seen[step + 1] = cur.copy()
+    assert all((seen[k] == seen[k + 60]).all() for k in (1, 2, 3, 4))
+
+    # enwik8 grid: the gated attention model is ahead at the training length; 4.36x is against the naive arm.
+    e = d["module3_enwik8_2d_grid"]
+    geo, tri = e["Looped Llama-3 + Geodesic-⊙"]["corners"], e["Looped Triple-⊙ (SO4+Geo+Muon)"]["corners"]
+    naive = e["Looped Llama-3 (Naive)"]["corners"]
+    assert geo["in_dist_T128_D4"] < tri["in_dist_T128_D4"]
+    assert round(2 ** (naive["joint_32x_T1024_D16"] - tri["joint_32x_T1024_D16"]), 2) == 4.36
+
+    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    if not path.exists():
+        print("[E589] #22 enwik8 bytes not found; count-model comparison skipped")
+        return
+    raw = path.read_bytes()
+    train, val = raw[:1_750_000], raw[1_750_000:1_750_000 + 4097]  # the script's split and scored bytes
+    tables = [{} for _ in range(6)]
+    for order in range(6):
+        for i in range(order, len(train)):
+            row = tables[order].setdefault(train[i - order:i], {})
+            row[train[i]] = row.get(train[i], 0) + 1
+    bits = 0.0
+    for i in range(1, 4097):
+        p = 1 / 256
+        for order in range(min(i, 5) + 1):  # Witten-Bell interpolation
+            row = tables[order].get(val[i - order:i])
+            if row:
+                p = (row.get(val[i], 0) + len(row) * p) / (sum(row.values()) + len(row))
+        bits -= math.log2(p)
+    best = min(v for r in e.values() for g in r["grid_T_D"].values() for v in g.values())
+    print(f"[E589] #22 order-5 byte count model {bits / 4096:.3f} bpb on the scored bytes; best network cell {best:.3f}")
+    assert bits / 4096 < best - 0.05
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2266,4 +2359,5 @@ if __name__ == "__main__":
     d19_window_counts_causality_and_diagonal_recall()
     d20_scored_bytes_random_angles_and_untrained_rank()
     d21_polar_set_vacuous_bound_and_tuned_adamw()
+    d22_built_in_permutation_baselines_at_chance_and_depth_controls()
     print("\nAll discovery checks hold.")
