@@ -1,47 +1,28 @@
 #!/usr/bin/env python3
 """
-NeonAntigrav Discovery #17 — Shattering the Illusion of State:
-Lie-Algebra SO(k) ⊙-SSMs, Emergent Golden-Ratio Platonic Solids, & Infinite Length
-Generalization on Barrington's NC^1-Complete Word Problem (L = 6 -> L = 1,000)
-==================================================================================
-Directly resolves the Barrington NC^1 barrier exposed in Discovery #16 by comparing
-five sequence-modeling paradigms across the Chomsky–Barrington algebraic hierarchy
-(Abelian Z_31, Solvable S_4, and NC^1-Complete Simple A_5; trained ONLY on L = 6
-and evaluated zero-shot OOD at L = 6, 24, 128, 512, 1000):
+NeonAntigrav Discovery #17 — SO(k) state-space models on group word problems
+============================================================================
+Trains on prefix products of length 6 in Z_31, S_4 and A_5 and tests the final product to length 1,000.
 
-  Module 1 — 5-Paradigm Complexity Showdown (Z_31, S_4, A_5; 3 seeds each):
-    1. Causal Transformer (2L Pure-⊙, from Discovery #16): TC^0 barrier on A_5 (~2% at L>=3).
-    2. Diagonal Complex SSM (Mamba-1 / S4 style, 32 complex modes):
-         100% OOD on Abelian Z_31, DEAD (~2%) on non-abelian S_4 & A_5 ("Illusion of State").
-    3. Standard Nonlinear GRU (d = 64):
-         Learns finite length L = 6, then collapses OOD at L = 24..1000.
-    4. Unconstrained Matrix-State SSM (M(x) in R^{k x k}):
-         Breaks Barrington NC^1 at L = 6 & L = 24, then drifts/explodes at L = 128..1000 (|λ| != 1).
-    5. Circumpunct Lie-Algebra SO(k) ⊙-SSM (M(x) = exp(A(x) - A(x)^T) in SO(k), |λ| === 1):
-         Shatters Barrington's NC^1-complete A_5 wall to 100.0% at L = 6, 24, 128, 512, AND 1,000
-         (166x longer than training!) with only 180 transition floats (SO(3)) or 360 (SO(4))!
+CORRECTED (ERRATA.md E536-E546); the original header claimed more than the runs show.
 
-  Module 2 — Exact Representation-Theoretic Phase Transition (k = 1, 2, 3, 4, 5):
-    Proves the exact minimum faithful SO(k) dimension threshold across 5 seeds:
-      - Z_31: fails k=1, snaps to 100% OOD at k=2 (SO(2) unit circle).
-      - S_4 : fails k=1,2 (abelian), snaps to 100% OOD at k=3 (SO(3) Chiral Octahedron).
-      - A_5 : fails k=1,2, snaps to 100% OOD at k=3 (SO(3) Golden Icosahedron) & 5/5 at k=4 (SO(4),
-              bypassing SO(3)'s RP^3 cut-locus trap!).
+  Module 1: diagonal complex recurrence, GRU, unconstrained matrix recurrence and SO(k) = exp(skew), 3 seeds.
+    Settings differ between models. The diagonal model has an input term and a linear readout and is not Mamba;
+    it fails length 24 even on abelian Z_31. The GRU is undertrained at 1,600 steps. The unconstrained model
+    does not learn the group law. None of the three extrapolated in any setting the audit tried.
+  Module 2: SO(k), k = 1..5, 5 seeds. S_4 and A_5 cannot be represented below k = 3; above that there is no
+    clean threshold (A_5 seeds at >= 95% at L = 1,000: SO(3) 3, SO(4) 1, SO(5) 0). A penalty on the spread of
+    the matrices is used for A_5 SO(3) (lambda = 0.5) and Z_31 SO(2) (0.2).
+  Module 3: for a successful seed, the orbit of a chosen rotation axis. A faithful rotation representation of
+    A_5 in SO(3) is the icosahedral group, so the traces and solid follow from success; a 5-, 3- or 2-fold
+    axis gives 12, 20 or 30 points.
+  Module 4: length curve for ONE chosen run per model (SO(3) seed 137; the others seed 42). Orthogonality
+    keeps the norm, not the accuracy: the plotted SO(4) model falls to 66% at L = 3,000.
 
-  Module 3 — Spontaneous Emergence of Platonic Solids & the Golden Ratio from Random Noise:
-    Audits the learned SO(3) matrices on S_4 and A_5:
-      - Exact homomorphism defect ||M(a)M(b) - M(ab)||_F < 0.001 across all |G|^2 pairs.
-      - Exact character trace spectrum:
-          * S_4 -> Octahedron/Cube: [-1 (9), 0 (8), +1 (6), +3 (1)]
-          * A_5 -> Golden Icosahedron: [-1 (15), -0.618034 (12), 0 (20), +1.618034 (12), +3 (1)]
-      - Exports the 3D orbit coordinates of a learned vertex v0 under all 60 emergent A_5 rotations
-        (forming a literal 3D Platonic Icosahedron/Dodecahedron discovered purely by backprop!).
+Not a Barrington NC^1 barrier: dihedral and cyclic groups of order 60 are harder for the SO(k) model.
+Orthogonal recurrent networks with an exp(skew) parametrisation are published (from memory).
 
-  Module 4 — OOD Length-Decay & Phase-Drift Curve (L = 6 -> 1,000):
-    Directly contrasts GRU vs Unconstrained GL(k) vs Exact Lie-Algebra SO(k) across
-    L in [6, 12, 24, 48, 128, 256, 512, 1000], confirming exact |λ| === 1 infinite horizon.
-
-Exports verified telemetry to research/barrington_so_ssm_data.json.
+Writes research/barrington_so_ssm_data.json.
 """
 
 import itertools
@@ -100,7 +81,7 @@ def make_word_data(mul, seq_len=6, n_samples=4000, seed=42):
 # 1. FIVE SEQUENCE-MODELING PARADIGMS
 # =============================================================================
 class DiagonalComplexSSM(nn.Module):
-    """Mamba-1 / S4-style diagonal commutative complex state-space model (d_c complex modes)."""
+    """Diagonal complex linear recurrence with an input term (d_c modes). Not Mamba or S4 (E541)."""
     def __init__(self, vocab, d_c=32):
         super().__init__()
         self.d_c = d_c
@@ -165,7 +146,7 @@ class UnconstrainedMatrixSSM(nn.Module):
 
 
 class LieSOkOdotSSM(nn.Module):
-    """Exact Circumpunct Lie-Algebra SO(k) SSM: M(x) = exp(A(x) - A(x)^T) in SO(k), |λ| === 1."""
+    """SO(k) recurrence: M(x) = exp((A(x) - A(x)^T) / 2). Orthogonal, so norm-preserving; not therefore exact."""
     def __init__(self, vocab, k=3):
         super().__init__()
         self.vocab = vocab
@@ -321,7 +302,7 @@ def extract_platonic_orbit(Mnp, n_target=12):
 def main():
     t0 = time.perf_counter()
     print("=" * 84)
-    print("NEONANTIGRAV DISCOVERY #17 — SHATTERING THE ILLUSION OF STATE (LIE SO(k) ⊙-SSM)")
+    print("NEONANTIGRAV DISCOVERY #17 — SO(k) STATE-SPACE MODELS ON GROUP WORD PROBLEMS (see ERRATA E536-E546)")
     print("=" * 84)
 
     Z31 = gu.build_Z(31)
@@ -331,7 +312,7 @@ def main():
     seeds3 = [42, 7, 137]
 
     # --- MODULE 1: 5-Paradigm Complexity Showdown (Train L=6 -> OOD L=6, 24, 128, 1000) ---
-    print("\n[Module 1] 5-Paradigm Complexity Showdown (Train L=6 -> Zero-Shot OOD L=6..1,000)...")
+    print("\n[Module 1] Four models, train L=6 -> test L=6..1,000 (settings differ between models)...")
     # Pull verified Discovery #16 Transformer A5 & S4 numbers for direct comparison
     d16 = json.loads((RES / "circumpunct_transformer_data.json").read_text())
     tf_ref = {
@@ -370,7 +351,7 @@ def main():
                   f"L128={mean_accs['128']:5.1f}% L1000={mean_accs['1000']:5.1f}%")
 
     # --- MODULE 2: Sharp Representation-Theoretic Phase Transition (k = 1..5, 5 seeds) ---
-    print("\n[Module 2] Minimum Faithful SO(k) Irrep Phase Transition (k = 1..5, 5 seeds)...")
+    print("\n[Module 2] SO(k) by dimension (k = 1..5, 5 seeds)...")
     seeds5 = [42, 7, 137, 256, 999]
     phase_transition = {}
     best_s4_M, best_a5_M = None, None
@@ -408,7 +389,7 @@ def main():
                   f"mean(L128)={mean_accs['128']:5.1f}% best(L1000)={best_accs['1000']:5.1f}% | min_hom={min(r['hom_err'] for r in runs):.6f}")
 
     # --- MODULE 3: Emergent Platonic Solids (Octahedron S_4 & Golden Icosahedron A_5) ---
-    print("\n[Module 3] Auditing Emergent 3D Platonic Solid Representations in SO(3)...")
+    print("\n[Module 3] Orbit of a chosen rotation axis under a successful SO(3) seed...")
     platonic = {}
     if best_s4_M is not None:
         s4_tr = cluster_traces(best_s4_M)
@@ -419,7 +400,7 @@ def main():
             "exact_theory": [{"trace": -1.0, "count": 9}, {"trace": 0.0, "count": 8}, {"trace": 1.0, "count": 6}, {"trace": 3.0, "count": 1}],
             "solid_3d": s4_orb,
         }
-        print(f"  S4 SO(3) Octahedron: hom={best_s4_hom:.6f} | vertices={s4_orb['n_vertices']} edges={s4_orb['n_edges']} | traces={s4_tr}")
+        print(f"  S4 SO(3), 4-fold axis: hom={best_s4_hom:.6f} | vertices={s4_orb['n_vertices']} edges={s4_orb['n_edges']} | traces={s4_tr}")
     if best_a5_M is not None:
         a5_tr = cluster_traces(best_a5_M)
         a5_orb = extract_platonic_orbit(best_a5_M, n_target=12)
@@ -437,10 +418,10 @@ def main():
             ],
             "solid_3d": a5_orb,
         }
-        print(f"  A5 SO(3) Golden Icosahedron: hom={best_a5_hom:.6f} | vertices={a5_orb['n_vertices']} edges={a5_orb['n_edges']} | traces={a5_tr}")
+        print(f"  A5 SO(3), 5-fold axis: hom={best_a5_hom:.6f} | vertices={a5_orb['n_vertices']} edges={a5_orb['n_edges']} | traces={a5_tr}")
 
     # --- MODULE 4: Fine OOD Length-Decay Curve on A_5 (L = 6 -> 1,000) ---
-    print("\n[Module 4] Fine OOD Length-Decay Curve on Barrington A_5 (L = 6 -> 1,000)...")
+    print("\n[Module 4] Length curve on A_5, one chosen run per model (L = 6 -> 1,000)...")
     fine_lens = [6, 12, 24, 48, 128, 256, 512, 1000]
     ood_curves = {}
     for cid, kind, kw in [
@@ -465,7 +446,8 @@ def main():
         "ood_curves": ood_curves,
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSaved verified Discovery #17 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
+    print("\nRead with ERRATA.md E536-E546: these are chosen seeds, not typical ones.")
+    print(f"Saved Discovery #17 telemetry to {OUT_JSON} in {payload['elapsed_s']:.1f}s!")
 
 
 if __name__ == "__main__":

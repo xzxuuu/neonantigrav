@@ -56,7 +56,7 @@ def save_fig(fig, stem: str):
 
 
 def make_fig1():
-    """Discovery #17: Barrington NC^1 A_5 OOD Extrapolation (L=6->1000) & Emergent Golden Icosahedron."""
+    """Discovery #17: A_5 length curves (chosen runs) & traces of a successful SO(3) seed (ERRATA E536-E546)."""
     d17 = json.loads((RES / "barrington_so_ssm_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.95))
 
@@ -64,11 +64,11 @@ def make_fig1():
     lens = d17["fine_lengths"]
     x = np.arange(len(lens))
     curves = [
-        ("lie_so3",  "Lie $SO(3)$ $\\odot$-SSM (180p · 100% @ 1000)", C_TEAL,   "-",  "o"),
-        ("lie_so4",  "Lie $SO(4)$ $\\odot$-SSM (360p · 100% @ 1000)", C_ORANGE, "--", "s"),
-        ("gl_k4",    "Unconstrained $GL(4)$ ($|\\lambda|\\neq 1$ drift)", C_BLUE,   "-",  "^"),
-        ("diag_ssm", "Diagonal SSM / Mamba-1 (Illusion ~2%)",         C_RED,    ":",  "D"),
-        ("gru",      "Nonlinear GRU ($d=64$, ~1%)",                   C_GRAY,   "-.", "v"),
+        ("lie_so3",  "$SO(3)$, seed 137", C_TEAL,   "-",  "o"),
+        ("lie_so4",  "$SO(4)$, seed 42", C_ORANGE, "--", "s"),
+        ("gl_k4",    "Unconstrained $GL(4)$, seed 42", C_BLUE,   "-",  "^"),
+        ("diag_ssm", "Diagonal recurrence, seed 42",         C_RED,    ":",  "D"),
+        ("gru",      "GRU $d=64$, 1,600 steps, seed 42",                   C_GRAY,   "-.", "v"),
     ]
     for k, lbl, col, ls, mk in curves:
         ys = [d17["ood_curves"][k]["accs"][str(L)] for L in lens]
@@ -77,10 +77,10 @@ def make_fig1():
     ax1.text(0.18, 52, "Train\n$L=6$", color=C_PURPLE, fontsize=7.6, fontweight="bold")
     ax1.set_xticks(x)
     ax1.set_xticklabels([str(L) for L in lens])
-    ax1.set_xlabel("Zero-Shot Evaluation Length $L$ (Trained ONLY on $L=6$)")
-    ax1.set_ylabel("Barrington $\\mathsf{NC}^1$ $A_5$ Acc (%)")
+    ax1.set_xlabel("Evaluation length $L$ (trained on $L=6$)")
+    ax1.set_ylabel("$A_5$ accuracy (%)")
     ax1.set_ylim(-4, 110)
-    ax1.set_title("(a) Barrington $\\mathsf{NC}^1$ $A_5$ Extrapolation ($166\\times$ OOD)")
+    ax1.set_title("(a) $A_5$ length curves, one chosen run each")
     ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), frameon=True, framealpha=0.94, fontsize=7.2)
 
     # (b) Emergent Golden-Ratio Character Trace Spectrum + 3D Icosahedron Inset
@@ -99,7 +99,7 @@ def make_fig1():
     ax2.set_xlabel("Learned Trace $\\mathrm{Tr}(M(g))$ (Exact Theory Below)")
     ax2.set_ylabel("Conjugacy Class Multiplicity")
     ax2.set_ylim(0, 29.5)
-    ax2.set_title("(b) Emergent Golden Ratio ($\\bar{\\phi}=-0.618034$) & Icosahedron")
+    ax2.set_title("(b) Icosahedral traces, successful $SO(3)$ seed")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=7.4)
 
     # Inset: exact 3D projection of the backprop-discovered 12-vertex, 30-edge Golden Icosahedron!

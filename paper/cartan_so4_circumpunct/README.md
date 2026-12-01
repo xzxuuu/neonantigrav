@@ -5,7 +5,7 @@ Complete arXiv / NeurIPS / ICLR-ready LaTeX preprint package synthesizing **Neon
 ## Package Contents
 - `main.tex` — Self-contained LaTeX manuscript (Abstract, Theorems with proofs, Tables, Figures 1–7, candid Limitations & Reproducibility section, and Appendix).
 - `references.bib` — 23 verified BibTeX references (`23/23` cited).
-- `figures/fig1_barrington_platonic.{pdf,png}` — 5-paradigm OOD extrapolation on Barrington's $\mathsf{NC}^1$-complete $A_5$ (`L=6 → 1,000`) & emergent 3D Golden Icosahedron.
+- `figures/fig1_barrington_platonic.{pdf,png}` — length curves on $A_5$ (`L=6 → 1,000`, one chosen run per model) and the icosahedral traces of a successful `SO(3)` seed (see ERRATA E536–E546).
 - `figures/fig2_pareto_s4_mqar.{pdf,png}` — Non-abelian $S_4$ sequential state tracking & the $\odot$ Pareto Frontier (`enwik8` vs. `MQAR`).
 - `figures/fig3_llama3_8x_extrap.{pdf,png}` — Deep-convergence `enwik8` zero-shot context extrapolation & Induction-Sandwich Layer-Placement Law.
 - `figures/fig4_bpe_rank_syntax.{pdf,png}` — Subword BPE-1024 mid-layer rank preservation & mechanistic Layer-0 $\mathrm{SO}(4)$ syntax-rotation anatomy.

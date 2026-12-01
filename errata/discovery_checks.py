@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s; two #16 parts need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s; two #16 parts need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -1747,6 +1747,65 @@ def d16_init_scale_penalty_collapse_and_group_control():
     assert z[1] > 50 and z[2] < 10 and words["A5_2L_gelu"]["summary"]["pos_accs"][2] < 10
 
 
+def d17_selected_seeds_forced_solid_and_baselines():
+    """E536-E546: seed counts, finite horizon of one SO(4) model, the chosen solid, and the order-60 controls."""
+    import torch
+    import barrington_so_ssm_discovery as b
+
+    torch.set_num_threads(4)
+    d = json.loads((ROOT / "research/barrington_so_ssm_data.json").read_text())
+    pt, show = d["phase_transition"], d["showdown"]
+
+    # Saved seeds holding 95% at L = 1,000: no clean step at a minimal dimension, and larger k does worse.
+    held = {(g, k): sum(r["accs"]["1000"] >= 95 for r in v["runs"]) for g in pt for k, v in pt[g].items()}
+    print(f"\n[E536] #17 seeds (of 5) at L=1000: A5 SO3 {held['A5', '3']}, SO4 {held['A5', '4']}, "
+          f"SO5 {held['A5', '5']}; Z31 SO2 {held['Z31', '2']}, SO3 {held['Z31', '3']}")
+    assert (held["A5", "3"], held["A5", "4"], held["A5", "5"]) == (3, 1, 0)
+    assert held["Z31", "2"] == 1 and held["Z31", "3"] == 0 and held["S4", "4"] == 1
+    # The diagonal SSM does not extrapolate even on the abelian group, and the saved GRU is short of 100% there.
+    assert show["Z31"]["diag_ssm"]["mean_accs"]["24"] < 10 and show["Z31"]["gru"]["mean_accs"]["6"] < 90
+    # The unconstrained model never learned the group law, so its fall is not drift of a learned representation.
+    assert min(r["hom_err"] for r in show["A5"]["gl_ssm"]["runs"]) > 1
+
+    A5, _ = b.gu.build_A5_with_projectors()
+    D30 = np.array([[((x % 30 + (-(y % 30) if x // 30 else y % 30)) % 30) + 30 * ((x // 30) ^ (y // 30))
+                     for y in range(60)] for x in range(60)])
+
+    # The same seed (42) the figure used for the baselines is at chance for SO(3); seed 137 reproduces exactly.
+    r42, _ = b.train_paradigm("lie_so", A5, k=3, lam=0.5, steps=2400, seed=42, lengths=(6, 1000))
+    r137, M = b.train_paradigm("lie_so", A5, k=3, lam=0.5, steps=2400, seed=137, lengths=(6, 1000))
+    print(f"[E536] #17 A5 SO(3) at L=6: seed 42 {r42['accs']['6']}%, seed 137 {r137['accs']['6']}%")
+    assert r42["accs"]["6"] < 10 and r137["accs"]["1000"] > 99
+
+    # Orthogonality is not a horizon: the SO(4) seed behind "100% at 1,000" decays at 3,000 and 10,000.
+    r4, _ = b.train_paradigm("lie_so", A5, k=4, steps=2400, seed=42, lengths=(1000, 3000, 10000))
+    print(f"[E537] #17 A5 SO(4) seed 42: {r4['accs']}")
+    assert r4["accs"]["1000"] > 99 and r4["accs"]["3000"] < 90 and r4["accs"]["10000"] < 30
+
+    # The solid is picked by the axis that is orbited: 12, 20 or 30 points from the same matrices.
+    traces = np.trace(M, axis1=1, axis2=2)
+    sizes = []
+    for target in (1.618034, 0.0, -1.0):
+        w, v = np.linalg.eig(M[int(np.argmin(np.abs(traces - target)))])
+        axis = np.real(v[:, int(np.argmin(np.abs(w - 1)))])
+        axis /= np.linalg.norm(axis)
+        pts = []
+        for g in range(60):
+            p = M[g] @ axis
+            if all(np.linalg.norm(p - q) > 0.15 for q in pts):
+                pts.append(p)
+        sizes.append(len(pts))
+    print(f"[E539] #17 orbit sizes of a 5-, 3- and 2-fold axis: {sizes}")
+    assert sizes == [12, 20, 30]
+    five = traces[np.abs(traces - (1 - 5 ** 0.5) / 2) < 0.05]
+    assert np.abs(five - (1 - 5 ** 0.5) / 2).max() > 1e-4 > abs(five.mean() - (1 - 5 ** 0.5) / 2) * 100
+
+    # A solvable group of order 60 is harder for this model than A5.
+    r, _ = b.train_paradigm("lie_so", D30, k=3, lam=0.5, steps=2400, seed=137, lengths=(6,))
+    print(f"[E544] #17 dihedral group of order 60 in SO(3), L=6: {r['accs']['6']}%")
+    assert r["accs"]["6"] < 80
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -1766,4 +1825,5 @@ if __name__ == "__main__":
     d14_roundoff_convergence_and_causality()
     d15_penalty_small_models_and_degree4()
     d16_init_scale_penalty_collapse_and_group_control()
+    d17_selected_seeds_forced_solid_and_baselines()
     print("\nAll discovery checks hold.")

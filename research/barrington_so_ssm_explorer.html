@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Discovery #17 · Shattering the Illusion of State (Lie SO(k) ⊙-SSM)</title>
+<title>Discovery #17 · SO(k) state-space models on group word problems</title>
 <style>
   :root {
     --bg: #070911;
@@ -109,8 +109,8 @@
     <div class="brand">
       <div class="glyph" aria-hidden="true">⊙</div>
       <div>
-        <h1>Discovery #17 · Shattering the Illusion of State (Lie SO(k) ⊙-SSM)</h1>
-        <div class="sub">Barrington's NC¹-Complete A₅ Solved to L = 1,000 (166× OOD) · Spontaneous Emergence of Golden-Ratio Platonic Solids from Random Noise</div>
+        <h1>Discovery #17 · SO(k) state-space models on group word problems</h1>
+        <div class="sub">Trained on products of length 6, tested to L = 1,000 · some seeds learn a representation of the group</div>
       </div>
     </div>
     <div class="actions">
@@ -119,12 +119,16 @@
     </div>
   </header>
 
+  <div class="banner" id="correction" style="display:block; font-size:0.85rem;">
+    <strong>Correction (ERRATA E536–E546).</strong> The 100% results at L = 1,000 are chosen seeds. Seeds of 5 with at least 95% there on A₅: SO(3) 3, SO(4) 1, SO(5) 0; the plotted SO(4) model falls to 66% at L = 3,000. Over 10 starts SO(3) learns A₅ in 4 with the script's undisclosed spread penalty and 3 without; the rest stay at chance. A faithful 3D rotation representation of A₅ must be the icosahedral group, so the golden ratio and solid follow from solving the task, and the 12 vertices come from the axis the analysis orbits (other axes give 20 or 30). The GRU was undertrained (larger and longer it reaches 99.8% at L = 6, still without extrapolating). The diagonal model is not Mamba and fails length 24 even on abelian ℤ₃₁. The unconstrained model had different settings and never learned the group law; none of 26 runs exceeded 40% at L = 128. This is not a Barrington NC¹ barrier: dihedral and cyclic groups of order 60 are harder for the SO(k) model than A₅. Models have 1,140 parameters, not 180. What holds: solved SO(3) seeds stay at 100% far past training (checked to L = 100,000).
+  </div>
+
   <div class="banner">
     <div>
-      <div class="banner-eq">S_t = S_{t−1} · exp(A(x_t) − A(x_t)ᵀ) ∈ SO(k) &nbsp; [|λ| ≡ 1 on ○] &nbsp;→&nbsp; 180 Floats → 100.0% OOD @ L = 1,000!</div>
+      <div class="banner-eq">S_t = S_{t−1} · exp(A(x_t) − A(x_t)ᵀ) ∈ SO(k) &nbsp; [orthogonal state] &nbsp;→&nbsp; 100% at L = 1,000 on 3 of 5 seeds (SO(3), A₅)</div>
       <div class="banner-sub" id="bannerMeta">Loading verified Barrington NC¹ &amp; Platonic SO(3) telemetry...</div>
     </div>
-    <div class="tag" id="timeBadge">Verified JSON</div>
+    <div class="tag" id="timeBadge">Saved JSON</div>
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -132,21 +136,21 @@
   <div class="grid2">
     <section class="card">
       <div class="card-hd">
-        <h2>1. Zero-Shot OOD Extrapolation on Barrington NC¹ A₅ (L = 6 → 1,000)</h2>
-        <span class="tag">166× Training Length · 100.0%</span>
+        <h2>1. Length extrapolation on A₅, one chosen run per model (L = 6 → 1,000)</h2>
+        <span class="tag">chosen seeds</span>
       </div>
-      <p class="desc">Trained ONLY on L=6 sequences of simple non-solvable A₅. Diagonal Mamba-1 SSM, GRU, and fixed-depth Transformers fail (~2%). Unconstrained GL(4) collapses after L=48 (|λ|≠1). Exact Lie SO(3) (180p) &amp; SO(4) (360p) stay 100.0% all the way to L=1,000.</p>
+      <p class="desc">Trained on L=6. SO(3) is seed 137 (seed 42, used for the others, is at chance); SO(4) is seed 42, its only seed of 5 above 95% at L=1,000. The diagonal model and the 1,600-step GRU stay at chance; the unconstrained GL(4) learns L=6 but does not extrapolate.</p>
       <canvas id="c1"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>2. Exact Representation-Theoretic Phase Transition (SO(k), k=1..5)</h2>
-        <span class="tag">Min Faithful Irrep Law</span>
+        <h2>2. SO(k) by dimension, k = 1..5</h2>
+        <span class="tag">5 seeds</span>
       </div>
-      <p class="desc">Zero-shot OOD accuracy (5 seeds) snaps sharply at the exact minimal faithful orthogonal representation dimension: ℤ₃₁ at SO(2) (31p), S₄ at SO(3) (72p, Octahedron), and A₅ at SO(3) (180p, Golden Icosahedron) / SO(4).</p>
+      <p class="desc">S₄ and A₅ cannot be represented below SO(3), and they fail there. Above that there is no clean step: SO(5) fails on A₅, ℤ₃₁ fails in SO(3), and the default view shows only the best of 5 seeds. Switch to the mean to include the others.</p>
       <div class="ctrl-row" id="p2Ctrl">
-        <button class="pill active" data-m="best1000">Peak L=1,000 Acc (%)</button>
+        <button class="pill active" data-m="best1000">Best of 5 at L=1,000 (%)</button>
         <button class="pill" data-m="mean128">Mean L=128 Acc (5 Seeds)</button>
       </div>
       <canvas id="c2"></canvas>
@@ -154,23 +158,23 @@
 
     <section class="card">
       <div class="card-hd">
-        <h2>3. Live 3D Platonic Solid Discovered Purely by Backpropagation</h2>
+        <h2>3. Orbit of a rotation axis under a learned representation</h2>
         <span class="tag" id="solidTag">12 Vertices · 30 Edges</span>
       </div>
-      <p class="desc">Orbit of a single learned rotation axis under the trained SO(3) matrices (started from random Gaussian noise!). On A₅, backprop births a literal 12-vertex, 30-edge Golden Icosahedron; on S₄, a 6-vertex, 12-edge Octahedron.</p>
+      <p class="desc">The lowest-defect successful seed. A faithful rotation representation of A₅ is the icosahedral group, so this follows from solving the task. The analysis chose a 5-fold axis (12 points); a 3-fold or 2-fold axis gives 20 or 30. For S₄ it chose a 4-fold axis (6 points).</p>
       <div class="ctrl-row" id="p3Ctrl">
-        <button class="pill active" data-s="A5_icosahedron">A₅ Golden Icosahedron (12V, 30E)</button>
-        <button class="pill" data-s="S4_octahedron">S₄ Chiral Octahedron (6V, 12E)</button>
+        <button class="pill active" data-s="A5_icosahedron">A₅: 5-fold axis (12V, 30E)</button>
+        <button class="pill" data-s="S4_octahedron">S₄: 4-fold axis (6V, 12E)</button>
       </div>
       <canvas id="c3"></canvas>
     </section>
 
     <section class="card">
       <div class="card-hd">
-        <h2>4. Spontaneous Golden Ratio φ = 1.618034 in Learned SO(3) Traces</h2>
+        <h2>4. Traces of the learned SO(3) matrices</h2>
         <span class="tag">hom_err = 0.000803</span>
       </div>
-      <p class="desc">Character trace spectrum Tr(M(g)) across all 60 learned A₅ SO(3) matrices vs. exact icosahedral irrep theory: −1 (15×), φ̄ = −0.618034 (12×), 0 (20×), φ = +1.618034 (12×), +3 (1×) — matching φ̄ to 6 significant figures.</p>
+      <p class="desc">Character trace spectrum Tr(M(g)) across all 60 learned A₅ SO(3) matrices vs. the icosahedral character: −1 (15×), φ̄ = −0.618034 (12×), 0 (20×), φ = +1.618034 (12×), +3 (1×) — the values any faithful 3D rotation representation has. Bars show cluster means; single traces are off by up to 4·10⁻⁴.</p>
       <div class="ctrl-row" id="p4Ctrl">
         <button class="pill active" data-s="A5_icosahedron">A₅ Golden Icosahedron Traces</button>
         <button class="pill" data-s="S4_octahedron">S₄ Octahedron Traces</button>
@@ -181,7 +185,7 @@
 
   <section class="card">
     <div class="card-hd">
-      <h2>5. Full 5-Paradigm × 3-Algebra Complexity Table (Train L=6, Zero-Shot OOD, 3 Seeds)</h2>
+      <h2>5. Four models × three groups (trained at L=6, mean of 3 seeds; settings differ between models)</h2>
       <span class="tag">barrington_so_ssm_data.json</span>
     </div>
     <div style="overflow-x:auto;">
@@ -246,35 +250,35 @@
     const s4p = D.platonic_emergence.S4_octahedron;
     const items = [
       {
-        lbl: "Barrington NC¹ A₅ @ L = 1,000",
-        val: "100.0%",
+        lbl: "A₅ SO(3) seeds ≥95% at L = 1,000",
+        val: "3 of 5",
         cls: "ok",
-        note: `Lie SO(3) (180 floats) & SO(4) (360 floats) vs Mamba 0.8% / GRU 0.8% / GL(4) 5.0%`
+        note: `SO(4): 1 of 5 · SO(5): 0 of 5 · the other models: none`
       },
       {
-        lbl: "Emergent Golden Ratio φ̄ / φ",
+        lbl: "Mean learned trace near φ̄",
         val: `${a5p.traces[1].trace.toFixed(6)}`,
         cls: "gold",
-        note: `Exact −0.618034 (6 sig figs!) & +${a5p.traces[3].trace.toFixed(5)} · hom_err = ${a5p.hom_err}`
+        note: `Forced by the group's character · other cluster ${a5p.traces[3].trace.toFixed(5)} · hom_err = ${a5p.hom_err}`
       },
       {
-        lbl: "Backprop-Discovered 3D Solids",
+        lbl: "Orbit points shown",
         val: `12V/30E · 6V/12E`,
         cls: "acc",
-        note: `A₅ → exact Golden Icosahedron; S₄ → exact Octahedron (hom = ${s4p.hom_err})`
+        note: `Chosen axes: icosahedron (A₅), octahedron (S₄, hom = ${s4p.hom_err})`
       },
       {
-        lbl: "Illusion of State (Diagonal SSM)",
-        val: `100% → 1.9%`,
+        lbl: "Diagonal SSM at L = 6",
+        val: `ℤ₃₁ 100% · A₅ 1.9%`,
         cls: "bad",
-        note: `Mamba-1 solves Abelian ℤ₃₁ (L=6) but collapses on S₄ (11.3%) & A₅ (1.9%)`
+        note: `On ℤ₃₁ it falls to 5.6% at L=24; S₄ 11.3% at L=6`
       }
     ];
     document.getElementById("kpiStrip").innerHTML = items.map(i => `
       <div class="kpi"><div class="lbl">${i.lbl}</div><div class="val ${i.cls}">${i.val}</div><div class="note">${i.note}</div></div>`).join("");
     document.getElementById("bannerMeta").textContent =
-      `5 Paradigms × 3 Algebras (ℤ₃₁, S₄, A₅) · 5-seed SO(k) phase transition · L=6 train → L=1,000 OOD · ${D.elapsed_s}s run`;
-    document.getElementById("timeBadge").textContent = `Verified · ${D.elapsed_s}s`;
+      `4 models × 3 groups (ℤ₃₁, S₄, A₅) · 5-seed SO(k) sweep · trained at L=6 · ${D.elapsed_s}s run`;
+    document.getElementById("timeBadge").textContent = `Saved run · ${D.elapsed_s}s`;
   }
 
   function drawP1(){
@@ -282,7 +286,7 @@
     const pad = { l: 46, r: 16, t: 22, b: 36 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
     const fg = cvVar("--text"), mut = cvVar("--muted");
-    axes(ctx, pad, w, h, "Zero-Shot Evaluation Sequence Length L (Trained ONLY on L = 6!)", "A₅ Word-Problem Acc (%)");
+    axes(ctx, pad, w, h, "Evaluation length L (trained on L = 6)", "A₅ Word-Problem Acc (%)");
 
     const lens = D.fine_lengths;
     const xOf = i => pad.l + (i / (lens.length - 1)) * pw;
@@ -294,11 +298,11 @@
     ctx.setLineDash([]);
 
     const lines = [
-      { k: "lie_so3",  l: "Lie SO(3) ⊙-SSM (180p · 100% @ 1000!)", c: cvVar("--teal"), d: [] },
-      { k: "lie_so4",  l: "Lie SO(4) ⊙-SSM (360p · 100% @ 1000!)", c: cvVar("--gold"), d: [6,4] },
-      { k: "gl_k4",    l: "Unconstrained GL(4) (|λ|≠1 drift)",     c: cvVar("--accent"), d: [] },
-      { k: "diag_ssm", l: "Diagonal SSM / Mamba-1 (Illusion ~2%)", c: cvVar("--rose"), d: [4,3] },
-      { k: "gru",      l: "Nonlinear GRU d=64 (~1%)",              c: "#64748b", d: [2,3] },
+      { k: "lie_so3",  l: "SO(3), seed 137", c: cvVar("--teal"), d: [] },
+      { k: "lie_so4",  l: "SO(4), seed 42", c: cvVar("--gold"), d: [6,4] },
+      { k: "gl_k4",    l: "Unconstrained GL(4), seed 42",     c: cvVar("--accent"), d: [] },
+      { k: "diag_ssm", l: "Diagonal SSM, seed 42", c: cvVar("--rose"), d: [4,3] },
+      { k: "gru",      l: "GRU d=64, 1,600 steps, seed 42",              c: "#64748b", d: [2,3] },
     ];
     lines.forEach(ln => {
       const accs = D.ood_curves[ln.k].accs;
@@ -346,9 +350,9 @@
     const yOf = v => pad.t + (1 - v / 106) * ph;
 
     const series = [
-      { a: "Z31", l: "ℤ₃₁ (Abelian · min k=2, 31p)",   c: cvVar("--accent"), ks: [1, 2, 3] },
-      { a: "S4",  l: "S₄ (Octahedron · min k=3, 72p)", c: cvVar("--teal"),   ks: [1, 2, 3, 4] },
-      { a: "A5",  l: "A₅ (Icosahedron · min k=3, 180p)", c: cvVar("--gold"), ks: [1, 2, 3, 4, 5] },
+      { a: "Z31", l: "ℤ₃₁ (can be represented from k=2)",   c: cvVar("--accent"), ks: [1, 2, 3] },
+      { a: "S4",  l: "S₄ (from k=3)", c: cvVar("--teal"),   ks: [1, 2, 3, 4] },
+      { a: "A5",  l: "A₅ (from k=3)", c: cvVar("--gold"), ks: [1, 2, 3, 4, 5] },
     ];
     series.forEach(s => {
       ctx.strokeStyle = s.c; ctx.lineWidth = 2.5;
@@ -438,9 +442,9 @@
     // Right-side telemetry readout
     const tx = w * 0.72, ty = 42;
     ctx.fillStyle = cvVar("--text"); ctx.font = "bold 11.5px monospace"; ctx.textAlign = "left";
-    ctx.fillText(solidKey === "A5_icosahedron" ? "EMERGENT A₅" : "EMERGENT S₄", tx, ty);
+    ctx.fillText(solidKey === "A5_icosahedron" ? "LEARNED A₅" : "LEARNED S₄", tx, ty);
     ctx.font = "10.5px monospace"; ctx.fillStyle = cvVar("--muted");
-    ctx.fillText(solidKey === "A5_icosahedron" ? "Golden Icosahedron" : "Chiral Octahedron", tx, ty + 18);
+    ctx.fillText(solidKey === "A5_icosahedron" ? "Icosahedron" : "Octahedron", tx, ty + 18);
     ctx.fillText(`Vertices : ${solid.n_vertices}`, tx, ty + 46);
     ctx.fillText(`Edges    : ${solid.n_edges}`, tx, ty + 64);
     ctx.fillText(`Edge len : ${solid.min_edge_len.toFixed(3)}`, tx, ty + 82);
@@ -449,8 +453,8 @@
     ctx.fillStyle = cvVar("--gold");
     ctx.fillText(`|λ| − 1  : 0.000000`, tx, ty + 122);
     ctx.fillStyle = cvVar("--muted");
-    ctx.fillText(`Init: N(0, 0.9²) noise`, tx, ty + 150);
-    ctx.fillText(`Zero geometry prior!`, tx, ty + 168);
+    ctx.fillText(`Init: N(0, 0.9²)`, tx, ty + 150);
+    ctx.fillText(`Chosen seed and axis`, tx, ty + 168);
   }
 
   function drawP4(){
@@ -491,7 +495,7 @@
     ctx.fillText("Exact Group Theory", w - 181, 21);
     ctx.fillStyle = traceKey === "A5_icosahedron" ? cvVar("--gold") : cvVar("--teal");
     ctx.fillRect(w - 196, 27, 10, 10);
-    ctx.fillStyle = fg; ctx.fillText("Learned by Backprop", w - 181, 36);
+    ctx.fillStyle = fg; ctx.fillText("Learned (chosen seed)", w - 181, 36);
   }
 
   function renderTable(){
@@ -502,7 +506,7 @@
         const cls = s.mean_accs["128"] >= 85 ? "ok" : (s.mean_accs["128"] < 15 ? "bad" : "gold");
         rows.push(`<tr>
           <td class="mono"><strong>${a}</strong></td>
-          <td>${s.label}</td>
+          <td>${({diag_ssm:"Diagonal complex SSM",gru:"GRU (d=64)",gl_ssm:"Unconstrained matrix",lie_so:"SO(k)"})[p]}</td>
           <td class="mono">${s.k}</td>
           <td class="mono">${s.mean_accs["6"].toFixed(1)}%</td>
           <td class="mono">${s.mean_accs["24"].toFixed(1)}%</td>
