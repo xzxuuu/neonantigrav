@@ -1,0 +1,116 @@
+# Discovery audit: accuracy before and after (#01–#25)
+
+**Scope.** Discoveries #01–#25 only. **#26–#50 are not audited and are excluded from every number here.** `research/TRIAGE.md` has only a first-pass reading of them, and some looked badly wrong there. Written 2026-12-01 at commit `c77442e`, from the audit records (`ERRATA.md` “Discovery audit”, E416–E610), `research/TRIAGE.md`, and the cards in `app.js` before (`origin/main`, `1c67e0d`) and after. No audit was redone and no GPU work was run.
+
+## How accuracy is scored
+
+The unit is a **headline claim**: the three metric tiles each card showed before the audit, 75 in all. They are a fixed set that was not chosen after seeing the results. Each is marked:
+
+- **H (held)** — stands essentially as worded. Counts 1.
+- **N (narrowed)** — a number or a direction survives, but the factor, scope, comparison or reading changed materially. Counts ½.
+- **W (withdrawn)** — what the tile was there to assert does not stand, even if the number in it was computed correctly. Counts 0.
+
+Where a tile’s main point was a margin over a baseline and the margin was withdrawn, it is W; where it led with the model’s own figure and added the ratio, it is N. One held tile (#01’s third) is a citation, not a research result.
+
+**These marks are a judgment, not a measurement.** They were assigned by one reader of the audit records, after the audits, and not independently checked. The ½ for N is arbitrary; read H/N/W counts first. Tiles do not carry every claim: card text, titles, scripts and manuscripts held more, which is why the errata counts are higher. A true result can appear only in the text (#03’s does), so 0/3 does not mean nothing survives.
+
+## Totals
+
+| | Before (old tiles, judged against the audit) |
+|---|---|
+| Held | **10 of 75** |
+| Narrowed | **29 of 75** |
+| Withdrawn | **36 of 75** |
+| Score (H + ½N) | 24.5 of 75 |
+
+- By discovery: 4 scored 0 of 3, 14 scored ½–1, 4 scored 1½, and 3 scored 2 or more.
+- 195 errata entries (E416–E610) over the 25, 4 to 13 each. An entry is a corrected or qualified claim; the count is not a count of false claims.
+- 23 of 25 card titles were changed (all but #01 and #12).
+- All 25 cards now carry a correction note.
+
+**After.** The cards now state the narrowed or surviving versions, and the audits record no headline claim they left standing that they know to be false. That is all “after” means. It is **not** a score of 100%: nobody has independently reviewed the corrected text, this summary did not re-verify card numbers one by one, and the underlying research is no better than before. The last column of the second table lists what is still untested.
+
+## Score per discovery
+
+| # | Topic | Tiles 1–3 | Score before | H/N/W | Errata entries |
+|---|---|---|---|---|---|
+| 01 | Gaussian primes, persistent homology | N W H | 1.5/3 | 1/1/1 | 4 |
+| 02 | Grokking geometry, ℤ₃₁ | W H W | 1/3 | 1/0/2 | 4 |
+| 03 | Grokking geometry, S₄ and D₁₆ | W W W | 0/3 | 0/0/3 | 5 |
+| 04 | Entropy-gradient intervention | N N H | 2/3 | 1/2/0 | 7 |
+| 05 | Moufang loop, octonion tables | N W H | 1.5/3 | 1/1/1 | 7 |
+| 06 | Two-matrix bilinear readout | H N H | 2.5/3 | 2/1/0 | 8 |
+| 07 | Entropy term + readout, A₅, Transformer | N N N | 1.5/3 | 0/3/0 | 13 |
+| 08 | LLL swap orders | N N W | 1/3 | 0/2/1 | 7 |
+| 09 | Toric-code threshold, winding | W W W | 0/3 | 0/0/3 | 9 |
+| 10 | E₈ quantisation, enwik8 | W W W | 0/3 | 0/0/3 | 9 |
+| 11 | Magic, Krylov, spectra | N W W | 0.5/3 | 0/1/2 | 7 |
+| 12 | Ricci curvature, Kuramoto | W W W | 0/3 | 0/0/3 | 8 |
+| 13 | Community webs, lattice game, flocks | N N W | 1/3 | 0/2/1 | 8 |
+| 14 | Black-hole quasinormal modes | H W W | 1/3 | 1/0/2 | 8 |
+| 15 | Rényi-2 penalty, small bilinear models | N N N | 1.5/3 | 0/3/0 | 8 |
+| 16 | Bilinear byte models, rank penalty | W N N | 1/3 | 0/2/1 | 8 |
+| 17 | SO(k) models on group words | N W W | 0.5/3 | 0/1/2 | 11 |
+| 18 | SO(4) mixer: enwik8, recall, S₄ | W N N | 1/3 | 0/2/1 | 10 |
+| 19 | Longer windows, layer order | W W N | 0.5/3 | 0/1/2 | 9 |
+| 20 | BPE-1024 models, Layer-0 anatomy | N W N | 1/3 | 0/2/1 | 8 |
+| 21 | Muon, Fisher–Rao lengths | W N W | 0.5/3 | 0/1/2 | 9 |
+| 22 | Looped models at depth and length | W H W | 1/3 | 1/0/2 | 8 |
+| 23 | Triton SO(4) kernel, 50M models | N W W | 0.5/3 | 0/1/2 | 6 |
+| 24 | Block size and recall | H H N | 2.5/3 | 2/1/0 | 6 |
+| 25 | SO(k) kernels, 46M models, <BOS> | N N W | 1/3 | 0/2/1 | 8 |
+
+## Before and after, per discovery
+
+“Claimed” lists the three old tiles in order. “Card now” and “Survives” are shortened from the cards and ERRATA; go there for conditions and seed counts.
+
+| # | Claimed before | Accurate before | Card states now | Survives | Still untested |
+|---|---|---|---|---|---|
+| **01** | sieve null explains the gap (|z|≤1.7); all 6 H₁ metrics explained; OpenAI/Lean 2026 citation | 1.5/3 | about −2σ against a symmetric parity null; √10 reach 1,024.4 | H₁ statistics reproduce; small-step reaches are finite computations; the citation is right | the cited OpenAI proof; priority |
+| **02** | three ρ=±1.0000 grokking laws; Π_DFT 0.787→0.966; 29.7% early signal | 1/3 | with weight decay the Gram matrix ends far more circulant; ρ is not a grokking law | test 100% vs 0.6%; Π_DFT gap on 11 seeds | the ρ=±1 readings on A₅ that build on it (left to #07); priority |
+| **03** | ρ≈±1 and Π_PW 99–99.9%; Plancherel equipartition | 0/3 | with weight decay the Gram matrix ends far closer to bi-invariant | bi-invariance gap on 11 seeds of each group (not one of the old tiles) | other architectures; left/right chirality; priority |
+| **04** | 2.16× (ℤ₃₁) and 1.48× (S₄) faster grokking; an orthogonality identity | 2/3 | ℤ₃₁ median 575→400; doubling the learning rate does more; S₄ weak | identity; about 1.4× on pinned-norm ℤ₃₁ (20 seeds) | tuned rate, radius and λ per arm; why; novelty |
+| **05** | M₃₂ in 142 epochs; ρ=±1 and 99.85% purity; degree staircase 2→3→4 | 1.5/3 | M₃₂ earliest (150 vs 275); O₃₂ fails at 55%, groks at 80% | M₃₂ earliest of four; quotient before sign; exact algebra | why M₃₂ is early or O₃₂ stalls; other loops; tuning per table; novelty |
+| **06** | d=2 reaches 93.1%; +50.6 points over quadratic; Latin control at chance | 2.5/3 | 62%→94% at equal settings; best quad 61, d=1 71, d=2 96 | about 30 points at equal settings (10 seeds), about 25 tuned | why it helps; nuclear-norm control; full tuning |
+| **07** | octonions 4/4 at 98.9%; A₅ 99.93% with ρ=±1; an exact quotient wall | 1.5/3 | 1/10→9/10 seeds at defaults; S₃₂ 66→83%; A₅ groks 13/13 | the term helps at default settings; A₅ groks; Transformer learns quotient only | why; wider tuning; other Transformers; priority; figures still carry old text |
+| **08** | 100% monotone “curvature flow”; 3.53× fewer swaps on “Kyber”; LWE cliff | 1/3 | greedy order 2.7–3.5× fewer swaps; monotonicity follows from the swap rule | swap savings at similar quality | larger dimensions, BKZ, real Kyber, priority; Lab 89 |
+| **09** | matching threshold = winding threshold; sign flips at p_c; burst noise inverts order | 0/3 | p_c 10.30±0.08% (known); bursts about 8.7% per qubit; winding depends on r | known threshold reproduced; lower threshold under burst noise | larger sizes for matching, weighted matching, anisotropic model, priority |
+| **10** | −1.26 bpb win; +3.12/−1.62 dB paradox; 1.911 bpb mix | 0/3 | best totals: scalar 2.92, E₈ 2.95, lzma 2.29 bpb | raw E₈ ~0.09 bpb under scalar at 3–3.9 bits/weight; scalar ahead at best settings | other seeds and sizes; the audit’s extra runs are not saved in the repo |
+| **11** | 0≪2T≪2N hierarchy; Krylov crossing; magic survives localisation | 0.5/3 | spacing ratio settles ~4 T gates; ~2.05 T per qubit for 85% magic | chaos statistics arrive long before magic (N=5–10) | N>10; higher-order chaos probes; transition location |
+| **12** | −50.4% critical coupling; 158× wider hysteresis; β₁ governs traps | 0/3 | coupling for R=0.5 up 67%, for 0.65 down 15%; hysteresis width ~2–3 | curvature finds bridges; triangle-term hysteresis; hub removes winding states | finite-size scaling; other graphs and frequencies; published rewiring methods |
+| **13** | 3-body damping gives 0% blow-up; extinction cliff at D≥12; 74× vortex unbinding | 1/3 | cubic or self-damping both stop blow-up; windings at random-heading level | damping bounds growth; mobility removes species; flock order falls with noise | longer runs, size studies, order of the transition |
+| **14** | 6×10⁻⁹ match to Leaver; 1.66M× overtone shift; 100.000% invariance and detector SNRs | 1/3 | n=2 moves ≈8,400× farther than n=0; SNRs are idealised | overtones far more sensitive than n=0; echoes ∝ reflectivity | other ℓ and spin; converged pseudospectrum; real noise |
+| **15** | 23.1× smaller at 99.84%; sub-table grokking; sedenion wall broken | 1.5/3 | 2,560 params learn O₃₂ (10/10); degree-4 95.4 vs 92.9% | small bilinear models learn O₃₂; degree-4 a few points better | λ per penalty; coded model size; priority |
+| **16** | 3.245 bpb on real Wikipedia; 6.2× rank rescue; +75.4 points at S₄ step 4 | 1/3 | 3.45 vs 3.50 vs 3.59 bpb; below order-3 counts (2.74) | S₄ step-4 advantage (8 seeds); bilinear MLP trains well | MLP tuning; longer training; novelty |
+| **17** | A₅ 100% at L=1,000; emergent golden ratio; Platonic solids | 0.5/3 | 3/5 seeds for SO(3); 1,140 parameters | SO(k) can learn the group and stay exact far beyond training length | why seeds fail; tuning; real Mamba/S4 |
+| **18** | 2.602 bpb headline; S₄ +87.4 over diagonal; hybrid Pareto knee | 1/3 | S₄: SO(4) 87.5%, unconstrained 100%; enwik8 ties diagonal | SO(4) beats positive-decay diagonal and 2-layer attention on S₄ | tuning; matched parameters; long-T speed |
+| **19** | 8× extrapolation beating “Llama-3”; 3:1 hybrid; induction-sandwich law | 0.5/3 | windowed attention 2.03 ≈ SO(4) 2.04, diagonal 2.00 | recurrences run at 8× length; attention first fails in the 3-layer stack | tuning, longer training, matched parameters, real baselines |
+| **20** | beats attention by 0.322 bpb; 7.4× rank; rotation syntax anatomy | 1/3 | attention 2.66, SO(4) 2.46, diagonal 2.45 | recurrent mixers ~0.2 bpb ahead; low gate on space | longer training; ablations; novelty |
+| **21** | Muon 2.41× faster grokking; 4.04× rank rescue; 2.72× lower perplexity at 8× | 0.5/3 | tuned AdamW 42 epochs beats tuned Muon 300; windowed attention ≈ SO(4) | at saved rates Muon is sooner; Muon helps short byte runs and rank | wider optimiser grids, other tasks, longer runs |
+| **22** | 100% pointer chasing at 64× depth; A₅ 91.2% at D=256; 4.36× corner | 1/3 | pointer chaser needs no training; windowed attention beats SO(4) | A₅ depth lead; gate keeps depth stable | other rates and seeds; renormalisation without gate |
+| **23** | kernel beats FlashAttention-2 (1.57×); 115 vs 197 PPL; 2.02× margin | 0.5/3 | kernel faster only at 16K; attention arm untuned (137.4 in #26) | kernel is correct; SO(4) loss stays flat to 4K | all GPU timings and training reruns (no GPU) |
+| **24** | 99.9/99.3% recall; 98.5% overwrite; enwik8 2.418 record | 2.5/3 | no k≥M law; DeltaNet 98.6% when trained longer | recall rises with block size at 480 steps; SO(16) most reliable | only 2 seeds; SO(8)/SO(16) longer; enwik8 not rerun |
+| **25** | 95.15 PPL (2.44×); 3:1 93.65 (2.48×); SO(8) sweet spot 97.5% | 1/3 | kernel faster only at long T; 8 seeds: SO(4) 7, SO(8) 4, SO(16) 1 reach 90% | PPL falls with k (1 seed); correct gradients; <BOS> effect | all GPU parts (not rerun); tuned or matched-width comparisons |
+
+## What “after” does not cover
+
+- **#26–#50**: unaudited. Later cards were not changed by this audit.
+- **GPU results** (#23, #25, and GPU-trained figures elsewhere): checked against saved JSON and code, or by small CPU reruns; timings and large training runs were not repeated.
+- **Figures** with old wording drawn inside them (noted in the records for Preprint 1’s fig1–fig4), and **LaTeX**, which was not compiled.
+- **Lab pages**, the links between labs, `proofs/` and `data/` are outside the discovery audit.
+- **Literature**: most priority and “this is known” statements are from memory.
+- **Short training budgets and untuned baselines** remain possible in comparisons not examined (ERRATA “Still open”).
+
+## Inconsistencies noticed while writing this (not fixed)
+
+1. `ERRATA.md` “Still open”, “Not corrected in place”, predates the discovery audit: it says five discovery cards carry a correction note (all 25 audited ones do, and 13 later ones) and that `research/` scripts and explorers are not corrected (for #01–#25 many were).
+2. `research/TRIAGE.md` still opens with “Nothing was retrained, nothing was corrected” and says cards keep the original description, although its rows for #01–#25 now record corrections. Its “Recommended audit order” is also from before the audit.
+3. In the TRIAGE table, the risk column reads “audited” for most audited rows but still shows the first-pass letter for #01–#10, #15 and #17.
+
+## Checking
+
+```bash
+python3 -B errata/discovery_checks.py
+```
+
+It printed “All discovery checks hold” (exit 0) on 2026-12-01 at `c77442e`. It tests the audit’s findings, not the scoring above.
