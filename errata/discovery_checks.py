@@ -3183,6 +3183,81 @@ def d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink():
     print("[E672-E673] SHA compares all 200,000 bytes of one byte set (Llama-3 arm never decoded); 61.8% = len(fx)/len(raw): 38.2% shrink")
 
 
+def d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine():
+    """E674-E682: crossover with the FP32 Llama-3, 22.4x vs ternary bytes, a 0.4% drift, zeros, multiplies in the engine, S4 at chance, untrained engine."""
+    root = ROOT
+    d = json.loads((root / "research" / "bitnet_odot_data.json").read_text())
+    r = json.loads((root / "errata" / "d34_rerun.json").read_text())
+    r2 = json.loads((root / "errata" / "d34_rerun_s4_neon.json").read_text())
+    src = (root / "research" / "bitnet_odot_discovery.py").read_text()
+    cpp = (root / "research" / "bitnet_odot_cpu.cpp").read_text()
+    M = d["module1_enwik8_8x"]
+    fl3, bl3, fso, bso, hyb = (M[k] for k in ("FP32 Llama-3 (100% KV)", "BitNet b1.58 Llama-3 (100% KV)", "FP32 Pure SO(16) (0% KV)", "BitNet-\u2299 Pure SO(16) (5 Zeros!)", "BitNet-\u2299 3:1 SO(16)+NoPE (25% KV)"))
+
+    # E674: FP32 Llama-3 is ahead at the trained length and crosses between 256 and 512 at every seed; FP32 SO(16) beats ternary everywhere
+    assert fl3["extrap_bpc"]["128"] < bso["extrap_bpc"]["128"] and fl3["extrap_bpc"]["256"] < bso["extrap_bpc"]["256"] and fl3["extrap_bpc"]["512"] > bso["extrap_bpc"]["512"]
+    assert round(bso["extrap_bpc"]["128"] - fl3["extrap_bpc"]["128"], 3) == 0.162 and round(fl3["extrap_bpc"]["1024"] - bso["extrap_bpc"]["1024"], 4) == 0.2575
+    for sd in ("1", "2"):
+        a = r["m1"][sd]
+        L3, TS, FS = a["FP32 Llama-3"]["script_eval"], a["BitNet-odot SO16"]["script_eval"], a["FP32 SO16"]["script_eval"]
+        assert L3["128"] < TS["128"] and L3["256"] < TS["256"] and L3["512"] > TS["512"] and L3["1024"] > TS["1024"]
+        assert all(FS[k] < TS[k] - 0.18 for k in FS)
+    assert all(fso["extrap_bpc"][k] < bso["extrap_bpc"][k] - 0.18 for k in fso["extrap_bpc"]) and fl3["params"] == 1967808 and bso["params"] == 1636224
+    print("[E674] FP32 Llama-3 ahead at T=128, 256 (2.3569 vs 2.5187), crosses before 512 at 3 seeds; FP32 SO(16) 0.19-0.20 better than ternary at every length")
+
+    # E675: 22.4x = FP32 blocks vs ternary blocks; the ternary Llama-3 is 348.4 KB; blocks only
+    assert round(fl3["weights"]["lzma_block_kb"] / bso["weights"]["lzma_block_kb"], 1) == 22.4 and bl3["weights"]["lzma_block_kb"] == 348.4
+    assert round(bl3["weights"]["lzma_block_kb"] / bso["weights"]["lzma_block_kb"], 2) == 1.22 and round(fl3["weights"]["lzma_block_kb"] / bl3["weights"]["lzma_block_kb"], 1) == 18.3
+    assert round(fl3["weights"]["lzma_total_kb"] / bso["weights"]["lzma_total_kb"], 1) == 13.9 and r["m1"]["1"]["FP32 Llama-3"]["int8_linear_kb"] == 1728.0
+    assert "emb = model.tok.weight" in src and "lzma_block_kb" in src
+    print("[E675] 6374.6 / 284.6 = 22.4x is FP32 vs ternary bytes: 1.22x vs the ternary Llama-3 (348.4 KB), 13.9x with the embedding, INT8 L3 matrices 1,728 KB")
+
+    # E676: the drift is 0.2-0.4%, repeats in sign, FP32 SO(16) shows it too, hybrid is not monotone, same 8,192 tokens at every length
+    e = bso["extrap_bpc"]
+    assert e["128"] > e["256"] > e["512"] > e["1024"] and bso["drift_8x"] == -0.0093 and hyb["drift_8x"] == 0.0024 and fso["drift_8x"] < 0
+    for sd in ("1", "2"):
+        t, f = r["m1"][sd]["BitNet-odot SO16"], r["m1"][sd]["FP32 SO16"]
+        assert -0.012 < t["delta_script"] < 0 and -0.012 < t["delta_big"] < 0 and f["delta_script"] < 0 and f["delta_big"] < t["delta_big"]
+        assert r["m1"][sd]["BitNet-odot 3:1 hybrid"]["delta_script"] > 0
+    lv = [e["128"]] + [r["m1"][sd]["BitNet-odot SO16"]["script_eval"]["128"] for sd in ("1", "2")]
+    assert round((max(lv) - min(lv)) / min(lv), 3) == 0.017 and round(0.0093 / 2.5187, 4) == 0.0037
+    assert "B_ev = max(2, 2048 // L_ev)" in src and "for bi in range(4)" in src and "tr_raw = raw[:3_500_000]" in src and "va_raw = raw[95_000_000:95_120_000]" in src
+    assert r["va_tokens"] == 52407 and r["train_tokens"] == 1537336 and 460 * 32 * 128 == 1884160
+    print("[E676] -0.0093 = 0.4% (seed spread of the level 1.7%), same sign at seeds 1, 2 and on a 222K-token slice, FP32 SO(16) as large, hybrid +0.0024; 8,192 tokens at every length")
+
+    # E677: zeros are the quantiser's rate
+    assert bso["weights"]["pct_zero"] == 33.28 and bl3["weights"]["pct_zero"] == 33.98 and hyb["weights"]["pct_zero"] == 33.25 and r2["zero_pct_gaussian_init"] == 30.87
+    assert "torch.round(self.weight / gamma)" in src and "ps[ps > 0]" in src
+    print("[E677] 33.3% zeros: 30.9% on Gaussian weights, 34.0% on the ternary Llama-3 (quantiser rate, not learned sparsity)")
+
+    # E678: the engine multiplies
+    assert "vdotq_s32" in cpp and "vmulq_f32" in cpp and "expf(-g_buf[i])" in cpp and "vmulq_f32(vld1q_f32(u_buf.data() + i), vld1q_f32(v_buf.data() + i))" in cpp
+    assert "x_scale = x.detach().abs().amax" in src and "torch.sigmoid(self.g_p(x)" in src and "F.normalize(self.u1_p(x)" in src
+    print("[E678] engine: vdotq_s32 multiply-accumulate, float vmulq in norms/gates/u*v, expf sigmoid gate, INT8 activation quantiser")
+
+    # E679/E680: S4 at chance on reruns; saved Llama-3 at chance; seed 42 not reproduced; reflection vectors continuous
+    assert r2["chance_pct"] == 4.17 and round(100 / 24, 2) == 4.17
+    allv = [a for v in r2["s4"].values() for sd in v.values() for a in sd.values()]
+    assert len(allv) == 72 and min(allv) == 3.37 and max(allv) == 4.79
+    assert {len(v) for v in r2["s4"].values()} == {6}
+    S = d["module2_s4_group_8x"]
+    assert S["BitNet b1.58 Llama-3 (RoPE)"]["accs"]["256"] == 3.82 and S["BitNet-\u2299 Exact Iso Cartan-SO(8)"]["accs"]["32"] == 24.02
+    assert r2["s4"]["BitNet-odot SO(8)"]["42"]["32"] < 5 and round(24.02 / 9.36, 2) == 2.57
+    print("[E679] S4 at chance (4.17%): 72 rerun accuracies 3.37-4.79%, none near the saved 24.02 / 13.62; saved Llama-3 3.82% is chance")
+
+    # E681: engine: speed/parity hold, untrained, by construction, 938 KB packed only, hours
+    n = r2["neon"]["d256L6"]; n4 = r2["neon"]["d160L4"]
+    assert 9900 < min(n["timings_tok_s"]) and max(n["timings_tok_s"]) < 10100 and 36700 < min(n4["timings_tok_s"]) and max(n4["timings_tok_s"]) < 37000
+    assert min(n["cos"]) > 0.9996 and all(x > 0.99999 for x in (r["m1"]["1"]["BitNet-odot SO16"]["engine_trained"]["cos"], r["m1"]["2"]["BitNet-odot SO16"]["engine_trained"]["cos"]))
+    assert "tok_s / 329.4" in src and "220_000_000.0 / tok_s" in src and "round(fp32_blk_kb / packed_kb, 1)" in src and "fp32_blk_kb = round(wstats[\"ternary_weights\"] * 4 / 1024.0, 1)" in src
+    assert "torch.manual_seed(42)" in src and ".cpu().eval()" in src and "torch.manual_seed(42)\n        m = BitLM([\"so16\"]*L" in src
+    res = n["packed_kb"] + n["fp32_emb_kb"] + n["int8_head_kb"] + 24 + 13
+    assert round(res) == 2253 and round(n["params"] * 4 / 1024 / res) == 7
+    bpt = r["bytes_per_tok"][0]
+    assert round(1e9 / bpt / d["module3_neon_2bit_cpu"]["models"]["BitNet-\u2299 Pure SO(16) (d=256, 6L, 4.10M)"]["tok_per_sec"] / 3600, 1) == 12.1 and round(1e9 / bpt / 36715.6 / 3600, 1) == 3.3
+    print("[E681] engine untrained: 10.0k / 36.8k tok/s repeat, cos 0.9997+ random / 0.999997 trained; 16.0x by construction; ~2.25 MB resident; hours 12.1 h / 3.3 h at 437M tokens")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3219,4 +3294,5 @@ if __name__ == "__main__":
     d31_fx_cmix_baselines_archive_sha_timing_and_shrink()
     d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink()
     d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink()
+    d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine()
     print("\nAll discovery checks hold.")
