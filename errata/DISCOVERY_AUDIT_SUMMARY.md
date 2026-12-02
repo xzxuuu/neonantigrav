@@ -111,6 +111,10 @@ Also fixed afterwards: the app header in `index.html`, which read “50 Verified
 
 This file scores #01–#25 only, and its totals above are unchanged. #26 was audited afterwards (2026-12-02, E611–E618; `ERRATA.md`), with the same rules. Its three pre-audit tiles, from `app.js` at `1c67e0d`: “Pure SO(16) @ 8K: 50.84 PPL (1.90×)” **N** (the number is as saved, the margin is two sequences and 1.42× at the trained length against an attention model tuned more than the SO(16) arms); “3:1 SO(16) @ 8K: 52.44 PPL (1.84×)” **N** (same); “4K Passkey: 3:1 25.5% vs L3 8.6%” **W** (per-token accuracy, not recall: exact recall is 0.0% for both, the ratio is 1.5–1.6× on two more seeds, and Llama-3 is ahead up to 1K). **H/N/W = 0/2/1, score 1 of 3**, 8 errata entries. Its card, explorer, scripts and paper sentences were corrected like the others. This is one reader's judgment, as above.
 
+## Added later: #27
+
+#27 was audited afterwards (2026-12-02, E619–E626; `ERRATA.md`), with the same rules; the totals above and #26's are unchanged. Its three pre-audit tiles, from `app.js` at `1c67e0d`: “Lossless enwik8: 2.584 bpc (SHA✓)” **N** (the number is as saved; the SHA check covers 500 tokens of the INT8 stream, not the online stream behind 2.584, weights are not counted, and lzma primed with the same 1.9 MB codes the slice at 2.36); “1-Core CPU: 1,195 tok/s (3.63×)” **N** (one random-weight timing; 1.2× at T=128, 3.63× only at 8K, Llama-3 times not monotone); “L1 State: 12–24 KB (8,192× less)” **N** (the arithmetic is right but it is state against KV cache, with 16–20 MB of weights left out). **H/N/W = 0/3/0, score 1.5 of 3**, 8 errata entries. Two claims in the card text, not in a tile, were withdrawn: “beats bzip2/lzma/gzip” and the 181.7 MB projection. This is one reader's judgment, as above.
+
 ## Checking
 
 ```bash

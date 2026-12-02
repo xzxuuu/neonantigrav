@@ -2700,6 +2700,82 @@ def d26_sweep_edge_eval_windows_passkey_metrics_and_seeds():
     print("[E618] the $0.368 spend and 'Dense MQAR 99.9%' are not in the saved data")
 
 
+def d27_baselines_sha_scope_timing_hours_and_projection():
+    """E619-E626: cold vs primed baselines, what the SHA covers, the one-shot timing, the hours and the 181.7 MB."""
+    import math
+    root = ROOT
+    d = json.loads((root / "research" / "hutter_prize_feasibility_data.json").read_text())
+    src = (root / "research" / "hutter_prize_feasibility_discovery.py").read_text()
+    a = json.loads((root / "errata" / "d27_audit_basics.json").read_text())
+    m1 = d["module1_lossless_enwik8"]
+    L3, S8, S16, LP = (m1[k] for k in m1)
+
+    # E619: the classical numbers are cold starts; primed with the same 1.9 MB, lzma and bzip2 beat the net's 2.584
+    assert d["corpus"]["train_bytes"] == 1900000 and d["corpus"]["test_bytes"] == 50000
+    assert (d["corpus"]["classical_50k"]["bzip2_9"]["bpc"], d["corpus"]["classical_50k"]["lzma_9"]["bpc"]) == (2.9283, 3.0131)
+    assert a["lzma9"]["cold_bpc"] == 3.0131 and a["bz2_9"]["cold_bpc"] == 2.9283  # rerun reproduces the cold figures
+    assert a["lzma9"]["primed_bpc"] < a["bz2_9"]["primed_bpc"] < S16["bpc_online8_actual"] < S16["bpc_int8_actual"] + 0.0001
+    assert S16["lzma_int8_kb"] + S16["online_stream_bytes_50k"] / 1024 > 50000 / 1024  # weights + stream: 742 KB for a 49 KB file
+    assert round(1 - S16["lzma_int8_kb"] / L3["lzma_int8_kb"], 2) == 0.16
+    print("[E619] cold bzip2/lzma 2.93/3.01; primed with the same 1.9 MB 2.51/2.36 < 2.584; weights (727 KB) are not in the 2.584")
+
+    # E620: setup, comparison conditions
+    assert 'raw[:1_900_000]' in src and 'raw[1_900_000:1_950_000]' in src and "torch.manual_seed(42)" in src
+    assert 'steps=420' in src and 'd=128, n_layers=4' in src and "d=160, 4L" in src  # docstring says 160, run is 128
+    assert "non-overlapping causal chunks" in src  # Llama-3 context resets every 128 tokens; SO carries state
+    assert 2.7248 - 2.5971 > 0.12  # the offline gap is 0.128 bpc, one seed
+    sd = json.loads((root / "errata" / "d27_seed_rerun_1.json").read_text())
+    assert 0.10 < sd["llama3_fp32_bpc"] - sd["so16_fp32_bpc"] < 0.13 and sd["llama3_window256_stride128_bpc_approx"] > sd["llama3_fp32_bpc"]
+    print("[E620] 420 steps, d=128, one seed; Llama-3 scored in 128-token chunks, SO arms with an unbounded state; test slice follows the training slice")
+
+    # E621: online adaptation
+    gains = {k: v["online_gain_bpc"] for k, v in m1.items()}
+    assert gains["Llama-3 (RoPE+SwiGLU, 100% KV)"] < 0 < gains["Pure Cartan-SO(16) (0% KV)"] < 0.014
+    assert 'lr=1.2e-3' in src and src.count("compute_online_adaptive_probs(qm8, te_toks, DEV") >= 1
+    assert "m = copy.deepcopy(model).to(device).train()" in src  # runs on DEV (mps), in train mode, never decoded
+    assert "blind_streaming_roundtrip_verify(qm8" in src and "blind_streaming_roundtrip_verify(" in src and src.count("blind_streaming_roundtrip_verify(") == 2
+    print("[E621] online gain: Llama-3 -0.067, SO(16) +0.013, looped -0.005, one seed, one shared lr; the online stream is never decoded")
+
+    # E622: the SHA check covers 500 tokens of the INT8 stream
+    assert "verify_toks = te_toks[:500]" in src
+    assert len({v["sha256_prefix"] for v in m1.values()}) == 1 and d["corpus"]["test_sha256"] != S16["sha256_prefix"]
+    assert round(500 * d["corpus"]["bpe_bytes_per_tok"]) in range(1050, 1120)
+    print("[E622] SHA e77dc6af6eb79923 is the hash of the first ~1.1 KB of the slice, the same for all four; the 50 KB slice hash is 03102d2c834c3bed")
+
+    # E623: the timing
+    bt = d["module2_single_core_cpu"]["by_T"]
+    assert len({r["so16_ms"] for r in bt}) == 1 and len({r["so8_ms"] for r in bt}) == 1, "one SO timing copied to every T"
+    assert "so16_ms = 1000.0 * (time.perf_counter() - t0) / n_steps" in src and src.count("n_steps = 250") == 1
+    ms = {r["T"]: r["llama3_ms"] for r in bt}
+    assert ms[512] > ms[1024] and ms[512] > ms[2048] and ms[4096] > ms[2048], "Llama-3 times are not monotone in T"
+    assert (bt[0]["so16_vs_llama3_speedup"], bt[-1]["so16_vs_llama3_speedup"]) == (1.2, 3.63)
+    assert 'm_s16 = HutterLM("so16",  vocab=1024, d=d, n_layers=L).cpu().eval()' in src and "train_hutter_model" not in src.split("def run_module2_single_core_cpu")[1].split("def main")[0]
+    print("[E623] speed ratio 1.2x at T=128, 3.63x at 8K; the SO(16) time is one 250-step run; Llama-3 times not monotone; random weights")
+
+    # E624: memory ratio is KV against state, weights left out
+    assert d["module2_single_core_cpu"]["enwik9_projection"]["kv_mem_ratio_8k_so16"] == 4096.0
+    assert a["params_d256_L6"]["so16"] > 4_000_000 and round(a["params_d256_L6"]["so16"] * 4 / 1e6) == 16
+    assert a["params_d256_L6"]["llama3"] * 4 / 1e6 > 19
+    print("[E624] 96 MB KV vs 24 KB state; the d=256 6-layer weights are 16.4 MB (SO(16)) and 19.9 MB (Llama-3) in FP32")
+
+    # E625: hours
+    p = d["module2_single_core_cpu"]["enwik9_projection"]
+    assert p["enwik9_tokens_assumed"] == 220_000_000
+    toks = 1e9 / d["corpus"]["bpe_bytes_per_tok"]
+    assert round(toks / 1e6) == 458 and a["hours_at_that_token_count"] == {"so16": 106.6, "so8": 109.0, "llama3_8k": 386.6}
+    assert round(220e6 * bt[-1]["so16_ms"] / 1000 / 3600, 1) == p["so16_hours_1core_fp32"] == 51.1
+    print("[E625] 51.1 h assumes 220M tokens; at 2.1813 B/token enwik9 is 458M tokens: 106.6 h (SO(16)), 386.6 h (Llama-3 at 8K)")
+
+    # E626: 181.7 MB
+    q = d["d26_46m_projection"]
+    assert q["pure_so16_46m_enwik9_est_mb"] == 181.7 and q["llama3_50m_enwik9_est_mb"] == 210.1
+    assert round(q["llama3_50m_enwik9_est_mb"] - q["pure_so16_46m_enwik9_est_mb"], 1) == 28.4
+    assert "ce_so16_8k / math.log(2.0)) / 4.40" in src and "+ 45.93 * 0.45" in src and 'RES / "reviewer2_stress_data.json"' in src
+    assert q["pure_so16_46m_wt103_8k_bpc_est"] < 0.5 * S16["bpc_online8_actual"]
+    assert S16["proj_enwik9_total_mb"] == 323.72 and L3["proj_enwik9_total_mb"] == 349.86
+    print("[E626] 181.7 MB = WikiText-103 8K loss / ln2 / 4.40 B per token applied to enwik9 (bpc 1.29 vs 2.58 measured on enwik8); this run's own projection is 323.7 / 349.9 MB")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2729,4 +2805,5 @@ if __name__ == "__main__":
     d24_block_size_guessing_floors_head_sum_recall_and_reruns()
     d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds()
     d26_sweep_edge_eval_windows_passkey_metrics_and_seeds()
+    d27_baselines_sha_scope_timing_hours_and_projection()
     print("\nAll discovery checks hold.")
