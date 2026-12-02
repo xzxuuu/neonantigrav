@@ -32,6 +32,13 @@ Discoveries #23–#25 on a real NVIDIA CUDA GPU (PyTorch 2.8 + Triton 3.4):
       (3) 3:1 Cartan-SO(16) (25% KV Induction Sandwich)
 
 Exports verified telemetry to /workspace/reviewer2_stress_data.json.
+
+Corrected 2026-12-02 (ERRATA E611-E618). The sweep in Module 1 is 4 recipes x 450 steps x 1 seed and Muon was tried at two
+rates only (0.01 and 0.04); the SO(16) arms of Module 2 ran one unswept setting (Muon 0.02 / AdamW 2.5e-3), so "zero strawman"
+and "answers every objection" overstate it. The 8K perplexity is two validation sequences (the first 16,384 tokens), the other
+lengths score 32,768, and attention is unwindowed past T = 512. Module 3 (this script) is at chance for all three arms at
+T_train = 512 (exact 0.0%); the 100% / 2.97x passkey figures come from reviewer2_passkey_mps.py (Apple MPS, one seed) and are
+per-token accuracies (exact 4-token recall at 4K is 0.0% for both Llama-3 and 3:1). The cloud cost is not in the saved data.
 """
 
 import json

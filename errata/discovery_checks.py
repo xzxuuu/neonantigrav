@@ -2616,6 +2616,90 @@ def d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds():
     print("[E610] cloud cost and live verification are not in the saved data")
 
 
+def d26_sweep_edge_eval_windows_passkey_metrics_and_seeds():
+    """E611-E618: the tuned-baseline sweep, the 8K windows, and what the passkey figures are."""
+    root = ROOT
+    d = json.loads((root / "research" / "reviewer2_stress_data.json").read_text())
+    src = (root / "research" / "reviewer2_stress_gpu.py").read_text()
+    psrc = (root / "research" / "reviewer2_passkey_mps.py").read_text()
+    arms = d["module1_llama3_fairness_sweep"]["arms"]
+    m2 = d["module2_deep_33m_16x"]
+
+    # E611: the sweep is real, short, and the SO(16) arms were not swept
+    ppl512 = {k: v["extrap_ppl"]["512"] for k, v in arms.items()}
+    assert min(ppl512, key=ppl512.get) == "Llama-3 Muon (0.01 / 1.5e-3)"
+    assert round(ppl512["Llama-3 AdamW (1.5e-3)"] - ppl512["Llama-3 Muon (0.01 / 1.5e-3)"], 1) == 76.9
+    assert all(a["tokens_m"] == 7.37 for a in arms.values()) and len(arms) == 4
+    muon = sorted(a["opt_cfg"]["muon_lr"] for a in arms.values() if a["opt_cfg"]["kind"] == "muon")
+    assert muon == [0.01, 0.04], "the best Muon setting is the smaller of only two tried"
+    assert not any("SO(16)" in k or "Cartan" in k for k in arms), "no SO(16) arm was in the sweep"
+    so = [v for k, v in m2.items() if "Cartan" in k]
+    assert len(so) == 2 and all(v["opt_cfg"] == {"kind": "muon", "muon_lr": 0.02, "adam_lr": 0.0025, "wd": 0.05} for v in so)
+    assert 'steps=450' in src and 'steps=2000' in src and "torch.manual_seed(42)" in src
+    print("[E611] 4 Llama-3 recipes x 450 steps x 1 seed; Muon tried at 0.01 and 0.04 only (best at the lower one); SO(16) arms: one setting, never swept")
+
+    # E612: the 8K figure is two windows, and the lengths score different text
+    assert "n_b = 4 if T_ev <= 4096 else 2" in src and "B_ev = max(1, 8192 // T_ev)" in src
+    scored = {}
+    for T in (512, 1024, 2048, 4096, 8192):
+        B_ev = max(1, 8192 // T)
+        n_b = 4 if T <= 4096 else 2
+        scored[T] = B_ev * n_b * T
+    assert scored == {512: 32768, 1024: 32768, 2048: 32768, 4096: 32768, 8192: 16384}
+    L, P, H = (m2[k]["extrap_ppl"] for k in m2)
+    assert round(L["8192"] / P["8192"], 2) == 1.90 and round(L["8192"] / H["8192"], 2) == 1.84
+    assert round(L["512"] / P["512"], 2) == 1.42 and round(L["4096"] / P["4096"], 2) == 1.65
+    print("[E612] 8K is 2 sequences = the first 16,384 validation tokens (32,768 at the other lengths); in-distribution the ratio is 1.42, at 4K 1.65, at 8K 1.90")
+
+    # E613: parameters and the saved facts the card quotes
+    assert 50643968 - 45926400 == 4717568  # "4.71M" is 4.72M
+    assert P["8192"] < P["4096"] < P["2048"] < P["1024"] and L["8192"] > L["4096"]
+    assert abs(m2[[k for k in m2 if "Pure" in k][0]]["curve"][2]["val_ppl"] - 72.34) < 1e-9
+    print("[E613] 4.72M fewer parameters (not 4.71M); the 72.34-at-19.7M-tokens point is in the saved curve")
+
+    # E614: the passkey figures are per-token accuracies from one seed and a few hundred answers
+    cur = d["module3_passkey_curriculum"]["models"]
+    L3, P16, PC, H31 = (cur[k] for k in ("Llama-3 (RoPE+SwiGLU, 100% KV)", "Pure Cartan-SO(16) (0% KV)", "Pure Cartan-SO(16) Convex (0% KV)", "3:1 Cartan-SO(16) (25% KV)"))
+    assert d["module3_passkey_curriculum"]["device"] == "mps"
+    assert round(H31["tok_acc"]["4096"] / L3["tok_acc"]["4096"], 2) == 2.97
+    assert L3["exact_acc"]["4096"] == H31["exact_acc"]["4096"] == 0.0
+    assert round(L3["tok_acc"]["4096"] * 384 / 100) == 33 and round(H31["tok_acc"]["4096"] * 384 / 100) == 98  # 96 passkeys x 4 tokens
+    assert round(L3["exact_acc"]["256"] * 192 / 100) == 188 and H31["exact_acc"]["256"] == 100.0  # 4 of 192
+    assert "B_ev, n_batches = 2, 48  # 96 passkeys" in psrc and "torch.manual_seed(42)" in psrc
+    for T in ("512", "1024"):
+        assert L3["tok_acc"][T] > H31["tok_acc"][T] and L3["exact_acc"][T] > H31["exact_acc"][T]
+    assert H31["tok_acc"]["2048"] > L3["tok_acc"]["2048"] and H31["tok_acc"]["4096"] > L3["tok_acc"]["4096"]
+    assert psrc.count("rng.integers(64, 96") == 1  # keys are 32 symbols: chance per token is 1/32 = 3.1%
+    assert P16["tok_acc"] == PC["tok_acc"] and all(v < 3.1 for v in P16["tok_acc"].values())
+    print("[E614] 2.97x = 25.52/8.59 per-token accuracy (98/384 vs 33/384 tokens, 96 passkeys, one seed); exact recall at 4K is 0.0% for both; Llama-3 is ahead at 512 and 1K")
+    print("[E615] 'Pure SO(16)' is at chance (1/32 = 3.1%) at every length including 256, the length it trained at; the Convex copy is identical: it did not train")
+
+    # E616: the same task on the GPU at T_train = 512 is all at chance and was not reported
+    g = d["module3_passkey_4k"]
+    assert all(v == 0.0 for m in g.values() for v in m["exact_acc"].values())
+    assert g["Llama-3 (RoPE+SwiGLU, 100% KV)"]["tok_acc"] == g["3:1 Cartan-SO(16) (25% KV)"]["tok_acc"]
+    assert max(v for m in g.values() for v in m["tok_acc"].values()) < 4.0
+    print("[E616] the A40 passkey run (train T = 512): exact 0.0% everywhere, 3:1 and Llama-3 give identical token accuracies (3.1-3.9%, chance)")
+
+    # E617: other seeds, CPU
+    rr = json.loads((root / "errata" / "d26_passkey_rerun.json").read_text())["runs"]
+    by = {(r["seed"], r["arm"][:5]): r for r in rr}
+    assert len(rr) == 4
+    ratios = []
+    for s in (1, 2):
+        a, b = by[s, "Llama"], by[s, "3:1 C"]
+        ratios.append(round(b["tok_acc"]["4096"] / a["tok_acc"]["4096"], 2))
+        assert a["tok_acc"]["1024"] > b["tok_acc"]["1024"] and b["tok_acc"]["4096"] > a["tok_acc"]["4096"] > 10
+        assert a["exact_acc"]["4096"] == 0.0 and 0 < b["exact_acc"]["4096"] < 5 and b["tok_acc"]["256"] == 100.0
+    assert ratios == [1.64, 1.47]
+    print(f"[E617] CPU seeds 1 and 2: 3:1 / Llama-3 token accuracy at 4K = {ratios} (Llama-3 13.0 and 13.8%, 3:1 21.4 and 20.3%); exact 4.2 and 1.0% against 0.0%; Llama-3 still ahead at 1K")
+
+    # E618: card numbers that are not in the saved data
+    txt = json.dumps(d)
+    assert "0.368" not in txt and "MQAR" not in txt and "99.9" not in txt
+    print("[E618] the $0.368 spend and 'Dense MQAR 99.9%' are not in the saved data")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2644,4 +2728,5 @@ if __name__ == "__main__":
     d23_kernel_timings_widths_tuned_baseline_and_kernel_math()
     d24_block_size_guessing_floors_head_sum_recall_and_reruns()
     d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds()
+    d26_sweep_edge_eval_windows_passkey_metrics_and_seeds()
     print("\nAll discovery checks hold.")

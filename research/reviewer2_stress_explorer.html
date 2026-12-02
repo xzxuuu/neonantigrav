@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #26 — The Reviewer #2 GPU Stress Test: Tuned Llama-3, 33M-Tok 16× Extrap &amp; 4K Passkey</title>
+<title>Discovery #26 — The Reviewer #2 GPU Stress Test: Swept Llama-3, 33M-Tok Runs to 8K &amp; 4K Passkey</title>
 <style>
   :root {
     --bg: #070b14;
@@ -112,26 +112,24 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #26 · REVIEWER #2 STRESS TEST ⊙ · NVIDIA A40 (48 GB) + APPLE SILICON MPS</div>
-  <h1>The Reviewer #2 GPU Stress Test: Tuned Llama-3 Fairness, 32.8M-Token 16× Extrapolation &amp; 4K Passkey</h1>
+  <h1>The Reviewer #2 GPU Stress Test: Swept Llama-3 Baseline, 32.8M-Token Runs to 8K &amp; a 4K Passkey Test</h1>
   <p class="subtitle">
-    Directly answers the toughest Reviewer #2 objections on a live <strong>NVIDIA A40 (48 GB, $0.368 spend)</strong> + local MPS:
-    (1) Sweeping 4 <code>Llama-3-50M</code> optimizer/LR recipes honestly catches that <code>Muon (0.01 / 1.5e-3)</code> drops Llama-3
-    from <code>214.3</code> (AdamW) to <strong>137.40 PPL</strong> at <code>7.37M</code> tokens; (2) pitting our models against this
-    <strong>strongest tuned Llama-3-50M</strong> across <strong>32.77M WikiText-103 tokens</strong> (<code>2,000</code> steps, <code>T_train=512</code>),
-    <strong>Pure Cartan-SO(16)-46M</strong> (<code>0% KV</code>, <code>4.71M</code> fewer params) hits <strong>56.07 PPL</strong> (vs. <code>79.53</code>)
-    and improves monotonically to <strong>50.84 PPL at 16× OOD (T=8,192)</strong> — a <strong>1.90× perplexity win</strong> over best-tuned Llama-3
-    (<code>96.49 PPL</code>), while <strong>3:1 SO(16)-47M</strong> hits <strong>52.44 PPL (1.84×)</strong>; (3) on curriculum Needle-in-a-Haystack Passkey
-    (<code>T ≤ 256 → 16× T=4,096</code>), <strong>3:1 SO(16)</strong> hits <strong>100.0% exact</strong> in-distribution and retains
-    <strong>2.97× higher recall at 4K</strong> (<code>25.5%</code> vs. <code>8.6%</code>) while honestly exposing the <strong>Dense-MQAR vs. Sparse-Haystack boundary</strong> of <code>0%</code>-KV SSMs (<code>2.9%</code>).
+    <strong>Corrected 2026-12-02 (ERRATA E611–E618).</strong> Run on an NVIDIA A40 (48 GB); the curriculum passkey test ran on Apple MPS.
+    (1) A 4-recipe, 450-step sweep of <code>Llama-3-50M</code> (one seed) finds <code>Muon (0.01 / 1.5e-3)</code> at <strong>137.40 PPL</strong> against
+    <code>214.3</code> for AdamW, a real improvement on #23's 197.4; Muon was tried at two rates only and the SO(16) arms were <em>never swept</em> (one setting, Muon 0.02).
+    (2) Over <code>32.77M</code> WikiText-103 tokens (one seed, <code>T_train=512</code>) <strong>Pure Cartan-SO(16)-46M</strong> (<code>4.72M</code> fewer params) scores
+    <strong>56.07 PPL against 79.53 (1.42×)</strong> and reaches 79.53 after 19.7M tokens; at <code>T=8,192</code> it scores <strong>50.84 against 96.49 (1.90×)</strong>
+    and <strong>3:1 SO(16)-47M</strong> 52.44 (1.84×) — but the 8K score is <em>two validation sequences</em>, the other lengths score twice as many tokens, and the attention model is unwindowed past 512.
+    (3) In the curriculum passkey test (one seed, 0.7–0.8M-parameter models) 3:1 SO(16) keeps <strong>25.5% per-token accuracy at 4K against 8.6%</strong> — a per-token figure
+    (<code>1.64×</code> and <code>1.47×</code> on CPU seeds 1 and 2), <strong>exact 4-token recall at 4K is 0.0% for both</strong>, and Llama-3 is ahead at 512 and 1K.
+    Pure SO(16) stayed at chance (<code>3.1%</code>) at every length, including the trained one: a training failure, not a “sparse-haystack boundary”.
   </p>
 
   <div class="banner">
-    <strong>The Reviewer #2 Verdict:</strong>
-    Even after tuning <code>Llama-3-50M</code> to its strongest optimizer/LR recipe and training <code>3.1×</code> deeper to <code>32.8M</code> tokens,
-    <strong>Pure Cartan-SO(16)-46M</strong> (<code>0% KV</code>) beats Tuned Llama-3's final <code>32.8M</code>-token PPL (<code>79.53</code>) by
-    <code>19.7M</code> tokens (<code>72.34</code>) and finishes at <strong>50.84 PPL @ 8K (1.90× better)</strong>. Simultaneously, sparse passkey retrieval proves
-    why the <strong>3:1 Induction Sandwich (25% KV)</strong> is essential: it preserves <code>52.44 PPL</code> @ <code>8K</code> (<code>1.84×</code>) while adding
-    <code>100.0%</code> exact passkey recall &amp; <code>2.97×</code> better <code>16×</code>-OOD passkey retention than Llama-3!
+    <strong>What the data support:</strong>
+    A swept attention baseline is 60 PPL better than #23's, and a Pure SO(16) model still scores lower than it at 32.8M tokens (<code>56.1</code> vs <code>79.5</code>, <code>1.42×</code>;
+    <code>1.90×</code> on two 8K sequences), at unequal tuning effort and one seed. In the passkey test the 3:1 model keeps more per-token accuracy than Llama-3 at 2K and 4K
+    (<code>1.5–1.6×</code> on two more seeds, not <code>2.97×</code>), is behind up to 1K, and exact recall at 4K is <code>0.0%</code> for Llama-3 and at most <code>4%</code> for 3:1.
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -142,7 +140,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">1. 32.8M-Token Deep Convergence on WikiText-103 (GPT-2 50k BPE)</div>
-          <div class="card-sub">Pure SO(16)-46M (0% KV) beats Tuned Llama-3-50M's 32.8M-token PPL (79.5) by 19.7M tokens (72.3)!</div>
+          <div class="card-sub">Pure SO(16)-46M (0% KV) reaches the swept Llama-3-50M's 32.8M-token PPL (79.5) after 19.7M tokens (72.3); one seed, SO(16) arms unswept</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c1="ppl">Perplexity ↓</button>
@@ -153,7 +151,7 @@
       <div class="legend">
         <span><span class="dot" style="background:#34d399"></span>Pure SO(16)-46M (0% KV · 56.1)</span>
         <span><span class="dot" style="background:#38bdf8"></span>3:1 SO(16)-47M (25% KV · 57.0)</span>
-        <span><span class="dot" style="background:#fb7185"></span>Best-Tuned Llama-3-50M (100% KV · 79.5)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3-50M (best of 4 recipes) (100% KV · 79.5)</span>
       </div>
     </div>
 
@@ -162,14 +160,14 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. 16× Zero-Shot Context Extrapolation (T = 512 → 8,192, NVIDIA A40)</div>
-          <div class="card-sub">Tuned Llama-3 degrades 79.5 → 96.5 (+17.0 PPL); Pure SO(16) improves 56.1 → 50.8 (−5.2 PPL, 1.90×)!</div>
+          <div class="card-sub">Llama-3 79.5 → 96.5 (+17.0 PPL); Pure SO(16) 56.1 → 50.8 (the 8K score is 2 sequences, 1.90×)</div>
         </div>
       </div>
       <canvas id="c2"></canvas>
       <div class="legend">
-        <span><span class="dot" style="background:#34d399"></span>Pure SO(16)-46M (50.84 @ 8K · 1.90×!)</span>
-        <span><span class="dot" style="background:#38bdf8"></span>3:1 SO(16)-47M (52.44 @ 8K · 1.84×!)</span>
-        <span><span class="dot" style="background:#fb7185"></span>Best-Tuned Llama-3-50M (96.49 @ 8K)</span>
+        <span><span class="dot" style="background:#34d399"></span>Pure SO(16)-46M (50.84 @ 8K · 1.90×)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>3:1 SO(16)-47M (52.44 @ 8K · 1.84×)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3-50M (best of 4 recipes) (96.49 @ 8K)</span>
       </div>
     </div>
 
@@ -198,8 +196,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Needle-in-a-Haystack Passkey Retrieval (Train T≤256 → 16× T=4,096)</div>
-          <div class="card-sub">3:1 SO(16) hits 100.0% @ 256 &amp; beats Llama-3 2.97× @ 4K (25.5% vs 8.6%); exposes 0%-KV sparse wall</div>
+          <div class="card-title">4. Passkey, per-token accuracy and exact-4 recall (Train T≤256 → 16× T=4,096)</div>
+          <div class="card-sub">3:1 SO(16) 25.5% vs Llama-3 8.6% per token @ 4K (1.5–1.6× on other seeds); exact recall 0% for both; Llama-3 ahead up to 1K; Pure SO(16) at chance</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c4="tok">Token Acc (%)</button>
@@ -210,7 +208,7 @@
       <div class="legend">
         <span><span class="dot" style="background:#34d399"></span>3:1 SO(16) (25% KV · 100%→25.5%)</span>
         <span><span class="dot" style="background:#fb7185"></span>Llama-3 (100% KV · 99.5%→8.6%)</span>
-        <span><span class="dot" style="background:#a78bfa"></span>Pure SO(16) Std/Cvx (0% KV · 2.9%)</span>
+        <span><span class="dot" style="background:#a78bfa"></span>Pure SO(16) Std/Cvx (0% KV · chance, did not train)</span>
       </div>
     </div>
   </div>
@@ -228,7 +226,7 @@
   </div>
 
   <div class="footer">
-    <span>NeonAntigrav Research Observatory ⊙ · Discovery #26 · GPU: NVIDIA A40 ($0.368) + MPS</span>
+    <span>NeonAntigrav Research Observatory ⊙ · Discovery #26 · GPU: NVIDIA A40 + Apple MPS</span>
     <span>Source: <code>research/reviewer2_stress_gpu.py</code> · <code>research/reviewer2_passkey_mps.py</code> · <code>research/reviewer2_stress_data.json</code></span>
   </div>
 </div>
@@ -273,11 +271,11 @@ function renderKPIs() {
   const h = DATA.headline;
   const items = [
     { v: h.deep_pure_so16_8192.toFixed(2), cls: '', l: 'Pure SO(16)-46M PPL @ 8K (0% KV!)' },
-    { v: `${h.deep_pure_vs_llama3_8k_ratio.toFixed(2)}×`, cls: 'cyan', l: 'Lower PPL vs Tuned Llama-3 @ 16×' },
+    { v: `${h.deep_pure_vs_llama3_8k_ratio.toFixed(2)}×`, cls: 'cyan', l: 'PPL ratio vs Llama-3 @ 8K (2 sequences; 1.42× at 512)' },
     { v: h.deep_hyb_so16_8192.toFixed(2), cls: 'cyan', l: '3:1 SO(16)-47M PPL @ 8K (1.84×)' },
-    { v: h.deep_llama3_512.toFixed(2) + '→' + h.deep_llama3_8192.toFixed(1), cls: 'rose', l: 'Best-Tuned Llama-3-50M (512→8K)' },
-    { v: '100.0%', cls: 'amber', l: '3:1 SO(16) Exact-4 Passkey @ 256' },
-    { v: '2.97×', cls: 'violet', l: '3:1 vs Llama-3 Passkey @ 4K (25.5/8.6%)' },
+    { v: h.deep_llama3_512.toFixed(2) + '→' + h.deep_llama3_8192.toFixed(1), cls: 'rose', l: 'Llama-3-50M, 4-recipe sweep (512→8K)' },
+    { v: '192/192', cls: 'amber', l: '3:1 SO(16) exact-4 @ 256 (Llama-3 188/192)' },
+    { v: '2.97×', cls: 'violet', l: 'per-token @ 4K, one seed (25.5/8.6%); 1.5–1.6× on 2 more seeds; exact 0%' },
   ];
   document.getElementById('kpiStrip').innerHTML = items.map(x =>
     `<div class="kpi"><div class="kpi-val ${x.cls}">${x.v}</div><div class="kpi-lbl">${x.l}</div></div>`
@@ -290,7 +288,7 @@ function renderC1() {
   const m2 = DATA.module2_deep_33m_16x;
   const l3Key = Object.keys(m2).find(k => k.includes('Llama-3'));
   const series = [
-    { key: l3Key, col: '#fb7185', dash: [6, 4], name: 'Tuned Llama-3-50M' },
+    { key: l3Key, col: '#fb7185', dash: [6, 4], name: 'Llama-3-50M (best of 4 recipes)' },
     { key: '3:1 Cartan-SO(16)-47M + Muon (25% KV)', col: '#38bdf8', dash: [], name: '3:1 SO(16)-47M' },
     { key: 'Pure Cartan-SO(16)-46M + Muon (0% KV)', col: '#34d399', dash: [], name: 'Pure SO(16)-46M' },
   ];
@@ -300,7 +298,7 @@ function renderC1() {
   const xLabels = ['6.6M', '13.1M', '19.7M', '26.2M', '32.8M'];
   const { pw, ph } = drawAxes(ctx, W, H, pad, yMin, yMax, yTicks, xLabels, v => isPpl ? v.toFixed(0) : v.toFixed(1));
 
-  // Reference line for Tuned Llama-3 final 32.8M score
+  // Reference line for Llama-3 final 32.8M score
   const l3Fin = isPpl ? m2[l3Key].extrap_ppl['512'] : m2[l3Key].extrap_ce['512'];
   const yRef = pad.t + ph * (1 - (l3Fin - yMin) / (yMax - yMin));
   ctx.save();
@@ -308,7 +306,7 @@ function renderC1() {
   ctx.beginPath(); ctx.moveTo(pad.l, yRef); ctx.lineTo(W - pad.r, yRef); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = '#fda4af'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
-  ctx.fillText(`Tuned Llama-3 final (${l3Fin.toFixed(isPpl ? 1 : 2)})`, pad.l + 6, yRef + 14);
+  ctx.fillText(`Llama-3 final (${l3Fin.toFixed(isPpl ? 1 : 2)})`, pad.l + 6, yRef + 14);
   ctx.fillText('beaten by 19.7M tok!', pad.l + 6, yRef + 27);
 
   series.forEach(s => {
@@ -387,7 +385,7 @@ function renderC2() {
   ctx.strokeStyle = 'rgba(52,211,153,0.65)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(xEnd, yL3 + 6); ctx.lineTo(xEnd, yP - 6); ctx.stroke();
   ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.textAlign = 'right';
-  ctx.fillText('1.90× lower PPL!', xEnd - 6, (yL3 + yP) / 2);
+  ctx.fillText('1.90× at 8K (2 sequences)', xEnd - 6, (yL3 + yP) / 2);
 }
 
 function renderC3() {
@@ -505,7 +503,7 @@ function renderTable() {
       kv: '0%', params: '45.93M',
       t512: m2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['512'].toFixed(2),
       t4k: m2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['4096'].toFixed(2),
-      t8k: m2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['8192'].toFixed(2) + ' (1.90×!)',
+      t8k: m2['Pure Cartan-SO(16)-46M + Muon (0% KV)'].extrap_ppl['8192'].toFixed(2) + ' (1.90×, 2 seqs)',
       pk256: m3['Pure Cartan-SO(16) (0% KV)'].tok_acc['256'].toFixed(1) + '%',
       pk4k: m3['Pure Cartan-SO(16) (0% KV)'].tok_acc['4096'].toFixed(1) + '% (wall)',
       hi: true,
@@ -515,13 +513,13 @@ function renderTable() {
       kv: '25%', params: '47.11M',
       t512: m2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['512'].toFixed(2),
       t4k: m2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['4096'].toFixed(2),
-      t8k: m2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['8192'].toFixed(2) + ' (1.84×!)',
+      t8k: m2['3:1 Cartan-SO(16)-47M + Muon (25% KV)'].extrap_ppl['8192'].toFixed(2) + ' (1.84×, 2 seqs)',
       pk256: m3['3:1 Cartan-SO(16) (25% KV)'].tok_acc['256'].toFixed(1) + '% (100% ex)',
-      pk4k: m3['3:1 Cartan-SO(16) (25% KV)'].tok_acc['4096'].toFixed(1) + '% (2.97×!)',
+      pk4k: m3['3:1 Cartan-SO(16) (25% KV)'].tok_acc['4096'].toFixed(1) + '% (per token; 2.97× on one seed)',
       hi: true,
     },
     {
-      name: 'Best-Tuned Llama-3-50M (Muon 0.01/1.5e-3)',
+      name: 'Llama-3-50M (best of 4 recipes) (Muon 0.01/1.5e-3)',
       kv: '100%', params: '50.64M',
       t512: m2[l3Key].extrap_ppl['512'].toFixed(2),
       t4k: m2[l3Key].extrap_ppl['4096'].toFixed(2),
