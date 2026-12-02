@@ -3258,6 +3258,111 @@ def d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine():
     print("[E681] engine untrained: 10.0k / 36.8k tok/s repeat, cos 0.9997+ random / 0.999997 trained; 16.0x by construction; ~2.25 MB resident; hours 12.1 h / 3.3 h at 437M tokens")
 
 
+def d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin():
+    """E683-E692: multiplies left in the TL1 engine, speed vs #30, net-alone vs coded gain, projection tie, archive bytes, 1.85M vs Llama-3, scaled hours."""
+    root = ROOT
+    d = json.loads((root / "research" / "fx2_cmix_bitnet_odot_data.json").read_text())
+    r = json.loads((root / "errata" / "d35_rerun.json").read_text())
+    t = json.loads((root / "errata" / "d35_timing.json").read_text())
+    d33 = json.loads((root / "research" / "enwik8_100mb_so16_data.json").read_text())
+    r33all = json.loads((root / "errata" / "d33_rerun.json").read_text())
+    r33 = r33all["seeds"]["1"]
+    cpp = (root / "research" / "fx2_cmix_bitnet_odot_codec.cpp").read_text()
+    src = (root / "research" / "fx2_cmix_bitnet_odot_discovery.py").read_text()
+    W, C = d["module3_warm10m"], d["module3_cold"]
+    b39, b18, bl3 = W["bitnet_390m_online_fw"], W["bitnet_185m_online_fw"], W["fx2_cmix_BitNet_Llama3"]
+    s39, s18 = W["bitnet_390m_static"], W["bitnet_185m_static"]
+    d33w = d33["module2_200kb_warm10m"]
+    x = r["b39"]["coded"]["warm10m"]
+
+    # E683: the block products are LUT adds (98% of the MACs) but the head is INT8 vdot and the rest is float multiplies
+    tl1 = cpp[cpp.index("static inline void gemv_tl1_neon"):cpp.index("static inline void gemv_sdot2b_neon")] if "static inline void gemv_tl1_neon" in cpp else cpp[cpp.index("gemv_tl1_neon("):cpp.index("gemv_sdot2b_neon(")]
+    assert "vqtbl1q_s8" in tl1 and "vaddw_s8" in tl1 and "vdotq_s32" not in tl1 and "vmulq_f32(vcvtq_f32_s32" in tl1
+    head = cpp[cpp.index("gemv_head_int8(const HeadINT8"):cpp.index("rmsnorm_neon(const float")]
+    assert "vdotq_s32" in head and "expf(-g_buf[i])" in cpp and "quantize_act_neon(xn.data(), d, pad4(d), xq_d.data(), 63.0f)" in cpp
+    assert "gemv_head_int8(head, xq_d.data(), xsc, logits.data())" in cpp
+    assert t["macs_3.90M"]["ternary_block_macs_actual"] == 3835392 and t["macs_3.90M"]["int8_head_vdot_macs"] == 65536 and t["macs_3.90M"]["head_share_of_macs_pct"] == 1.68
+    assert t["macs_1.85M"]["head_share_of_macs_pct"] == 2.66
+    k = d["module2_neon_kernels"]
+    assert k["b39_tl1"]["parity_cos"] == 0.99993 and k["b39_sdot2b"]["parity_cos"] == 0.999997 and k["b39_tl1"]["parity_max_err"] == 0.1324
+    print("[E683] TL1 block products are vqtbl1q+vaddw (98.3% / 97.3% of the MACs); head is INT8 vdot (1.7% / 2.7%), floats elsewhere; 6-bit activations, cos 0.99993 vs 0.999997")
+
+    # E684: speed repeats, 1.36x the SDOT2B arm, 21,787.5 is typed in and #30's model
+    assert "21787.5" in src and "10001.9" in src and k["b39_tl1"]["tok_s"] == 22458.3 and k["d30_int8_sdot_410m_tok_s"] == 21787.5
+    assert all(22000 < v < 24000 for v in r["b39"]["bench_tok_s"]["tl1"]) and all(45000 < v < 47000 for v in r["b18"]["bench_tok_s"]["tl1"])
+    assert 1.35 < k["b39_tl1"]["tok_s"] / k["b39_sdot2b"]["tok_s"] < 1.38
+    tl = t["timing_3.90M"]
+    med = lambda v: sorted(v)[len(v) // 2]
+    assert 25000 < med(tl["tl1"]) < 26000 and 21500 < med(tl["d30_int8_sdot"]) < 22000 and 17900 < med(tl["sdot2b"]) < 18300
+    assert 1.09 < min(tl["tl1"][1:]) / max(tl["d30_int8_sdot"]) < 1.2 and tl["tl1"][0] < 0.93 * med(tl["tl1"])
+    assert round(W["bitnet_390m_online_fw_sdot2b"]["dec_sec"] / b39["dec_sec"], 2) == 1.32
+    print("[E684] TL1 1.36x SDOT2B of the same script (22.5k / 16.5k saved; 23.7k / 16.6k rerun), vs #30's engine re-timed 21.7k (TL1 +17% on the medians, not 3%); 21,787.5 is typed in")
+
+    # E685: net alone vs coded gain, tax against a different recipe, same-recipe FP32 twin
+    fw = d["fast_weight_recovery"]
+    assert round(s39["standalone_nn_bpc"] - b39["standalone_nn_bpc"], 4) == 0.1256 == fw["b39_158bit_nn_gain_bpc"] and round(fw["b39_158bit_nn_gain_bpc"] / fw["d33_int8_nn_gain_bpc"], 2) == 2.89
+    assert round(s39["bpc"] - b39["bpc"], 4) == 0.0522 and round(d33w["fx2_cmix_SO16_static"]["bpc"] - d33w["fx2_cmix_SO16_online_fw"]["bpc"], 4) == 0.0234
+    tax_nn = s39["standalone_nn_bpc"] - d33w["fx2_cmix_SO16_static"]["standalone_nn_bpc"]
+    tax_nn_fw = b39["standalone_nn_bpc"] - d33w["fx2_cmix_SO16_online_fw"]["standalone_nn_bpc"]
+    assert round(100 * (1 - tax_nn_fw / tax_nn), 1) == 80.8
+    tax_c = s39["bpc"] - d33w["fx2_cmix_SO16_static"]["bpc"]
+    tax_c_fw = b39["bpc"] - d33w["fx2_cmix_SO16_online_fw"]["bpc"]
+    assert round(100 * (1 - tax_c_fw / tax_c)) == 63 and round(tax_c_fw, 4) == 0.0167
+    assert round(b39["dec_sec"] / s39["dec_sec"], 2) == 1.16
+    assert round(x["static"]["standalone_bpc"] - x["online_fw"]["standalone_bpc"], 4) == 0.1245 and round(x["static"]["bpc"] - x["online_fw"]["bpc"], 4) == 0.0534
+    assert round(r33["warm10m"]["static"]["standalone_bpc"] - r33["warm10m"]["online_fw"]["standalone_bpc"], 3) == 0.043
+    f = r["fp32_twin"]
+    assert f["fp32_windowed128_standalone_bpc"] == 1.9081 and r["b39"]["windowed128_standalone_bpc"] == 2.0282 and f["fp32_warm10m_static_mixed_bpc"] == 1.835 and r["b39"]["windowed128_warm10m_static_mixed_bpc"] == 1.8899
+    assert "mlr = 0.014 if is_l3 else 0.022" in src and "steps: int = 1000" in src
+    assert "mlr = 0.01 if kind == \"llama3\" else 0.018" in (root / "research" / "enwik8_100mb_so16_discovery.py").read_text() and "steps=1200" in (root / "research" / "enwik8_100mb_so16_discovery.py").read_text()
+    print("[E685] -0.1256 is NN_BITS (coded -0.0522; seed 1 -0.1245 / -0.0534, 2.9x on the net); 80.8% = vs INT8 of another recipe (63% coded, still +0.0167); +16% decode; FP32 twin 1.9081 / 1.835 vs ternary 2.0282 / 1.8899")
+
+    # E686: projection arithmetic, tie at seed 1, ternary worse in bpc
+    h = d["headline"]
+    assert h["b39_enwik9_proj_mb"] == round(1.8382 * 125 + h["b39_total_overhead_mb"], 1) == 230.7 and round(1.8215 * 125 + 3.718, 1) == 231.4
+    assert h["b39_warm_bpc"] > d33w["fx2_cmix_SO16_online_fw"]["bpc"] and h["overhead_shrink_vs_d33_x"] == 4.21
+    p_t = round(x["online_fw"]["bpc"] * 125 + 0.882, 1)
+    p_i = round(r33["warm10m"]["online_fw"]["bpc"] * 125 + 3.718, 1)
+    assert (p_t, p_i) == (230.5, 230.6)
+    print("[E686] 230.7 = 1.8382 x 125 + 0.882; ternary is 0.0167 worse in bpc; at seed 1 the projections are 230.5 vs 230.6 MB")
+
+    # E687: bytes add up; rebuilt-from-archive model codes the same; the archive is never built
+    assert h["b39_total_overhead_kb"] == 861.7 and d["binary_audit"]["lzma9_bytes"] == 29812 and d["binary_audit"]["fx_dict_lzma_bytes"] == 8308 and d["models"]["bitnet_390m"]["archive"]["total_model_lzma_bytes"] == 844248
+    assert 844248 + 8308 + 29812 == 882368 and d["binary_audit"]["stripped_bytes"] == 102016
+    assert abs(r["b39"]["archive_reconstructed_warm_online"]["cso"] - x["online_fw"]["cso"]) <= 3
+    assert abs(r["b18"]["archive_reconstructed_warm_online"]["cso"] - r["b18"]["coded"]["warm10m"]["online_fw"]["cso"]) <= 5
+    assert r["b39"]["archive_reconstructed_warm_online"]["sha_ok_all_bytes"] and "lzma.decompress" not in src
+    print("[E687] 844,248 + 8,308 + 29,812 = 882,368 B = 861.7 KB; the model rebuilt from INT8 embedding / fp16 norms codes the same (+-3 B); nothing unpacks the archive")
+
+    # E688: 1.85M vs the FP32 Llama-3 is the online arm; static is behind; seed 1 margin 0.0096
+    assert d33w["fx2_cmix_T"]["bpc"] == 1.8728 == d["d33_reference"]["llama3_fp32_warm_bpc"] and b18["bpc"] == 1.8717 and s18["bpc"] == 1.923 and bl3["bpc"] == 1.9073
+    assert round(1.8728 - 1.8717, 4) == 0.0011 and round(s18["bpc"] - 1.8728, 3) == 0.05
+    assert round(r33["warm10m"]["llama3_mixed_bpc"] - r["b18"]["coded"]["warm10m"]["online_fw"]["bpc"], 4) == 0.0096
+    print("[E688] 1.8717 vs 1.8728 (0.0011; seed 1 0.0096) needs the online arm: static 1.923; ternary Llama-3 1.9073")
+
+    # E689: hours are one 200 KB decode x 5,000
+    for m, hrs in ((b39, 9.33), (b18, 5.31)):
+        assert round(m["dec_sec"] * 5000 / 3600, 2) == hrs == m["enwik9_hrs_1core"]
+    w0 = x["online_fw"]["dec_sec_and_wall"][0]
+    assert w0[1] - w0[0] > 2.4
+    print("[E689] 6.717 s x 5000 / 3600 = 9.33 h, 3.824 s -> 5.31 h; rerun wall 9.18 s vs 6.63 s timer (10 MB replay + load excluded)")
+
+    # E690/E691: training scope, baselines cold, nine decodes of one slice
+    assert "steps: int = 1000" in src and 1000 * 32 * 128 == 4096000 and round(4096000 / 18926189, 3) == 0.216
+    assert "(0, 15_000_000, 30_000_000, 45_000_000, 60_000_000, 75_000_000)" in src
+    prim = r33all["classical"]["primed_10000KB"]
+    assert prim["lzma"] == 2.0194 and round(1 - 1.8382 / 2.0194, 3) == 0.09 and round(1 - 1.8717 / 2.0194, 3) == 0.073
+    n_sha = sum(1 for sl in (C, W) for v in sl.values() if v.get("sha256_match"))
+    assert n_sha == 9 and all(v["sha256"] == "d8714bbe393b07b4" for sl in (C, W) for v in sl.values() if "sha256" in v)
+    assert "sha256" not in C["fx2_cmix_BitNet_Llama3"] and "sha256" not in W["fx2_cmix_BitNet_Llama3"]
+    print("[E690-E691] 4.1M tokens = 21.6% of the 18.9M fx bytes, lzma primed 2.0194 (1.8382 is 9.0% below), nine decodes of one slice, BitNet-L3 only encoded")
+
+    # E692: typed-in numbers in the script and explorer
+    ex = (root / "research" / "fx2_cmix_bitnet_odot_explorer.html").read_text()
+    assert "t_b39, t_b18 = 893.6, 568.8" in src and "3,593.3 KB" in ex and "ERRATA E683" in ex
+    print("[E692] 10,001.9 / 21,787.5 / 893.6 / 568.8 typed in the script; explorer has the D#30 row with D#33's 3,593.3 KB and the correction note")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3295,4 +3400,5 @@ if __name__ == "__main__":
     d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink()
     d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink()
     d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine()
+    d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin()
     print("\nAll discovery checks hold.")

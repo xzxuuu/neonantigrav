@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E683-E692; reruns errata/d35_rerun.py): the ternary block products are multiplication-free (98% of the
+multiply-accumulates) but the engine is not zero-multiplier (INT8 vdot head, float norms/gate/SO(16) recurrence/rescale/readout; TL1 uses
+6-bit activations). TL1 is 1.36x the SDOT2B arm of this script (23.7k / 45.8k tok/s on a rerun); the 21,787.5 tok/s typed in below is #30's
+different model. The -0.1256 bpc / 2.89x are the net alone (NN_BITS); the coded gain is -0.052 with +15% decode time, and the "80.8% of the
+tax" is against an INT8 net of another recipe (1,200 steps, lr 0.018). The 230.7 MB is a projection from one 200 KB slice (ternary is 0.9%
+worse in bpc; the 0.3% margin over D#33 is the weight bytes and is a tie at a second seed); the 861.7 KB archive was never assembled or
+unpacked; the 1.85M model beats the FP32 Llama-3 (no online arm) only with the readout (static 1.923); hours are one 200 KB decode x 5,000;
+"9/9 SHA" is one 200,000-byte slice; the lzma/bzip2/gzip baselines are cold (lzma primed with the preceding 10 MB: 2.0194). The text below
+is the original.
+"""
+"""
 NeonAntigrav Discovery #35 — fx2-cmix-BitNet-⊙:
 The Sub-1 MB Self-Contained 1.58-Bit Lossless Compressor & True Zero-Multiplier TL1 NEON Engine
 ===============================================================================================
