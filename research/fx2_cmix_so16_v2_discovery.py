@@ -16,6 +16,15 @@ on official held-out enwik8 (50 KB & 100 KB, cold & mid-stream warm) while remai
      Fast-Weight Readout (ΔW_head, Δb) updating byte-by-byte at ZERO extra weight bytes!
 
 Exports verified telemetry -> research/fx2_cmix_so16_v2_data.json
+
+CORRECTION NOTE (2026-12-02, ERRATA E658-E665; the saved numbers are this script's and reproduce, what changes is what they mean):
+  * No slice reaches 2.0 bpc (best 2.1721); "official enwik8" is the first 2 MB; "cold" holds only for the classical baselines: the nets
+    train on the 1.9 MB before the slice, and lzma primed with it scores 2.3578 (50 KB) / 2.3494 (100 KB), so the gain is 6.6% / 7.5%.
+  * The .cso sizes exclude 1,717.8 KB of weights and the 8,248 B dictionary (~1.78 MB for the 50 KB slice); projection 273.3 MB vs 100.42 MB.
+  * "63.4% shrink" is len(fx)/len(raw) (a 36.6% shrink). "-0.042/-0.061" is the net alone (NN_BITS); the coded output gains 0.0038-0.0164 bpc
+    and the online arm decodes 19-30% longer. 5.92 h = 100 KB cold online timing scaled to 1 GB (warm: 6.67 h saved); none run.
+  * The 3 slices are 2 byte sets (50 KB is the prefix of 100 KB; cold/warm 100 KB identical); 6/6 SHA compares every decoded byte.
+  * One seed saved; reruns at seeds 42 and 1 (errata/d32_rerun.py): online 2.1928/2.1939 (50 KB), 2.1689/2.1674 (warm); SO(16) beats Llama-3 on all.
 """
 
 import bz2

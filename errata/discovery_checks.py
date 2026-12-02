@@ -3031,6 +3031,87 @@ def d31_fx_cmix_baselines_archive_sha_timing_and_shrink():
     print("[E656-E657] 77.0% is len(fx)/len(raw): a 23.0% shrink; warm = 300,000 fx bytes through PPM only; 2.5838 hard-coded; state 4*2*16*16 floats = 8 KB")
 
 
+def d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink():
+    """E658-E665: primed baselines, what the archive size leaves out, the net-alone vs coded gain, Llama-3 gap, hours, shrink."""
+    root = ROOT
+    d = json.loads((root / "research" / "fx2_cmix_so16_v2_data.json").read_text())
+    r = json.loads((root / "errata" / "d32_rerun.json").read_text())
+    r31 = json.loads((root / "errata" / "d31_rerun.json").read_text())
+    src = (root / "research" / "fx2_cmix_so16_v2_discovery.py").read_text()
+    M1, M2, M3 = d["module1_50kb_cold"], d["module2_100kb_cold"], d["module3_100kb_warm"]
+    S = lambda M, k: M["fx2_cmix_SO16_" + k]
+
+    # E658: primed lzma is 6.6% / 7.5% behind; v2 over v1 is small
+    assert "tr_raw = raw[:1_900_000]" in src and "te50_raw = raw[1_900_000:1_950_000]" in src
+    l50, l100 = r31["classical"]["50KB"]["primed_1900KB"]["lzma"], r31["classical"]["100KB"]["primed_1900KB"]["lzma"]
+    assert (l50, l100) == (2.3578, 2.3494)
+    assert round(1 - S(M1, "online_fw")["bpc"] / l50, 3) == 0.066 and round(1 - S(M3, "online_fw")["bpc"] / l100, 3) == 0.075
+    assert M3["fx2_cmix_0"]["bpc"] > l100 and M1["fx2_cmix_0"]["bpc"] > r31["classical"]["50KB"]["primed_400KB"]["bzip2"]
+    assert round(1 - S(M1, "online_fw")["bpc"] / 2.2157, 3) == 0.006 and round(1 - S(M3, "online_fw")["bpc"] / 2.2003, 3) == 0.013
+    for sd in ("42", "1"):
+        R = r["seeds"][sd]
+        assert 2.19 < R["cold50"]["online_fw"]["bpc"] < 2.20 and 2.16 < R["warm100"]["online_fw"]["bpc"] < 2.17
+    print("[E658] primed lzma 2.3578/2.3494 vs 2.2016/2.1721: 6.6%/7.5%; v2 over v1 0.6%/1.3%; reruns 2.1928/2.1939, 2.1689/2.1674")
+
+    # E659: weights and dictionary are outside the .cso; projection is 2.72x the record
+    w_b = round(d["models_meta"]["so16_int8_lzma_kb"] * 1024)
+    total = S(M1, "online_fw")["cso_bytes"] + w_b + d["fx_v2"]["dict_lzma_bytes"]
+    assert w_b == 1759027 and total == 1781035 and round(8 * total / 50000) == 285
+    assert round(8 * (S(M3, "online_fw")["cso_bytes"] + w_b + 8248) / 100000, 1) == 143.6
+    assert d["headline"]["warm_enwik9_proj_mb"] == 273.3 and round(273.3 / 100.42, 2) == 2.72
+    assert "overhead_mb = round((w_so_kb * 1024 + dict_lzma_b + 65_000) / 1e6, 3)" in src
+    print("[E659] 13,760 + 1,759,027 + 8,248 = 1,781,035 B for 50 KB (285 bpc); projected 273.3 MB vs 100.42 MB (2.72x)")
+
+    # E660: -0.042/-0.061 is the net alone; the coded gain is 0.004-0.016 and the online arm is slower
+    assert d["headline"]["online_fw_standalone_gain_50kb_bpc"] == 0.0421
+    assert round(S(M2, "static")["standalone_nn_bpc"] - S(M2, "online_fw")["standalone_nn_bpc"], 4) == 0.0607
+    g = [round(S(M, "static")["bpc"] - S(M, "online_fw")["bpc"], 4) for M in (M1, M2, M3)]
+    assert g == [0.0038, 0.0094, 0.0164]
+    assert 0.09 < g[0] / 0.0421 < 0.10 and 0.26 < g[2] / 0.0607 < 0.28
+    assert "nn_only_bits += -e4[sym]" in (root / "research" / "fx2_cmix_so16_v2_codec.cpp").read_text()
+    for sd in ("42", "1"):
+        for sl in ("cold50", "cold100", "warm100"):
+            q = r["seeds"][sd][sl]
+            assert 0.004 < q["static"]["bpc"] - q["online_fw"]["bpc"] < 0.020 and q["static"]["standalone_bpc"] - q["online_fw"]["standalone_bpc"] > 0.042
+        q = r["seeds"][sd]["cold50"]
+        assert 1.15 < min(q["online_fw"]["dec_sec"]) / max(q["static"]["dec_sec"]) < 1.25
+    assert 1.18 < S(M1, "online_fw")["dec_sec"] / S(M1, "static")["dec_sec"] < 1.20 and 1.29 < S(M3, "online_fw")["dec_sec"] / S(M3, "static")["dec_sec"] < 1.31
+    print("[E660] net-alone gain 0.0421/0.0607; coded gain 0.0038/0.0094/0.0164 (9-27%); online decodes 19-30% longer")
+
+    # E661: SO(16) beats Llama-3 on every slice at two reruns; the static warm gap is small
+    for M in (M1, M2, M3):
+        assert S(M, "online_fw")["bpc"] < M["fx2_cmix_T"]["bpc"] and S(M, "static")["bpc"] < M["fx2_cmix_T"]["bpc"]
+    for sd in ("42", "1"):
+        for sl in ("cold50", "cold100", "warm100"):
+            assert r["seeds"][sd][sl]["online_fw"]["bpc"] < r["seeds"][sd][sl]["llama3_mixed_bpc"]
+    assert round(1 - S(M3, "static")["bpc"] / M3["fx2_cmix_T"]["bpc"], 3) == 0.006
+    assert abs(r["seeds"]["42"]["cold50"]["llama3_mixed_bpc"] / r["seeds"]["1"]["cold50"]["llama3_mixed_bpc"] - 1) > 0.017
+    mm = d["models_meta"]
+    assert round(1 - mm["so16_params"] / mm["llama3_params"], 3) == 0.183 and round(mm["llama3_int8_lzma_kb"] - mm["so16_int8_lzma_kb"], 1) == 378.3
+    assert M2["fx2_cmix_SO16_online_fw"]["sha256"] == M3["fx2_cmix_SO16_online_fw"]["sha256"] and M1["fx2_cmix_SO16_online_fw"]["sha256"] != M2["fx2_cmix_SO16_online_fw"]["sha256"]
+    print("[E661] 3/3 holds at 2 seeds; static warm gap 0.6%; Llama-3 seed spread 1.8%; cold and warm 100 KB are the same bytes")
+
+    # E662: 5.92 h is the 100 KB cold timing; warm is 6.67 h; the rerun and a 1 MB stream
+    assert d["headline"]["online_fw_enwik9_hrs"] == 5.92 == S(M2, "online_fw")["enwik9_hrs_1core"] and S(M3, "online_fw")["enwik9_hrs_1core"] == 6.67
+    assert round(1e9 / S(M2, "online_fw")["dec_raw_bps"] / 3600, 2) == 5.92 and round(50 / 5.92, 1) == 8.4 and round(50 / 6.67, 1) == 7.5
+    for sd in ("42", "1"):
+        assert 46.0 < r["seeds"][sd]["cold100"]["online_fw"]["raw_kib_s_median"] < 47.0 and 48.0 < r["seeds"][sd]["cold50"]["online_fw"]["raw_kib_s_median"] < 49.0
+    big = r["seeds"]["42"]
+    assert big["big_online_fw"]["roundtrip_ok"] and big["big_static"]["roundtrip_ok"] and 30.0 < big["big_online_fw"]["fx_kib_s"] < 31.5
+    assert "t0 = std::chrono::steady_clock::now();" in (root / "research" / "fx2_cmix_so16_v2_codec.cpp").read_text()
+    print("[E662] 5.92 h = 100 KB cold online (warm 6.67 h); rerun 46-49 KiB/s; 1 MB stream 30.7 fx-KiB/s")
+
+    # E663-E665: shrink, SHA scope, warm, hard-coded
+    assert d["fx_v2"]["ratio_50kb"] == 0.6338 and round(1 - 0.6338, 3) == 0.366 and r["fx_ratio_50"] == 0.6338 and r["fx_ratio_train"] == 0.5985
+    assert "r50_fx = round(len(te50_fx) / len(te50_raw), 4)" in src and d["fx_v2"]["total_codes"] == 2166
+    assert all(v["sha256_match"] for M in (M1, M2, M3) for k, v in M.items() if k.startswith("fx2_cmix_SO16") or k == "fx2_cmix_0")
+    assert "assert rec_raw == raw_blob and rec_sha == orig_sha" in src and r["warm_raw_bytes_approx"] == 734292
+    for sd in ("42", "1"):
+        assert all(r["seeds"][sd][sl][m]["sha_ok_all_bytes"] for sl in ("cold50", "cold100", "warm100") for m in ("static", "online_fw"))
+    assert "tr_fx[-450_000:]" in src and '"gzip9_bpc": 3.2234, "lzma9_bpc": 3.0131' in src and d["headline"]["warm100_v2_so16_online_fw_bpc"] > 2.0
+    print("[E663-E665] 63.4% = len(fx)/len(raw): 36.6% shrink; every decoded byte compared; warm = 450,000 fx bytes (734,292 raw) via PPM only; best 2.1721, not <2.0")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3065,4 +3146,5 @@ if __name__ == "__main__":
     d29_looped_grid_ratios_step_delta_and_eval_windows()
     d30_grand_unified_windows_passkey_model_and_neon_hours()
     d31_fx_cmix_baselines_archive_sha_timing_and_shrink()
+    d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink()
     print("\nAll discovery checks hold.")
