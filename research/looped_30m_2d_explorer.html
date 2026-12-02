@@ -135,13 +135,17 @@
 
   <div class="kpis" id="kpiStrip"></div>
 
+  <div class="banner" style="border-color:#fbbf24">
+    <strong>Corrected 2026-12-02 (ERRATA E635–E641).</strong> The saved numbers are as shown; what they support is narrower. The 1.70× is Pure SO(16) against the Naive arm at D8 (1.30× of it is the in-distribution gap at 512; 1.45× against the geodesic Llama-3 at 564.4). The hybrid wins only the D16 column (its own D4 is 470.7, Pure SO(16)'s 386.7). The 19.8× is a ratio of relative step sizes and does not track quality: Pure SO(16) has δ₁₆ = 0.00285 and gets 47% worse from D8 to D16, and every arm is best at the trained D=4. One seed, 900 steps (14.75M tokens, PPL 390–540, unconverged), the first 16,384 validation tokens for every cell (4 sequences at 4K), SO(16) recipe unswept; “improves across 8× Space” is a 0.4% change.
+  </div>
+
   <div class="grid">
     <!-- CANVAS 1: 8x Space Extrapolation at D=4 & D=8 (T = 512 -> 4,096) -->
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">1. 8× Zero-Shot Space Extrapolation on WikiText-103 (T = 512 → 4K)</div>
-          <div class="card-sub">Pure SO(16) (0% KV) improves 388.2 → 386.7 @ D4 &amp; 392.2 → 390.1 @ D8 (1.70× vs Looped Llama-3 Naive)!</div>
+          <div class="card-sub">Pure SO(16) (0% KV) improves 388.2 → 386.7 @ D4 &amp; 392.2 → 390.1 @ D8 (vs Naive 662.4 at 4K: 1.70×; at 512 the same D8 gap is 1.30×; a 0.4% change on 4 sequences)</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c1="8">D = 8 (16L · 16×)</button>
@@ -163,7 +167,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. 4× Zero-Shot Test-Time Depth Scaling at T = 4,096 (D = 2 → 16)</div>
-          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE wins (4K, D=16) at 529.5 vs Naive Llama-3 777.3 PPL!</div>
+          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE is best of the four at (4K, D=16): 529.5 vs 777.3 Naive and 563.9 geodesic Llama-3, but every arm is best at D=4</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c2="4096">T = 4,096 (8× Space)</button>
@@ -281,10 +285,10 @@ function renderKPIs() {
   const l3n = a['Looped Llama-3 (RoPE + Naive Depth)'];
   const items = [
     { v: p16.grid_ppl['4096']['8'].toFixed(1), cls: '', l: 'Pure SO(16) @ (4K, D8 · 16×)' },
-    { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 16×' },
+    { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 4K,D8 (1.45× vs geodesic L3)' },
     { v: h16.corners.joint_32x_4096_D16.toFixed(1), cls: 'cyan', l: '1:1 SO(16)+NoPE #1 @ 32× (4K,D16)' },
     { v: l3n.corners.joint_32x_4096_D16.toFixed(1), cls: 'rose', l: 'Looped Llama-3 Naive @ 32×' },
-    { v: '19.8×', cls: 'violet', l: 'Tighter Banach δ₁₆ (0.0023 vs 0.0455)' },
+    { v: '19.8×', cls: 'violet', l: 'Smaller step δ₁₆ (0.0023 vs 0.0455); not a quality measure' },
     { v: '31.4M', cls: 'amber', l: 'Weight-Tied Params (4× fewer block wts)' },
   ];
   document.getElementById('kpiStrip').innerHTML = items.map(x =>

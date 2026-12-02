@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+NOTE (2026-12-02, ERRATA E635-E641): the saved numbers are this script's, but the text below overstates them. The run is 900 steps /
+14.75M tokens on an A40, one seed (42), not 1,000 steps / 16.38M tokens on an RTX 4090; PPL is 390-540 and still falling. Every cell
+is scored on the same first 16,384 validation tokens (4 sequences at T=4096). "1.70x" is Pure SO(16) vs the Naive arm at D8 (1.30x of it
+already at T=512; 1.45x vs the geodesic Llama-3); the hybrid "wins" the D16 column only; every arm is best at the trained D=4 and Pure
+SO(16) gets 47% worse from D8 to D16; the "19.8x" step-delta cut does not track quality (errata/d29_looped_cpu.py reproduces the cut on
+the CPU and still finds D4 best). "Stable in BOTH" / "fixes depth" are not supported; the SO(16) arms' Muon rates were never swept.
+
 NeonAntigrav Discovery #29 — Frontier 30M-Parameter 2D Space–Depth Test-Time Thinking
 on Real WikiText-103 (GPT-2 50k BPE): Looped Cartan-SO(16) + NoPE + Geodesic ⊙-Gating
 =====================================================================================

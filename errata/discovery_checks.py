@@ -2827,6 +2827,67 @@ def d28_passkey_baseline_seeds_easy_task_and_enwik_windows():
     print("[E632-E634] enwik8 = first 2 MB, validation bytes 1.80-1.95 M, 2 seeds, 400 steps, Muon 0.012 (Llama) / 0.02 (SO) unswept")
 
 
+def d29_looped_grid_ratios_step_delta_and_eval_windows():
+    """E635-E641: the ratios' composition, the D16 column, the step delta, the eval windows and the CPU depth rerun."""
+    root = ROOT
+    d = json.loads((root / "research" / "looped_30m_2d_data.json").read_text())
+    src = (root / "research" / "looped_30m_2d_gpu.py").read_text()
+    A = d["arms"]
+    NV, GL, PU, HY = (A[k] for k in ("Looped Llama-3 (RoPE + Naive Depth)", "Looped Llama-3 (RoPE + Geodesic \u2299)",
+                                     "Looped Pure SO(16) (0% KV + Geodesic \u2299)", "Looped 1:1 SO(16)+NoPE (50% + Geo \u2299)"))
+    g = lambda a, T, D: a["grid_ppl"][str(T)][str(D)]
+
+    # E635: 1.70x as saved; 1.30x of it is the gap at T=512; 1.45x against the geodesic arm; in-distribution losses differ
+    assert round(g(NV, 4096, 8) / g(PU, 4096, 8), 2) == 1.70 and round(g(NV, 512, 8) / g(PU, 512, 8), 2) == 1.30
+    assert round(g(GL, 4096, 8) / g(PU, 4096, 8), 2) == 1.45 and round(g(GL, 512, 8) / g(PU, 512, 8), 2) == 1.38
+    assert "muon_lr=(0.01 if is_l3 else 0.02)" in src and "adam_lr=(1.5e-3 if is_l3 else 2.5e-3)" in src and '"swiglu"' in src and '"pure_odot"' in src
+    print("[E635] 1.70x = 1.30x at 512 (509.05/392.19) x 1.31x from length; 1.45x vs geodesic Llama-3; Muon 0.01 vs 0.02, SwiGLU vs ⊙")
+
+    # E636: the hybrid wins the D16 column only
+    assert g(HY, 4096, 16) == 529.52 and round(g(NV, 4096, 16) / g(HY, 4096, 16), 2) == 1.47 and round(g(GL, 4096, 16) / g(HY, 4096, 16), 2) == 1.06
+    assert g(HY, 4096, 4) == 470.69 and g(PU, 4096, 4) == 386.65 and g(PU, 512, 8) == 392.19 and g(PU, 512, 16) == 572.16
+    print("[E636] 529.52 = 1.47x vs naive, 1.06x vs geodesic Llama-3; the hybrid's own D4 is 470.69, Pure SO(16) at D4 386.65")
+
+    # E637: the step delta is a ratio of step sizes, measured on 4 sequences at T=512, and does not track quality
+    dl = lambda a: a["step_deltas_d1_to_16"][-1]
+    assert dl(NV) == 0.04553 and dl(GL) == 0.00229 and dl(PU) == 0.00285 and round(dl(NV) / dl(GL), 1) == 19.9 and round(dl(NV) / dl(PU)) == 16
+    assert "for j in range(4)" in src and "n_loops=16, return_deltas=True" in src and "num / den" in src and "norm(dim=-1).mean()" in src
+    assert g(PU, 4096, 16) / g(PU, 4096, 8) > 1.45 and dl(PU) < 0.003
+    cpu = json.loads((root / "errata" / "d29_looped_cpu.json").read_text())
+    for s in (1, 2):
+        nv, ge = cpu[f"naive_s{s}"], cpu[f"geodesic_s{s}"]
+        assert nv["delta1_16"][-1] / ge["delta1_16"][-1] > 50  # the cut reproduces on the CPU
+        for r in (nv, ge):
+            assert min(r["bpb"]["T128"], key=r["bpb"]["T128"].get) in ("D4",) and r["bpb"]["T128"]["D16"] > r["bpb"]["T128"]["D4"]
+        assert ge["bpb"]["T128"]["D16"] / ge["bpb"]["T128"]["D4"] < 1.04 < 1.2 < nv["bpb"]["T128"]["D16"] / nv["bpb"]["T128"]["D4"]
+    print("[E637] delta16 0.04553/0.00229 = 19.9x (pure 0.00285 = 16x) but Pure SO(16) +47% PPL from D8 to D16; CPU rerun: cut 60-100x, D4 still best")
+
+    # E638: the best depth is the trained D=4 in every arm; D=1 is clipped at exp(20); length effects
+    for a in (NV, GL, PU, HY):
+        assert min(a["grid_ppl"]["512"][k] for k in ("2", "4", "8", "16")) == a["grid_ppl"]["512"]["4"]
+    assert all(g(a, T, 1) == round(math.exp(20), 2) for a in (GL, PU, HY) for T in (512, 1024, 2048, 4096)) and "math.exp(min(ce, 20.0))" in src
+    assert round(g(PU, 4096, 4) / g(PU, 512, 4), 3) < 1.0 and round(1 - g(PU, 4096, 4) / g(PU, 512, 4), 3) == 0.004
+    assert round(g(GL, 4096, 4) / g(GL, 512, 4), 3) == 1.049 and round(g(NV, 4096, 4) / g(NV, 512, 4), 1) == 1.3
+    print("[E638] D4 best at 512 in all four arms; D1 = exp(20) in 12 cells; Pure SO(16) -0.4% over 8x length, Llama-3 +4.9% (geodesic), +30% (naive)")
+
+    # E639: one seed, the same 16,384 validation tokens at every length (4 sequences at 4K)
+    assert src.count("torch.manual_seed(42)") == 1 and "B_ev = max(1, 4096 // T_ev)" in src and "n_b = 4" in src and "base = b * B_ev * T_ev" in src
+    assert 4096 // 4096 * 4096 * 4 == 16384 and 4096 // 4096 == 1
+    print("[E639] seed 42 only; every (T, D) cell scores tokens 0..16,384 of validation (32 windows at 512, 4 at 4096)")
+
+    # E640: 900 steps / 14.75M tokens / A40, against the docstring's 1,000 steps / 16.38M / RTX 4090; curves still falling
+    assert "steps=900" in src and "for 1,000 steps (16.38M tokens" in src and "RTX 4090 / A40" in src and d["gpu"] == "NVIDIA A40"
+    assert all(a["tokens_m"] == 14.75 for a in (NV, GL, PU, HY))
+    c = PU["curve"]
+    assert [x["val_ppl"] for x in c] == [2775.6, 773.05, 471.12, 388.18] and c[-2]["val_ppl"] / c[-1]["val_ppl"] > 1.2
+    print("[E640] 900 steps, 14.75M tokens, A40 (docstring: 1,000 / 16.38M / 4090); pure SO(16) curve 2776 -> 773 -> 471 -> 388, still falling")
+
+    # E641: the geodesic gate costs in-distribution perplexity and adds parameters; the gate's depth loss is small
+    assert g(GL, 512, 4) == 539.77 and g(NV, 512, 4) == 488.66 and GL["params"] - NV["params"] == 526848
+    assert round(g(GL, 512, 16) / g(GL, 512, 4), 3) == 1.006 and round(g(NV, 512, 16) / g(NV, 512, 4), 2) == 1.21
+    print("[E641] geodesic Llama-3 539.77 vs naive 488.66 at (512, D4), +0.53M parameters; D16 costs +0.6% vs +21%")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2858,4 +2919,5 @@ if __name__ == "__main__":
     d26_sweep_edge_eval_windows_passkey_metrics_and_seeds()
     d27_baselines_sha_scope_timing_hours_and_projection()
     d28_passkey_baseline_seeds_easy_task_and_enwik_windows()
+    d29_looped_grid_ratios_step_delta_and_eval_windows()
     print("\nAll discovery checks hold.")
