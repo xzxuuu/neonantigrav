@@ -3906,6 +3906,109 @@ def d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_a
     print("[E756] the card, explorer and script carry the correction")
 
 
+def d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_scope_timing_and_bytes():
+    """E757-E765: exact weights vs NetworkX, the Y-blind baseline, 12/12 in 12 seeds, the thresholds as crossings, the Y-Wormhole alone, block timing, 7.3-8.0x, bytes."""
+    root = ROOT
+    sv = json.loads((root / "research" / "cryo_spacetime_qec_data.json").read_text())
+    ex = json.loads((root / "errata" / "d43_rerun_exact.json").read_text())
+    tr = json.loads((root / "errata" / "d43_rerun_train.json").read_text())
+    mw = json.loads((root / "errata" / "d43_rerun_mwpm.json").read_text())
+    cp = json.loads((root / "errata" / "d43_rerun_cpp.json").read_text())
+    src = (root / "research" / "cryo_spacetime_qec_discovery.py").read_text()
+    cpp = (root / "research" / "cryo_spacetime_qec_cpu.cpp").read_text()
+    hpp = (root / "research" / "cryo_spacetime_qec_mwpm.hpp").read_text()
+
+    # E757: exact weights, both sectors; the script's check is the Z sector and the weight only
+    assert sum(v[0] for v in ex.values()) == sum(v[1] for v in ex.values()) == 5000 and len(ex) == 12 and ex["d5_p0.025_Z"][:2] == [1000, 1000]
+    assert "nx_w == int(res[\"wZ1\"][s])" in src and "w_space: int = 11, w_time: int = 10" in src and "solve_mwpm3d_sector(T, z_ids, kz, true)" in src
+    print("[E757] C++ matching weight equals NetworkX's in 5,000 of 5,000 shots (both sectors, 3 noise levels, d = 3, 5); the script's check is one sector and the weight of the Y-blind two-sector matching")
+
+    # E758: the networks beat the Y-blind MWPM at 12/12 levels in 12/12 seeds (paired z), ratios
+    assert len(tr) == 12 and sorted(map(int, tr)) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 43]
+    zz = lambda b, c: (b - c) / math.sqrt(b + c) if b + c else 0.0
+    PS = [r["p"] for r in tr["43"]["big100k"]]
+    assert len(PS) == 12
+    tot3 = tot5 = 0
+    for k in tr:
+        rows = tr[k]["big100k"]
+        assert all(r["d3_st"] < r["d3_mw"] and r["d5_st"] < r["d5_mw"] for r in rows)
+        tot3 += sum(zz(r["d3_st_vs_mw"][4], r["d3_st_vs_mw"][3]) >= 2 for r in rows)
+        tot5 += sum(zz(r["d5_st_vs_mw"][4], r["d5_st_vs_mw"][3]) >= 2 for r in rows)
+    assert tot3 == 144 and tot5 == 142
+    yw_wins = [sum(r["d5_st"] < r["d5_yw"] for r in tr[k]["big100k"]) for k in tr]
+    assert sorted(yw_wins) == [11, 11] + [12] * 10
+    sw, r43 = sv["sweep"], tr["43"]["script30k"]
+    for a, b in zip(r43, sw):
+        n = a["n"]
+        assert n == 30000 and all(abs(a[k] / n - b[kk]) < 5e-7 for k, kk in (("d3_mw", "d3_mwpm"), ("d3_yw", "d3_yw"), ("d3_st", "d3_stream"), ("d5_mw", "d5_mwpm"), ("d5_yw", "d5_yw"), ("d5_st", "d5_stream")))
+    rat = [[r["d5_mw"] / r["d5_st"] for r in tr[k]["big100k"] if r["p"] == 0.01][0] for k in tr]
+    assert 1.4 < min(rat) and max(rat) < 2.1 and 1.7 < sum(rat) / 12 < 1.85 and abs(sw[1]["d5_mwpm"] / sw[1]["d5_stream"] - 1.8947) < 1e-3
+    print("[E758] seed 43 reproduces the saved sweep; the d = 3 stream and the d = 5 hybrid beat the Y-blind MWPM at 12/12 points in 12/12 seeds (z >= 2 at 144 and 142 of 144); the 1.89x at p = 1% is one draw (mean 1.79x)")
+
+    # E759: the Y-Wormhole alone is worse than plain MWPM at low p
+    d3_better = [sum(r["d3_yw"] < r["d3_mw"] for r in tr[k]["big100k"]) for k in tr]
+    d5_better = [sum(r["d5_yw"] < r["d5_mw"] for r in tr[k]["big100k"]) for k in tr]
+    assert 5 <= min(d3_better) and max(d3_better) <= 6 and 10 <= min(d5_better) and max(d5_better) <= 11
+    lo = [r for r in tr["43"]["big100k"] if r["p"] == 0.005][0]
+    assert lo["d3_yw"] > 2 * lo["d3_mw"] and lo["d5_yw"] > lo["d5_mw"]
+    assert "lifts 3D matching\n       strictly above independent 3D MWPM across the full noise sweep" in src and "x_stabs = [[(c, d - 1 - r) for (r, c) in qs] for qs in z_stabs]" in src
+    print("[E759] the Y-Wormhole alone has more errors than plain MWPM at 6-7 of 12 points at d = 3 in every seed and is worse at p = 0.5% at d = 5; the 90 degree automorphism is the construction of x_stabs")
+
+    # E760: thresholds as crossings, the Y-Wormhole's is higher
+    def cross(ps, a, b):
+        for i in range(len(ps) - 1):
+            d0, d1 = a[i] - b[i], a[i + 1] - b[i + 1]
+            if d0 >= 0 and d1 <= 0 and d0 - d1 > 1e-12:
+                return ps[i] + d0 / (d0 - d1) * (ps[i + 1] - ps[i])
+    th = {"mw": [], "yw": [], "st": []}
+    for k in tr:
+        rows = tr[k]["big100k"]
+        g = lambda key: [r[key] / r["n"] for r in rows]
+        th["mw"].append(cross(PS, g("d3_mw"), g("d5_mw")))
+        th["yw"].append(cross(PS, g("d3_yw"), g("d5_yw")))
+        th["st"].append(cross(PS, g("d3_st"), g("d5_st")))
+    assert all(v is not None for t in th.values() for v in t)
+    assert 0.0303 < min(th["mw"]) and max(th["mw"]) < 0.0315 and 0.0352 < min(th["st"]) and max(th["st"]) < 0.0369 and 0.0385 < min(th["yw"]) and max(th["yw"]) < 0.0407
+    assert all(a < b for a, b in zip(th["st"], th["yw"])) and all(a > b for a, b in zip(th["st"], th["mw"]))
+    pr = lambda p, T: 0.5 * (1 - (1 - 2 * p) ** (1 / T))
+    rnd = [cross(PS, [pr(r["d3_st"] / r["n"], 3) for r in tr[k]["big100k"]], [pr(r["d5_st"] / r["n"], 5) for r in tr[k]["big100k"]]) for k in tr]
+    assert sum(v is None for v in rnd) == 3
+    assert sv["thresholds"]["cum_mwpm"] == 0.03098 and sv["thresholds"]["cum_stream"] == 0.03606 and sv["thresholds"]["cum_yw"] == 0.03868 > sv["thresholds"]["cum_stream"]
+    m = [r["p"] for r in mw]
+    mc = cross(m, [r["d3_mw"] / r["n"] for r in mw], [r["d5_mw"] / r["n"] for r in mw])
+    yc = cross(m, [r["d3_yw"] / r["n"] for r in mw], [r["d5_yw"] / r["n"] for r in mw])
+    assert abs(mc - 0.0312) < 5e-4 and abs(yc - 0.0394) < 5e-4 and all(r["n"] == 300000 for r in mw)
+    print("[E760] crossings over 12 seeds: MWPM 3.04-3.14%, stream 3.53-3.68% (above MWPM in 12/12), the Y-Wormhole alone 3.86-4.06% (above the stream in 12/12); per-round stream has no crossing below 6% in 3 seeds; 300K shots: 3.12% / 3.94%")
+
+    # E761/E762: timing, block structure, plain MWPM, vectorized FP32
+    runs = cp["runs"]
+    assert len(runs) == 7 and all(r["exact"] == [2000, 2000, 2000, 2000] for r in runs)
+    assert 150 < min(r["d3_ns_round"] for r in runs) and max(r["d3_ns_round"] for r in runs) < 185 and 895 < min(r["d5_ns_round"] for r in runs) and max(r["d5_ns_round"] for r in runs) < 915
+    assert 225 < min(r["mwpm5_ns_round"] for r in runs) and max(r["mwpm5_ns_round"] for r in runs) < 240 and all(r["mwpm5_ns_round"] * 3.5 < r["d5_ns_round"] for r in runs)
+    assert 7.2 < min(r["speedup_d5"] for r in runs) and max(r["speedup_d5"] for r in runs) < 8.1 and 6600 < min(r["fp32_ns_round"] for r in runs)
+    assert "blk % n_t5" in cpp and "D5_BLOCKS * 5" in cpp and "solve_mwpm3d_sector(T5, z_ids, kz, true)" in cpp.split("for (int t = 0; t < 5; ++t) {", 3)[-1] and "fp.init();" in cpp and "uint32_t s = 434343u;" in cpp
+    assert sv["cpp_benchmark"]["fp32_ns_round"] == 45166.51 and sv["cpp_benchmark"]["speedup_d5_vs_fp32"] == 51.49 and sv["cpp_benchmark"]["d5_ns_round"] == 877.19
+    bl = cp["bench_lines"]
+    assert len(bl) == 10 and all("FP32 NEON gemv" in l for l in bl)
+    print("[E761/E762] d = 3 155-180 ns and d = 5 900-912 ns (seven runs, exact), plain MWPM 232-237 ns, one matching per 5-round block; the vectorized FP32 loop of the larger net is 6.6-7.3 us (7.3-8.0x); the 45,166 ns / 51.49x is the scalar loop with random weights")
+
+    # E763/E764: bytes and the exactness reference
+    b = sv["cpp_benchmark"]
+    assert b["d5_ring_bytes"] == 5712 == 64 * 144 // 4 + 64 * 64 // 4 + 64 * 96 // 4 + 64 * 4 // 4 + (64 + 64 + 64 + 4) * 4 and b["d3_bytes"] == 5980 == 96 * 128 // 4 + 128 * 64 // 4 + 64 + (128 + 64 + 4) * 4 + 12
+    assert b["d5_crystal_bytes"] == 22085 == 2 * 60 * 61 + 2 * 60 * 61 * 2 + 125 and b["d5_total_bytes"] == 5712 + 22085 + 12
+    assert "uint8_t d0[60][61];" in hpp and "uint8_t next_v[60][61][2];" in hpp and "uint16_t D0[MAX_M][MAX_M], D1[MAX_M][MAX_M];" in hpp
+    assert "predict_int_exact" in src and "exp5 = yw5 ^ delta5" in src and "lib.batch_mwpm3d_2pass" in src and "int32_t M = L.mul_q16;" in cpp and "(static_cast<int32_t>(acc[i]) * M + B[i]) >> 16" in cpp
+    assert sv["sparsity"] == {"d3_ternary_zeros": 0.4105, "d5_ternary_zeros": 0.4207}
+    print("[E763/E764] 5,712 B = 4,928 weights + 784 biases, 22,085 B of tables (KiB: 5.58, 21.57, 27.16), scales and solver code not counted, one scale multiply per neuron; the 2,000/2,000 reference is a numpy integer copy and the matching comes from the same header")
+
+    # E765: the card, explorer and script carry the correction
+    app = (root / "app.js").read_text()
+    card = app.split("\n    {\n      id: '43',")[1].split("\n    {\n      id: '44',")[0]
+    assert "E757-E765" in card and "Y-blind" in card and "51.5× vs FP32!" not in card and "12/12 Beat Blossom" not in card and "100% exact 3D Blossom MWPM (1,000/1,000" not in card
+    assert "ERRATA E757&ndash;E765" in (root / "research" / "cryo_spacetime_qec_explorer.html").read_text() and "ERRATA.md E757-E765" in src
+    print("[E765] the card, explorer and script carry the correction")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3951,4 +4054,5 @@ if __name__ == "__main__":
     d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing()
     d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactness()
     d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_and_sinkhorn()
+    d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_scope_timing_and_bytes()
     print("\nAll discovery checks hold.")
