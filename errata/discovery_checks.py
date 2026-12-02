@@ -3112,6 +3112,77 @@ def d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink():
     print("[E663-E665] 63.4% = len(fx)/len(raw): 36.6% shrink; every decoded byte compared; warm = 450,000 fx bytes (734,292 raw) via PPM only; best 2.1721, not <2.0")
 
 
+def d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink():
+    """E666-E673: primed baselines, 30 of 90 MB, slice difficulty, weights outside the sizes, net-alone vs coded gain, hours, SHA, shrink."""
+    root = ROOT
+    d = json.loads((root / "research" / "enwik8_100mb_so16_data.json").read_text())
+    r = json.loads((root / "errata" / "d33_rerun.json").read_text())
+    src = (root / "research" / "enwik8_100mb_so16_discovery.py").read_text()
+    cpp = (root / "research" / "fx2_cmix_so16_v3_enwik8_codec.cpp").read_text()
+    C, W, H = d["module1_200kb_cold"], d["module2_200kb_warm10m"], d["headline"]
+    S = lambda M, k: M["fx2_cmix_SO16_" + k]
+    pr = r["classical"]
+
+    # E666: primed lzma 2.0194 vs 1.8215 is 9.8%; the 13-model engine alone loses to it; cold columns as saved
+    assert r["enwik8_sha256"].startswith(d["enwik8_100mb_sha256"]) and r["enwik8_sha1"] == "57b8363b814821dc9d47aa4d41f58733519076b2"
+    assert pr["cold"] == {"gzip": 2.8488, "bzip2": 2.4578, "lzma": 2.5317} and pr["primed_10000KB"]["lzma"] == 2.0194
+    assert round(1 - S(W, "online_fw")["bpc"] / 2.0194, 3) == 0.098 and round(2.0194 - 1.8215, 3) == 0.198
+    assert W["fx2_cmix_0"]["bpc"] == 2.1033 > 2.0194 and round(S(W, "online_fw")["bpc"] - 1.8728, 4) == -0.0513
+    q = r["seeds"]["1"]["warm10m"]
+    assert 1.80 < q["online_fw"]["bpc"] < 1.83 and q["online_fw"]["bpc"] < q["llama3_mixed_bpc"] and q["static"]["bpc"] < q["llama3_mixed_bpc"]
+    print("[E666] primed lzma 2.0194 vs 1.8215: 9.8% (cold -0.710); cmix-0 2.1033 loses to it; seed 1 warm 1.8149 vs Llama-3 1.8783")
+
+    # E667: 30 MB of 90 MB, ~9% sampled, 200 KB slice
+    assert "tr_chunks = [raw[s : s + 5_000_000] for s in (0, 15_000_000, 30_000_000, 45_000_000, 60_000_000, 75_000_000)]" in src
+    assert "fit_sample = raw[0:4_000_000] + raw[30_000_000:34_000_000] + raw[60_000_000:64_000_000]" in src
+    assert r["train_fx_bytes"] == 18926189 and r["train_tokens_sampled_1200x32x128"] == 4915200 and r["fraction_of_subset_sampled"] == 0.26
+    assert round(4915200 / (3 * 18926189), 2) == 0.09 and d["baselines_200kb"]["raw_bytes"] == 200000
+    print("[E667] 6 x 5 MB chunks = 30 MB (18.9M fx bytes); 4.9M tokens sampled = 26% of them, ~9% of 90 MB; slice 200 KB")
+
+    # E668: other text is easier: lzma cold 2.7139 vs 2.5317
+    assert r["classical_slice_1.9M_200KB_cold"]["lzma"] == 2.7139 and round(1 - 2.5317 / 2.7139, 3) == 0.067
+    assert round(2.1721 - 1.8215, 3) == 0.351 and round(2.1721 * 2.5317 / 2.7139, 3) == 2.026 and round(2.1721 - 2.026, 2) == 0.15
+    print("[E668] -0.351 = 2.1721 - 1.8215 on other text (lzma 2.7139 vs 2.5317: ~0.15 of it) and a 2x net")
+
+    # E669: weights and dictionary outside the sizes; projection 2.30x
+    w_b = round(d["models_meta"]["so16_int8_lzma_kb"] * 1024)
+    total = S(W, "online_fw")["cso_bytes"] + w_b + d["fx_v2"]["dict_lzma_bytes"]
+    assert w_b == 3679539 and total == 3733384 and round(8 * total / 200000) == 149 and round(S(W, "online_fw")["cso_bytes"] / 200000, 3) == 0.228
+    assert "(w_so_kb * 1024 + dict_lzma_b + 70_000) / 1e6" in src and H["enwik9_proj_mb"] == 231.4 and round(231.4 / 100.42, 2) == 2.30
+    assert r["warm_fx_bytes"] == 6320511
+    print("[E669] 45,537 + 3,679,539 + 8,308 = 3,733,384 B (149 bpc) for 200 KB; projection 231.4 MB = 2.30x the record")
+
+    # E670: net-alone gain vs coded gain; Llama-3 lead
+    assert round(S(W, "static")["standalone_nn_bpc"] - S(W, "online_fw")["standalone_nn_bpc"], 4) == 0.0434 and S(W, "online_fw")["standalone_nn_bpc"] == 1.8954
+    g = [round(S(M, "static")["bpc"] - S(M, "online_fw")["bpc"], 4) for M in (C, W)]
+    assert g == [0.0144, 0.0234] and round(2.0330 - 1.9388, 4) == 0.0942
+    assert round(1 - S(W, "static")["bpc"] / W["fx2_cmix_T"]["bpc"], 3) == 0.015 and round(1 - S(W, "online_fw")["bpc"] / W["fx2_cmix_T"]["bpc"], 3) == 0.027
+    for sl in ("cold", "warm10m"):
+        g1 = r["seeds"]["1"][sl]["static"]["bpc"] - r["seeds"]["1"][sl]["online_fw"]["bpc"]
+        assert 0.010 < g1 < 0.025
+    assert "nn_bits += -e4[sym] / log(2.0)" in cpp and 1.14 < S(W, "online_fw")["dec_sec"] / S(W, "static")["dec_sec"] < 1.16
+    mm = d["models_meta"]
+    assert round(1 - mm["so16_params"] / mm["llama3_params"], 3) == 0.185 and round(mm["llama3_int8_lzma_kb"] - mm["so16_int8_lzma_kb"], 1) == 790.7
+    print("[E670] net-alone gain 0.0434, coded 0.0144/0.0234 (seed 1 0.012/0.020); Llama-3 lead 1.5% static / 2.7% online; online +15% time")
+
+    # E671: hours
+    assert H["warm10m_enwik9_hrs"] == 10.0 == S(W, "online_fw")["enwik9_hrs_1core"] and S(W, "static")["enwik9_hrs_1core"] == 8.71
+    assert round(1e9 / (200000 / S(W, "online_fw")["dec_sec"]) / 3600, 2) == 10.0 and round(50 / 10.0, 1) == 5.0
+    blk = cpp[cpp.index('cmd == "encode_neon"'):]
+    assert blk.index("warm_cmix(cmix, warm_p, &eng, e4);") < blk.index("auto t0 = std::chrono::steady_clock::now();")
+    assert 26.5 < q["online_fw"]["raw_kib_s_median"] < 28.0 and 30.5 < q["static"]["raw_kib_s_median"] < 32.0
+    print("[E671] 10.00 h = 200 KB decode 7.2 s scaled 5,000x; rerun 27.3 KiB/s; timer starts after the warm replay")
+
+    # E672-E673: SHA scope, shrink
+    assert "assert rec_raw == te200_raw and rec_sha == te200_sha" in src and "fx_ratio = round(len(te200_fx) / len(te200_raw), 4)" in src
+    assert all(v["sha256_match"] for M in (C, W) for k, v in M.items() if k != "fx2_cmix_T")
+    assert "sha256_match" not in C["fx2_cmix_T"] and S(C, "online_fw")["sha256"] == S(W, "static")["sha256"]
+    assert all(r["seeds"]["1"][sl][m]["sha_ok_all_bytes"] for sl in ("cold", "warm10m") for m in ("static", "online_fw"))
+    assert d["fx_v2"]["test_ratio"] == 0.6181 and r["te_fx_bytes"] == 123623 and round(1 - 123623 / 200000, 3) == 0.382
+    assert d["fx_v2"]["total_codes"] == 2166 and '"total_codes": 2166' in src
+    print("[E672-E673] SHA compares all 200,000 bytes of one byte set (Llama-3 arm never decoded); 61.8% = len(fx)/len(raw): 38.2% shrink")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3147,4 +3218,5 @@ if __name__ == "__main__":
     d30_grand_unified_windows_passkey_model_and_neon_hours()
     d31_fx_cmix_baselines_archive_sha_timing_and_shrink()
     d32_fx2_cmix_online_gain_baselines_archive_hours_and_shrink()
+    d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink()
     print("\nAll discovery checks hold.")
