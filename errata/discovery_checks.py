@@ -2963,6 +2963,74 @@ def d30_grand_unified_windows_passkey_model_and_neon_hours():
     print("[E649] delta 0.0062 bpc on 50,000 bytes (22,922 tokens), one model trained 340 steps; no round trip or SHA in #30")
 
 
+def d31_fx_cmix_baselines_archive_sha_timing_and_shrink():
+    """E650-E657: primed baselines, what the archive size leaves out, the SHA scope, the timing and the shrink."""
+    root = ROOT
+    d = json.loads((root / "research" / "fx_cmix_so16_data.json").read_text())
+    r = json.loads((root / "errata" / "d31_rerun.json").read_text())
+    src = (root / "research" / "fx_cmix_so16_discovery.py").read_text()
+    cpp = (root / "research" / "fx_cmix_so16_codec.cpp").read_text()
+    M1, M2, M3 = d["module1_50kb_cold"], d["module2_100kb_cold"], d["module3_100kb_warm"]
+
+    # E650: the nets are trained on raw[:1.9M]; classical tools primed with that text are much closer
+    assert "tr_raw = raw[:1_900_000]" in src and "te50_raw = raw[1_900_000:1_950_000]" in src and "train_fx_neural(\"so16\", tr_fx_np" in src
+    c50, c100 = r["classical"]["50KB"], r["classical"]["100KB"]
+    assert c50["cold"]["lzma"] == d["baselines_50kb"]["lzma9_bpc"] == 3.0131 and c50["cold"]["bzip2"] == 2.9283
+    assert c50["primed_1900KB"]["lzma"] == 2.3578 and c50["primed_400KB"]["bzip2"] == 2.3699 and c50["primed_100KB"]["gzip(32K dict)"] == 3.0501
+    assert round(1 - M1["fx_cmix_SO16_neon_int8"]["bpc"] / 2.3578, 3) == 0.06 and round(1 - M3["fx_cmix_SO16_neon_int8"]["bpc"] / c100["primed_1900KB"]["lzma"], 3) == 0.063
+    assert M1["fx_cmix_0"]["bpc"] > c50["primed_400KB"]["bzip2"] and M3["fx_cmix_0"]["bpc"] > c100["primed_1900KB"]["lzma"]
+    print("[E650] primed lzma 2.3578 (1.9 MB) / bzip2 2.3699 (400 KB) vs 2.2157: 6.0% apart; fx-cmix-0 loses to both")
+
+    # E651: weights and dictionary are outside the .cso; the script's projection is 2.75x the record
+    w_b = round(d["models_meta"]["so16_int8_lzma_kb"] * 1024)
+    total = M1["fx_cmix_SO16_neon_int8"]["cso_bytes"] + w_b + d["fx_lite"]["dict_lzma_bytes"]
+    assert w_b == 962458 and total == 977950 and round(8 * total / 50000, 1) == 156.5
+    pj = d["enwik9_1gb_projection"]
+    assert pj["fx_cmix_SO16_warm_online_mb"] == 278.0 and pj["fx_cmix_SO16_warm_neon_int8_mb"] == 276.1 and round(276.1 / pj["hutter_record_2026_mb"], 2) == 2.75
+    assert "overhead_mb_so = round((w_so_kb * 1024 + dict_lzma_b + 60_000) / 1e6, 3)" in src
+    print("[E651] weights 962,458 B + dict 1,644 B + 13,848 B = 977,950 B for 50 KB; projected 276-278 MB vs 100.42 MB record (2.75x)")
+
+    # E652: the decoder regenerates n symbols, Python compares every raw byte; fx-lite expansion is Python
+    assert "assert rec_raw == raw_blob and rec_sha == orig_sha" in src and "rec_raw = fx.decode(rec_fx)" in src
+    assert "std::vector<uint8_t> out(n32);" in cpp
+    ok = [v for k, v in M1.items() if isinstance(v, dict) and "sha256_match" in v]
+    assert len(ok) == 3 and all(v["sha256_match"] for v in ok)
+    n_neon = sum(1 for M in (M1, M2, M3) for k in M if k.startswith("fx_cmix_SO16_neon"))
+    assert n_neon == 6 and r["seeds"]["42"]["neon_int8"]["sha_ok_all_50000_bytes"] and r["seeds"]["1"]["neon_int8"]["sha_ok_all_50000_bytes"]
+    assert r["fxlite_python_decode"]["raw_kb_s"] > 30000 and "t0 = std::chrono::steady_clock::now();" in cpp
+    print("[E652] 6 = FP32/INT8 x 3 slices of one model; all 50,000 bytes compared (rerun, two seeds); fx-lite expansion is Python (>30 MB/s)")
+
+    # E653: hours scale one timing; the rerun reproduces it and a 1 MB stream is a little slower
+    q = M2["fx_cmix_SO16_neon_int8"]
+    assert M3["fx_cmix_SO16_neon_int8"]["enwik9_hrs_1core"] == 3.21 and round(M3["fx_cmix_SO16_neon_int8"]["dec_raw_bytes_per_sec"] / 1024, 1) == 84.4
+    assert round(1e9 / q["dec_raw_bytes_per_sec"] / 3600, 2) == 3.17 == q["enwik9_hrs_1core"] and round(q["dec_raw_bytes_per_sec"] / 1024, 1) == 85.6 and round(50 / 3.17, 1) == 15.8
+    for sd in ("42", "1"):
+        kb = r["seeds"][sd]["neon_int8"]["raw_kb_s_median"]
+        assert 83.0 < kb < 86.0 and max(r["seeds"][sd]["neon_int8"]["dec_sec"]) < 0.6
+    big = r["seeds"]["42"]["neon_int8_1MB_fx_stream"]
+    assert big["roundtrip_ok"] and 62.0 < big["fx_kb_s"] < 64.0 and big["fx_kb_s"] < M1["fx_cmix_SO16_neon_int8"]["dec_fx_bps"] / 1024
+    print("[E653] 3.17 h = 1e9 / 87,650 B/s; rerun 84.0-84.6 KiB/s; 1 MB fx stream 63.3 fx-KiB/s (3% slower)")
+
+    # E654-E655: the Llama-3 gap and the INT8 cost over two seeds and the saved run
+    for sd in ("42", "1"):
+        R = r["seeds"][sd]
+        assert 0.025 < 1 - R["so16_static"]["bpc"] / R["llama3_static"]["bpc"] < 0.035
+        assert 0.0030 < R["neon_int8"]["bpc"] - R["so16_static"]["bpc"] < 0.0040
+    assert round(M1["fx_cmix_T_static"]["bpc"] - M1["fx_cmix_SO16_static"]["bpc"], 4) == 0.0601
+    assert round(M3["fx_cmix_SO16_neon_int8"]["bpc"] - M3["fx_cmix_SO16_neon_fp32"]["bpc"], 4) == 0.0017
+    assert round(M1["fx_cmix_SO16_neon_int8"]["bpc"] - M1["fx_cmix_SO16_neon_fp32"]["bpc"], 4) == 0.0024
+    assert round(d["models_meta"]["llama3_int8_lzma_kb"] / d["models_meta"]["so16_int8_lzma_kb"], 2) == 1.26
+    assert "s0 = max(0, pos - chunk // 2)" in src and "torch.manual_seed(42)" in src
+    print("[E654-E655] SO(16) beats Llama-3 by 3% at seeds 42 and 1; INT8 costs +0.0017 (100 KB warm), +0.0024 (50 KB cold), +0.0035/+0.0038 (reruns)")
+
+    # E656-E657: the shrink is 23.0%, the warm-up, the hard-coded 2.5838 and the 8 KB state
+    assert d["fx_lite"]["ratio_50kb"] == 0.7703 and r["fxlite_python_decode"]["te50_fx_bytes"] == 38513 and round(1 - 38513 / 50000, 3) == 0.23
+    assert "round(len(te50_fx) / len(te50_raw), 4)" in src and "tr_fx[-300_000:]" in src and '"cold50_d27_standalone_so16_bpc": 2.5838' in src
+    assert round(1 - M3["fx_cmix_SO16_neon_int8"]["bpc"] / M2["fx_cmix_SO16_neon_int8"]["bpc"], 2) == 0.01 and round(1 - M3["fx_cmix_0"]["bpc"] / M2["fx_cmix_0"]["bpc"], 2) == 0.09
+    assert "states.assign((size_t)L * nh * k * k, 0.0f)" in cpp and 4 * 2 * 16 * 16 * 4 == 8192
+    print("[E656-E657] 77.0% is len(fx)/len(raw): a 23.0% shrink; warm = 300,000 fx bytes through PPM only; 2.5838 hard-coded; state 4*2*16*16 floats = 8 KB")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2996,4 +3064,5 @@ if __name__ == "__main__":
     d28_passkey_baseline_seeds_easy_task_and_enwik_windows()
     d29_looped_grid_ratios_step_delta_and_eval_windows()
     d30_grand_unified_windows_passkey_model_and_neon_hours()
+    d31_fx_cmix_baselines_archive_sha_timing_and_shrink()
     print("\nAll discovery checks hold.")

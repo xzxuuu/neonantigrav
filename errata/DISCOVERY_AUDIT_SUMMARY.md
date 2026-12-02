@@ -134,3 +134,7 @@ python3 -B errata/discovery_checks.py
 ```
 
 It printed “All discovery checks hold” (exit 0) on 2026-12-01 at `c77442e`. It tests the audit’s findings, not the scoring above.
+
+## Added later: #31
+
+#31 was audited afterwards (2026-12-02, E650–E657; `ERRATA.md`), with the same rules; the totals above and #26’s to #30’s are unchanged. Its three pre-audit tiles, from `app.js` at `1c67e0d`: “50KB Cold: 2.216 bpc (vs 2.928 bzip2)” **N** (the number and the cold baselines are as saved, but the nets were trained on the 1.9 MB before the slice and lzma primed with it scores 2.358, so the gain is 6%, not 24–26%; the 13,848 B excludes 940 KB of weights); “1-Core Blind Decode: 3.17h enwik9 (85.6 KiB/s)” **N** (the speed reproduces, 84 KiB/s, and holds 3% lower on a 1 MB stream, but the hours scale a 50–100 KB timing and no enwik9 byte was processed; the projected archive is 278 MB against the 100.42 MB record); “6/6 Blind SHA-256 PASS (Δ=+0.0017 bpc INT8)” **H** (every decoded byte is compared; the INT8 cost is +0.0017 to +0.0038 bpc depending on slice and seed, and “6” is FP32 and INT8 on three slices of one model). **H/N/W = 1/2/0, score 2.0 of 3**, 8 errata entries. Claims in the card text, not in a tile, that did not survive: “crushing” the baselines (primed lzma is 6% behind) and “77.0% shrink” (the output is 77.0% of the raw size, a 23.0% shrink). This is one reader’s judgment, as above.

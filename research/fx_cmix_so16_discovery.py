@@ -19,6 +19,15 @@ Verified bit-for-bit via cryptographic SHA-256 on official enwik8 (50 KB D#27 sl
 both cold-start and mid-stream warm history mimicking enwik9 steady state!).
 
 Exports verified telemetry -> research/fx_cmix_so16_data.json
+
+CORRECTION NOTE (2026-12-02, ERRATA E650-E657; the saved numbers are this script's, what changes is what they are compared with):
+  * "official enwik8" is the first 2 MB (enwik2m.bin); "cold" holds only for the classical baselines and fx-cmix-0: the nets are trained
+    on the 1.9 MB just before the slice. lzma primed with that 1.9 MB scores 2.358 bpc on the 50 KB slice (bzip2 primed 400 KB: 2.370).
+  * The .cso sizes exclude the 940 KB weights, the 1,644 B dictionary and the binary; "77.0% shrink" is 77.0% of the raw size (23.0% shrink).
+  * Every decoded byte is compared with the raw slice (6 of 6 = FP32/INT8 x 3 slices, one model; the 50 KB slice is the prefix of the 100 KB one).
+  * enwik9 hours scale one 50-100 KB decode timing (reruns: 84.0-84.6 KiB/s; 63.3 fx-KiB/s on a 1 MB stream); no enwik9 byte is processed.
+  * One seed: reruns at seeds 42 and 1 give SO(16) 2.2016 / 2.1970 and Llama-3 2.2749 / 2.2654 (static, 50 KB), INT8 +0.0035 / +0.0038 bpc
+    (saved: +0.0024 cold 50 KB, +0.0017 warm 100 KB). See errata/d31_rerun.py.
 """
 
 import bz2
