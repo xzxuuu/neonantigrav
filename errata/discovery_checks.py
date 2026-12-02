@@ -3363,6 +3363,79 @@ def d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin():
     print("[E692] 10,001.9 / 21,787.5 / 893.6 / 568.8 typed in the script; explorer has the D#30 row with D#33's 3,593.3 KB and the correction note")
 
 
+def d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope():
+    """E693-E701: 96.0% is net alone, the zero-retrain baseline (1.8059 vs 1.8382), dual vs single readout on five slices, slice and projection, 1 MB, looped, SHA scope."""
+    root = ROOT
+    d = json.loads((root / "research" / "fx2_cmix_bitnet_v2_data.json").read_text())
+    r = json.loads((root / "errata" / "d36_rerun.json").read_text())
+    src = (root / "research" / "fx2_cmix_bitnet_v2_discovery.py").read_text()
+    cpp = (root / "research" / "fx2_cmix_bitnet_v2_codec.cpp").read_text()
+    html = (root / "research" / "fx2_cmix_bitnet_v2_explorer.html").read_text()
+    ab, e2, st = d["module1_zero_retrain_ablation"], d["module3_eval200kb"], d["module3_stress1mb"]
+    mean = lambda v: sum(v) / len(v)
+
+    # E693: 96.0% is typed in; the two nets compared are NN_BITS of different recipes and readouts
+    assert "96.0%" not in src.split("The text below is the original.")[1]
+    assert ab["d35_390m_dual_v3_warm"]["standalone_nn_bpc"] == 1.8995 and "1.8954" in html
+    assert round((2.0405 - 1.8995) / (2.0405 - 1.8954) * 100, 1) == 97.2
+    print("[E693] 96.0% is not in the script: 1.8995 (dual net alone) vs 1.8954 (#33 INT8 net, other recipe); the nearest formula gives 97.2%")
+
+    # E694: the saved JSON's own single_fw + v2 arm is 1.8059, not the 1.8382 the card starts from; the codec rewrite is -0.032 on the same weights
+    assert ab["d35_390m_single_v2_warm"]["bpc"] == 1.8059 and "1.8382 → 1.7713" in html
+    gain = round(ab["d35_390m_single_v2_warm"]["bpc"] - ab["d35_390m_dual_v3_warm"]["bpc"], 4)
+    assert gain == 0.0346 and round(1.8382 - ab["d35_390m_dual_v3_warm"]["bpc"], 4) == 0.0669
+    a = r["arms_d35_weights_s1"]
+    assert all(v["dual_v3"]["sha_ok"] for v in a.values())
+    codec = [v["d35_codec_online_fw"]["bpc"] - v["single_v2"]["bpc"] for v in a.values()]
+    assert all(0.026 < c < 0.036 for c in codec) and 0.031 < mean(codec) < 0.034
+    assert 0.027 < mean([v["static_v2"]["bpc"] - v["static_v3"]["bpc"] for v in a.values()]) < 0.032
+    print("[E694] saved single_fw+v2 arm 1.8059 (card starts at 1.8382): rewritten codec alone -%.4f on five slices; dual+v3 gain on the saved baseline -0.0346; v3 mixer helps static (-0.029)" % mean(codec))
+
+    # E695: dual vs single readout is real on every slice and both models, costs decode time, and the fast term alone is worse than single
+    for key in ("arms_d35_weights_s1", "arms_v2_s1"):
+        arms = r[key]
+        dv2 = [v["single_v2"]["bpc"] - v["dual_v2"]["bpc"] for v in arms.values()]
+        dv3 = [v["single_v3"]["bpc"] - v["dual_v3"]["bpc"] for v in arms.values()]
+        assert all(0.0055 < x < 0.009 for x in dv2 + dv3) and len(arms) == 5
+        assert all(v["dual_v3"]["bpc"] < v["single_v3"]["bpc"] < v["dualfastonly_v3"]["bpc"] for v in arms.values())
+        assert all(v["dual_v3"]["sha_ok"] for v in arms.values())
+        assert 1.0 < mean([v["dual_v3"]["dec_sec"] / v["single_v3"]["dec_sec"] for v in arms.values()]) < 1.06
+    assert "D36_NOSLOW" in (root / "errata" / "d36_rerun.py").read_text() and "lr_wf = 0.28f / (norm2 + 14.0f)" in cpp
+    print("[E695] dual beats single readout by 0.006-0.009 coded on five slices x two models (byte-exact), +3.4% decode time; fast term alone (dual constants, slow off) is worse than single")
+
+    # E696: slice choice and projection
+    v2 = r["arms_v2_s1"]; mv = mean([v["dual_v3"]["bpc"] for v in v2.values()])
+    assert v2["d36_audit_v2_s1.bin@95M"]["dual_v3"]["bpc"] == 1.7488 and e2["v2_390m_warm"]["bpc"] == 1.7472 and round(mv, 4) == 1.7856
+    assert round((mv - 1.7488) / mv * 100, 1) == 2.1 and round(mv * 125 + 0.878, 1) == 224.1
+    assert round(r["stress_v2_s1"]["1MB_chunked10"]["bpc"] * 125 + 0.878, 1) == 226.2 and round((2.0194 - 1.7472) / 2.0194 * 100, 1) == 13.5
+    assert r["train_v2_s1"]["archive"]["total_model_lzma_bytes"] == 844144 and d["module2_models"]["v2_390m"]["total_overhead_bytes"] == 844156 + 8308 + 25544
+    print("[E696] 1.7472 reproduces (1.7488) but is 2.1% below the five-slice mean 1.7856: projection 224.1 MB (226.2 on 1 MB) vs 219.3; primed lzma 2.0194 is 13.5% above")
+
+    # E697: 1 MB stress
+    assert st["v2_390m"]["bpc"] == 1.7994 and st["v2_390m"]["cso_bytes"] == 224929 and r["stress_v2_s1"]["1MB_chunked10"]["bpc"] == 1.8029
+    assert r["stress_v2_s1"]["1MB_chunked10"]["cso"] == r["stress_v2_s1"]["1MB_unchunked"]["cso"] and r["stress_v2_s1"]["1MB_chunked10"]["fx_bytes"] == 631237
+    assert st["v2_390m"]["chunks"][1]["cum_bpc"] == 1.7818 and 224929 + d["module2_models"]["v2_390m"]["total_overhead_bytes"] > 1_000_000
+    print("[E697] 1 MB reproduces (1.8029 at seed 1; chunked = unchunked size); chunk boundaries are tenths of 631,237 fx bytes; the 'first 200 KB' reads 1.7818 vs 1.7472")
+
+    # E698: NN-alone comparison and recipe effect
+    assert e2["v2_390m_warm"]["standalone_nn_bpc"] == 1.8515 and round(1.8954 - 1.8515, 4) == 0.0439
+    assert round(r["arms_d35_weights_s1"]["d35_audit_b39_s1.bin@95M"]["dual_v3"]["nn_bpc"] - v2["d36_audit_v2_s1.bin@95M"]["dual_v3"]["nn_bpc"], 3) == 0.04
+    assert "steps: int = 1400" in src and "T: int = 256" in src and d["binary_audit"]["fx_dict_lzma_bytes"] == 8308
+    print("[E698] 1.8515 is a net alone with the readout; the v2 recipe (T=256, 1,400 steps) is -0.040 on the net and -0.020 coded vs #35's recipe on the same architecture")
+
+    # E699: looped
+    assert e2["looped_204m_warm"]["bpc"] == 1.7696 and round(ab["d35_390m_dual_v3_warm"]["bpc"] - e2["looped_204m_warm"]["bpc"], 4) == 0.0017
+    assert st["looped_204m"]["bpc"] == 1.8264 > st["v2_390m"]["bpc"] and e2["looped_204m_cold"]["bpc"] > e2["v2_390m_cold"]["bpc"]
+    print("[E699] looped 1.7696 is 0.0017 ahead of the zero-retrain net; on 1 MB 1.8264 vs 1.7994")
+
+    # E700-E701: hours and SHA scope
+    assert round(e2["v2_390m_warm"]["dec_sec"] * 5000 / 3600, 2) == 9.63 and round(st["v2_390m"]["dec_sec"] * 1000 / 3600, 2) == 9.78
+    sha = [x["sha256"] for x in list(ab.values()) + list(e2.values()) + list(st.values())]
+    assert len(sha) == 14 and sha.count("d8714bbe393b07b4") == 11 and sha.count("9fb4d776b32de68d") == 3
+    assert "/tmp/d35_bitnet_390m.bin" in src and ".gemini" in src
+    print("[E700-E701] hours are 200 KB x 5,000 and 1 MB x 1,000; the 14 SHA round trips are 11 on one 200 KB slice and 3 on the 1 MB slice; /tmp/d35 weights not in the repo")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3401,4 +3474,5 @@ if __name__ == "__main__":
     d33_enwik8_100mb_baselines_training_text_archive_hours_and_shrink()
     d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine()
     d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin()
+    d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope()
     print("\nAll discovery checks hold.")
