@@ -2888,6 +2888,81 @@ def d29_looped_grid_ratios_step_delta_and_eval_windows():
     print("[E641] geodesic Llama-3 539.77 vs naive 488.66 at (512, D4), +0.53M parameters; D16 costs +0.6% vs +21%")
 
 
+def d30_grand_unified_windows_passkey_model_and_neon_hours():
+    """E642-E649: the per-length eval windows, the ratios, the passkey model and generator, the NEON models and hours."""
+    root = ROOT
+    d = json.loads((root / "research" / "tricennial_unified_50m_data.json").read_text())
+    g_ = json.loads((root / "research" / "tricennial_unified_50m_gpu_data.json").read_text())
+    n_ = json.loads((root / "research" / "tricennial_neon_int8_data.json").read_text())
+    src = (root / "research" / "tricennial_unified_50m_gpu.py").read_text()
+    F = d["module1_grand_unified_47m"]
+    P = F["extrap_ppl"]
+    ref = d["d26_reference_33m_a40"]
+
+    # E642: the windows score different text at 8K and 32K; on the same first 32,768 tokens the curve is flat
+    assert "B_ev = max(1, 8192 // T_ev)" in src and "n_b = 4 if T_ev <= 4096 else 2" in src and "base = b * B_ev * T_ev" in src
+    scored = {T: max(1, 8192 // T) * T * (4 if T <= 4096 else 2) for T in (512, 1024, 2048, 4096, 8192, 16384, 32768)}
+    assert [scored[T] for T in (512, 1024, 2048, 4096, 8192, 16384, 32768)] == [32768] * 4 + [16384, 32768, 65536]
+    same = [P[k] for k in ("512", "1024", "2048", "4096", "16384")]
+    assert max(same) / min(same) < 1.02 and P["16384"] / P["512"] > 0.99 and P["8192"] / P["512"] < 0.94
+    vn = d["module1b_vanilla_nope_ablation"]["extrap_ppl"]
+    assert vn["16384"] / vn["512"] < 1.0 and vn["8192"] / vn["512"] < 0.95 and vn["16384"] > vn["8192"]
+    print("[E642] 512..4K and 16K score the first 32,768 tokens (56.81, 56.14, 55.95, 56.00, 56.32: flat); 8K scores 16,384 (52.92) and 32K 65,536 (53.38)")
+
+    # E643: ratios and the unification
+    L3, SO, HY = (ref[k]["extrap_ppl"] for k in ("tuned_llama3_50m", "pure_so16_46m", "hyb_3to1_rope_47m"))
+    assert round(L3["8192"] / P["8192"], 2) == 1.82 and round(L3["512"] / P["512"], 2) == 1.40 and round(L3["4096"] / P["4096"], 2) == 1.61
+    assert SO["512"] < P["512"] and SO["8192"] < P["8192"] and round(P["8192"] / SO["8192"], 3) == 1.041 and round(P["512"] / HY["512"], 3) == 0.996
+    assert HY["8192"] < P["8192"]
+    print("[E643] 1.82x at 8K = 1.40x at 512 = 1.61x at 4K; Pure SO(16) of #26 is better at 512 (56.07) and 8K (50.84); 3:1+RoPE is 52.44 at 8K")
+
+    # E644: VRAM / prefill are the hidden-state forward only, batch 1
+    assert "_ = m.forward_hidden(xv)" in src and "xv = va_toks[:L].unsqueeze(0)" in src and F["vram_profile"]["32768"]["peak_mb"] == 1389.4
+    assert round(1389.4 / 1024, 2) == 1.36 and "def chunked_ce" in src
+    print("[E644] 1,389.4 MiB = 1.36 GiB: weights + one 32K forward_hidden in bf16, no logits (scoring needs 4096-position logits chunks)")
+
+    # E645: the passkey models are 0.76-0.78M parameters, trained 1,050 steps on T <= 256, seed 42, 192 sequences per length
+    pk = g_["module2_passkey_64x_gpu"]
+    A = pk["3:1 Cartan-SO(16) + NoPE (25% KV)"]; S = pk["3:1 Cartan-SO(16) + NoPE-SSMax (25%)"]; Ll = pk["Llama-3 (RoPE + SwiGLU, 100% KV)"]
+    assert A["params"] == 756032 and Ll["params"] == 780416 and F["params"] == 47105808
+    assert all(v == 100.0 for v in A["exact_acc"].values()) and S["exact_acc"]["16384"] == 97.92 and Ll["exact_acc"]["256"] == 99.48
+    assert Ll["exact_acc"]["8192"] == 0.0 and Ll["exact_acc"]["16384"] == 0.0 and Ll["exact_acc"]["4096"] == 4.17
+    assert "d=128, nh_attn=4" in src and "stages = [(32, 220), (64, 220), (128, 280), (256, 330)]" in src and src.count("torch.manual_seed(42)") == 2
+    assert "n_b = 192 // B_ev" in src and round(0.9792 * 192) == 188 and round(0.9948 * 192) == 191
+    print("[E645] the 100% is a 756K-parameter 4-layer d=128 model (one attention layer), 1,050 steps, seed 42, 192 sequences per length; SSMax arm 188/192")
+
+    # E646: the generator is the easy unique-marker task
+    assert "X = rng.integers(0, 64, size=(B, T)" in src and "key = rng.integers(64, 96, size=4)" in src and "X[i, pos] = 96" in src and "X[i, T - 5] = 97" in src
+    cpu = root / "errata" / "d30_passkey_cpu_llama_nope_s1.json"
+    r = json.loads(cpu.read_text())["result"]["Llama-3 NoPE"]
+    assert r["exact_acc"]["16384"] == 73.96 and r["exact_acc"]["256"] == 71.88 and min(r["exact_acc"].values()) > 67 and max(r["exact_acc"].values()) < 78
+    print("[E646] haystack 0-63, key 64-95, one marker 96, query 97; CPU rerun, Llama-3 with NoPE (seed 1): 16K exact", r["exact_acc"]["16384"])
+
+    # E647: the NEON timing is a 4.10M-parameter random-weight model; the 60,263 is another (1.13M) trained model
+    m256 = n_["models"]["Pure SO(16) (d=256, 6L, D#27 Benchmark)"]
+    assert m256["params"] == 4101248 and m256["cpp_int8_tok_s"] == 21787.5 and round(m256["cpp_int8_tok_s"] / 329.4, 1) == 66.1
+    assert n_["trained_enwik8_so16_parity"]["params"] == 1128608 and n_["trained_enwik8_so16_parity"]["cpp_int8_stream_tok_s"] == 60263.2
+    bench = (root / "research" / "tricennial_neon_int8_bench.py").read_text()
+    assert "model = HutterLM(kind, vocab=1024, d=d, n_layers=L).cpu().eval()" in bench and "torch.manual_seed(42)" in bench and "329.4" in bench
+    t = json.loads((root / "errata" / "d30_neon_timing.json").read_text())["so16_d256_6L"]["int8"]
+    assert 0.8 < min(t) / 21787.5 < 1.1 and max(t) / min(t) < 1.1
+    print("[E647] 21,788 tok/s = untrained 4.10M model, one timing; rerun here (7 times) 19.4-19.7k; 66.1x is vs 329.4 tok/s of #27's PyTorch FP32 Llama-3")
+
+    # E648: enwik9 hours with the measured 2.1813 bytes per token
+    tp = n_["trained_enwik8_so16_parity"]
+    bpt = tp["heldout_bytes"] / tp["heldout_tokens"]
+    toks = 1e9 / bpt
+    assert round(bpt, 4) == 2.1813 and round(toks / 1e6, 1) == 458.4 and n_["enwik9_bpe_tokens"] == 220000000
+    assert round(toks / m256["cpp_int8_tok_s"] / 3600, 2) == 5.84 and round(toks / tp["cpp_int8_stream_tok_s"] / 3600, 2) == 2.11
+    assert round(toks / 329.4 / 3600, 1) == 386.6
+    print("[E648] 458.4M tokens: 5.84 h (not 2.80) at 21,788 tok/s, 2.11 h (not 1.01) at 60,263 tok/s, Llama-3 386.6 h")
+
+    # E649: the bpc parity is one 50 KB slice, no decode/SHA in this discovery
+    assert tp["heldout_bytes"] == 50000 and tp["cpp_int8_delta_bpc"] == 0.0062 and tp["pytorch_fp32_bpc"] == tp["cpp_fp32_bpc"] == 2.6654
+    assert "sha256" not in bench.lower().replace("-", "") and "hashlib" not in bench and "steps=340" in bench
+    print("[E649] delta 0.0062 bpc on 50,000 bytes (22,922 tokens), one model trained 340 steps; no round trip or SHA in #30")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2920,4 +2995,5 @@ if __name__ == "__main__":
     d27_baselines_sha_scope_timing_hours_and_projection()
     d28_passkey_baseline_seeds_easy_task_and_enwik_windows()
     d29_looped_grid_ratios_step_delta_and_eval_windows()
+    d30_grand_unified_windows_passkey_model_and_neon_hours()
     print("\nAll discovery checks hold.")
