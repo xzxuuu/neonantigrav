@@ -3491,6 +3491,71 @@ def d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes():
     print("[E708] 112 B is larger than the 54 B packed table; the FP32 readout (864 / 6,000 / 12,000 B) is not counted")
 
 
+def d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope():
+    """E711-E719: enumerated textbook cells, restarts, exact C++, FP32 blow-up is the learned cell's non-orthogonality, hybrid test set and bytes."""
+    root = ROOT
+    d = json.loads((root / "research" / "barrington_circumpunct_data.json").read_text())
+    ce = json.loads((root / "errata" / "d38_rerun_cell.json").read_text())
+    fp = json.loads((root / "errata" / "d38_rerun_fp.json").read_text())
+    cp = json.loads((root / "errata" / "d38_rerun_cpp.json").read_text())
+    hy = json.loads((root / "errata" / "d38_rerun_hybrid.json").read_text())
+    src = (root / "research" / "barrington_circumpunct_discovery.py").read_text()
+
+    # E712: the saved cell is a signed-permutation Barrington cell; cells can be enumerated; restarts
+    assert ce["enum"] == {"B5": 3840, "conjugates_of_sigma": 384, "pairs_alpha_beta_commutator_is_sigma": 160, "sec_for_enumeration": ce["enum"]["sec_for_enumeration"]}
+    assert ce["saved_crystal_group_order"] == 960 and ce["saved_crystal_perm_images"] == 60
+    cr = d["discovered_b5_barrington_crystal"]
+    for n in ("sigma", "U", "V"):
+        assert sorted(abs(x) for r in cr[n] for x in r).count(1) == 5
+    assert cr["check"]["sigma_order"] == 5 and cr["check"]["sigma_trace"] == 0
+    r = ce["restarts"]
+    assert sum(x["exact"] for x in r if x["script_restart"]) == 1 and sum(x["exact"] for x in r) == 1 and len(r) == 32
+    tr5 = [x for x in ce["train"] if x["k"] == 5 and x["lam"] == 0.12]
+    assert len(tr5) == 12 and not any(x["exact"] for x in tr5) and all(x["fp_comm_err"] > 0.05 for x in tr5)
+    fp_ok = {k: sum(1 for x in ce["train"] if x["k"] == k and x["lam"] == 0.0 and x["fp_comm_err"] < 1e-3 and x["fp_sep"] > 1.5) for k in (3, 4, 5, 6)}
+    assert fp_ok == {3: 12, 4: 12, 5: 12, 6: 10}
+    assert not any(x["exact"] for x in ce["train"] if x["k"] in (3, 4))
+    assert "restarts=16 if k >= 5 else 6" in src and "tr_cap" in src and "F.mse_loss(comm1, sig)" in src
+    print("[E711-E712] 384 conjugates / 160 (alpha, beta) pairs in B5; saved cell generates order 960 with the 60 A5 permutations; exact in 1 of the script's 16 restarts (1/32 in all), 0/12 independent seeds; FP32 closes at every k")
+
+    # E714: C++ exact, idle timings, signed-permutation loop faster
+    for run in cp["runs"]:
+        assert run["adder"] == "512/512" and 0.4 < run["adder_ms"] < 0.6 and all(run[f"D{k}"]["exact"].split("/")[0] == run[f"D{k}"]["exact"].split("/")[1] for k in (2, 4, 6, 8, 9, 10, 11))
+        assert 125 < run["D11"]["mops"] < 145
+    assert d["module4_cpp17_zero_float_engine"]["barrington_cpp17"]["adder_4bit_ms"] == 1.212 and d["module4_cpp17_zero_float_engine"]["barrington_cpp17"]["depth_benchmarks"][-1]["steps_per_formula"] == 7002142
+    assert min(cp["spvec_baseline_mops"]) > 250
+    print("[E714] adder 512/512 at 0.49-0.55 ms (saved 1.212), D=11 at 135-138M ops/s; a signed-permutation loop does 259-266M steps/s")
+
+    # E715: FP32 blow-up is the learned cell's non-orthogonality
+    k3 = fp["k3"]
+    assert k3["as_saved_float32_spec"][-1]["depth"] == 11 and abs(k3["as_saved_float32_spec"][-1]["max_err"] - 1.49792e9) < 1e6
+    assert d["module4_cpp17_zero_float_engine"]["barrington_cpp17"]["fp32_cpp17_head_to_head"]["fp32_golden_k3"][-1]["max_err"] == 9999.0
+    assert max(k3["sv_max"]) - 1 > 2e-7 and max(fp["k5"]["sv_max"]) - 1 > 2e-7
+    assert k3["polar_orthogonalised"][-1]["max_err"] < 1 and fp["k5"]["polar_orthogonalised"][-1]["max_err"] < 1
+    g = fp["golden_exact"]["as_float32_spec"][-1]
+    assert g["depth"] == 11 and g["max_err"] < 0.1 and g["exact"] == "4/4"
+    assert all(x["exact"].split("/")[0] == x["exact"].split("/")[1] for x in k3["as_saved_float32_spec"])
+    assert fp["k5"]["as_saved_float32_spec"][-1]["max_err"] < 1e7
+    assert "sig64 = sig.astype(np.float64)" in src
+    html = (root / "research" / "barrington_circumpunct_explorer.html").read_text()
+    assert "1.49792e9" in html and "4.78" not in d["module4_cpp17_zero_float_engine"]["barrington_cpp17"]["fp32_cpp17_head_to_head"]["fp32_presnap_k5"][-1].__str__()
+    print("[E715] learned k=3 cell: 1.498e9 at D=11 (sv_max 1+4.4e-7); orthogonalised 0.65 / 0.35; exact golden float32 0.081, all decisions correct")
+
+    # E717-E718: hybrid set structure, bytes, seeds
+    assert hy["n_train_phrases"] == 40 and hy["n_test_phrases"] == 20 and hy["test_words_not_in_train"] == [] and hy["phrase_overlap_train_test"] == 0
+    assert hy["distinct_test_sentences_in_100K"] == 2720 and hy["keyword_rule_test_phrases_correct"] == "20/20" and hy["chance_pct"] == 1.67
+    h = d["module4_cpp17_zero_float_engine"]["hybrid_100k_cpp17"]
+    assert h["router_ternary_weights"] == 65 * 32 + 32 * 5 == 2240 and h["crystal_ternary_weights"] == 125
+    assert (2240 + 125 + 3) // 4 == 592 and 592 + 32 + 5 == h["total_packed_bytes"] == 629 and 25 * 60 * 4 == 6000
+    assert "for r_idx, seed in enumerate([7, 19])" in src and 'ev_c["ood_acc"]["100000"], -ev_c["quartimax_energy"]' in src
+    ok = lambda x: x["crystal"]["8"] == 100.0 and x["crystal"]["1000"] == 100.0
+    s5 = [x for x in hy["hybrid_seeds"]]
+    assert sum(ok(x) for x in s5 if x["lam"] == 0.12) == 1 and sum(ok(x) for x in s5 if x["lam"] == 0.25) == 1
+    assert sum(ok(x) for x in hy["hy2"]) == 4 and len(hy["hy2"]) == 8
+    assert all(x["fp32"]["1000"] < 8 for x in s5 if not ok(x))
+    print("[E717-E718] 20 test phrases of training words, 2,720 distinct sentences in 100K, keyword rule 20/20; 629 = 592 + 37, FP32 readout 6,000 B excluded; snap lands in 5 of 13 seeds at lam 0.25")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3531,4 +3596,5 @@ if __name__ == "__main__":
     d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin()
     d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope()
     d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes()
+    d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope()
     print("\nAll discovery checks hold.")
