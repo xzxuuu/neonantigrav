@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E702-E710; reruns errata/d37_rerun.py): the theorem (ternary orthogonal = signed permutations, |G| | 2^k k!) is true and
+textbook, necessary not sufficient. The crystals are the textbook representations (S4 cube rotations, A5 permutation matrices, S5 permutation x sign), so
+hom_max = 0, 100% dyadic factorisation and 100.0% at any length hold by construction once the snap lands on one; it does in 2/12, 2/12 and 3/12 seeds
+(rerun; this script keeps the best of up to 6 restarts, scored on the reported L=1000 set). The "FP32 drift" is the same net before its snap (S5 is already
+100% at 100K before it; 64 sequences at 100K, chance 1.67%). The 10M-step C++ run matches for the textbook matrices with no training and never uses the FP32
+readout (864/6,000/12,000 B, not in the 112/340/552 B); a Cayley-table loop does 445M comps/s against 12-30M. The naive-STE numbers below are typed in,
+not computed. The text below is the original.
+"""
+"""
 NeonAntigrav Discovery #37 — The Crystallographic Singularity:
 Lagrange's 1.58-Bit Dimension Theorem, Quartimax Lie-Gauge Crystallization,
 and 100.0% Exact Non-Solvable NC^1 State Tracking to T = 10,000,000

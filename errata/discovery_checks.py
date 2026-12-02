@@ -3436,6 +3436,61 @@ def d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope():
     print("[E700-E701] hours are 200 KB x 5,000 and 1 MB x 1,000; the 14 SHA round trips are 11 on one 200 KB slice and 3 on the 1 MB slice; /tmp/d35 weights not in the repo")
 
 
+def d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes():
+    """E702-E710: ternary orthogonal = signed permutations, divisibility necessary not sufficient, snap rate over seeds, S5 already exact before the snap, C++ for textbook matrices, Cayley-table speed, sizes."""
+    root = ROOT
+    d = json.loads((root / "research" / "crystallographic_bitnet_nc1_data.json").read_text())
+    ar = json.loads((root / "errata" / "d37_rerun_arith.json").read_text())
+    tr = json.loads((root / "errata" / "d37_rerun_train.json").read_text())
+    cp = json.loads((root / "errata" / "d37_rerun_cpp.json").read_text())
+    src = (root / "research" / "crystallographic_bitnet_nc1_discovery.py").read_text()
+    m1, m2, m3, m4 = d["module1_lagrange_phase"], d["module2_topological_denoising"], d["module3_mechanistic_anatomy"], d["module4_cpp_10m_zerofloat"]
+
+    # E702: signed permutations, divisibility is necessary only
+    assert ar["ternary_orthogonal_k3"]["count"] == ar["ternary_orthogonal_k3"]["full_enum_count"] == 48
+    assert ar["ternary_orthogonal_k4"]["count"] == 384
+    assert [k for k in range(2, 9) if ar["divides"]["A5"][str(k)]] == list(range(5, 9))
+    assert ar["divides"]["S4"]["4"] and ar["divides"]["S4"]["6"] and ar["divides"]["S5"]["6"]
+    assert m1["S4"]["bit158_quartimax"]["4"]["acc1000_best"] < 11 and m1["S4"]["bit158_quartimax"]["6"]["acc1000_best"] < 7 and m1["S5"]["bit158_quartimax"]["6"]["acc1000_best"] < 3
+    print("[E702] ternary orthogonal = signed permutations (48, 384); S4 k=4, 6 and S5 k=6 divide and are at chance")
+
+    # E703: the crystals are the textbook representations; the snap lands in 2/12, 2/12, 3/12 seeds; saved trial counts
+    tr_s = lambda g: {x["trace"]: x["count"] for x in m3[g]["trace_spectrum"]}
+    assert tr_s("A5_bit158_k5_crystal") == {0.0: 24, 1.0: 15, 2.0: 20, 5.0: 1}
+    assert tr_s("S4_bit158_k3_crystal") == {-1.0: 9, 0.0: 8, 1.0: 6, 3.0: 1}
+    wins = {g: [x for x in tr[g]["snap"] if x["snap_1k"] >= 99.0] for g in tr}
+    assert {g: len(w) for g, w in wins.items()} == {"S4": 2, "A5": 2, "S5": 3}
+    assert all(x["exact_rep"] and x["faithful"] and x["snap_100k"] == 100.0 for w in wins.values() for x in w)
+    assert all(not (x["snap_1k"] >= 99.0) or x["exact_rep"] for g in tr for x in tr[g]["snap"])
+    assert len(m1["S4"]["bit158_quartimax"]["3"]["acc1000_seeds"]) == 6 and m1["S4"]["bit158_quartimax"]["3"]["acc1000_seeds"][-1] == 100.0
+    assert m1["A5"]["bit158_quartimax"]["5"]["acc1000_seeds"] == [2.34, 100.0] and m1["S5"]["bit158_quartimax"]["5"]["acc1000_seeds"] == [100.0]
+    assert "if best_t_acc >= 99.9" in src
+    print("[E703] snap lands in 2/12 (S4), 2/12 (A5), 3/12 (S5) seeds; every success exact, faithful, 100.0% at 100K; the script keeps the best of up to 6 restarts")
+
+    # E704: FP32 before the snap, float64, FP32 twin
+    assert m2["S5"]["fp32_before_snap"]["100000"] == 100.0 and m2["A5"]["fp32_before_snap"]["100000"] == 1.56
+    s5 = [x for x in wins["S5"] if x["mode"] == "q_ramp"]
+    assert all(x["fp32_before_100k"] >= 99.0 and x["fp32_before_100k_fp64"] == x["fp32_before_100k"] for x in s5)
+    assert all(x["fp32_before_100k_fp64"] == x["fp32_before_100k"] for w in wins.values() for x in w)
+    a5k3 = [x for x in tr["A5"]["fp32"] if x["k"] == 3]
+    assert sum(x["acc_1k"] >= 99.0 for x in a5k3) == 4 and [x["acc_100k"] for x in a5k3 if "acc_100k" in x] == [41.41, 23.83]
+    assert max(x["acc_1k"] for x in tr["S5"]["fp32"]) < 2.4 and max(x["acc_1k"] for x in tr["A5"]["fp32"] if x["k"] == 5) < 54
+    print("[E704] S5 net is already >= 99.6% at 100K before the snap (same in float64); FP32 k=3 A5 is 100% at 1K on 4/6 seeds and 24-41% at 100K")
+
+    # E706-E707: the C++ matches for the textbook matrices; a Cayley-table loop is much faster
+    for tag in ("S4_k3_cube", "A5_k5_perm", "S5_k5_perm"):
+        assert all(x["exact"] == 1 for x in cp[tag]["crystal"]) and len(cp[tag]["crystal"]) == 5
+    assert min(cp["S5_k5_perm"]["table_lookup_mops"]) > 300 and max(x["mops"] for x in cp["S5_k5_perm"]["crystal"]) < 14
+    assert m4["S4_k3"]["million_comp_per_sec"] == 30.31 and m4["S5_k5"]["million_comp_per_sec"] == 12.35 and "% (uint64_t)G" in (root / "research" / "crystallographic_s5_cpu.cpp").read_text().replace("%(", "% (")
+    print("[E706-E707] the C++ loop matches exactly for untrained textbook matrices; a Cayley-table loop runs at >300M steps/s against 10-33M")
+
+    # E708: sizes
+    assert (m3["S4_bit158_k3_crystal"]["weights"]["raw_2bit_bytes"], m3["S4_bit158_k3_crystal"]["weights"]["lzma_bytes"]) == (54, 112)
+    assert (m3["S5_bit158_k5_crystal"]["weights"]["raw_2bit_bytes"], m3["S5_bit158_k5_crystal"]["weights"]["lzma_bytes"]) == (750, 552)
+    assert ar["head_fp32_bytes_S4"] == 864 and ar["head_fp32_bytes_A5"] == 6000 and ar["head_fp32_bytes_S5"] == 12000
+    print("[E708] 112 B is larger than the 54 B packed table; the FP32 readout (864 / 6,000 / 12,000 B) is not counted")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3475,4 +3530,5 @@ if __name__ == "__main__":
     d34_bitnet_odot_vs_llama3_bytes_zeros_multiplies_s4_chance_and_engine()
     d35_bitnet_tl1_online_gain_projection_archive_and_llama3_margin()
     d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope()
+    d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes()
     print("\nAll discovery checks hold.")
