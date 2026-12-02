@@ -134,6 +134,10 @@
     <strong><code>3:1 Cartan-SO(16) + NoPE</code> (25% KV)</strong> breaks the trade-off completely: <strong>100.0% exact Passkey @ 32× (8K) + 2.152 → 2.363 bpb on Wikipedia!</strong>
   </div>
 
+  <div class="banner" style="border-color:#fbbf24">
+    <strong>Corrected 2026-12-02 (ERRATA E627–E634).</strong> The 100% exact passkey result holds (48/48 at 8K; the 3:1 hybrid also scores 100% on a CPU seed 1). The “75.0% Llama-3 NoPE” baseline is one seed; two more seeds give 91.7% and 89.6% exact at 8K (needle mass ≈ 86% at 4K, not 48.6%). The task is easy (single marker token, haystack tokens disjoint from the keys), “needle mass” is the best of 4 heads in one layer, and NoPE-SSMax scores the same as plain NoPE. “−0.947 bpb” is 3.099 − 2.152, both at T=128; “2.152 → 2.363” is the SSMax model's own T=128 → 1,024 and is partly different text (16,384 vs 32,768 validation bytes). 2.43× is the T=1,024 perplexity ratio against the Llama-3 arms. A pure SO(16) without attention (2.33 at T=1,024) beats every hybrid, so the NoPE layer adds nothing on enwik8. Two seeds, 400 steps, first 2 MB of enwik8.
+  </div>
+
   <div class="kpis" id="kpiStrip"></div>
 
   <div class="grid">
@@ -180,7 +184,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Real Official enwik8 Wikipedia 8× OOD (T = 128 → 1,024, 2 Seeds)</div>
-          <div class="card-sub">Llama-3 NoPE fails real language (3.099→3.655); Layer-0 SO(16) rescues NoPE by −0.947 bpb (2.152→2.363)!</div>
+          <div class="card-sub">Llama-3 NoPE fails real language (3.099 at T=128, 3.655 at 1,024); the SSMax hybrid scores 2.152 at T=128 (gap 0.947) and 2.363 at 1,024 (different bytes)</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -269,9 +273,9 @@ function renderKPIs() {
     { v: '100.0%', cls: '', l: '3:1 SO(16)+NoPE Exact @ 8K (32×!)' },
     { v: '100.0%', cls: 'cyan', l: 'Layer-1 Needle Attn Mass @ 4K' },
     { v: '0.0%', cls: 'rose', l: 'Llama-3 RoPE & 3:1 RoPE Exact @ 8K' },
-    { v: '75.0%', cls: 'amber', l: 'Llama-3 NoPE Exact @ 8K (100% KV)' },
-    { v: '−0.947', cls: '', l: 'bpb Rescue vs Llama-3 NoPE (enwik8)' },
-    { v: '2.43×', cls: 'violet', l: 'Lower PPL @ 8× enwik8 vs Llama-3' },
+    { v: '75.0%', cls: 'amber', l: 'Llama-3 NoPE Exact @ 8K (100% KV; seed 42, 91.7% / 89.6% on two more)' },
+    { v: '−0.947', cls: '', l: 'bpb gap to Llama-3 NoPE at T=128 (3.099 − 2.152)' },
+    { v: '2.43×', cls: 'violet', l: 'Lower PPL @ T=1,024 enwik8 vs Llama-3' },
   ];
   document.getElementById('kpiStrip').innerHTML = items.map(x =>
     `<div class="kpi"><div class="kpi-val ${x.cls}">${x.v}</div><div class="kpi-lbl">${x.l}</div></div>`

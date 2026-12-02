@@ -115,6 +115,10 @@ This file scores #01–#25 only, and its totals above are unchanged. #26 was aud
 
 #27 was audited afterwards (2026-12-02, E619–E626; `ERRATA.md`), with the same rules; the totals above and #26's are unchanged. Its three pre-audit tiles, from `app.js` at `1c67e0d`: “Lossless enwik8: 2.584 bpc (SHA✓)” **N** (the number is as saved; the SHA check covers 500 tokens of the INT8 stream, not the online stream behind 2.584, weights are not counted, and lzma primed with the same 1.9 MB codes the slice at 2.36); “1-Core CPU: 1,195 tok/s (3.63×)” **N** (one random-weight timing; 1.2× at T=128, 3.63× only at 8K, Llama-3 times not monotone); “L1 State: 12–24 KB (8,192× less)” **N** (the arithmetic is right but it is state against KV cache, with 16–20 MB of weights left out). **H/N/W = 0/3/0, score 1.5 of 3**, 8 errata entries. Two claims in the card text, not in a tile, were withdrawn: “beats bzip2/lzma/gzip” and the 181.7 MB projection. This is one reader's judgment, as above.
 
+## Added later: #28
+
+#28 was audited afterwards (2026-12-02, E627–E634; `ERRATA.md`), with the same rules; the totals above and #26's and #27's are unchanged. Its three pre-audit tiles, from `app.js` at `1c67e0d`: “32× (8K) Passkey: 100.0% Exact!” **H** (the number is as saved, repeats on a second CPU seed, and the RoPE arms are at 0.0%; the comparison with Llama-3 NoPE is narrower than the card's 75.0%, which is one seed, 89.6–91.7% on two more, and the task is an easy unique-marker one with 48 sequences at 8K); “4K Needle Attn Mass: 100.0%!” **N** (true and repeated, but it is the best of four heads in one layer on 32 sequences, and plain NoPE and NoPE-SSMax score the same); “enwik8 vs NoPE: −0.947 bpb (2.43×)” **N** (−0.947 is a T=128 gap and 2.43× a T=1,024 ratio on equal text, as computed; “2.152→2.363” is the hybrid's own range scored on different bytes, and a pure SO(16) beats every hybrid). **H/N/W = 1/2/0, score 2.0 of 3**, 8 errata entries. One claim in the card text, not in a tile, was withdrawn: “eliminating hybrid OOD drift” (the drift is mostly different text). This is one reader's judgment, as above.
+
 ## Checking
 
 ```bash

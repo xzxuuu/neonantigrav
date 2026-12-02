@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
 """
+NOTE (2026-12-02, ERRATA E627-E634): the saved numbers are this script's, but several comparisons do not hold as the
+title and text below state them. The 100% exact passkey result repeats on a CPU seed 1 (errata/d28_passkey_rerun_hybrid_s1.json),
+but "75.0% Llama-3 NoPE" is one seed (two more: 91.7% and 89.6% at 8K, errata/d28_passkey_rerun_nope_llama_s*.json). The task is easy
+by construction (unique marker token 96, haystack tokens 0-63, keys 64-95; 48 sequences at 8K); "needle attention mass" is the best of
+4 heads in one layer; the enwik8 "-0.947 bpb" is 3.099-2.152 at T=128, and "2.152->2.363" is the SSMax model's own T=128->1024, scored on
+different bytes (16,384 for T<=512, 32,768 for T=1024; errata/d28_enwik_windows.json); a pure SO(16) (2.33) beats every hybrid at T=1024.
+"Shattering the wall" and "eliminating drift" are not supported in that form.
+
 NeonAntigrav Discovery #28 — Zero-Position Cartan-SO(16) + NoPE Hybrids:
 Shattering the 16x (4K) & 32x (8K) Sparse Passkey Wall & Eliminating Hybrid OOD Drift
 =====================================================================================

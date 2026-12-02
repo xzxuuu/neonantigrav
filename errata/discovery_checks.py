@@ -2776,6 +2776,57 @@ def d27_baselines_sha_scope_timing_hours_and_projection():
     print("[E626] 181.7 MB = WikiText-103 8K loss / ln2 / 4.40 B per token applied to enwik9 (bpc 1.29 vs 2.58 measured on enwik8); this run's own projection is 323.7 / 349.9 MB")
 
 
+def d28_passkey_baseline_seeds_easy_task_and_enwik_windows():
+    """E627-E634: sample counts, the NoPE baseline on more seeds, the task's vocabulary, the bpb arithmetic and per-length text."""
+    import math
+    root = ROOT
+    d = json.loads((root / "research" / "nope_so16_passkey_data.json").read_text())
+    src = (root / "research" / "nope_so16_passkey_discovery.py").read_text()
+    m1, m2 = d["module1_passkey_16x_32x"], d["module2_enwik8_8x_ood"]
+    NP, HY, RP = "Llama-3 (NoPE, 100% KV)", "3:1 SO(16) + NoPE (25% KV)", "Llama-3 (RoPE, 100% KV)"
+
+    # E627: the headline is as saved, on 48 sequences at 8K (96 at 4K), one seed; a CPU seed 1 repeats it
+    assert all(v == 100.0 for v in m1[HY]["exact_acc"].values()) and all(v == 100.0 for v in m1[HY]["tok_acc"].values())
+    assert "B_ev, n_batches = 1, 48" in src and "B_ev, n_batches = 2, 48" in src and src.count("torch.manual_seed(42)") == 1  # 48 at 8K, 96 at 4K, seed 42
+    h = json.loads((root / "errata" / "d28_passkey_rerun_hybrid_s1.json").read_text())["result"][HY]
+    assert all(v == 100.0 for v in h["exact_acc"].values()) and all(v == 100.0 for v in h["needle_attn_mass_pct"].values())
+    print("[E627] 100% exact at every length, 48 sequences at 8K, 96 at 4K, seed 42; CPU seed 1 repeats it (all lengths, needle mass 100%)")
+
+    # E628: the Llama-3 NoPE baseline is one seed; two more seeds are far above 75%
+    assert m1[NP]["exact_acc"]["8192"] == 75.0 and m1[NP]["needle_attn_mass_pct"]["4096"] == 48.56
+    rs = [json.loads((root / "errata" / f"d28_passkey_rerun_nope_llama_s{k}.json").read_text())["result"][NP] for k in (1, 2)]
+    assert [r["exact_acc"]["8192"] for r in rs] == [91.67, 89.58] and all(r["needle_attn_mass_pct"]["4096"] > 85 for r in rs)
+    assert m1[RP]["exact_acc"]["8192"] == 0.0 and 100 - 91.67 < 10
+    print("[E628] Llama-3 NoPE: 75.0% exact at 8K on seed 42, 91.7% and 89.6% on CPU seeds 1 and 2; needle mass 48.6% vs 86%")
+
+    # E629: the task is easy: one unique marker, haystack tokens disjoint from keys; the mass metric is best-of-heads in one layer
+    assert "rng.integers(0, 64, size=(B, T)" in src and "rng.integers(64, 96, size=key_len)" in src and "X[i, pos] = 96" in src and "X[i, q_pos] = 97" in src
+    assert ".max()" in src and "p0 : p0 + 6" in src and "b_i < 16" in src and "probe_layer=1" in src
+    assert m1["3:1 SO(16) + NoPE-SSMax (25% KV)"]["exact_acc"] == m1[HY]["exact_acc"]  # SSMax makes no measurable difference here
+    print("[E629] haystack tokens 0-63, keys 64-95, one marker token 96; needle mass = best of 4 heads, 6 positions, layer 1, 16 batches; SSMax = NoPE")
+
+    # E630: the bpb arithmetic
+    s0 = m2["3:1 SO(16) + NoPE-SSMax (25% KV)"]["mean_extrap_bpb"]
+    n0 = m2[NP.replace(", 100% KV", ", 100% KV")]["mean_extrap_bpb"]
+    assert round(n0["128"] - s0["128"], 3) == 0.947 and s0["128"] == 2.1518 and s0["1024"] == 2.3632  # -0.947 is a T=128 gap; 2.152->2.363 is the model's own T=128->1024
+    assert round(2 ** (n0["1024"] - m2["3:1 SO(16) + NoPE (25% KV)"]["mean_extrap_bpb"]["1024"]), 2) == 2.43
+    assert m2["Pure Cartan-SO(16) (0% KV)"]["mean_extrap_bpb"]["1024"] < min(m2[k]["mean_extrap_bpb"]["1024"] for k in m2 if k.startswith("3:1"))
+    assert m2["3:1 SO(16) + RoPE (25% KV)"]["mean_extrap_bpb"]["128"] < s0["128"] and abs(m2["Llama-3 (RoPE, 100% KV)"]["mean_extrap_bpb"]["128"] - s0["128"]) < m2["Llama-3 (RoPE, 100% KV)"]["std_128"]
+    print("[E630] -0.947 = 3.0990 - 2.1518 at T=128; 2.152->2.363 is the SSMax model's own T=128->1024; 2.43x = 2^(3.6546-2.3709); pure SO(16) 2.3305 beats every hybrid")
+
+    # E631: lengths are scored on different bytes; the same trained model differs by text alone
+    assert "B_ev = max(4, 2048 // L)" in src and "n_b = 8" in src  # 16,384 bytes for L<=512, 32,768 for L=1024
+    w = json.loads((root / "errata" / "d28_enwik_windows.json").read_text())
+    assert w["Llama-3 (RoPE)"]["L128_first32768"] - w["Llama-3 (RoPE)"]["L128_first16384"] > 0.2  # same model, same length, longer slice of text
+    assert w["Llama-3 (RoPE)"]["L1024_first32768"] - w["Llama-3 (RoPE)"]["L128_first32768"] > 1.2  # the Llama-3 length loss is real on equal text
+    print("[E631] one trained Llama-3 scores 2.145 / 2.361 at T=128 on the first 16,384 / 32,768 bytes: the SO(16) arms' 0.2 bpb 'drift' is mostly text")
+
+    # E632-E634: data and setup
+    assert "enwik2m.bin" in src and "raw[:1_800_000]" in src and "raw[1_800_000:1_950_000]" in src and "seeds = [42, 7]" in src and "steps = 400" in src
+    assert "mlr = 0.012" in src and "else 0.02" in src and "total_wall_s" in d
+    print("[E632-E634] enwik8 = first 2 MB, validation bytes 1.80-1.95 M, 2 seeds, 400 steps, Muon 0.012 (Llama) / 0.02 (SO) unswept")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -2806,4 +2857,5 @@ if __name__ == "__main__":
     d25_kernel_widths_state_sizes_untuned_baseline_and_bos_seeds()
     d26_sweep_edge_eval_windows_passkey_metrics_and_seeds()
     d27_baselines_sha_scope_timing_hours_and_projection()
+    d28_passkey_baseline_seeds_easy_task_and_enwik_windows()
     print("\nAll discovery checks hold.")
