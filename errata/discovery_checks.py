@@ -3556,6 +3556,73 @@ def d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope():
     print("[E717-E718] 20 test phrases of training words, 2,720 distinct sentences in 100K, keyword rule 20/20; 629 = 592 + 37, FP32 readout 6,000 B excluded; snap lands in 5 of 13 seeds at lam 0.25")
 
 
+def d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing():
+    """E720-E727: seed lottery of the snap, answer-id supervision, untrained position table, n-gram floor, 58 B scope, repeated-stream timing."""
+    root = ROOT
+    d = json.loads((root / "research" / "crystallographic_lm_data.json").read_text())
+    tr = json.loads((root / "errata" / "d39_rerun_train.json").read_text())["seeds"]
+    ba = json.loads((root / "errata" / "d39_rerun_base.json").read_text())
+    cp = json.loads((root / "errata" / "d39_rerun_cpp.json").read_text())
+    src = (root / "research" / "crystallographic_lm_discovery.py").read_text()
+
+    # E721: snap lands in 1 of 12 seeds (101, the script's fourth); the others are far from exact at 100K
+    assert len(tr) == 12 and [s for s, v in tr.items() if v["crys"]["joint_1440_acc"]["100000"] == 100.0] == ["101"]
+    assert all(v["crys"]["joint_1440_acc"]["100000"] <= 12.5 for s, v in tr.items() if s != "101")
+    assert all(v["all_signed_perms"] for v in tr.values())
+    assert tr["101"]["faithful_(consistent,injective,n_states)"]["H1"]["S4(36-38)"] == [True, True, 24]
+    assert tr["101"]["faithful_(consistent,injective,n_states)"]["H2"]["A5(32-35)"] == [True, True, 60]
+    assert not any(tr[s]["crys"]["joint_1440_acc"]["100000"] == 100.0 for s in ("42", "7", "19"))
+    assert "for seed in [42, 7, 19, 101]:" in src and 'if ev_crys["joint_1440_acc"]["100000"] == 100.0:' in src and "break" in src
+    assert d["models"]["crystallographic_bitnet_158b"]["joint_1440_acc"]["100000"] == 100.0
+    assert "B = 64 if L <= 2048 else 16" in src and src.count("B = 64 if L <= 1024 else 16") == 1
+    print("[E721] snap lands in 1 of 12 seeds (101, the fourth of the script's four; 42, 7, 19 fail); others 0-12.5% at 100K; 16 sequences per point at 100K")
+
+    # E720: answer-id supervision and model-free identifiability; token sets
+    assert "ce_a5 = F.cross_entropy(lg[ma_t], tgt[ma_t])" in src and "2.5 * (ce_a5 + ce_s4)" in src and "A5_BASE + sa" in src and "S4_BASE + ss" in src
+    mi = ba["token_identifiability_MI"]
+    assert set(mi["A5"]["top10_tokens"][:4]) == {32, 33, 34, 35} and set(mi["S4"]["top10_tokens"][:3]) == {36, 37, 38}
+    assert min(mi["A5"]["top10_bits"][:4]) > 0.5 and max(mi["A5"]["top10_bits"][4:]) < 0.1 and max(mi["S4"]["top10_bits"][3:]) < 0.1
+    exact = sorted(s for s, v in tr.items() if sorted([v["crys"]["discovered_h1_tokens"], v["crys"]["discovered_h2_tokens"]]) == [[32, 33, 34, 35], [36, 37, 38]])
+    assert exact == ["1", "101", "3", "7"] and len(tr["19"]["crys"]["discovered_h2_tokens"]) == 32
+    print("[E720] answer id is the target (masks, weight 2.5); the 7 tokens carry 0.54-0.69 bits vs <= 0.08; exact token sets in 4 of 12 seeds")
+
+    # E723: parameter table, positions, n-gram floor, retrained baselines
+    pa = ba["params"]
+    assert pa["llama_total"] == 230976 == d["models"]["llama3_transformer_fp32"]["params"] and pa["llama_pos_table"] == 2048 * 64 == 131072 and pa["llama_without_pos"] == 99904
+    assert pa["hybrid_total"] == 87618 and 230976 / 87618 > 2.63 and 99904 / 87618 < 1.15
+    assert "def __init__(self, V: int = VOCAB_SIZE, d: int = 64, max_len: int = 2048)" in src and "steps=900" in src and "steps=1500" in src and "steps=2200" in src
+    b = ba["baselines"]
+    ll = [v for k, v in b.items() if k.startswith("llama_steps900")]
+    assert len(ll) == 3 and all(3.2 < v["prose_bpt_L64"] < 3.4 and 2.8 < v["prose_bpt_L44"] < 2.85 for v in ll)
+    assert b["llama_steps2200_seed2026"]["prose_bpt_L44"] < 2.75 and b["llama_steps2200_seed2026"]["prose_bpt_L64"] > 3.4
+    lq = [v for k, v in b.items() if k.startswith("liquid")]
+    assert len(lq) == 6 and all(2.75 < v["prose_bpt_L64"] < 2.79 for v in lq)
+    ng = ba["ngram_prose_bpt_L64"]
+    assert ng["3-gram"] < 2.77 and ng["1-gram"] > 5.2 and ng["4-gram"] > ng["3-gram"]
+    pr = [v["crys"]["prose_bpt"] for v in tr.values()]
+    assert 2.70 < sum(pr) / len(pr) < 2.74 and min(pr) > 2.65 and max(pr) < 2.77
+    m = d["models"]
+    assert (m["uncrystallized_fp32_hybrid_lam0"]["prose_bpt"], m["crystallographic_bitnet_presnap_fp32"]["prose_bpt"], m["crystallographic_bitnet_158b"]["prose_bpt"]) == (2.7122, 2.6956, 2.7142)
+    print("[E723] Llama pos table 131,072 of 230,976 (99,904 without); 3.22-3.33 at L=64 vs 2.81-2.84 at L=44; 3-gram 2.76; hybrid 2.72 +- 0.03 over 12 seeds; liquid 2.75-2.79")
+
+    # E722: baselines only to L=1024; hybrid control evaluated in float64
+    assert max(int(k) for k in m["llama3_transformer_fp32"]["joint_1440_acc"]) == 1024 and max(int(k) for k in m["pure_liquid_bitnet_odot"]["joint_1440_acc"]) == 1024
+    assert "ops1 = M1_fp.astype(np.float64)" in src
+    print("[E722] Llama and liquid are scored only to L=1,024; the lam=0 / pre-snap nets are float64 evaluations")
+
+    # E724-E726: bytes, one run, repeated-stream timing
+    ac = cp["accounting"]
+    assert ac["engine_packed_bytes"] == 58 == ac["ternary_bytes_ceil_175_over_4"] + ac["map_bytes_2_per_active_token"] == 44 + 14 and ac["readout_state_proj_fp32_bytes"] == 25600
+    assert d["cpp17_zero_float_100k"]["lm_packed_bytes"] == 58 and d["cpp17_zero_float_100k"]["lm_crystal_weights"] == 175 == 7 * 25
+    assert "int total_packed_bytes = (crystal_ternary_weights + 3) / 4 + (n_act_a5 + n_act_s4) * 2;" in (root / "research" / "crystallographic_lm_cpu.cpp").read_text()
+    assert pa["state_proj_fp32_bytes"] == 25600 and pa["hybrid_fp32_bytes_total"] == 350472
+    runs = cp["engine_runs"]
+    assert len(runs) == 7 and all(r["exact"] == "1" for r in runs) and 250 < min(r["LM_SPARSE_MTOK_S"] for r in runs) and max(r["LM_SPARSE_MTOK_S"] for r in runs) < 440
+    tb = {l.split("=")[0]: float(l.split("=")[1].split()[0]) for l in cp["table_runs"][0][1:5]}
+    assert tb["SPSPARSE_MTOK_S"] > 700 and tb["TABLE2_MTOK_S"] > 350 and tb["JOINT_MTOK_S"] < tb["TABLE2_MTOK_S"]
+    print("[E724-E726] 58 B = 44 + 14, FP32 readout 25,600 B excluded; one-run timing 252-437M sparse; repeated-stream sparse signed-perm loop 790-833M, tables 390-400M")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3597,4 +3664,5 @@ if __name__ == "__main__":
     d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope()
     d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes()
     d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope()
+    d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing()
     print("\nAll discovery checks hold.")
