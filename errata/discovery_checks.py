@@ -3735,6 +3735,78 @@ def d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing():
     print("[E736-E737] engine 2Q 250-260M, 1Q ~1,060M after a cold run; 4.0x / 15.3-17.0x vectorized FP32; signed-perm loop 311-322M / 1,100M; table 266-277M / 441M; JSON still holds 7.28x / 114.01x")
 
 
+def d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactness():
+    """E738-E746: d=3 net above exact ML, d=5 margin over independent MWPM, scalar-loop ratios, lookup table, bytes, scale multiplies, bit-exact scope."""
+    root = ROOT
+    sv = json.loads((root / "research" / "cryo_bitnet_qec_data.json").read_text())
+    tr = json.loads((root / "errata" / "d41_rerun_train.json").read_text())
+    cp = json.loads((root / "errata" / "d41_rerun_cpp.json").read_text())
+    src = (root / "research" / "cryo_bitnet_qec_discovery.py").read_text()
+    cpp = (root / "research" / "cryo_bitnet_qec_cpu.cpp").read_text()
+    assert len(tr) == 12
+
+    # E738: the ML ceiling is exact (recomputed here, no torch needed: the code is rebuilt from the script's own module); the net is above it in every seed and p
+    import cryo_bitnet_qec_discovery as D
+    code3 = D.build_rotated_css_surface_code(3)
+    for row, t in zip(sv["module1_d3_spin_glass_benchmark"], tr["41"]["d3_exact"]):
+        assert abs(D.build_exact_ml_d3(code3, row["p"]) - t["ml"]) < 1e-12 and abs(row["exact_spin_glass_ml"] - t["ml"]) < 1e-5
+        assert 1.05 < t["mwpm"] / t["ml"] < 1.18
+    rel = {s: [(x["bit"] - x["ml"]) / x["ml"] for x in v["d3_exact"]] for s, v in tr.items()}
+    assert all(min(r) > 0 for r in rel.values()) and 0.008 < min(rel["41"]) and max(rel["41"]) < 0.0220 and 0.0050 < min(min(r) for r in rel.values()) and max(max(r) for r in rel.values()) < 0.0715
+    assert sorted(sum(r) / 10 for r in rel.values()).index(sum(rel["41"]) / 10) == 4
+    assert max((x["fp32"] - x["ml"]) / x["ml"] for v in tr.values() for x in v["d3_exact"]) < 0.0011
+    assert 142 <= min(x["bit_equals_ml_syndromes"] for v in tr.values() for x in v["d3_exact"]) and max(x["bit_equals_ml_syndromes"] for v in tr.values() for x in v["d3_exact"]) <= 170
+    assert "torch.manual_seed(41)" in src and "seed=" not in src.split("def main")[1] and "best-of" not in src.split("def main")[1].lower()
+    print("[E738] d=3 exact ML reproduces; the ternary net is 0.9-2.2% above it (seed 41; 0.5-7.1% over 12 seeds), MWPM 6-17% above, FP32 teacher <0.11%; one seed, no best-of")
+
+    # E739: d=5 margin over the independent MWPM
+    for a, row in zip(tr["41"]["d5_script_eval"], sv["module2_d5_willow_benchmark"]["sweep"]):
+        assert a["mwpm"] == round(row["mwpm"] * 8000) and a["bit"] == round(row["odot_hybrid_158b"] * 8000) and a["fp32_std"] == round(row["fp32_standalone"] * 8000) and a["fp32_hyb"] == round(row["fp32_hybrid"] * 8000)
+    assert tr["41"]["d5_script_eval"][0]["mwpm"] == 36 and tr["41"]["d5_script_eval"][0]["bit"] == 30
+    wins = [sum(a["bit"] < a["mwpm"] for a in v["d5_script_eval"]) for v in tr.values()]
+    assert sum(w == 10 for w in wins) == 7 and sorted(wins)[:5] == [9] * 5
+    nz = 0
+    for v in tr.values():
+        for b in v["d5_big_eval"]:
+            assert b["bit"] < b["mwpm"] and b["fp32_std"] < b["bit"] and b["n"] == 100000
+            nz += (b["bit_better_only"] - b["mwpm_better_only"]) / math.sqrt(b["bit_better_only"] + b["mwpm_better_only"]) >= 2
+    assert nz == 113
+    r03 = [v["d5_big_eval"][0]["mwpm"] / v["d5_big_eval"][0]["bit"] for v in tr.values()]
+    r21 = [v["d5_big_eval"][9]["mwpm"] / v["d5_big_eval"][9]["bit"] for v in tr.values()]
+    assert 1.039 < min(r03) and max(r03) < 1.098 and 1.002 < min(r21) and max(r21) < 1.015
+    assert all(v["thr_script_eval"]["bit"] < v["thr_script_eval"]["mwpm"] and v["thr_big_eval"]["bit"] < v["thr_big_eval"]["mwpm"] for v in tr.values())
+    assert 1.09 < min(b["mwpm"] / b["fp32_std"] for v in tr.values() for b in v["d5_big_eval"]) and max(b["mwpm"] / b["fp32_std"] for v in tr.values() for b in v["d5_big_eval"]) < 1.59
+    assert "(0.04, 0.18)" in src and "(0.04, 0.19)" in src
+    print("[E739] d=5 ternary hybrid below Y-blind MWPM at 120/120 points (z>=2 at 113) by 1.04-1.10x at p=0.03 and ~1.00-1.01x at p=0.21; 10/10 on the script stream in 7/12 seeds; FP32 standalone better everywhere; threshold below MWPM in 12/12")
+
+    # E740/E741: timing against vectorized FP32 and a lookup table
+    c3, c5, cs = [r["BITNET_NS"] for r in cp["cpp"]["D3"]], [r["BITNET_NS"] for r in cp["cpp"]["D5"]], [r["BITNET_NS"] for r in cp["cpp"]["D5STD"]]
+    assert min(c3[1:]) > 185 and max(c3[1:]) < 200 and 880 < min(c5) and max(c5) < 935 and all(r["EXACT_MATCHES"] == 2000 for k in cp["cpp"] for r in cp["cpp"][k])
+    assert all(r["FP32_NS"] < r["BITNET_NS"] for r in cp["cpp"]["D3"]) and all(1.3 < r["FP32_NS"] / r["BITNET_NS"] < 1.7 for r in cp["cpp"]["D5"])
+    assert all(3.4 < r["FP32_NS"] / b < 4.0 for r, b in zip(cp["cpp"]["D5STD"], [x["BITNET_NS"] for x in cp["cpp"]["D5"]]))
+    m4 = sv["module4_cpp17_1m_cycles"]
+    assert abs(m4["d5_speedup_vs_standalone_fp32"] - 22.39) < 0.01 and m4["d5_standalone_fp32_ns"] > 19000 and 190 < m4["d3"]["bitnet_ns"] < 195 and 890 < m4["d5_odot"]["bitnet_ns"] < 900
+    lut3 = [float(r["lut3_ns"]) for r in cp["lut"]]; lut5 = [float(r["lut5_ns"]) for r in cp["lut"]]
+    assert max(lut3) < 1.0 and min(c3[1:]) / max(lut3[2:]) > 500 and max(lut5) < 5 and max(lut5[2:]) / min(c5) < 0.005
+    print("[E740/E741] engine 192-194 ns (d=3, 0.88x FP32 vectorized) and 898-923 ns (d=5, 1.5x same shape, 3.7-3.9x standalone); 22.39x is the scalar loop of the larger net; a 64 B table decides in 0.2-0.7 ns")
+
+    # E742/E743/E744: bytes, multiplies, what the 2,000 compares
+    l3, l5 = cp["layers"]["d3"], cp["layers"]["d5"]
+    w3 = sum(l["in_dim"] * l["out_dim"] for l in l3); w5 = sum(l["in_dim"] * l["out_dim"] for l in l5)
+    n3 = sum(l["out_dim"] for l in l3); n5 = sum(l["out_dim"] for l in l5)
+    assert (w3, w5, n3, n5) == (4864, 36608, 132, 388) and (w3 + 3) // 4 + 12 == m4["d3"]["total_cryo_bytes"] == 1228 and (w5 + 3) // 4 + 512 + 12 == m4["d5_odot"]["total_cryo_bytes"] == 9676
+    assert 1228 + 4 * n3 + 4 * len(l3) == 1768 and 9676 + 4 * n5 + 4 * len(l5) == 11244 and round(316416 / 9676, 1) == 32.7 and round(146944 / 9676, 1) == 15.2
+    assert "(static_cast<int32_t>(tmp_acc[i]) * M + B[i]) >> 16" in cpp and "total_cryo_bytes = neural_packed_bytes + (use_crystal_base ? 512 : 0) + 12" in cpp
+    assert "int idx = c % n_verify;" in cpp and m4["d3"]["n_verify"] == 2000 and m4["d3"]["bench_cycles"] // 2000 == 500 and "predict_exact_integer_bitnet" in src and "y_ref = base_cls ^ delta" in src
+    print("[E742-E744] 1,228 / 9,676 B omit int32 biases and scales (1,768 / 11,244 B); 32.7x is a different net (15.2x same shape); 132 / 388 scale multiplies per cycle; 2,000 syndromes repeated 500x and compared with a numpy copy")
+
+    # E745/E746: typed numbers and the correction text
+    app = (root / "app.js").read_text(); card = app.split("\n    {\n      id: '41',")[1].split("\n    {\n      id: '42',")[0]
+    assert "E738-E746" in card and "22.4× vs FP32" not in card and "Matches Exact Spin-Glass ML'" not in card and "898–923" in card
+    assert "ERRATA E738&ndash;E746" in (root / "research" / "cryo_bitnet_qec_explorer.html").read_text() and "ERRATA.md E738-E746" in src
+    print("[E745/E746] one seed (41) reproduces the saved counts; the card, explorer and script carry the correction")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3778,4 +3850,5 @@ if __name__ == "__main__":
     d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope()
     d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing()
     d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing()
+    d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactness()
     print("\nAll discovery checks hold.")
