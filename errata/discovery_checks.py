@@ -3623,6 +3623,118 @@ def d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing():
     print("[E724-E726] 58 B = 44 + 14, FP32 readout 25,600 B excluded; one-run timing 252-437M sparse; repeated-stream sparse signed-perm loop 790-833M, tables 390-400M")
 
 
+def d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing():
+    """E728-E737: M2 is the definition (published Choi entropy has d+1), closed-form maximiser, Clifford=signed perm, snap rate, FP32 scope, bytes, sigma_2 power, timing."""
+    import itertools
+    root = ROOT
+    d = json.loads((root / "research" / "quantum_crystallographic_data.json").read_text())
+    al = json.loads((root / "errata" / "d40_rerun_algebra.json").read_text())
+    tr = json.loads((root / "errata" / "d40_rerun_train.json").read_text())["seeds"]
+    cp = json.loads((root / "errata" / "d40_rerun_cpp.json").read_text())
+    src = (root / "research" / "quantum_crystallographic_discovery.py").read_text()
+
+    # E728: the "equivalence" is the definition; the published Choi-state entropy has d+1 (recomputed here on a few random unitaries)
+    assert "M_2(R) = -log2( (1/d) * sum_{i,j} R_{ij}^4 ) = -log2(1 - L_Q(R) / d)" in src and "s4 = float(np.sum(R ** 4)) / d" in src
+    I2 = np.eye(2, dtype=complex); P1 = [I2, np.array([[0, 1], [1, 0]], dtype=complex), np.array([[0, -1j], [1j, 0]]), np.diag([1, -1]).astype(complex)]
+
+    def strings(n):
+        out = []
+        for idx in itertools.product(range(4), repeat=n):
+            P = np.array([[1]], dtype=complex)
+            for i in idx:
+                P = np.kron(P, P1[i])
+            out.append(P)
+        return out
+
+    def ptm(U):
+        n = int(round(math.log2(U.shape[0]))); B = strings(n)[1:]
+        return np.array([[np.real(np.trace(Pi @ U @ Pj @ U.conj().T)) / U.shape[0] for Pj in B] for Pi in B])
+
+    def choi(U):
+        n = int(round(math.log2(U.shape[0]))); D = U.shape[0]
+        psi = np.kron(U, np.eye(D)) @ (np.eye(D).reshape(D * D) / math.sqrt(D))
+        return -math.log2(sum(np.real(psi.conj() @ P @ psi) ** 4 for P in strings(2 * n)) / 2 ** (2 * n))
+
+    rng = np.random.default_rng(5)
+    for n in (1, 1, 1, 2):
+        z = rng.normal(size=(2 ** n, 2 ** n)) + 1j * rng.normal(size=(2 ** n, 2 ** n)); U, _ = np.linalg.qr(z)
+        R = ptm(U); dd = R.shape[0]; lq = dd - np.sum(R ** 4)
+        assert abs(choi(U) + math.log2(1 - lq / (dd + 1))) < 1e-9
+        assert -math.log2(1 - lq / dd) > choi(U) * 1.05
+    T = np.diag([1, np.exp(1j * math.pi / 4)]); R = ptm(T)
+    assert abs(3 - np.sum(R ** 4) - 1) < 1e-12 and abs(-math.log2(np.sum(R ** 4) / 3) - 0.584963) < 1e-6 and abs(choi(T) - (-math.log2(0.75))) < 1e-9
+    e = al["equivalence"]
+    assert e["max_def_gap"] < 1e-14 and e["max_choi_gap_with_d_plus_1"] < 1e-13 and 1.1 < e["min_script_over_choi"] and e["max_script_over_choi"] < 1.53
+    print("[E728] M2 = -log2(1 - L_Q/d) is the script's definition; the Choi-state entropy is -log2(1 - L_Q/(d+1)) (T: 0.585 vs 0.415; ratio 1.12-1.52 over 65 unitaries)")
+
+    # E729: trig identity and closed-form maximiser
+    assert al["rz"]["max_gap_2001_angles"] < 1e-14 and d["module1_quartimax_magic_duality"]["rz_max_analytic_err"] < 1e-14
+    assert al["anti_quartimax"]["converged_within_1e-3_of_1/sqrt3"] == 2000 == al["anti_quartimax"]["starts"]
+    th = np.linspace(0, 2 * math.pi, 7)
+    assert max(abs(1 + 2 * (np.cos(th) ** 4 + np.sin(th) ** 4) - (3 - np.sin(2 * th) ** 2))) < 1e-12
+    print("[E729] R_Z law is 1 + 2(cos^4 + sin^4) = 3 - sin^2(2 theta); 2,000 of 2,000 Anti-Quartimax starts reach (1,1,1)/sqrt3")
+
+    # E730: group sizes
+    g = al["groups"]
+    assert g["C1_ptm_elements"] == 24 and g["C2_ptm_elements"] == 11520 == 720 * 16 and g["C2_dets"] == [1] and g["fraction_of_B15plus"] < 1e-12
+    print("[E730] Clifford PTM groups: 24 and 11,520 (= 720 x 16) elements, 5e-13 of B15+")
+
+    # E731: snap rates over 12 seeds; script's seed reproduces the saved JSON
+    assert len(tr) == 12
+    s1 = sorted(int(s) for s, v in tr.items() if v["q1"]["hom_max"] == 0.0 and v["q1"]["acc100k"] == 100.0)
+    s2 = sorted(int(s) for s, v in tr.items() if v["q2"]["hom_max"] == 0.0 and v["q2"]["acc100k"] == 100.0)
+    assert s1 == [3, 4, 5, 7, 9, 40] and s2 == [40]
+    assert all(v["q1"]["acc100k"] <= 12.5 for s, v in tr.items() if int(s) not in s1) and all(v["q2"]["acc100k"] == 0.0 for s, v in tr.items() if int(s) != 40)
+    assert sorted(int(s) for s, v in tr.items() if v["q1_lam0"]["hom_max"] == 0.0) == [4, 8] and sorted(int(s) for s, v in tr.items() if v["q2_lam0"]["hom_max"] == 0.0) == [101]
+    m2 = d["module2_neural_clifford_synthesis"]
+    assert abs(tr["40"]["q1"]["q_al"] - m2["q1_bit158_crystal"]["aligned_quartimax"]) < 1e-5 and abs(tr["40"]["q2"]["q_al"] - m2["q2_bit158_crystal"]["aligned_quartimax"]) < 1e-5
+    assert "for s in [40, 7, 19]:" in src and 'cand["crystal_hom_max_err"] == 0.0 and cand["bit158_acc"]["100000"] == 100.0' in src and "B_ev = 32" in src
+    print("[E731] snap lands in 6 of 12 seeds (1Q: 3,4,5,7,9,40) and 1 of 12 (2Q: 40 only); lam=0 twins 2 and 1 of 12; seed 40 reproduces the JSON")
+
+    # E732: gate index is an input, frame check uses the true Q_env
+    assert "M_t = ops[seq[:, t]]" in src and "P_eff = Q_env_np.T @ W_obs_al" in src and "(shot_noise / math.sqrt(d)) * torch.randn_like(r_gt)" in src
+    print("[E732] gate index is the model input; sigma = 0.15 is the vector norm; the frame is compared with the true Q_env")
+
+    # E733: FP32 0.0% is 2Q only; float64 evaluation; non-orthogonality tiny against the entry error
+    assert all(v["q2"]["fp_acc100k"] == 0.0 and v["q2_lam0"]["fp_acc100k"] == 0.0 for v in tr.values())
+    f1 = [v["q1_lam0"]["fp_acc100k"] for v in tr.values()]
+    assert min(f1) > 65 and max(f1) == 100.0 and 84 < sum(f1) / 12 < 85 and d["module2_neural_clifford_synthesis"]["q1_fp32_lam0"]["fp32_acc"]["100000"] == min(f1)
+    assert "ops_fp.astype(np.float64)" in src and max(v[t]["fp_nonorth"] for v in tr.values() for t in v) < 3e-6
+    assert all(0.0005 < tr[str(s)]["q1"]["snap_gap"] < 0.02 for s in s1) and 0.005 < tr["40"]["q2"]["snap_gap"] < 0.02
+    print("[E733] FP32 0.0% at 2Q in 12/12 seeds; 1Q lam=0 FP32 keeps 65.6-100% (mean 84.4); float64 evaluation; non-orthogonality < 3e-6 vs entry error 0.001-0.014")
+
+    # E734: bytes
+    q1, q2 = d["module4_cpp17_10m_gates"]["q1"], d["module4_cpp17_10m_gates"]["q2"]
+    assert q1["ternary_weights"] == 5 * 9 == 45 and q1["packed_bytes"] == 12 and q2["ternary_weights"] == 5 * 225 == 1125 and q2["packed_bytes"] == 282
+    assert abs(math.log2(math.factorial(15)) + 15 - 55.25) < 0.01 and m2["q2_bit158_crystal"]["fp32_bytes"] == 4500
+    print("[E734] 12 B = ceil(45/4) and 282 B = ceil(1125/4): five generator matrices; the FP32 gauge and the 11,520-element group are not in it")
+
+    # E735: single-gate powers at p = 1.0
+    pw = al["powers"]
+    assert pw["T_order_in_ptm"] == 8 and pw["T_pow32_is_identity"] and abs(pw["sigma2_rotation_angle_over_pi"] - 0.6) < 1e-9
+    assert abs(pw["sigma2_pow32_m2"] - 0.90097) < 1e-5 and pw["sigma2_m2_by_power"]["32"] == pw["sigma2_m2_by_power"]["2"] == pw["sigma2_m2_by_power"]["8"] == 0.901
+    sw = d["module3_quantum_advantage_barrier"]["magic_injection_sweep"]
+    assert abs(sw[-1]["clifford_plus_Fib_magic_m2"] - 0.90097) < 1e-5 and sw[-1]["clifford_plus_T_magic_m2"] == 0.0 and sw[-2]["clifford_plus_Fib_magic_m2"] < 0.79
+    assert 0.9 < al["snap_vs_m2_haar"]["spearman"] < 0.99 and al["snap_vs_m2_haar"]["snap_err_range_at_m2_0.9_1.1"][1] - al["snap_vs_m2_haar"]["snap_err_range_at_m2_0.9_1.1"][0] > 0.1
+    print("[E735] T has order 8, sigma_2 order 10: the p=1.0 circuits are T^32=I and sigma_2^32=sigma_2^2 (0.901 bits); snap error is rank-correlated with M2 (0.968), not a function of it")
+
+    # E736/E737: timing and typed numbers
+    for k, lo, hi in (("q1", "Q1_CLIFFORD_B3", None), ("q2", "Q2_ENTANGLING_B15", None)):
+        runs = cp["engine"][k]
+        assert len(runs) == 7 and all(r[lo + "_EXACT_MATCH"] == "1" for r in runs)
+    m2s = [float(r["Q2_ENTANGLING_B15_MGATES_S"]) for r in cp["engine"]["q2"]]; m1s = [float(r["Q1_CLIFFORD_B3_MGATES_S"]) for r in cp["engine"]["q1"]]
+    sp2 = [float(r["Q2_ENTANGLING_B15_SPEEDUP"]) for r in cp["engine"]["q2"]]; sp1 = [float(r["Q1_CLIFFORD_B3_SPEEDUP"]) for r in cp["engine"]["q1"]]
+    assert 245 < min(m2s) and max(m2s) < 262 and 15 < min(sp2) and max(sp2) < 17.1 and 3 < min(sp1) and max(sp1) < 4.2 and 670 < min(m1s) and 1050 < sorted(m1s)[1]
+    t2 = {l.split("=")[0]: float(l.split("=")[1].split()[0]) for l in cp["table"]["q2"][0][1:]}
+    t1 = {l.split("=")[0]: float(l.split("=")[1].split()[0]) for l in cp["table"]["q1"][0][1:]}
+    assert "GROUP_STATES=11520" in cp["table"]["q2"][0][0] and "GROUP_STATES=24" in cp["table"]["q1"][0][0]
+    assert t2["SPLOOP_20PASS_MGATES_S"] > 300 and t2["TABLE_20PASS_MGATES_S"] > 250 and t1["SPLOOP_20PASS_MGATES_S"] > 1000 and t1["TABLE_20PASS_MGATES_S"] < 460
+    assert (q1["speedup"], q2["speedup"], q1["mgates_s"], q2["mgates_s"]) == (7.2805, 114.014, 858.084, 243.723)
+    html = (root / "research" / "quantum_crystallographic_explorer.html").read_text()
+    assert "pad.t + ph * (1 - v / 114)" in html and "114.0&times; faster than hardware FP32" not in html and "m4.q2.speedup.toFixed(1)" in html
+    print("[E736-E737] engine 2Q 250-260M, 1Q ~1,060M after a cold run; 4.0x / 15.3-17.0x vectorized FP32; signed-perm loop 311-322M / 1,100M; table 266-277M / 441M; JSON still holds 7.28x / 114.01x")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3665,4 +3777,5 @@ if __name__ == "__main__":
     d37_lagrange_textbook_snap_rate_fp32_before_snap_cpp_table_and_bytes()
     d38_barrington_textbook_cell_fp32_blowup_is_nonorthogonality_hybrid_scope()
     d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing()
+    d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing()
     print("\nAll discovery checks hold.")
