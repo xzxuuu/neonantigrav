@@ -3807,6 +3807,105 @@ def d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactnes
     print("[E745/E746] one seed (41) reproduces the saved counts; the card, explorer and script carry the correction")
 
 
+def d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_and_sinkhorn():
+    """E747-E756: the F4 theorem equals the brute-force symmetry group, trace argument and SL(2,3) in B4+, snap at lambda=0, engine vs FP32 / table, D4 quantiser, Sinkhorn, 4,784x."""
+    import itertools
+    root = ROOT
+    sv = json.loads((root / "research" / "optima_24cell_ot_data.json").read_text())
+    al = json.loads((root / "errata" / "d42_rerun_algebra.json").read_text())
+    tr = json.loads((root / "errata" / "d42_rerun_train.json").read_text())
+    sk = json.loads((root / "errata" / "d42_rerun_sink.json").read_text())
+    cp = json.loads((root / "errata" / "d42_rerun_cpp.json").read_text())
+    src = (root / "research" / "optima_24cell_ot_discovery.py").read_text()
+    cpp = (root / "research" / "optima_24cell_ot_cpu.cpp").read_text()
+    assert len(tr["rows"]) == 12
+
+    # E747: rebuild the symmetry group of the 24-cell by brute force here and compare with 384 + 768
+    v16 = [np.eye(4)[i] * s_ for i in range(4) for s_ in (-1, 1)]
+    V = np.stack(v16 + [np.array(v) * .5 for v in itertools.product((-1, 1), repeat=4)])
+    Vset = {tuple(np.round(v * 2).astype(int)) for v in V}
+    ortho = [[j for j in range(24) if abs(V[i] @ V[j]) < 1e-12] for i in range(24)]
+    sym = set()
+    for i0 in range(24):
+        for i1 in ortho[i0]:
+            for i2 in ortho[i0]:
+                if i2 not in ortho[i1]:
+                    continue
+                for i3 in ortho[i0]:
+                    if i3 in ortho[i1] and i3 in ortho[i2]:
+                        M = np.stack([V[i0], V[i1], V[i2], V[i3]], axis=1)
+                        if {tuple(np.round((M @ v) * 2).astype(int)) for v in V} == Vset:
+                            sym.add(tuple(np.round(M * 2).astype(int).ravel()))
+    pm = []
+    for perm in itertools.permutations(range(4)):
+        for sg in itertools.product((-1, 1), repeat=4):
+            M = np.zeros((4, 4), dtype=int)
+            for i in range(4):
+                M[i, perm[i]] = 2 * sg[i]
+            pm.append(tuple(M.ravel()))
+    hd = []
+    for rows in itertools.product(itertools.product((-1, 1), repeat=4), repeat=4):
+        M = np.array(rows)
+        if (M @ M.T == 4 * np.eye(4, dtype=int)).all():
+            hd.append(tuple(M.ravel()))
+    assert len(pm) == 384 and len(hd) == 768 and sym == set(pm) | set(hd) and len(sym) == 1152
+    assert al["sym_group_order"] == 1152 and al["sym_equals_B4_union_Hadamard"] and 1.0 < al["random_O4_s4_range"][0] and al["random_O4_s4_range"][1] < 4.0 and al["random_O4_exact_zero"] == 0 and al["random_O4_min_L24"] > 0.05
+    assert sv["module1_24cell_bimodal_quartimax"]["max_l24_across_f4"] == 0.0 and "l24_b4 = [lq * (3.0 - lq)" in src
+    print("[E747] L24 = 0 on O(4) exactly on the 384 + 768 matrices = the brute-force symmetry group of the 24-cell (1,152); the script only enumerates the two sets; elementary (sum of fourth powers in [1, 4])")
+
+    # E748: anti-Quartimax and the 'duality'
+    st = al["starts_300"]
+    assert st["aq_in_hadamard"] == 300 and st["aq_lq_min"] > 2.99999 and st["l24_in_F4"] == 217 and st["l24_final_max"] < 1e-3 and al["hadamard_maps_16cell_to_tesseract_err"] == 0.0
+    assert "M_aq_f4 = snap_to_f4(M_aq" in src
+    print("[E748] anti-Quartimax reaches L_Q = 3 from 300 of 300 starts; the 0.00 duality error is measured after snapping to F4 and holds for any +-1/2 matrix; L24 descent reaches F4 from 217 of 300 starts")
+
+    # E749: trace argument; SL(2,3) inside B4+
+    assert al["b4plus_order3_traces"] == [1] and al["b4_order3_traces_all_B4"] == [1] and sv["module1_24cell_bimodal_quartimax"]["hurwitz_omega_trace"] == -2 and "Tr in {-1, +1}" in src
+    sl = al["SL23_in_B4plus"]
+    assert sl["order"] == 24 and sl["in_B4plus"] and sl["element_orders"] == al["left_mult_2T"]["element_orders"] == {"1": 1, "2": 1, "3": 8, "4": 6, "6": 8} and sl["trace_of_order3"] == [1] and al["left_mult_2T"]["in_B4plus"] == 8
+    print("[E749] every order-3 signed permutation has trace +1, the quaternion representation -2; the abstract SL(2,3) embeds in B4+ (order 24, same element orders)")
+
+    # E750: snap at lambda = 0 and with each term
+    for k, n in (("fp32", 12), ("b4", 12), ("f4", 10)):
+        assert sum(r[k]["hom_f4"] == 0.0 for r in tr["rows"]) == n and sum(r[k]["f4_acc"]["100000"] == 100.0 for r in tr["rows"]) == n
+    bad = [(r["seed"], r["f4"]["hom_f4"], r["f4"]["f4_acc"]["100000"]) for r in tr["rows"] if r["f4"]["hom_f4"] != 0.0]
+    assert bad == [(8, 0.5, 6.25), (10, 1.0, 9.38)]
+    assert all(r["fp32"]["hom_b4"] == 0.5 and r["b4"]["hom_b4"] == 0.5 for r in tr["rows"])
+    f32 = [r["fp32"]["fp32_acc"]["100000"] for r in tr["rows"]]
+    assert sum(a == 0.0 for a in f32) == 10 and sorted(f32)[-2:] == [15.62, 21.88] and sum(r["fp32"]["fp32_acc"]["1000"] == 0.0 for r in tr["rows"]) == 2
+    assert all(tr["seed42_matches_saved"].values()) and sv["module2_neural_2t_f4_synthesis"]["fp32_lam0"]["f4_acc"]["100000"] == 100.0
+    assert "for s in [42, 7, 19]:" in src and "if cand[\"hom_f4\"] == 0.0 and cand[\"f4_acc\"][\"100000\"] == 100.0:" in src
+    print("[E750] the dyadic F4 snap lands in 12/12 seeds at lambda = 0, 12/12 with the B4 term, 10/12 with the Bimodal term; FP32 unsnapped 0.0% at 100K in 10/12 (15.6 and 21.9 otherwise); seed 42 reproduces the saved JSON exactly")
+
+    # E751/E752: bytes, engine vs FP32 / table / scalar integer
+    assert "int packed_bytes = G * 4;" in cpp and sv["module4_cpp17_10m_f4_and_d4_vq"]["f4_24cell_packed_bytes"] == 16
+    eng, ben = cp["engine"], cp["bench"]
+    assert len(eng) == len(ben) == 7 and all(e["F4_24CELL_EXACT_MATCH"] == 1.0 and e["rc"] == 0 for e in eng)
+    assert 100 < min(e["F4_24CELL_MOPS_S"] for e in eng) and max(e["F4_24CELL_MOPS_S"] for e in eng) < 110 and abs(sv["module4_cpp17_10m_f4_and_d4_vq"]["f4_24cell_mops_s"] - 102.741) < 1e-3
+    assert all(0.40 < e["F4_24CELL_SPEEDUP"] < 0.44 for e in eng) and sv["module4_cpp17_10m_f4_and_d4_vq"]["f4_24cell_speedup"] == 0.3106
+    assert all(b["GROUP_ORDER"] == 24 and b["TABLE_MATCHES_SCALAR"] == 1 for b in ben) and 700 < min(b["TABLE_MOPS"] for b in ben) and max(b["TABLE_MOPS"] for b in ben) < 745 and 140 < min(b["SCALAR_INT_MOPS"] for b in ben) and max(b["SCALAR_INT_MOPS"] for b in ben) < 160
+    print("[E751/E752] 16 B = G*4; engine 102-108M steps/s, exact, 0.41-0.43x the vectorized FP32 loop (saved JSON 0.31x); 24-entry table 710-741M, scalar integer loop 146-158M")
+
+    # E753: D4 quantiser
+    assert al["d4_quantiser_matches_bruteforce"] and all(b["D4_BRUTE_MISMATCH"] == 0 for b in ben) and abs(al["d4_exact_G"]["gain_pct"] - 8.076) < 0.001
+    assert all(8.04 < g < 8.12 for g in al["d4_mc_5x2M"]["gain_pct"]) and sv["module1_24cell_bimodal_quartimax"]["vq_mse_reduction_pct"] == 8.06
+    assert all(5.0 < e["D4_VQ_NS_PER_VEC"] < 6.2 for e in eng) and max(sorted(b["Z4_NS"] for b in ben)[:6]) < 0.75 and "~18% lower quantization MSE" in cpp
+    print("[E753] the D4 quantiser is exactly nearest (0 mismatches), 8.076% by theory, 5.2-6.1 ns vs 0.64-0.73 ns for Z4 rounding")
+
+    # E754/E755: Sinkhorn
+    assert sk["reproduces_saved"] and sk["argmax_acc_at_every_eps"] == [100.0] and sk["lbirk_eps_0.2_0.1_0.05"] == [5.61009, 0.2465, 0.00052]
+    assert abs(sk["saved_ratio"] - 4784.46) < 0.01 and 2.0e4 < sk["highd_200_seeds"]["script_noise_0.15_per_coord"]["median_ratio_d2_over_d32"] < 3.5e4
+    lo, hi = sk["highd_200_seeds"]["script_noise_0.15_per_coord"]["p10_p90"]
+    assert 4.5e3 < lo < 5.5e3 and 2.4e5 < hi < 2.8e5 and sk["highd_200_seeds"]["matched_total_noise_0.15*sqrt(2/d)"]["median_ratio_d2_over_d32"] > 5e8
+    print("[E754/E755] the sweep reproduces and the argmax is optimal at every eps; 4,784x is one draw (median 27,000 over 200 draws, 10-90% 4,900-260,000)")
+
+    # E756: typed numbers and the correction text
+    app = (root / "app.js").read_text(); card = app.split("\n    {\n      id: '42',")[1].split("\n    {\n      id: '43',")[0]
+    assert "E747-E756" in card and "4,784x is one random draw" in card and "4.81 ns/vec (2.00×" not in card and "100.0% @ 10M Steps" not in card
+    assert "ERRATA E747&ndash;E756" in (root / "research" / "optima_24cell_ot_explorer.html").read_text() and "ERRATA.md E747-E756" in src
+    print("[E756] the card, explorer and script carry the correction")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -3851,4 +3950,5 @@ if __name__ == "__main__":
     d39_crystal_lm_snap_rate_labels_baseline_positions_bytes_and_timing()
     d40_quantum_magic_definition_snap_rate_fp32_bytes_barrier_and_timing()
     d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactness()
+    d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_and_sinkhorn()
     print("\nAll discovery checks hold.")

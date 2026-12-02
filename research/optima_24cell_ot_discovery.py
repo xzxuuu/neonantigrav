@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E747-E756; reruns errata/d42_rerun.py, errata/d42_bench.cpp): the theorem is true and elementary (the sum of fourth powers of an orthogonal 4x4 matrix is in [1, 4];
+4 only for the 384 signed permutations, 1 only for the 768 all-+-1/2 matrices; together exactly the 1,152-element symmetry group of the 24-cell, checked by brute force; "max L24 = 0" is the formula, and the
+16-cell <-> tesseract "duality" is what any +-1/2 matrix does). The trace obstruction holds for the quaternion left-multiplication representation only: every order-3 signed permutation has trace +1 (the
+docstring below says {-1,+1}); the abstract group SL(2,3) embeds in B_4^+. The snap onto dyadic F_4 lands in 12 of 12 seeds at lam = 0 (no regulariser), 12 of 12 with the B_4 term and 10 of 12 with the
+Bimodal L24 term (seeds 8 and 10 fail), so the term is not what makes it work; 100.0% at 100K / 10M steps is exact by construction once it lands, and "0.0% FP32" is the unsnapped net (15.6% / 21.9% in two
+seeds at lam = 0). "16 B" is G*4 (a formula). The engine is 102-108M steps/s = 0.41-0.43x the vectorized FP32 loop of the same binary (FP32 is faster; the JSON holds 0.31x); a 24-entry Cayley table does
+710-741M. The D4 quantiser is textbook Conway-Sloane, exactly nearest (0 of 200,000 mismatches), gain 8.08% by theory (the -8.06% is one 300K Monte Carlo), 5.2-6.1 ns/vector vs 0.65 ns for Z4 rounding.
+Sinkhorn -> permutation as eps -> 0 is textbook and smooth, and the argmax is optimal at every eps; the 4,784x is one random draw (median 27,000 over 200 draws, 10-90% range 4,900-260,000). The text below is the original.
+
 Discovery #42 — The 24-Cell Singularity: Bimodal Quartimax (F_4), Schrödinger Bridges & Optimal Transport
 =========================================================================================================
 Ventures into the Observatory's widest open frontier (Optima constellation: 2/12 -> 6/12 cited!),
