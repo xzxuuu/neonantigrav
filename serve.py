@@ -25,6 +25,14 @@ class ObservatoryHandler(http.server.SimpleHTTPRequestHandler):
         ".svg": "image/svg+xml",
     }
 
+    def send_head(self):
+        # Never serve hidden files or folders (.git, .claude, ...).
+        rel = os.path.relpath(self.translate_path(self.path), self.directory)
+        if any(part.startswith(".") and part not in (".", "..") for part in rel.split(os.sep)):
+            self.send_error(404, "File not found")
+            return None
+        return super().send_head()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()

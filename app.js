@@ -2311,7 +2311,7 @@
     el.proofFileName.textContent = `proofs/${lab.py}`;
     el.proofLineCount.textContent = `${lab.pyLoc} lines`;
     el.proofRunCmd.textContent = `python3 proofs/${lab.py}`;
-    el.proofCode.textContent = 'Loading verified Python source...';
+    el.proofCode.textContent = 'Loading Python source...';
 
     let src = state.proofCache[lab.py];
     if (!src) {
@@ -2342,7 +2342,7 @@
     el.proofDrawer.classList.remove('hidden');
     el.proofFileName.textContent = relPath;
     el.proofRunCmd.textContent = `python3 ${relPath}`;
-    el.proofCode.textContent = 'Loading verified Python source...';
+    el.proofCode.textContent = 'Loading Python source...';
 
     let src = state.proofCache[relPath];
     if (!src) {
@@ -2775,6 +2775,19 @@
       else if (ev.key === '?') el.helpModal.classList.toggle('hidden');
       else if (ev.key === 'ArrowLeft') stepLab(-1);
       else if (ev.key === 'ArrowRight') stepLab(+1);
+    });
+
+    // Follow hand-edited or back/forward hashes (syncHash uses replaceState, which does not fire this).
+    window.addEventListener('hashchange', () => {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      if (!params.get('disc') && state.activeDiscoveryId) {
+        state.activeDiscoveryId = null;
+        if (el.discoveryReaderWrap) el.discoveryReaderWrap.classList.add('hidden');
+      }
+      readHash();
+      updateInspector();
+      renderStageList();
+      setView(state.view);
     });
 
     window.addEventListener('resize', () => {
