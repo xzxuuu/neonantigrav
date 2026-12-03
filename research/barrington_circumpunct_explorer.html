@@ -132,27 +132,26 @@
     <div class="kpi"><div class="kpi-val violet" id="k5">—</div><div class="kpi-lbl">Full Zero-Float ⊙-Hybrid (○ Router + • Crystal)</div></div>
     <div class="kpi"><div class="kpi-val rose" id="k6">—</div><div class="kpi-lbl">Hardware FP32 Golden k=3 Error Blowup @ D=11</div></div>
   </div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <!-- Chart 1: Burnside-Lagrange Barrington Dimension Wall -->
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. Burnside–Lagrange Barrington Wall (k ∈ {3, 4, 5, 6})</div>
-          <div class="card-sub">B₃ (2⁴·3) &amp; B₄ (2⁷·3) are solvable → 1.58b forbidden; k=5 (2⁸·3·5) ignites!</div>
+          <div class="card-title">1. Burnside–Lagrange: Universal Ternary Programs Need k = 5 (textbook)</div>
+          <div class="card-sub">B₃ (2⁴·3) &amp; B₄ (2⁷·3) are solvable → no universal ternary program; k=5 (2⁸·3·5) is non-solvable</div>
         </div>
         <span class="badge">k_min^FP32 = 3 vs k_min^1.58b = 5</span>
       </div>
       <canvas id="c1"></canvas>
-      <div class="note" id="n1">Pure AND truth-table training (0 group labels): FP32 solves at k=3..6 (err ~1.8e-6), while 1.58-bit breaks Burnside's wall strictly at k=5 (19 B, err=0.0) &amp; k=6 (27 B, err=0.0)!</div>
+      <div class="note" id="n1">Pure AND truth-table training (trained on the commutator identity itself): FP32 solves at k=3..6 (err ~1.8e-6), the ternary cell is exact at k=5 (19 B; 1 of 16 restarts, the textbook signed-permutation cell) and k=6 (27 B).</div>
     </div>
 
     <!-- Chart 2: Depth 2..11 Hardware FP32 Explosion vs 1.58-Bit Zero-Float -->
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">2. Exponential O(4ᴰ) FP32 Blowup vs 19-Byte 1.58-Bit Crystal</div>
+          <div class="card-title">2. Error Growth of a Non-Orthogonal Float Cell vs the Integer Cell</div>
           <div class="card-sub">Constant-width Barrington execution up to D=11 (7,002,142 steps/formula!)</div>
         </div>
         <div class="controls">
@@ -168,8 +167,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. Unified 629-Byte ⊙-Hybrid: 100,000 Noisy English Sentences!</div>
-          <div class="card-sub">Trained strictly on L=8 stories (0 cmd labels) · Tested on UNSEEN paraphrases!</div>
+          <div class="card-title">3. A 629-Byte Ternary Hybrid on Long Stories</div>
+          <div class="card-sub">Trained on L=8 stories (0 cmd labels). The 100K sentences are drawn from 20 test phrases; works in 5 of 13 seeds</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC3OOD">Horizon Decay (L=8..100K)</button>
@@ -177,15 +176,15 @@
         </div>
       </div>
       <canvas id="c3"></canvas>
-      <div class="note" id="n3">Transformer (TC⁰), GRU, Diag-SSM &amp; continuous FP32 (λ_Q=0) all hit 0.0% by L=10K–100K, while 629 B 1.58b ⊙-Hybrid locks at 100.0% through 100,000 sentences!</div>
+      <div class="note" id="n3">Transformer (TC⁰), GRU, Diag-SSM &amp; continuous FP32 (λ_Q=0) all hit 0.0% by L=10K–100K, while the 629 B ternary hybrid (plus a 6,000 B FP32 readout) scores 100.0% at 100,000 in the seeds where it works.</div>
     </div>
 
     <!-- Chart 4: Bare-Metal 1-Core C++17 Zero-Float Engine Throughput & Speedup -->
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Bare-Metal 1-Core C++17 Zero-Float Speedup &amp; Footprint</div>
-          <div class="card-sub">Apple M4 · 0 floats · 0 hardware multipliers · Bit-exact verification!</div>
+          <div class="card-title">4. 1-Core C++17 Speed &amp; Footprint</div>
+          <div class="card-sub">Apple M4 · integer cell · a plain signed-permutation loop does 260M steps/s</div>
         </div>
         <span class="badge">133.6M ops/s · 4.77M sent/s</span>
       </div>
@@ -211,7 +210,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table B. Unified 1.58-Bit ⊙-Hybrid (○ Router + • A₅ Crystal) vs Baselines to L = 100,000</div>
-        <span class="badge">629 B · 100.0% @ 100K</span>
+        <span class="badge">629 B + 6,000 B readout · 100.0% in 5 of 13 seeds</span>
       </div>
       <table id="tblB">
         <thead>
@@ -356,9 +355,9 @@ function drawChart2() {
     });
 
     ctx.fillStyle = '#fda4af'; ctx.textAlign = 'right';
-    ctx.fillText('1.50×10⁹ @ D=11!', toX(depths.length - 1) - 18, toY(errK3[errK3.length - 1]) + 4);
+    ctx.fillText('1.50×10⁹ @ D=11', toX(depths.length - 1) - 18, toY(errK3[errK3.length - 1]) + 4);
     ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'right';
-    ctx.fillText('1.58b Crystal: 0.000000 (Exact!)', w - pad.r - 4, yZero - 10);
+    ctx.fillText('Integer cell: 0 (by construction)', w - pad.r - 4, yZero - 10);
 
     // X labels
     ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
@@ -460,7 +459,7 @@ function drawChart3() {
     pLine(ssm, '#a78bfa', [2, 5]);
 
     ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'right';
-    ctx.fillText('100.0% @ 100K (629 B!)', w - pad.r - 4, toY(100) + 16);
+    ctx.fillText('100.0% @ 100K (one seed shown)', w - pad.r - 4, toY(100) + 16);
     ctx.fillStyle = '#fde68a'; ctx.textAlign = 'right';
     ctx.fillText('FP32 Drift → 0.0% @ 10K–100K', w - pad.r - 4, toY(0) - 10);
 
@@ -506,7 +505,7 @@ function drawChart3() {
     ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
     pts.forEach((p, i) => ctx.fillText(`λ=${p.lam_q}`, toX(i), h - 22));
     ctx.fillStyle = '#64748b'; ctx.font = '10px ui-monospace, monospace';
-    ctx.fillText('Quartimax Coupling λ_Q (Q drops to 2.7e-5 @ λ=0.25, yet FP32 still drifts to 62.5% @ 100K!)', pad.l + pw / 2, h - 6);
+    ctx.fillText('Quartimax Coupling λ_Q (Q drops to 2.7e-5 @ λ=0.25, FP32 still drifts to 62.5% @ 100K)', pad.l + pw / 2, h - 6);
 
     ctx.textAlign = 'left'; ctx.font = '11px ui-monospace, monospace';
     let lx = pad.l;
@@ -529,7 +528,7 @@ function drawChart4() {
     { name: '1.58b Crystal D=11', sub: '19 B · 0.0 Err', mops: d11_crys.mops, col: '#34d399' },
     { name: 'FP32 Golden k=3', sub: '108 B · 1.5e9 Err', mops: +(d11_crys.total_steps / d11_k3.sec / 1e6).toFixed(2), col: '#fb7185' },
     { name: 'FP32 Pre-Snap k=5', sub: '300 B · 4.8e7 Err', mops: +(d11_crys.total_steps / d11_k5.sec / 1e6).toFixed(2), col: '#fbbf24' },
-    { name: '4-Bit Adder (512/512)', sub: '19 B · 1.21 ms', mops: +(m4.barrington_cpp17.adder_4bit_ops / (m4.barrington_cpp17.adder_4bit_ms / 1000) / 1e6).toFixed(2), col: '#38bdf8' },
+    { name: '4-Bit Adder (512/512)', sub: '19 B · 0.49–0.55 ms', mops: +(m4.barrington_cpp17.adder_4bit_ops / (m4.barrington_cpp17.adder_4bit_ms / 1000) / 1e6).toFixed(2), col: '#38bdf8' },
   ];
 
   const pad = { l: 54, r: 22, t: 36, b: 50 };
@@ -562,7 +561,7 @@ function drawChart4() {
 
   // Top-right badge note
   ctx.textAlign = 'right'; ctx.fillStyle = '#a78bfa'; ctx.font = '11px ui-monospace, monospace';
-  ctx.fillText(`+ 629 B ⊙-Hybrid: 4.77M English sent/s (100K Exact!)`, w - pad.r, 20);
+  ctx.fillText(`+ 629 B ⊙-Hybrid: 4.77M English sent/s  (+6,000 B readout)`, w - pad.r, 20);
   ctx.textAlign = 'left';
 }
 
