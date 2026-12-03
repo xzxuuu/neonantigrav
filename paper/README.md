@@ -2,7 +2,7 @@
 
 > **Corrections (2026-11-29).** None of these drafts is ready for submission. See [../ERRATA.md](../ERRATA.md).
 
-Eight LaTeX manuscript drafts synthesizing **NeonAntigrav Discoveries `#04–#50`** citing the original snapshot's **100-Lab Centennial Seal (`14b9b66e9c3d3bc6`)**. Titles, abstracts and many captions were corrected on 2026-12-03 to match the audits; figures whose drawn text predated the audits were redrawn from the saved JSON and audit rerun results (several still plot the original runs, including superseded scalar-loop baselines, and say so in their titles or captions). LaTeX was not compiled. A script per manuscript checks that selected numbers from `research/*_data.json` appear in `main.tex`; it does not test correctness.
+Eight LaTeX manuscript drafts synthesizing **NeonAntigrav Discoveries `#04–#50`** citing the original snapshot's **100-Lab Centennial Seal (`14b9b66e9c3d3bc6`)**. Titles, abstracts and many captions were corrected on 2026-12-03 to match the audits; figures whose drawn text predated the audits were redrawn from the saved JSON and audit rerun results (several still plot the original runs, including superseded scalar-loop baselines, and say so in their titles or captions). All eight compile with Tectonic 0.17.0 (2026-12-03) with no errors or undefined references; PDFs are not committed. A script per manuscript checks that selected numbers from `research/*_data.json` appear in `main.tex`; it does not test correctness.
 
 ## Master Preprint Index (`35` PDF+PNG Vector Figures)
 
@@ -24,6 +24,12 @@ The check counts are the selected-number checks only. In rows 1–3 the verifier
 ```bash
 # from the repository root
 for f in paper/*/verify_paper_numbers.py; do echo "=== $f ==="; python3 "$f"; done
+```
+
+## Compiling
+
+```bash
+for d in paper/*/; do (cd "$d" && tectonic main.tex); done
 ```
 
 ## Regenerating All 35 Vector Figures

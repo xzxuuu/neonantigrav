@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{adjustbox}
+\emergencystretch=3em
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -163,7 +165,8 @@ Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}
   \centering
   \caption{\textbf{As originally run, with a mis-scaled grid for $b\ge5$.} Rows $b=5,9,255$ used step $\max|M|/\mathrm{half}$, which leaves $\pm1$ off the grid; their depth-$7$ failures are artifacts of that choice. Corrected quantizers are in Table~\ref{tab:barrington_corrected}.}
   \label{tab:barrington}
-  \begin{tabular}{@{}lrrrrrr@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrrrrr@{}}
     \toprule
     Radix Alphabet & Bits/w & Orth Defect & Comm Defect & Depth-1 & Depth-4 & Depth-7 \\
     \midrule
@@ -175,13 +178,15 @@ Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}
     $32$-Bit \texttt{FP32} (unquantized) & $32.000$ & $0.000002$ & $0.009593$ & $100.0\%$ & $100.0\%$ & $100.0\%$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{table}[t]
   \centering
   \caption{\textbf{Same learned matrices, corrected quantizers} (\texttt{errata/checks.py}; $32$ random circuits at depth $7$).}
   \label{tab:barrington_corrected}
-  \begin{tabular}{@{}lrr@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrr@{}}
     \toprule
     Quantizer & Comm Defect & Depth-7 \\
     \midrule
@@ -192,6 +197,7 @@ Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}
     \texttt{INT8} as originally run, then SVD re-orthogonalised & $0.026735$ & $97$--$100\%$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
@@ -227,7 +233,8 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
   \centering
   \caption{\textbf{Re-measured on the same network} (\texttt{research/rebenchmark\_fp32.py}; Apple M4, one core).}
   \label{tab:silicon_corrected}
-  \begin{tabular}{@{}lrr@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrr@{}}
     \toprule
     Kernel & Latency (ns) & Time relative to \texttt{TL1} \\
     \midrule
@@ -238,6 +245,7 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
     \texttt{FP32}, scalar (as originally measured) & $5{,}889$ & $15.57\times$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \noindent Tighter baselines (four-row-blocked NEON for \texttt{FP32} and \texttt{SDOT} for \texttt{INT8}; \texttt{errata/tc\_fair\_kernels.cpp}, same predictions on all $2{,}000$ inputs) lower the advantage over \texttt{FP32} to $2.0\times$, and \texttt{INT8} then takes $0.72\times$ the ternary time.
@@ -246,7 +254,8 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
   \centering
   \caption{\textbf{Five-Precision Single-Core Apple M4 Timing ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. The 1-bit kernel computes a different function (E817), so its row compares nothing. The 1-bit kernel computes a different function (E817), so its row compares nothing. \textbf{As originally measured:} speedups are against a scalar \texttt{FP32} kernel; see Table~\ref{tab:silicon_corrected}.}
   \label{tab:silicon}
-  \begin{tabular}{@{}lrrrrl@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrrrl@{}}
     \toprule
     Hardware Precision & Latency (ns) & Speedup vs \texttt{FP32} & Footprint (B) & Ratio vs \texttt{FP32} & Depth-7, original grid \\
     \midrule
@@ -257,6 +266,7 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
     $32$-Bit \texttt{FP32} & $5{,}927.14$ & $1.00\times$ & $99{,}072$ & $1.00\times$ & $100.0\%$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]

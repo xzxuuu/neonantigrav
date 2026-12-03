@@ -22,6 +22,6 @@ cd paper/ternary_completeness_circumpunct
 pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 ```
 
-**Audit 2026-12-03:** the text states the findings of `ERRATA.md` E815–E820 (unbalanced test circuits, quinary above ternary with a tuned step, a 1-bit kernel computing another function, `{S,K}` not irreducible), and the figure titles were redrawn to match. LaTeX was not compiled; a PDF built earlier is out of date.
+**Audit 2026-12-03:** the text states the findings of `ERRATA.md` E815–E820 (unbalanced test circuits, quinary above ternary with a tuned step, a 1-bit kernel computing another function, `{S,K}` not irreducible), and the figure titles were redrawn to match. LaTeX compiles with Tectonic 0.17.0; a PDF built earlier is out of date.
 
 The verifier's Centennial Seal check fails on the current tree because the lab audit edited `proofs/*.py`; the expected value is that of the original snapshot.
