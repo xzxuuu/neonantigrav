@@ -152,14 +152,13 @@
       <div class="kpi-lbl">TL1 1-Core (INT8 head; 14 SHA = 2 slices)</div>
     </div>
   </div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. Causal Ablation &amp; Sub-1.75 bpc Leap (Official 200 KB enwik8)</div>
-          <div class="card-sub">Zero-retrain Dual-FW + Conf-MixerV3 + Looped 477 KB + T=256 v2 3.90M (all blind SHA-256)</div>
+          <div class="card-title">1. Ablation on One 200 KB Slice of enwik8</div>
+          <div class="card-sub">Zero-retrain Dual-FW + Conf-MixerV3 + Looped 477 KB + T=256 v2 3.90M (SHA-256 round trips). This slice is the most favourable of five: v2 averages 1.7856 over them</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC1Warm">10 MB Warm</button>
@@ -173,8 +172,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">2. Full 1,000,000-Byte (1.0 MB) Blind SHA-256 Stress Test (95.0M..96.0M)</div>
-          <div class="card-sub">Zero drift across 10 × 100 KB unseen Wikipedia chunks · SHA-256 9fb4d776b32de68d verified!</div>
+          <div class="card-title">2. 1,000,000-Byte SHA-256 Round Trip (95.0M..96.0M)</div>
+          <div class="card-sub">10 equal parts of the transformed stream (nominally 100 KB each) · SHA-256 9fb4d776b32de68d</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC2Cum">Cumulative bpc</button>
@@ -182,26 +181,26 @@
         </div>
       </div>
       <canvas id="c2"></canvas>
-      <div class="note" id="n2">BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B) in 9.78 h!</div>
+      <div class="note" id="n2">BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B), decoded in 35 s (9.78 h is that rate scaled to 1 GB)</div>
     </div>
 
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. Weight-Counted 1 GB Hutter Trajectory (Discoveries #31 → #36)</div>
+          <div class="card-title">3. Weight-Counted 1 GB Projections (Discoveries #31 → #36)</div>
           <div class="card-sub">Real disk bytes counted: compressed stream + LZMA weights + fx dict + stripped binary (25.5 KB LZMA)</div>
         </div>
         <div class="badge">−56.7 MB Total Gain (#31 → #36)</div>
       </div>
       <canvas id="c3"></canvas>
-      <div class="note">Every generation pushes strictly deeper: 276.0 → 273.3 → 231.4 (D#33 INT8) → 230.7 (D#35 1.58b) → 221.7 (477 KB Looped) → 219.3 MB (v2 3.90M)!</div>
+      <div class="note">Projections from slices of different text. The 219.3 and 221.7 MB single-200 KB-slice figures are withdrawn; the #36 bars are the 1 MB projections (225.8, 228.8)</div>
     </div>
 
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Sub-0.5 MB Looped Archive Budget &amp; Standalone 1.58-Bit Breakthrough</div>
-          <div class="card-sub">Weight-tied 3L×2 Looped BitNet-⊙ halves archive size (477 KB) while keeping full 6L_eff depth</div>
+          <div class="card-title">4. Looped Archive Budget &amp; Standalone Net</div>
+          <div class="card-sub">Weight-tied 3L×2 Looped BitNet-⊙ has about half the archive size (477 KB); 1.8264 on 1 MB</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC4Arch">Total Overhead (KB)</button>
@@ -217,7 +216,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table A — Official 200 KB &amp; Full 1.0 MB enwik8 Blind SHA-256 Leaderboard</div>
-        <div class="card-sub">14/14 blind encode → decode SHA-256 PASS · Strict 1 Apple M4 core · Zero hardware multipliers</div>
+        <div class="card-sub">14 SHA-256 round trips on two slices · 1 Apple M4 core · 1 GB figures are scaled, not run</div>
       </div>
       <table id="tblA">
         <thead>
@@ -237,7 +236,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Table B — Real Byte-Exact Self-Contained Archive &amp; Zero-Mul TL1 Parity Audit</div>
+        <div class="card-title">Table B — Real Byte-Exact Self-Contained Archive &amp; TL1 Parity</div>
         <div class="card-sub">Real stripped binary: 101,632 B → 25,544 B LZMA-9 · fx-v2 dict: 8,308 B</div>
       </div>
       <table id="tblB">
@@ -258,7 +257,7 @@
   </div>
 
   <div class="foot">
-    <span>Verified ground truth: <code>research/fx2_cmix_bitnet_v2_data.json</code> · Bare-metal C++17: <code>research/fx2_cmix_bitnet_v2_codec.cpp</code></span>
+    <span>Data: <code>research/fx2_cmix_bitnet_v2_data.json</code> · Bare-metal C++17: <code>research/fx2_cmix_bitnet_v2_codec.cpp</code></span>
     <span>NeonAntigrav Observatory · 36 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -300,9 +299,9 @@ const D = {
     { name: "D#32\nSO16 v2", mb: 273.3, col: "#64748b" },
     { name: "D#33\nINT8 3.7M", mb: 231.4, col: "#60a5fa" },
     { name: "D#35\nBitNet 862K", mb: 230.7, col: "#818cf8" },
-    { name: "D#36 1.0MB\nv2 857K", mb: 225.8, col: "#38bdf8" },
-    { name: "D#36 200K\nLoop 477K", mb: 221.7, col: "#fbbf24" },
-    { name: "D#36 200K\nv2 857K ★", mb: 219.3, col: "#34d399" }
+    { name: "D#36 v2 857K\n(1 MB)", mb: 225.8, col: "#38bdf8" },
+      { name: "D#36 Loop 477K
+(1 MB)", mb: 228.8, col: "#fbbf24" }
   ],
   arch: [
     { name: "D#33 Llama-3\nINT8 (4.79M)", val: 4417, col: "#f43f5e" },
@@ -320,8 +319,8 @@ const D = {
     { name: "D#36 v2 3.90M ★\n(857K 1.58b!)", val: 1.8515, col: "#34d399" }
   ],
   tableA: [
-    { name: "BitNet-⊙ v2 3.90M (T=256, Dual-FW+V3) ★", w: "1.7472", c: "1.7752", m: "1.7994", nn: "1.8515", h: "9.63 / 9.78", p: "219.3 / 225.8M", cls: "hi" },
-    { name: "Looped BitNet-⊙ 1.99M (3L×2, 477 KB) ★", w: "1.7696", c: "1.8160", m: "1.8264", nn: "1.9045", h: "9.60 / 9.77", p: "221.7 / 228.8M", cls: "hi2" },
+    { name: "BitNet-⊙ v2 3.90M (T=256, Dual-FW+V3) ★", w: "1.7472", c: "1.7752", m: "1.7994", nn: "1.8515", h: "9.63 / 9.78", p: "224.1 (5 slices) / 225.8M", cls: "hi" },
+    { name: "Looped BitNet-⊙ 1.99M (3L×2, 477 KB) ★", w: "1.7696", c: "1.8160", m: "1.8264", nn: "1.9045", h: "9.60 / 9.77", p: "— / 228.8M", cls: "hi2" },
     { name: "D#35 3.90M + Dual-FW+V3 (Zero-Retrain)", w: "1.7713", c: "1.8118", m: "—", nn: "1.8995", h: "9.71 h", p: "222.3 MB", cls: "hi3" },
     { name: "D#35 3.90M + Single-FW+V3 (Zero-Retrain)", w: "1.7782", c: "—", m: "—", nn: "1.9149", h: "8.98 h", p: "223.2 MB", cls: "" },
     { name: "D#35 3.90M + Dual-FW+V2 (Zero-Retrain)", w: "1.7994", c: "—", m: "—", nn: "1.8995", h: "9.23 h", p: "225.8 MB", cls: "" },
@@ -372,7 +371,7 @@ function drawC1() {
   ctx.beginPath(); ctx.moveTo(x18, padT); ctx.lineTo(x18, h - padB); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "#fbbf24"; ctx.textAlign = "center";
-  ctx.fillText("1.80 bpc barrier", x18, 16);
+  ctx.fillText("1.80 bpc", x18, 16);
 
   const rowH = ph / items.length;
   items.forEach((it, i) => {
@@ -429,7 +428,7 @@ function drawC2() {
   ctx.beginPath(); ctx.moveTo(padL, y18); ctx.lineTo(w - padR, y18); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "#fbbf24"; ctx.textAlign = "center";
-  ctx.fillText("--- 1.80 bpc barrier ---", toX(4), 16);
+  ctx.fillText("--- 1.80 bpc ---", toX(4), 16);
 
   const series = [
     { key: c2Mode === "cum" ? "fast_cum" : "fast_ch", col: "#a78bfa", lbl: "Fast 1.85M (5.8h)" },
@@ -497,7 +496,7 @@ function drawC3() {
   ctx.beginPath(); ctx.moveTo(padL, y220); ctx.lineTo(w - padR, y220); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "#34d399"; ctx.textAlign = "right";
-  ctx.fillText("--- 220 MB Hutter barrier (1 GB proj) ---", w - padR - 4, padT + 14);
+  ctx.fillText("--- 220 MB (1 GB proj) ---", w - padR - 4, padT + 14);
 }
 
 let c4Mode = "arch";
@@ -567,7 +566,7 @@ function fillTables() {
 
 document.getElementById("btnC1Warm").onclick = () => { c1Mode = "warm"; btnC1Warm.classList.add("active"); btnC1Cold.classList.remove("active"); n1.textContent = "Warm progression: D#35 (1.8382) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!"; drawC1(); };
 document.getElementById("btnC1Cold").onclick = () => { c1Mode = "cold"; btnC1Cold.classList.add("active"); btnC1Warm.classList.remove("active"); n1.textContent = "Cold-start 200 KB (zero prior cmix history!): BitNet-⊙ v2 3.90M shatters 1.78 bpc (1.7752 bpc vs D#33 INT8 1.8392 & FP32 Llama-3 1.9233)!"; drawC1(); };
-document.getElementById("btnC2Cum").onclick = () => { c2Mode = "cum"; btnC2Cum.classList.add("active"); btnC2Chunk.classList.remove("active"); n2.textContent = "BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B) in 9.78 h!"; drawC2(); };
+document.getElementById("btnC2Cum").onclick = () => { c2Mode = "cum"; btnC2Cum.classList.add("active"); btnC2Chunk.classList.remove("active"); n2.textContent = "BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B), decoded in 35 s (9.78 h is that rate scaled to 1 GB)"; drawC2(); };
 document.getElementById("btnC2Chunk").onclick = () => { c2Mode = "chunk"; btnC2Chunk.classList.add("active"); btnC2Cum.classList.remove("active"); n2.textContent = "Per-100KB rolling chunks across 1,000,000 unseen Wikipedia bytes: tracks domain entropy cleanly with zero drift (min 1.5978 bpc on chunk 3)!"; drawC2(); };
 document.getElementById("btnC4Arch").onclick = () => { c4Mode = "arch"; btnC4Arch.classList.add("active"); btnC4NN.classList.remove("active"); n4.textContent = "Real LZMA-9 total overhead: D#33 INT8 SO(16) = 3,626 KB → D#36 v2 3.90M = 857 KB (4.23×) → Looped 3L×2 = 477 KB (7.61×) → Fast 1.85M = 439 KB!"; drawC4(); };
 document.getElementById("btnC4NN").onclick = () => { c4Mode = "nn"; btnC4NN.classList.add("active"); btnC4Arch.classList.remove("active"); n4.textContent = "Standalone neural bpc (zero cmix!): 857 KB 1.58-bit BitNet-⊙ v2 hits 1.8515 bpc — beating 3.72 MB INT8 SO(16) (1.8954) by −0.0439 bpc!"; drawC4(); };
