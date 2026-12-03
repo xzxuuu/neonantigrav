@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E766-E774; reruns errata/d44_rerun.py): the "129 bits" is 43 x log2(8), the query term of a conjectured bound, over a 16-bit challenge field (E766);
+fri_verify reads n0, blowup, n_rounds and the queries from the proof and accepts a proof with 0 queries (random degree-2047 layer 0) and n0 = 8 (E767); a degree-2047 word is accepted
+with all 43 queries after grinding about 2^16 roots (9,328-233,091 tries, 17-345 s, 6 of 8 runs; E768). Forged proofs are rejected only by the final-layer-constant check, all 43 queries pass (the "~99.5%
+per-query catch rate" is never computed, E769). The Haar telemetry is the degree bound halving, identical for any random degree-255 polynomial (E770). 26,214x = 16,777,216/640 from assumed
+1,024 / 32 per MAC and 5 per neuron, and the proof is a 16x16 cell, not a 128x128 layer (E771). C++ prove 2.26-2.35 ms, NTT 433-514M butterflies/s, verification 1.7-4.4 ms (not 150-300 us);
+parity, the 241,120 B proof size and the rational closure are exact (E772-E773). The text below is the original.
+
 RETRACTED 2026-11-29 (ERRATA.md E9): not a zero-knowledge STARK and no 129-bit security. fri_verify only checks low degree of a
 committed vector and accepts an all-zero one; there is no trace or constraint check and no extension field.
 The constraint-compression ratio uses assumed constants. The original description follows.

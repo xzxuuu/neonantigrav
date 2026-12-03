@@ -4009,6 +4009,88 @@ def d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_sco
     print("[E765] the card, explorer and script carry the correction")
 
 
+def d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding_assumed_constraint_constants_and_timing():
+    """E766-E774: 129 = 43 x log2 8, 0-query proof accepted, a degree-2047 word accepted after grinding, per-query catch rate 0, Haar = degree halving, 26,214x = assumed constants, timings, parity and bytes."""
+    root = ROOT
+    import random
+    import zk_bitnet_stark_discovery as Z
+
+    st = json.loads((root / "errata" / "d44_rerun_static.json").read_text())
+    gr = json.loads((root / "errata" / "d44_rerun_grind.json").read_text())
+    cp = json.loads((root / "errata" / "d44_rerun_cpp.json").read_text())
+    sv = json.loads((root / "research" / "zk_bitnet_stark_data.json").read_text())
+    src = (root / "research" / "zk_bitnet_stark_discovery.py").read_text()
+    cpp = (root / "research" / "zk_bitnet_stark_cpu.cpp").read_text()
+
+    # E766: 129 = 43 x log2(8); the field has 16-bit challenges; the constant is typed
+    b = st["bits"]
+    assert b["conjectured_delta_1_minus_rho"] == 129.0 and abs(b["johnson_delta_1_minus_sqrt_rho"] - 64.5) < 1e-9 and 35.6 < b["unique_decoding_delta"] < 35.8
+    assert abs(b["challenge_space_bits_per_fold"] - 16) < 1e-9 and abs(b["n_over_field_bits"] - 5) < 1e-3 and Z.P == 65537
+    assert "pq_soundness_bits=129" in src and "return 1 + (v % (P - 1))" in src
+    print("[E766] 129 = 43 x log2(8) (Johnson radius 64.5, unique decoding 35.7); challenges are 16 bits, N/|F| = 2^-5; the script types 129")
+
+    # E767: the verifier takes n0, blowup, n_rounds and the queries from the proof (live)
+    rnd = random.Random(1)
+    far = [rnd.randrange(Z.P) for _ in range(2048)]
+    assert Z.poly_degree_from_coset(far) == 2047
+    fin = [12345] * 8
+    roots = [Z.MerkleTree(far).root] + [Z.hashlib.sha256(bytes([i])).digest() for i in range(7)] + [Z.MerkleTree(fin).root]
+    fake = dict(n0=2048, blowup=8, n_rounds=8, roots=roots, final_layer=fin, queries=[], wavelet_scales=[])
+    assert Z.fri_verify(fake)
+    fin2 = [7] * 8
+    assert Z.fri_verify(dict(n0=8, blowup=8, n_rounds=0, roots=[Z.MerkleTree(fin2).root], final_layer=fin2, queries=[], wavelet_scales=[]))
+    assert Z.fri_verify(Z.fri_prove_with_wavelet_telemetry([0] * 2048, 8, 43))
+    assert "for q_steps in pf[\"queries\"]:" in src and "pf[\"n0\"]" in src and "for (size_t q = 0; q < pf.queries.size(); ++q)" in cpp
+    assert st["zero_query_fake_proof"]["accepted"] and st["zero_query_fake_proof"]["layer0_degree"] == 2047 and st["n0_8_proof"] and st["all_zero_accept"]
+    print("[E767] fri_verify accepts a 0-query proof with a random degree-2047 layer 0, an n0 = 8 proof and the all-zero vector; the query count comes from the proof (Python and C++)")
+
+    # E768: grinding (saved, 6 successes): degree 2047, 43 queries, layer 1 zero
+    assert len(gr) == 6 and all(g["accepted"] and g["queries"] == 43 and g["layer0_degree"] == 2047 and g["layer1_is_zero"] for g in gr)
+    assert 9000 < min(g["tries"] for g in gr) and max(g["tries"] for g in gr) < 240000 and max(g["seconds"] for g in gr) < 350
+    # live: the fold of the construction is zero when the guessed challenge equals the real one (one pair)
+    b0, k = 12345, 7
+    om = pow(Z.G, (Z.P - 1) // 2048, Z.P)
+    x = Z.G * pow(om, k, Z.P) % Z.P
+    r = 99
+    ek, eh = (x - b0) * r % Z.P, (-(x + b0)) * r % Z.P
+    assert ((ek + eh) * Z.INV2 + b0 * ((ek - eh) * Z.INV2 % Z.P) * Z.f_inv(x)) % Z.P == 0
+    print("[E768] a degree-2047 word is accepted with all 43 queries after 9,328-233,091 grinding tries (6 of 8 runs, 17-345 s); the construction's fold is zero when the guess equals the challenge")
+
+    # E769: forged proofs: all 43 queries pass, only the final constant rejects; 99.5% never computed
+    assert st["honest_accept"] and not st["tamper_accept"] and st["forged_proof_queries_passing"] == [43, 43] and st["forged_final_layer_distinct"] == 8
+    assert all(c["sound"] == [100, 100] for c in cp) and src.count("empirical per-query catch rate ~99.5%!") == 1 and "99.5" not in cpp
+    print("[E769] the forged proof has 43/43 queries passing and 8 distinct final values; honest 100/100, tamper 100/100 in 7 C++ runs; the 99.5% appears only in the docstring")
+
+    # E770: Haar telemetry = degree halving, same for any random degree-255 polynomial
+    rd = st["random_deg255"]
+    assert rd["accepted"] and rd["degs"] == rd["saved_degs_honest"] == [s["poly_deg"] for s in sv["engines"]["dyadic_f4_24cell"]["wavelet_honest"]]
+    assert rd["detail_nonzero"] == [1.0] * 8 + [0.0] and sv["engines"]["dyadic_f4_24cell"]["wavelet_forged"][-1]["poly_deg"] == 7
+    print("[E770] a random degree-255 polynomial gives the saved honest degrees 255..0 and detail fraction 1.0 at every scale")
+
+    # E771: 26,214x is a formula over assumed constants; the proof is a 16x16 cell
+    c = st["constraints"]
+    assert c["fp32"] == 128 * 128 * 1024 and c["int8"] == 128 * 128 * 32 and c["ternary"] == 640 and abs(c["ratio_fp32"] - 26214.4) < 1e-9
+    assert "fp32_per_mac = 1024" in src and "int8_per_mac = 32" in src and "bitnet_per_neuron = 5" in src and sv["engines"]["bitnet_158b"]["width"] == 16 and sv["engines"]["bitnet_158b"]["T"] == 128
+    print("[E771] 26,214.4 = 16,777,216/640 with typed 1,024 / 32 / 5 per MAC / MAC / neuron; the proved cell is 16x16, T = 128")
+
+    # E772/E773: timings repeat as ranges, bytes and parity exact
+    assert len(cp) == 7 and all(c["root0_match"] and c["rootf_match"] and c["bytes256"] == 241120 for c in cp)
+    pr = [c["scale"]["256"]["prove_ms"] for c in cp]
+    vf = [c["scale"]["256"]["verify_us"] for c in cp]
+    nt = [c["ntt"][1] for c in cp]
+    assert 2.2 < min(pr) and max(pr) < 2.4 and 2500 < min(vf) and max(vf) < 2750 and 430 < min(nt) and max(nt) < 520
+    assert st["proof_bytes_formula_T256"] == 241120 == sv["cpp_benchmark"]["cpp_t256_proof_bytes"] and "150-300 us" in src
+    assert 20 < st["python_ms"]["quotient_build"] < 40 and sv["cpp_benchmark"]["python_t256_prove_ms"] == 6.28 and sv["cpp_benchmark"]["cpp_speedup_vs_python"] == 2.9
+    print("[E772/E773] C++ T = 256 prove 2.26-2.35 ms, verify 2.6 ms, NTT 433-514M butterflies/s in 7 runs; roots, final constant and 241,120 B equal Python's and the formula; docstring 150-300 us vs 2.6 ms")
+
+    # E774: the card, explorer, script carry the correction
+    app = (root / "app.js").read_text()
+    card = app.split("\n    {\n      id: '44',")[1].split("\n    {\n      id: '45',")[0]
+    assert "E766-E774" in card and "26,214× AIR Compression" not in card and "129-Bit PQ Prover" not in card and "100/100 Forged Reject" not in card and "Zero-Knowledge Crystallographic" not in card
+    assert "ERRATA E766&ndash;E774" in (root / "research" / "zk_bitnet_stark_explorer.html").read_text() and "ERRATA.md E766-E774" in src
+    print("[E774] the card, explorer and script carry the correction")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4055,4 +4137,5 @@ if __name__ == "__main__":
     d41_surface_code_decoder_ml_gap_mwpm_margin_timing_lookup_bytes_and_exactness()
     d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_and_sinkhorn()
     d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_scope_timing_and_bytes()
+    d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding_assumed_constraint_constants_and_timing()
     print("\nAll discovery checks hold.")
