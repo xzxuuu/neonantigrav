@@ -4493,6 +4493,41 @@ def d49_ising_baseline_refit_beats_net_timing_bytes_wolff_one_seed_fig8_ic_rule1
     print("[E814] windows, 90 sweeps, typed explorer numbers, and the correction notes are in place")
 
 
+def d50_unbalanced_nand_circuits_tuned_quinary_one_bit_arm_scaled_binary_one_combinator_and_counts():
+    root = ROOT
+    B = json.loads((root / "errata" / "d50_rerun_barr.json").read_text())
+    H = json.loads((root / "errata" / "d50_rerun_hop.json").read_text())["fidelity_recall"]
+    M = json.loads((root / "errata" / "d50_rerun_misc.json").read_text())
+    txt = (root / "errata" / "d50_rerun_cpp.txt").read_text()
+    p = 0.5
+    for _ in range(7):
+        p = 1 - p * p
+    d7 = [row["d7"][0] for row in B["script_true_labels_per_row"]]
+    assert round(p, 4) == 0.9492 and (min(d7), max(d7), d7[1]) == (28, 31, 28)
+    assert B["nand_nodes_depth7"] == 127 and B["matmuls_per_depth7_evaluation"] == 1272
+    assert B["ternary_is_signed_perm"] and B["ternary_commutator_exact"] and B["ternary_depth7_balanced_exact"] == [64, 64]
+    print(f"\n[E815] #50 root true at depth 7 with probability {p:.4f}; script draws {min(d7)}-{max(d7)} of 32")
+    rec = {k: [r[1] for r in v] for k, v in H.items()}
+    assert all(a > b for a, b in zip(rec["b5_beststep"], rec["b3"])) and len(rec["b3"]) == 12
+    assert (min(rec["b2"]), max(rec["b2"]), min(rec["b3"]), max(rec["b3"])) == (0.921, 0.949, 0.982, 0.994)
+    print("[E816] quinary with a tuned step recalls more than ternary in 12 of 12 seeds")
+    assert "AGREE of 2000: 1bit 91 tl1 2000 int4 2000 int8 2000 fp32 1967 fp32neon 1967" in txt
+    assert "classes_used 44 largest 512" in txt
+    print("[E817] the 1-bit kernel agrees on 91 of 2,000; TL1, INT4, INT8 on 2,000")
+    had = M["pm1_matrices_with_orthogonal_rows"]
+    assert [had[str(k)] for k in range(1, 7)] == [2, 8, 0, 768, 0, 0]
+    assert M["iota_K_ok"] and M["iota_S_ok"]
+    assert (M["yoneda_ski"]["ski_plus_steps"], M["yoneda_ski"]["ski_mult_steps"]) == (579, 486)
+    print("[E818/E819] scaled +-1 matrices are orthogonal at k = 2, 4; one combinator rebuilds S and K")
+    assert (M["discoveries"], M["labs_cited"], M["lab_links"], M["first_citations_by_50"]) == (50, 77, 318, [47, 72, 73])
+    assert M["build_a5_generators_calls"] == 0 and M["radix_economy"]["256"] == 46.1662
+    app = (root / "app.js").read_text()
+    src = (root / "research" / "ternary_completeness_discovery.py").read_text()
+    html = (root / "research" / "ternary_completeness_explorer.html").read_text()
+    assert "E815-E820" in app and "E815-E820" in src and "E815&ndash;E820" in html
+    print("[E820] project counts reproduce and the correction notes are in place")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4545,4 +4580,5 @@ if __name__ == "__main__":
     d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_net_identity_tree_prolate_is_two_increasing_sequences_timing_and_bytes()
     d48_oam_one_line_estimator_beats_net_winding_baseline_breaks_yee_roundoff_kepler_ratio_grows_gr_quantised_timing_and_bytes()
     d49_ising_baseline_refit_beats_net_timing_bytes_wolff_one_seed_fig8_ic_rule110_entropy_and_trivial_ns_checks()
+    d50_unbalanced_nand_circuits_tuned_quinary_one_bit_arm_scaled_binary_one_combinator_and_counts()
     print("\nAll discovery checks hold.")
