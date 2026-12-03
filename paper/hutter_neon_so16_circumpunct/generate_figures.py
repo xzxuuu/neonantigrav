@@ -168,7 +168,7 @@ def make_fig2():
 
     labels_b = ["L3 8K\nPT 1c", "D#27\nPT 6L", "D#33\n3.9M+FW", "D#32\n1.85M", "D#31\n1.01M", "D#30\n6L I8", "D#30\n4L+Soft"]
     vals_b = [
-        185.5, 50.6,
+        185.5, load_json("hutter_prize_feasibility_data.json")["module2_single_core_cpu"]["enwik9_projection"]["so16_hours_1core_fp32"],
         d33["module2_200kb_warm10m"]["fx2_cmix_SO16_online_fw"]["enwik9_hrs_1core"],
         5.92, 3.17,
         m256["cpp_int8_enwik9_hrs"],

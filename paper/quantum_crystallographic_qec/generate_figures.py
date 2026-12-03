@@ -281,7 +281,10 @@ def make_fig4():
     ax2.set_xticks(xb)
     ax2.set_xticklabels([it[0] for it in items], fontsize=7.3)
     ax2.set_ylabel("End-to-End Cycle Latency (ns, log scale)")
-    ax2.set_title(r"(b) Latency (FP32 bars here: scalar loops)")
+    ax2.scatter([1, 3, 4], [166.0, 1340.0, 3060.0], marker="D", s=46, color="black", zorder=6,
+                label="FP32 re-measured, vectorized (166 ns, 1.34 and 3.06 $\\mu$s)")
+    ax2.legend(loc="upper left", fontsize=6.6, frameon=True)
+    ax2.set_title(r"(b) Latency (FP32 bars: original scalar loops)")
 
     save_fig(fig, "fig4_d5_willow_qec_and_1us_deadline")
 

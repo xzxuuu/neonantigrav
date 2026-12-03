@@ -157,6 +157,10 @@ def make_fig3():
         elif "INT4" in lbl: dx, dy = 1.12, 1.05
         elif "FP32" in lbl: dx, dy = 0.50, 0.62
         ax1.text(kb * dx, ns * dy, lbl.replace("\n", " "), fontsize=8, fontweight="bold" if "1.58b" in lbl else "normal", color=col)
+    # Re-measured kernels (research/rebenchmark_fp32.py; Table "corrected" in main.tex)
+    ax1.scatter([sb["fp32"]["bytes"] / 1024.0] * 2, [1034.0, 1796.0], marker="D", s=40,
+                facecolors="none", edgecolors=C_GO, zorder=6, label="FP32 re-measured (NEON 1,034; Accelerate 1,796)")
+    ax1.legend(loc="upper left", fontsize=7)
     ax1.set_xscale("log")
     ax1.set_yscale("log")
     ax1.set_xlim(2.0, 180.0)
@@ -165,9 +169,9 @@ def make_fig3():
     ax1.set_ylabel("1-Core Apple M4 Latency (ns, log scale)")
     ax1.set_title("(a) Original Timings (scalar FP32; 1-bit differs)")
 
-    names = ["1.58b vs FP32\nSpeedup", "1.58b vs FP32\nRAM Ratio", "1.58b vs INT4\nSpeedup", "1.58b vs INT8\nRAM Ratio"]
+    names = ["vs FP32 NEON\nSpeedup", "1.58b vs FP32\nRAM Ratio", "1.58b vs INT4\nSpeedup", "1.58b vs INT8\nRAM Ratio"]
     vals = [
-        sb["tl1_vs_fp32_speedup"],
+        2.73,  # re-measured; scalar baseline gave 16.30
         sb["tl1_vs_fp32_compression"],
         sb["tl1_vs_int4_speedup"],
         sb["int8"]["bytes"] / sb["tl1"]["bytes"],
@@ -181,7 +185,7 @@ def make_fig3():
     ax2.set_xticklabels(names)
     ax2.set_ylim(0, 19.5)
     ax2.set_ylabel("Improvement Factor (×)")
-    ax2.set_title("(b) Ratios vs. Scalar FP32 (superseded)")
+    ax2.set_title("(b) TL1 Ratios (FP32 speed re-measured)")
 
     fig.tight_layout()
     save_fig(fig, "fig3_silicon_5prec_frontier")
