@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Generate all 4 publication-grade vector (PDF + 300-DPI PNG) figures for:
-  "Ricci–Schatten Duality, Non-Associative Moufang Loops, and F_2 Cohomological
-   Barriers in Neural Grokking"
-directly from the verified JSON telemetry of NeonAntigrav Discoveries #04–#07.
+  "Entropy and Readout Interventions, a Non-Associative Moufang Loop, and an
+   Octonion Stall in Neural Grokking"
+directly from the saved JSON of NeonAntigrav Discoveries #04–#07.
 """
 
 import json
@@ -88,24 +88,20 @@ def make_fig1():
     x = np.arange(len(groups))
     w = 0.34
     ax1.bar(x - w/2, base_t, w, yerr=base_s, capsize=3.5, color=C_GRAY, alpha=0.82, label="Baseline ($\\lambda = 0$)")
-    ax1.bar(x + w/2, pro_t, w, yerr=pro_s, capsize=3.5, color=C_TEAL, alpha=0.92, label="Pro-Ricci ($\\lambda > 0$)")
-    speedups = [b / p for b, p in zip(base_t, pro_t)]
-    for i, sp in enumerate(speedups):
-        ax1.text(x[i] + w/2, pro_t[i] + pro_s[i] + 45, f"{sp:.2f}×", ha="center", va="bottom",
-                 fontsize=8.5, fontweight="bold", color=C_TEAL)
+    ax1.bar(x + w/2, pro_t, w, yerr=pro_s, capsize=3.5, color=C_TEAL, alpha=0.92, label="Entropy term ($\\lambda > 0$)")
     ax1.set_xticks(x)
     ax1.set_xticklabels(groups, fontsize=8.3)
     ax1.set_ylabel("Grokking Epoch $T_{95}$ (lower = faster)")
     ax1.set_ylim(0, 1820)
-    ax1.set_title("(a) Tangential Pro-Ricci Speedup (0/7 Anti-Ricci Groks)")
+    ax1.set_title("(a) Mean $T_{95}$, original 4 ($\\mathbb{Z}_{31}$) and 3 ($S_4$) seeds")
     ax1.legend(loc="upper right", frameon=True, framealpha=0.94)
 
     # (b) Z_31 Norm-Pinned Sphere & Pure-Ricci Simplex Degeneracy Trajectories
     arms_plot = [
-        ("sphere_pro", "Sphere + Pro-Ricci ($T_{95}=400$)", C_TEAL, "-"),
-        ("sphere_base", "Sphere Baseline ($T_{95}=863$)", C_BLUE, "-"),
-        ("sphere_anti", "Sphere + Anti-Ricci (0/4 grok)", C_RED, "--"),
-        ("pure_ricci", "Pure Ricci, $wd=0$ (Simplex 4.2%)", C_ORANGE, ":"),
+        ("sphere_pro", "Sphere + entropy term (mean $T_{95}=400$)", C_TEAL, "-"),
+        ("sphere_base", "Sphere, no term (mean $T_{95}=863$)", C_BLUE, "-"),
+        ("sphere_anti", "Sphere, negative $\\lambda$ (0/4 grok)", C_RED, "--"),
+        ("pure_ricci", "Term only, free norms, $wd=0$", C_ORANGE, ":"),
     ]
     for ak, lbl, col, ls in arms_plot:
         traj = d4["Z_31"]["arms"][ak]["rep_traj"]
@@ -116,7 +112,7 @@ def make_fig1():
     ax2.set_xlabel("Training Epoch ($\\mathbb{Z}_{31}$, 45% train split)")
     ax2.set_ylabel("Test Accuracy (%)")
     ax2.set_ylim(-3, 107)
-    ax2.set_title("(b) Radial–Tangential Split on $\\mathbb{Z}_{31}$ ($\\langle\\nabla S_{\\mathrm{eff}}, E_c\\rangle = 2\\times 10^{-16}$)")
+    ax2.set_title("(b) $\\mathbb{Z}_{31}$ test accuracy, one seed per arm")
     ax2.legend(loc="lower right", bbox_to_anchor=(0.99, 0.08), frameon=True, framealpha=0.94, fontsize=7.6)
 
     fig.tight_layout(w_pad=2.4)
@@ -129,7 +125,7 @@ def make_fig2():
 
     # (a) 7 Order-32 Algebras: Full Acc vs Quotient Acc
     order = d5["ladder_order"]
-    labels = ["$\\mathbb{Z}_{32}$\n(Abelian)", "$D_{16}$\n(Dihedral)", "$Q_{32}$\n(Quat.)", "$M_{32}$\n(Moufang\nNA!)", "$O_{32}$\n(Octonion\ndeg 3)", "$S_{32}$\n(Sedenion\ndeg 4)", "$L_{32}$\n(Latin\nControl)"]
+    labels = ["$\\mathbb{Z}_{32}$\n(Abelian)", "$D_{16}$\n(Dihedral)", "$Q_{32}$\n($Q_8\\times$\n$\\mathbb{Z}_4$)", "$M_{32}$\n(Moufang\nloop)", "$O_{32}$\n(Octonion\ndeg 3)", "$S_{32}$\n(Sedenion\ndeg 4)", "$L_{32}$\n(Latin\nControl)"]
     full_te = [d5["ladder"][k]["summary"]["mean_te"] * 100.0 for k in order]
     full_sd = [d5["ladder"][k]["summary"]["std_te"] * 100.0 for k in order]
     quot_te = [d5["ladder"][k]["summary"]["mean_quot"] * 100.0 for k in order]
@@ -146,7 +142,7 @@ def make_fig2():
     ax1.set_ylabel("Test Accuracy (%)")
     ax1.set_ylim(0, 128)
     ax1.set_yticks([0, 20, 40, 60, 80, 100])
-    ax1.set_title("(a) Order-32 Ladder: Moufang $M_{32}$ vs. $\\mathbb{F}_2$ Wall")
+    ax1.set_title("(a) Order-32 tables, 55% training pairs, 3 seeds")
     ax1.legend(loc="upper center", ncol=2, frameon=True, framealpha=0.94, fontsize=7.8)
 
     # (b) Cayley-Dickson F2 ANF Degree & 3-Cocycle Density
@@ -163,15 +159,13 @@ def make_fig2():
     for i, (dg, cf) in enumerate(zip(degs, c3_pct)):
         ax2.text(x2[i] - 0.18, dg + 0.12, f"deg {dg}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=C_PURPLE)
         ax2_r.text(x2[i] + 0.18, cf + 1.4, f"{cf:.1f}%", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color="#B45309")
-    ax2.axhline(2.5, color=C_RED, linestyle="--", linewidth=1.2)
-    ax2.text(0.50, 2.62, "Quad / Bilin Barrier (deg $\\geq 3$)", ha="center", color=C_RED, fontsize=8.0, fontweight="bold")
     ax2.set_xticks(x2)
     ax2.set_xticklabels(syms, fontsize=8.5)
     ax2.set_ylabel("Boolean ANF Degree", color=C_PURPLE)
     ax2_r.set_ylabel("Associator 3-Cocycle Support (%)", color="#B45309")
     ax2.set_ylim(0, 5.0)
     ax2_r.set_ylim(0, 56)
-    ax2.set_title("(b) Cayley–Dickson $\\mathbb{F}_2$ Cohomological Staircase")
+    ax2.set_title("(b) Cayley–Dickson sign: ANF degree and coboundary")
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_r.get_legend_handles_labels()
     ax2.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, framealpha=0.94, fontsize=7.8)
@@ -185,9 +179,9 @@ def make_fig3():
     d7 = json.load(open(RES / "grand_unification_grokking_data.json"))
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.95))
 
-    # (a) Discovery #06 Octonion Schatten-(2/d) Goldilocks Shootout
+    # (a) Discovery #06 readout depth on O32
     order = d6["arch_order"]
-    lbls = ["Quad\nMLP", "Deep-2\nReLU", "Bilin\nd=1 ($S_2$)", "Bilin\nd=2 ($S_1$)", "Bilin\nd=3 ($S_{2/3}$)", "Bilin\nReLU", "Latin $L_{32}$\n(d=2 Ctrl)"]
+    lbls = ["Quad\nMLP", "Deep-2\nReLU", "Bilin\nd=1 ($S_2$)", "Bilin\nd=2 ($S_1$)", "Bilin\nd=3 ($S_{2/3}$)", "Bilin\nReLU", "Latin $L_{32}$\n(d=3 ctrl)"]
     means = [d6["octonion_shootout"][k]["summary"]["mean_te"] * 100.0 for k in order] + [d6["latin_control"]["mean_te"] * 100.0]
     stds = [d6["octonion_shootout"][k]["summary"]["std_te"] * 100.0 for k in order] + [d6["latin_control"]["std_te"] * 100.0]
     ranks = [d6["octonion_shootout"][k]["summary"]["mean_eff_rank"] for k in order] + [d6["latin_control"]["mean_eff_rank"]]
@@ -202,9 +196,9 @@ def make_fig3():
     ax1.set_ylabel("Octonion $O_{32}$ Test Accuracy (%)")
     ax1.set_ylim(0, 122)
     ax1.set_yticks([0, 20, 40, 60, 80, 100])
-    ax1.set_title("(a) Schatten-$(2/d)$ Goldilocks Curve (55% Train)")
+    ax1.set_title("(a) Readout depth, 3 seeds (wd and lr differ by arm)")
 
-    # (b) Discovery #07 Ricci-Schatten Duality on O32 & S32 (+ Latin Control)
+    # (b) Discovery #07 entropy term on the d=2 readout (+ Latin control)
     cats = ["Octonion $O_{32}$ (deg 3)", "Sedenion $S_{32}$ (deg 4)"]
     anti_m = [d7["ricci_schatten_duality"][a]["arms"]["anti"]["summary"]["mean_te"] * 100.0 for a in ["O32", "S32"]]
     anti_s = [d7["ricci_schatten_duality"][a]["arms"]["anti"]["summary"]["std_te"] * 100.0 for a in ["O32", "S32"]]
@@ -215,9 +209,9 @@ def make_fig3():
 
     x2 = np.arange(len(cats))
     w = 0.24
-    ax2.bar(x2 - w, anti_m, w, yerr=anti_s, capsize=3.5, color=C_RED, alpha=0.88, label="Anti-Ricci + $S_1$")
-    ax2.bar(x2, base_m, w, yerr=base_s, capsize=3.5, color=C_GRAY, alpha=0.85, label="Schatten-1 Base")
-    ax2.bar(x2 + w, pro_m, w, yerr=pro_s, capsize=3.5, color=C_TEAL, alpha=0.95, label="Pro-Ricci + $S_1$ Duality")
+    ax2.bar(x2 - w, anti_m, w, yerr=anti_s, capsize=3.5, color=C_RED, alpha=0.88, label="$d=2$, $\\lambda=-0.3$")
+    ax2.bar(x2, base_m, w, yerr=base_s, capsize=3.5, color=C_GRAY, alpha=0.85, label="$d=2$, no term")
+    ax2.bar(x2 + w, pro_m, w, yerr=pro_s, capsize=3.5, color=C_TEAL, alpha=0.95, label="$d=2$, entropy term")
     for i in range(2):
         ax2.text(x2[i] + w, pro_m[i] + pro_s[i] + 2.2, f"{pro_m[i]:.1f}±{pro_s[i]:.1f}%",
                  ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=C_TEAL)
@@ -230,7 +224,7 @@ def make_fig3():
     ax2.set_ylabel("Test Accuracy (%) (4 Seeds)")
     ax2.set_ylim(0, 136)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.set_title("(b) Ricci–Schatten Duality: 4/4 $O_{32}$ @ 98.9% (15.8× Less Std)")
+    ax2.set_title("(b) Entropy term on $d=2$, one setting, 4 seeds")
     ax2.legend(loc="upper center", ncol=2, frameon=True, framealpha=0.94, fontsize=7.4)
 
     fig.tight_layout(w_pad=2.4)
@@ -241,7 +235,7 @@ def make_fig4():
     d7 = json.load(open(RES / "grand_unification_grokking_data.json"))
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.9))
 
-    # (a) Simple Non-Solvable A5 Plancherel Equipartition
+    # (a) A5 irrep energy shares
     a5 = d7["simple_A5"]
     keys = ["triv_1D", "ico_3D", "ico_3Dp", "std_4D", "sym_5D"]
     lbls = ["$1_A$\n(1D)", "$3_A$ ($\\phi$)\n(3D)", "$3'_A$ ($\\bar{\\phi}$)\n(3D)", "$4_A$\n(4D)", "$5_A$\n(5D)"]
@@ -250,15 +244,15 @@ def make_fig4():
 
     x = np.arange(len(keys))
     w = 0.35
-    ax1.bar(x - w/2, pred, w, color=C_GRAY, alpha=0.80, label="Plancherel Theory $d_\\rho^2/(|A_5|-1)$")
-    ax1.bar(x + w/2, obs, w, color=C_ORANGE, alpha=0.92, label="Observed Energy ($\\Pi_{\\mathrm{PW}}=97.6\\%$)")
+    ax1.bar(x - w/2, pred, w, color=C_GRAY, alpha=0.80, label="$d_\\rho^2/59$ (random embeddings, expected)")
+    ax1.bar(x + w/2, obs, w, color=C_ORANGE, alpha=0.92, label="Trained network")
     for i, (pr, ob) in enumerate(zip(pred, obs)):
         ax1.text(x[i] + w/2, ob + 1.0, f"{ob:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#B45309")
     ax1.set_xticks(x)
     ax1.set_xticklabels(lbls, fontsize=8.3)
     ax1.set_ylabel("Spectral Energy Share (%)")
     ax1.set_ylim(0, 52)
-    ax1.set_title("(a) Simple $A_5$ Plancherel Law (3/3 @ 99.93%, $\\rho=\\pm 1$)")
+    ax1.set_title("(a) $A_5$ irrep energy shares (3/3 grok, 99.93%)")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=7.8)
 
     # (b) 4-Head Self-Attention Transformer on Order-32 Algebras
@@ -278,7 +272,7 @@ def make_fig4():
     ax2.set_ylabel("4-Head Transformer Test Accuracy (%)")
     ax2.set_ylim(0, 118)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.set_title("(b) 4-Head Transformer Confirms Quotient–Cocycle Wall")
+    ax2.set_title("(b) 4-head Transformer, 2 seeds")
     ax2.legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=7.8)
 
     fig.tight_layout(w_pad=2.4)

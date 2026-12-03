@@ -393,7 +393,7 @@ def make_fig6():
 
 
 def make_fig7():
-    """Discoveries #26 & #28: 32.8M-Token Deep Convergence (16x OOD to 8K) vs Best-Tuned Llama-3-50M & 32x (8K) Zero-Pos Passkey."""
+    """Discoveries #26 & #28: 32.8M-Token Deep Convergence (16x OOD to 8K) vs best of four Llama-3-50M recipes, and 8K passkey."""
     d26 = json.loads((RES / "reviewer2_stress_data.json").read_text())
     d28 = json.loads((RES / "nope_so16_passkey_data.json").read_text())
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.05))
@@ -404,18 +404,18 @@ def make_fig7():
     lens = ["512", "1024", "2048", "4096", "8192"]
     x = np.arange(len(lens))
     curves = [
-        (l3_key,                                  "Best-Tuned Llama-3-50M (Muon 0.01 · 100% KV)", C_RED,  "--", "^", 2.3),
-        ("3:1 Cartan-SO(16)-47M + Muon (25% KV)", "3:1 Cartan-$SO(16)$-47M (25% KV · 1.84×)",      C_BLUE, "-",  "s", 2.3),
-        ("Pure Cartan-SO(16)-46M + Muon (0% KV)", "Pure Cartan-$SO(16)$-46M (0% KV · 1.90×!)",     C_TEAL, "-",  "o", 2.7),
+        (l3_key,                                  "Llama-3-50M, best of 4 recipes (Muon 0.01)", C_RED,  "--", "^", 2.3),
+        ("3:1 Cartan-SO(16)-47M + Muon (25% KV)", "3:1 Cartan-$SO(16)$-47M (25% KV)",      C_BLUE, "-",  "s", 2.3),
+        ("Pure Cartan-SO(16)-46M + Muon (0% KV)", "Pure Cartan-$SO(16)$-46M (0% KV)",     C_TEAL, "-",  "o", 2.7),
     ]
     for k, lbl, col, ls, mk, lw in curves:
         ys = [m2[k]["extrap_ppl"][L] for L in lens]
         ax1.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=5.0, linewidth=lw)
-    ax1.annotate("50.84 PPL @ 8K (16× OOD!)\n1.90× lower PPL vs. Tuned Llama-3\n(4.71M fewer params · 0% KV)",
+    ax1.annotate("8K: 50.84 vs 96.49\n(two validation sequences;\n1.42× at T=512)",
                  xy=(4.0, 50.84), xytext=(1.25, 62.5),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
                  fontsize=7.2, fontweight="bold", color=C_TEAL)
-    ax1.annotate("96.49 PPL\n(+17.0 drift)", xy=(4.0, 96.49), xytext=(2.82, 99.0),
+    ax1.annotate("96.49\n(attention not windowed)", xy=(4.0, 96.49), xytext=(2.82, 99.0),
                  arrowprops=dict(arrowstyle="->", color=C_RED, lw=1.2),
                  fontsize=7.2, fontweight="bold", color=C_RED)
     ax1.set_xticks(x)
@@ -423,7 +423,7 @@ def make_fig7():
     ax1.set_xlabel("Zero-Shot Eval Context $T$ (32.8M WT-103 Toks, $T_{\\mathrm{train}}=512$)")
     ax1.set_ylabel("WikiText-103 Validation Perplexity (PPL $\\downarrow$)")
     ax1.set_ylim(44, 114)
-    ax1.set_title("(a) 32.8M-Token Deep Showdown vs. Best-Tuned Llama-3-50M")
+    ax1.set_title("(a) 32.8M tokens, one seed; SO(16) arms not swept")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.7)
 
     # (b) Zero-Position 3:1 Cartan-SO(16) + NoPE: 100.0% Exact Passkey @ 32x (8K) (Discovery #28)
@@ -431,19 +431,19 @@ def make_fig7():
     p_lens = ["256", "512", "1024", "2048", "4096", "8192"]
     x2 = np.arange(len(p_lens))
     p_curves = [
-        ("3:1 SO(16) + NoPE (25% KV)", "3:1 $SO(16)$ + NoPE (25% KV · 100% @ 8K!)", C_TEAL,   "-",  "o", 2.9),
-        ("Llama-3 (NoPE, 100% KV)",    "Llama-3 NoPE (100% KV · fails enwik8)",     C_BLUE,   "--", "s", 2.1),
-        ("3:1 SO(16) + RoPE (25% KV)", "3:1 $SO(16)$ + RoPE (25% KV · 0% @ 4K)",    C_ORANGE, "-.", "D", 2.0),
-        ("Llama-3 (RoPE, 100% KV)",    "Llama-3 RoPE (100% KV · 0% @ 8K)",          C_RED,    "--", "^", 2.1),
+        ("3:1 SO(16) + NoPE (25% KV)", "3:1 $SO(16)$ + NoPE (25% KV)", C_TEAL,   "-",  "o", 2.9),
+        ("Llama-3 (NoPE, 100% KV)",    "Llama-3 NoPE (100% KV)",     C_BLUE,   "--", "s", 2.1),
+        ("3:1 SO(16) + RoPE (25% KV)", "3:1 $SO(16)$ + RoPE (25% KV)",    C_ORANGE, "-.", "D", 2.0),
+        ("Llama-3 (RoPE, 100% KV)",    "Llama-3 RoPE (100% KV)",          C_RED,    "--", "^", 2.1),
     ]
     for k, lbl, col, ls, mk, lw in p_curves:
         ys = [m1[k]["exact_acc"][L] for L in p_lens]
         ax2.plot(x2, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=lw)
-    ax2.annotate("100.0% Exact @ 8K (32×!)\n100.0% needle attn mass\n(0 pos encodings · 25% KV)",
+    ax2.annotate("100% at 8K (48 sequences)\neasy task: one marker token",
                  xy=(5.0, 100.0), xytext=(2.45, 56.0),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_TEAL)
-    ax2.annotate("Llama-3 NoPE: 75.0%\n(but 3.099 bpb on enwik8!)",
+    ax2.annotate("Llama-3 NoPE: 75.0% on this seed\n(89.6–91.7% on two others)",
                  xy=(5.0, 75.0), xytext=(2.70, 32.0),
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.1),
                  fontsize=6.9, fontweight="bold", color=C_BLUE)
@@ -452,7 +452,7 @@ def make_fig7():
     ax2.set_xlabel("Zero-Shot Passkey Context $T$ (Curriculum Train $T \\leq 256$)")
     ax2.set_ylabel("Exact 4-Digit Passkey Accuracy (%)")
     ax2.set_ylim(-5, 114)
-    ax2.set_title("(b) Zero-Position 3:1 $SO(16)$ + NoPE: 100% Exact @ 32× (8K)")
+    ax2.set_title("(b) Synthetic passkey, trained at $T \\leq 256$, one seed")
     ax2.legend(loc="lower left", frameon=True, framealpha=0.94, fontsize=6.4)
 
     fig.tight_layout(w_pad=2.4)

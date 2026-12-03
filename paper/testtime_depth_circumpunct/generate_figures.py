@@ -168,7 +168,7 @@ def make_fig3():
     for k, lbl, col, ls, mk, lw in specs:
         ys = [arms[k]["grid_ppl"][T]["8"] for T in Ts]
         ax1.plot(x1, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=lw)
-    ax1.annotate("390.1 PPL @ (4K, D8)!\n1.70× lower vs. Naive L3\n(0% KV · 31.37M params)",
+    ax1.annotate("390.1 vs 662.4 at (4K, D8);\n1.30× of the 1.70× is\nalready present at T=512",
                  xy=(3.0, 390.08), xytext=(0.95, 422.0),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_TEAL)
@@ -177,7 +177,7 @@ def make_fig3():
     ax1.set_xlabel("Zero-Shot Context $T$ at $D=8$ ($16$ Effective Layers)")
     ax1.set_ylabel("WikiText-103 Val Perplexity (PPL $\\downarrow$)")
     ax1.set_ylim(360, 745)
-    ax1.set_title("(a) $16\\times$ Joint Space $\\times$ Depth: $T=512\\to 4\\mathrm{K}$ at $D=8$")
+    ax1.set_title("(a) Context length at $D=8$ (one seed, 900 steps)")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.5)
 
     # (b) 4x Zero-Shot Depth Scaling at T=4,096 (D = 2 -> 4 -> 8 -> 16 = 32 effective layers!)
@@ -186,7 +186,7 @@ def make_fig3():
     for k, lbl, col, ls, mk, lw in specs:
         ys = [arms[k]["grid_ppl"]["4096"][D] for D in Ds]
         ax2.plot(x2, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=lw)
-    ax2.annotate("529.5 PPL @ 32× (4K, D16)!\n#1 Overall (1.47× vs. Naive)",
+    ax2.annotate("D16: 529.5, lowest at this depth;\nits own D4 is 470.7",
                  xy=(3.0, 529.52), xytext=(1.05, 435.0),
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_BLUE)
@@ -194,8 +194,8 @@ def make_fig3():
     ax2.set_xticklabels(["D=2\n(4L)", "D=4\n(8L·tr)", "D=8\n(16L·2×)", "D=16\n(32L·4×)"])
     ax2.set_xlabel("Zero-Shot Thinking Loops $D$ at $T=4{,}096$ ($8\\times$ Space)")
     ax2.set_ylabel("WikiText-103 Val Perplexity (PPL $\\downarrow$)")
-    ax2.set_ylim(360, 830)
-    ax2.set_title("(b) $4\\times$ Depth Extrapolation at $T=4\\mathrm{K}$ ($D=2\\to 16$)")
+    ax2.set_ylim(360, 980)
+    ax2.set_title("(b) Loop depth at $T=4\\mathrm{K}$ (trained $D\\leq 4$)")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.5)
 
     fig.tight_layout(w_pad=2.4)
@@ -218,14 +218,14 @@ def make_fig4():
         ys = arms[k]["step_deltas_d1_to_16"]
         ax1.plot(ks, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=3.8, linewidth=2.1)
     ax1.set_yscale("log")
-    ax1.annotate("19.8× Tighter Banach\nFixed-Point Contraction!", xy=(16, 0.0023), xytext=(7.2, 0.011),
+    ax1.annotate("Step 19.8× smaller than naive;\nnot a proven contraction", xy=(16, 0.0023), xytext=(7.2, 0.011),
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.3),
                  fontsize=7.3, fontweight="bold", color=C_BLUE)
     ax1.set_xticks([1, 4, 8, 12, 16])
     ax1.set_xlabel("Thinking Loop Iteration $k$ (31M WikiText-103, A40)")
     ax1.set_ylabel("Relative Step Delta $\\delta_k$ (log scale)")
     ax1.set_ylim(1.2e-3, 2.0)
-    ax1.set_title("(a) 31M-Scale Banach Contraction: Geodesic-$\\odot$ vs. Naive")
+    ax1.set_title("(a) Relative step size by loop (T=4K)")
     ax1.legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=6.6)
 
     # (b) 4-corner grouped bar summary
@@ -250,7 +250,7 @@ def make_fig4():
     ax2.set_xticklabels([g[0] for g in groups])
     ax2.set_ylabel("WikiText-103 Val Perplexity (PPL $\\downarrow$)")
     ax2.set_ylim(300, 845)
-    ax2.set_title("(b) 4-Corner 2D Space $\\times$ Depth Summary (31M Params)")
+    ax2.set_title("(b) Four cells of the grid")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.6, ncol=2)
 
     fig.tight_layout(w_pad=2.4)
