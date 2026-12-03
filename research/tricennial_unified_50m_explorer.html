@@ -456,7 +456,7 @@ function drawC3() {
       ctx.fillText(lines[0], cx, h - pad.b + 12);
       ctx.fillText(lines[1], cx, h - pad.b + 25);
     });
-    document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#fb7185"></span>Llama-3 8K: 185.5h (3.7× OVER limit)</span><span><span class="dot" style="background:#38bdf8"></span>C++ NEON INT8 6L: 2.80h</span><span><span class="dot" style="background:#fbbf24"></span>Trained 4L + Softmax: 1.01h!</span>`;
+    document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#fb7185"></span>Llama-3 8K: 386.6h at 458M tokens (7.7× the limit)</span><span><span class="dot" style="background:#38bdf8"></span>C++ NEON INT8 6L (untrained): 5.84h</span><span><span class="dot" style="background:#fbbf24"></span>Trained 4L + Softmax: 2.11h</span>`;
   }
 }
 
@@ -563,7 +563,7 @@ function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
     <strong>AS SAVED (NVIDIA A40 + Apple M4 ARM64 NEON; see the correction above):</strong>
-    Our single <strong>47.11M</strong> Grand Unified <strong>3:1 Cartan-SO(16) + NoPE-SSMax</strong> (zero positional encodings, zero MLP nonlinearities, 25% KV)
+    Our single <strong>47.11M</strong> Grand Unified <strong>3:1 Cartan-SO(16) + NoPE-SSMax</strong> (zero positional encodings, bilinear ⊙ MLP, 25% KV)
     scores <strong>${h.unified_47m_512_ppl} PPL (512) and ${h.unified_47m_32k_ppl} PPL (32,768, a different 65,536-token window)</strong> zero-shot on WikiText-103
     in <strong>${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GiB VRAM</strong> (hidden-state forward only); a 0.76M-parameter 3:1 model hits <strong>${h.passkey_64x_16k_nope_exact.toFixed(1)}% exact passkey at 16,384</strong> vs. RoPE Llama-3's <strong>${h.passkey_64x_16k_llama3_exact.toFixed(1)}%</strong> (NoPE Llama-3: 74%, CPU rerun);
     and our native 1-core C++17 NEON <code>INT8 SDOT</code> engine runs <code>Pure SO(16)</code> at <strong>${h.neon_int8_d256_so16_tok_s.toLocaleString()} tok/s</strong> (an untrained 4.1M model; <code>5.84 h</code> on <code>enwik9</code> at 458M tokens) and <strong>${h.neon_int8_trained_enwik8_stream_tok_s.toLocaleString()} tok/s</strong> (<code>2.11 h</code> incl. softmax, a different 1.13M trained model) on <code>enwik8</code>

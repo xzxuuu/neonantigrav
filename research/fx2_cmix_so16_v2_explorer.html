@@ -118,8 +118,8 @@
     <code>63.4%</code> of raw size, a 36.6% shrink, <code>8.2 KB</code> dict), <strong>cmix-v2</strong> (<code>13</code> statistical models + <code>5</code>-expert
     <code>32</code>-context convex mixer), and <strong>bare-metal C++17 NEON Online Fast-Weight Readout (<code>ΔW_head, Δb</code>)</strong>
     inside a <code>1.85M</code>-param <code>d=192, 5L</code> <code>Pure Cartan-SO(16)</code> (<code>0%</code> KV, <code>15 KB</code> L1 state) —
-    adapting instantaneously byte-by-byte at <strong>zero extra weight bytes</strong> and beating <code>Llama-3</code> (<code>2.26M</code>) on
-    <strong>every single held-out slice</strong>!
+    adapting instantaneously byte-by-byte at <strong>zero extra weight bytes</strong> and scoring below <code>Llama-3</code> (<code>2.26M</code>, which has no online arm) on
+    all three slices (two distinct byte sets).
   </p>
 
   
@@ -331,14 +331,14 @@ function drawC3() {
   const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
 
   const items = [
-    { lbl: 'Llama-3 8K', sub: 'PyTorch 1c', hrs: 185.5, color: '#fb7185' },
+    { lbl: 'Llama-3 8K', sub: 'PyTorch 1c', hrs: 386.6, color: '#fb7185' },
     { lbl: 'D#31 v1', sub: 'FP32 NEON', hrs: 19.07, color: '#a78bfa' },
     { lbl: 'v2 +ΔW_fw', sub: '1.85M Online', hrs: m100.fx2_cmix_SO16_online_fw.enwik9_hrs_1core, color: '#34d399' },
     { lbl: 'v2 Static', sub: '1.85M INT8', hrs: m100.fx2_cmix_SO16_static.enwik9_hrs_1core, color: '#38bdf8' },
     { lbl: 'D#31 v1', sub: '1.01M INT8', hrs: 3.17, color: '#fbbf24' },
     { lbl: 'cmix-v2', sub: '13 Stat C++', hrs: m100.fx2_cmix_0.enwik9_hrs, color: '#94a3b8' },
   ];
-  const yMax = 205;
+  const yMax = 420;
   drawGrid(ctx, w, h, pad, 0, yMax, v => v.toFixed(0) + 'h');
   const y50 = pad.t + ph * (1 - 50 / yMax);
   ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
