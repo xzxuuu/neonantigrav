@@ -125,14 +125,13 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>50KB: 2.2157 bpc coded stream (weights 940 KB not counted) vs 3.013 lzma cold, 2.358 lzma primed with the training text</li><li>Decode 84–86 KiB/s on 50–100 KB (rerun 84; 1 MB stream 3% slower): 3.17 h is scaled, not run; 276 MB projected vs 100.42 MB record</li><li>6/6 SHA-256: all decoded bytes match (2 modes × 3 slices, one model); INT8 +0.0017 to +0.0038 bpc</li></ul>
 <div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">1. Official enwik8 Lossless Compression Ladder (bpc — Lower is Better)</div>
-          <div class="card-sub">Classical codecs vs. statistical fx-cmix-0 vs. neural fx-cmix-T vs. fx-cmix-SO(16) NEON INT8</div>
+          <div class="card-sub">Classical bars are cold-start. lzma primed with the nets’ training text scores 2.358 on the 50 KB slice (not drawn). Weights (940 KB) are not counted</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC1Cold50">50 KB Cold (D#27)</button>
@@ -147,8 +146,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">2. Three-Layer Circumpunct Synergy Decomposition (50 KB Held-Out enwik8)</div>
-          <div class="card-sub">Every individual layer is beaten by ≥0.28–0.66 bpc when blended online via convex log-linear mixing</div>
+          <div class="card-title">2. Three-Layer Decomposition (50 KB Held-Out enwik8)</div>
+          <div class="card-sub">The mixed stack scores 0.28–0.66 bpc below the single layers shown</div>
         </div>
         <div class="controls">
           <span class="pill active" style="cursor:default;">SHA-256: 03102d2c834c3bed</span>
@@ -161,7 +160,7 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. End-to-End 1-Core Blind Decompression Speed &amp; 1 GB enwik9 Hours</div>
+          <div class="card-title">3. End-to-End 1-Core Blind Decompression Speed &amp; 1 GB Hours (scaled from 50–100 KB, not run)</div>
           <div class="card-sub">Includes PPM(0..6) + Match + SO(16) + Online Mixer + 32-bit Arithmetic Decode on 1 Apple M4 Core</div>
         </div>
         <div class="controls">
@@ -177,7 +176,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Exact Quantization &amp; Architecture Comparison: SO(16) vs. Llama-3 Inside fx-cmix</div>
-          <div class="card-sub">Pure SO(16) wins cold-start bpc with 21% fewer weights &amp; only +0.0017–0.0025 bpc INT8 cost</div>
+          <div class="card-sub">One model pair at toy scale: SO(16) codes cold slices better with 21% fewer weights; INT8 costs +0.0017–0.0038 bpc</div>
         </div>
         <div class="controls">
           <span class="pill active" style="cursor:default;">6/6 Blind SHA-256 PASS</span>
@@ -199,15 +198,15 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Table B — Standalone Single-Core C++17 NEON Blind Decompressor Verification &amp; Speed</div>
-        <div class="card-sub">Strict 1 thread · Zero peeking · Full cryptographic SHA-256 bit-for-bit parity</div>
+        <div class="card-title">Table B — Single-Core C++17 NEON Decompressor Round Trips &amp; Speed</div>
+        <div class="card-sub">Strict 1 thread · Zero peeking · All decoded bytes match (SHA-256): 2 modes × 3 slices, one model</div>
       </div>
       <div style="overflow-x:auto;"><table id="tblSpeed"></table></div>
     </div>
   </div>
 
   <div class="footer">
-    <span>Verified Data: <code>research/fx_cmix_so16_data.json</code> · C++ Codec: <code>research/fx_cmix_so16_codec.cpp</code> · Driver: <code>research/fx_cmix_so16_discovery.py</code></span>
+    <span>Data: <code>research/fx_cmix_so16_data.json</code> · C++ Codec: <code>research/fx_cmix_so16_codec.cpp</code> · Driver: <code>research/fx_cmix_so16_discovery.py</code></span>
     <span>NeonAntigrav Observatory ⊙ · 31 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -284,7 +283,7 @@ function drawC1() {
   const gainBzip = (base.bzip2_9_bpc - mod.fx_cmix_SO16_neon_int8.bpc).toFixed(3);
   const gainStat = (mod.fx_cmix_0.bpc - mod.fx_cmix_SO16_neon_int8.bpc).toFixed(3);
   document.getElementById('leg1').innerHTML = `
-    <span><span class="dot" style="background:#34d399"></span>fx-cmix-SO16 NEON INT8 beats bzip2 -9 by −${gainBzip} bpc &amp; beats pure statistical fx-cmix-0 by −${gainStat} bpc!</span>
+    <span><span class="dot" style="background:#34d399"></span>fx-cmix-SO16 NEON INT8 is ${gainBzip} bpc below cold bzip2 -9 and ${gainStat} below fx-cmix-0; primed lzma (2.358) is 6% behind it</span>
   `;
 }
 
@@ -443,7 +442,7 @@ function drawC4() {
   document.getElementById('leg4').innerHTML = `
     <span><span class="dot" style="background:#fb7185"></span>fx-cmix-T (Llama-3, 1,184 KB INT8)</span>
     <span><span class="dot" style="background:#38bdf8"></span>fx-cmix-SO16 C++ FP32 (940 KB)</span>
-    <span><span class="dot" style="background:#34d399"></span>fx-cmix-SO16 C++ NEON INT8 (Δ ≤ +0.0025 bpc!)</span>
+    <span><span class="dot" style="background:#34d399"></span>fx-cmix-SO16 C++ NEON INT8 (Δ +0.0017 to +0.0038 bpc)</span>
   `;
 }
 
@@ -482,7 +481,7 @@ function renderTables() {
 function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
-    <strong>END-TO-END LOSSLESS PROTOTYPE VERIFIED (6/6 BLIND SHA-256 PASS ON APPLE M4 1 CORE):</strong>
+    <strong>LOSSLESS PROTOTYPE (6/6 SHA-256 ROUND TRIPS ON ONE APPLE M4 CORE):</strong>
     Our self-contained single-core C++17 ARM64 NEON <code>INT8</code> codec (<code>fx-cmix-SO16</code>) compresses held-out official <code>enwik8</code> to
     <strong>${h.cold50_neon_int8_bpc} bpc</strong> (50 KB cold) and <strong>${h.warm100_neon_int8_bpc} bpc</strong> (100 KB warm) — below the cold-start <code>gzip -9</code> (3.223), <code>lzma -9</code> (3.013),
     <code>bzip2 -9</code> (2.928), pure statistical <code>fx-cmix-0</code> (2.879), standalone <code>SO(16)</code> (2.496), and cold-start <code>fx-cmix-T</code> (2.273) —
@@ -490,9 +489,9 @@ function renderAll() {
     <br><em style="color:#fbbf24">Corrected 2026-12-02 (ERRATA E650–E657): the baselines are cold-start; lzma primed with the 1.9 MB the nets trained on scores 2.358 bpc on the 50 KB slice (bzip2 primed with 400 KB 2.370), so 2.2157 is 6% better, not “crushing”, and fx-cmix-0 (2.879) loses to both. The coded sizes exclude the 940 KB of weights and the dictionary (about 978 KB in all for the 50 KB slice); the script’s own enwik9 projection is 276 MB against the 100.42 MB record. SHA-256 compares every decoded byte (6 of 6 = FP32/INT8 × 3 slices, one model). Rerun: 84.0–84.6 KiB/s decode, 63.3 fx-KiB/s on a 1 MB stream; SO(16) beats Llama-3 by 3% on two reruns; INT8 costs +0.0017 to +0.0038 bpc.</em>
   `;
   const kpis = [
-    { val: `${h.cold50_neon_int8_bpc} bpc`, cls: '', lbl: '50KB Cold (vs 2.928 bzip2, 3.013 lzma)' },
+    { val: `${h.cold50_neon_int8_bpc} bpc`, cls: '', lbl: '50KB coded stream (lzma primed 2.358; weights not counted)' },
     { val: `${h.warm100_neon_int8_bpc} bpc`, cls: 'cyan', lbl: '100KB Warm (Δ = +0.0017 bpc INT8)' },
-    { val: `${h.neon_int8_enwik9_hrs} h`, cls: 'amber', lbl: 'Full 1-Core enwik9 Blind Decode' },
+    { val: `${h.neon_int8_enwik9_hrs} h`, cls: 'amber', lbl: '1 GB decode hours, scaled (not run)' },
     { val: `${h.neon_int8_raw_kb_s} KB/s`, cls: 'violet', lbl: 'End-to-End 1-Core Raw Throughput' },
     { val: '940 KB', cls: '', lbl: 'INT8-LZMA SO(16) Weights (8 KB L1)' },
     { val: '6/6 PASS', cls: 'cyan', lbl: 'Cryptographic SHA-256 Round-Trips' },
