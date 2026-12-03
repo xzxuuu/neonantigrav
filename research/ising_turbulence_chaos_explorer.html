@@ -166,18 +166,17 @@
     </section>
 
     <ul style="margin:12px 0;padding-left:20px"><li>Ising net 79–82% at 10% flips, but (|m|,E) refitted at the test noise gets 84% (84 of 84 pairs)</li><li>Wolff Onsager peaks · Figure-8 1.2e−11 · δ=4.66919 · Rule 90 = log₂3 (count identity)</li><li>NS 1.3e−15 and Chladni 6.9e−18 are trivial (advection removed: 1.3e−15)</li></ul>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
     <section class="grid2">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title" id="t1">1. Corrupted 2D Ising Phase Detection: 1.58b Ising-⊙ vs Naive (|m|, E)</h2>
+          <h2 class="card-title" id="t1">1. Corrupted 2D Ising Phase Detection: 1.58b Ising-⊙ vs Clean-Fit (|m|, E) Centroids</h2>
           <div class="toggles">
             <button class="btn active" id="b1Ising">Ising-⊙ Sweep</button>
             <button class="btn" id="b1Eca">Wolfram ECA</button>
           </div>
         </div>
-        <p class="card-sub" id="s1">3,000 blind 16&times;16 lattices/pt with spin-flip noise + 25% occlusion: translation-invariant 1.58b TL1 structure-factor detector wins 8/8.</p>
+        <p class="card-sub" id="s1">3,000 blind 16&times;16 lattices/pt with spin-flip noise + 25% occlusion: translation-invariant 1.58b TL1 the net beats centroids fitted on clean lattices; the same two features refitted at the test noise beat the net (83.7% vs 80.6% at 10% flips), and an Onsager-energy rule beats it on clean lattices.</p>
         <canvas id="c1"></canvas>
       </div>
 
@@ -189,7 +188,7 @@
             <button class="btn" id="b2Chi">Susceptibility χ(T)</button>
           </div>
         </div>
-        <p class="card-sub" id="s2">Exact single-cluster Wolff Monte Carlo in C++17 (671 ms total): ferromagnetic order (&bullet;) melts sharply across Onsager T<sub>c</sub> into paramagnetism (&cir;).</p>
+        <p class="card-sub" id="s2">Single-cluster Wolff Monte Carlo, one seed (671 ms total; C_v 2.01 vs 2.20 exact, χ peak at 2.30): ferromagnetic order (&bullet;) melts sharply across Onsager T<sub>c</sub> into paramagnetism (&cir;).</p>
         <canvas id="c2"></canvas>
       </div>
 
@@ -197,7 +196,7 @@
         <div class="card-head">
           <h2 class="card-title">3. Bare-Metal 1-Core C++17 ARM64 NEON Throughput &amp; Footprint (Engine #20)</h2>
         </div>
-        <p class="card-sub">Single-core Apple M4 (-O3 -mcpu=native): 1,000,000 zero-float Ising-⊙ classifications (14.17&times; faster &amp; 14.62&times; smaller than FP32, 2,000/2,000 bit-exact).</p>
+        <p class="card-sub">Single-core Apple M4 (-O3 -mcpu=native): 1,000,000 zero-float Ising-⊙ classifications (1.59–1.86× vectorized FP32, 14.17× was a scalar loop; 14.62× smaller; 2,000/2,000 against its own labels).</p>
         <canvas id="c3"></canvas>
       </div>
 
@@ -213,11 +212,11 @@
     <section class="tables">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Table A · Blind Corrupted 2D Ising Classification (3,000 lattices/pt, 25% occ)</h2>
+          <h2 class="card-title">Table A · Corrupted 2D Ising Classification (3,000 lattices/pt, 25% occ)</h2>
         </div>
         <table>
           <thead>
-            <tr><th>Spin Flip p</th><th>Naive (|m|, E)</th><th>1.58b Ising-⊙</th><th>Gain</th></tr>
+            <tr><th>Spin Flip p</th><th>Clean-fit (|m|, E)</th><th>1.58b Ising-⊙</th><th>Gain</th></tr>
           </thead>
           <tbody id="tbIsing"></tbody>
         </table>
@@ -225,7 +224,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Table B · Exact Criticality, Turbulence &amp; Chaos Invariants (6 First Citations)</h2>
+          <h2 class="card-title">Table B · Criticality, Turbulence &amp; Chaos Checks (the Navier–Stokes and Chladni rows do not test that physics)</h2>
         </div>
         <table>
           <thead>
@@ -237,7 +236,7 @@
     </section>
 
     <div class="foot">
-      Discovery #49 · <code>research/ising_turbulence_chaos_discovery.py</code> &amp; <code>research/ising_turbulence_chaos_cpu.cpp</code> · 100% Local Apple M4 ($0 Cloud Spend) · 74/100 Labs · 310 Links
+      Discovery #49 · <code>research/ising_turbulence_chaos_discovery.py</code> &amp; <code>research/ising_turbulence_chaos_cpu.cpp</code> · Local Apple M4 · 74/100 Labs · 310 Links
     </div>
   </div>
 
@@ -387,7 +386,7 @@
         ctx.fillText(Math.round(p.p * 100) + '%', x, h - pad.b + 16);
       });
       ctx.fillStyle = em; ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('+44.9 pts @ 10% flip', pad.l + pw * 0.44, yOf(56));
+      ctx.fillText('refitted centroids beat the net', pad.l + pw * 0.44, yOf(56));
 
       ctx.textAlign = 'left';
       ctx.fillStyle = em; ctx.fillRect(w - 236, 10, 12, 3);
@@ -395,7 +394,7 @@
       ctx.fillText('1.58b Ising-⊙', w - 219, 15);
       ctx.fillStyle = rose; ctx.fillRect(w - 118, 10, 12, 3);
       ctx.fillStyle = text;
-      ctx.fillText('Naive (|m|,E)', w - 101, 15);
+      ctx.fillText('Clean-fit', w - 101, 15);
       ctx.fillStyle = muted; ctx.textAlign = 'center';
       ctx.fillText('Spin-Flip Readout Noise p_flip (+ 25% Occlusion)', pad.l + pw / 2, h - 10);
     }
@@ -467,7 +466,7 @@
           ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(xOf(p.T), yOf(p.chi), 3.8, 0, Math.PI * 2); ctx.fill();
         });
         ctx.fillStyle = gold; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
-        ctx.fillText('χ Peak = 63.3 (2,110×)', xOf(2.38), yOf(61));
+        ctx.fillText('χ Peak = 63.3 (one seed)', xOf(2.38), yOf(61));
       }
       [1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3].forEach(Tv => {
         ctx.fillStyle = muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
@@ -483,8 +482,8 @@
       const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
       const text = css('--text'), muted = css('--muted'), grid = css('--border');
       const items = [
-        { label: 'Ising-⊙ 1.58b TL1', sub: '5.56 KB · 2.66M/s', val: 376.59, max: 5600, txt: '376.6 ns (14.17×)', col: css('--emerald') },
-        { label: 'FP32 Ising Baseline', sub: '81.3 KB · 0.19M/s', val: 5334.49, max: 5600, txt: '5,334 ns (1.0×)', col: css('--rose') },
+        { label: 'Ising-⊙ 1.58b TL1', sub: '5.56 KB · 2.66M/s', val: 376.59, max: 5600, txt: '376.6 ns', col: css('--emerald') },
+        { label: 'FP32 (scalar loop)', sub: '81.3 KB · 0.19M/s', val: 5334.49, max: 5600, txt: '5,334 ns', col: css('--rose') },
         { label: 'L1D Footprint Ratio', sub: '5,692 B vs 83,212 B', val: 5600 / 14.62, max: 5600, txt: '14.62× Smaller', col: css('--cyan') },
         { label: 'Wolff 64×64 (12 T)', sub: '28,800 cluster flips', val: 2100, max: 5600, txt: '671 ms total', col: css('--gold') },
       ];
@@ -504,7 +503,7 @@
         ctx.fillText(it.txt, pad.l + bw + 8, y + bh / 2 + 5);
       });
       ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · 2,000/2,000 Bit-Exact', w / 2, h - 10);
+      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · one run', w / 2, h - 10);
     }
 
     function drawC4() {
@@ -526,7 +525,7 @@
           <td>${r.name}</td>
           <td class="${r.cls}">${r.val}</td>
           <td>${r.ex}</td>
-          <td class="good">EXACT ✓</td>
+          <td class="good">reproduced</td>
         </tr>`).join('');
     }
 
@@ -536,8 +535,8 @@
       mode1 = 'ising';
       document.getElementById('b1Ising').classList.add('active');
       document.getElementById('b1Eca').classList.remove('active');
-      document.getElementById('t1').textContent = '1. Corrupted 2D Ising Phase Detection: 1.58b Ising-⊙ vs Naive (|m|, E)';
-      document.getElementById('s1').textContent = '3,000 blind 16×16 lattices/pt with spin-flip noise + 25% occlusion: translation-invariant 1.58b TL1 structure-factor detector wins 8/8.';
+      document.getElementById('t1').textContent = '1. Corrupted 2D Ising Phase Detection: 1.58b Ising-⊙ vs Clean-Fit (|m|, E) Centroids';
+      document.getElementById('s1').textContent = '3,000 blind 16×16 lattices/pt with spin-flip noise + 25% occlusion: translation-invariant 1.58b TL1 the net beats centroids fitted on clean lattices; the same two features refitted at the test noise beat the net (83.7% vs 80.6% at 10% flips), and an Onsager-energy rule beats it on clean lattices.';
       drawC1();
     };
     document.getElementById('b1Eca').onclick = () => {
@@ -553,7 +552,7 @@
       document.getElementById('b2Mag').classList.add('active');
       document.getElementById('b2Chi').classList.remove('active');
       document.getElementById('t2').textContent = '2. Bare-Metal 64×64 Wolff 2D Ising Criticality Around Onsager T_c=2.269';
-      document.getElementById('s2').textContent = 'Exact single-cluster Wolff Monte Carlo in C++17 (671 ms total): ferromagnetic order (•) melts sharply across Onsager T_c into paramagnetism (○).';
+      document.getElementById('s2').textContent = 'Single-cluster Wolff Monte Carlo, one seed (671 ms total; C_v 2.01 vs 2.20 exact, χ peak at 2.30): ferromagnetic order (•) melts sharply across Onsager T_c into paramagnetism (○).';
       drawC2();
     };
     document.getElementById('b2Chi').onclick = () => {
