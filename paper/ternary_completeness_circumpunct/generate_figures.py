@@ -61,9 +61,9 @@ def make_fig1():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
     x = np.arange(len(labels))
     w = 0.34
-    ax1.bar(x - w / 2, d4, w, color=C_CY, label="Depth-4 (256 gates)", edgecolor="white")
+    ax1.bar(x - w / 2, d4, w, color=C_CY, label="Depth-4", edgecolor="white")
     bars7 = ax1.bar(x + w / 2, d7, w, color=[C_RO, C_EM, C_RO, C_RO, C_RO, C_GO],
-                    label="Depth-7 (16,384 gates)", edgecolor="white")
+                    label="Depth-7 (127 gates; mostly 'true')", edgecolor="white")
     for idx, b in enumerate(bars7):
         val = d7[idx]
         ax1.text(b.get_x() + b.get_width() / 2, val + 2.5, f"{val:.0f}%",
@@ -73,7 +73,7 @@ def make_fig1():
     ax1.set_xticklabels(labels)
     ax1.set_ylim(0, 118)
     ax1.set_ylabel("Exact Circuit Accuracy (%)")
-    ax1.set_title("(a) Ternary Error-Correction Paradox (Depth-7 NC¹)")
+    ax1.set_title("(a) Original Run (grid mis-scaled for b ≥ 5)")
     ax1.legend(loc="upper center", frameon=True, ncol=2)
 
     ax2.plot(x, orth, "o-", color=C_CY, lw=2.2, ms=6, label=r"Orthogonality $\|\hat{M}^\top \hat{M} - I\|_F$")
@@ -84,7 +84,7 @@ def make_fig1():
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels)
     ax2.set_ylabel("Algebraic Defect (log scale; floor $=10^{-6}$)")
-    ax2.set_title("(b) Exact Algebraic Snap at $b=3$ vs Higher-Radix Drift")
+    ax2.set_title("(b) Defects in the Original Run")
     ax2.legend(loc="upper right", frameon=True)
 
     fig.tight_layout()
@@ -107,15 +107,15 @@ def make_fig2():
     ax1.plot(b_cont, e_cont, "-", color=C_SL, alpha=0.55, lw=1.8, label=r"Continuous $b / \ln b$")
     ax1.axhline(math.e, color=C_GO, ls="--", lw=1.4, label=r"Euler optimum $e = 2.7183$")
     ax1.scatter(bs, es, s=55, color=[C_EM if b == 3 else C_CY for b in bs], zorder=5)
-    ax1.annotate("Unique integer min:\n$b=3$ ($2.7307\\,k_B T$, +0.46%)",
+    ax1.annotate("Unique integer min:\n$b=3$ ($2.7307$, +0.46%)",
                  xy=(3, 2.7307), xytext=(5.6, 2.95),
                  arrowprops=dict(arrowstyle="->", color=C_EM, lw=1.4),
                  fontsize=8.5, fontweight="bold", color=C_EM)
     ax1.set_xlabel("Radix Alphabet Size $b$")
-    ax1.set_ylabel("Landauer–Radix Energy $E(b)$ ($k_B T$ / nat)")
+    ax1.set_ylabel("Radix economy $E(b)=b/\\ln b$")
     ax1.set_xlim(1.4, 16.8)
     ax1.set_ylim(2.4, 6.2)
-    ax1.set_title("(a) Landauer–Radix Minimum at $b = 3$ (Lab #47)")
+    ax1.set_title("(a) Radix Economy: a Digit Count, Not an Energy")
     ax1.legend(loc="upper left", frameon=True)
 
     ax2.plot(ks, [v + 0.3 for v in ob2], "o--", color=C_RO, lw=2.2, ms=6, label=r"$b=2$ Binary $\{-1,+1\}$ (0 for $k\geq 2$)")
@@ -129,7 +129,7 @@ def make_fig2():
                  xy=(6, 46080), xytext=(3.1, 14000),
                  arrowprops=dict(arrowstyle="->", color=C_EM, lw=1.4),
                  fontsize=8.5, fontweight="bold", color=C_EM)
-    ax2.set_title("(b) Exact Integer Orthogonality Saturation (Lab #72)")
+    ax2.set_title("(b) Integer Orthogonal Matrices (unscaled)")
     ax2.legend(loc="center left", frameon=True)
 
     fig.tight_layout()
@@ -139,11 +139,11 @@ def make_fig2():
 def make_fig3():
     sb = DATA["cpp_5prec_suite"]["silicon_bench"]
     specs = [
-        ("1-Bit\n(Dead NC¹)", sb["1bit"]["ns"], sb["1bit"]["bytes"] / 1024.0, C_RO),
-        ("1.58b TL1 ⊙\n(100% NC¹)", sb["tl1"]["ns"], sb["tl1"]["bytes"] / 1024.0, C_EM),
-        ("INT8\n(0% @ D=7)", sb["int8"]["ns"], sb["int8"]["bytes"] / 1024.0, C_CY),
-        ("INT4\n(0% @ D=7)", sb["int4"]["ns"], sb["int4"]["bytes"] / 1024.0, C_VI),
-        ("FP32\n(100% NC¹)", sb["fp32"]["ns"], sb["fp32"]["bytes"] / 1024.0, C_GO),
+        ("1-Bit\n(differs)", sb["1bit"]["ns"], sb["1bit"]["bytes"] / 1024.0, C_RO),
+        ("1.58b TL1", sb["tl1"]["ns"], sb["tl1"]["bytes"] / 1024.0, C_EM),
+        ("INT8", sb["int8"]["ns"], sb["int8"]["bytes"] / 1024.0, C_CY),
+        ("INT4", sb["int4"]["ns"], sb["int4"]["bytes"] / 1024.0, C_VI),
+        ("FP32\n(scalar)", sb["fp32"]["ns"], sb["fp32"]["bytes"] / 1024.0, C_GO),
     ]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
@@ -163,7 +163,7 @@ def make_fig3():
     ax1.set_ylim(90.0, 12000.0)
     ax1.set_xlabel("L1D Weight+Bias Footprint (KB, log scale)")
     ax1.set_ylabel("1-Core Apple M4 Latency (ns, log scale)")
-    ax1.set_title("(a) 5-Precision Apple M4 Pareto Frontier (256→64→64→64)")
+    ax1.set_title("(a) Original Timings (scalar FP32; 1-bit differs)")
 
     names = ["1.58b vs FP32\nSpeedup", "1.58b vs FP32\nRAM Ratio", "1.58b vs INT4\nSpeedup", "1.58b vs INT8\nRAM Ratio"]
     vals = [
@@ -181,7 +181,7 @@ def make_fig3():
     ax2.set_xticklabels(names)
     ax2.set_ylim(0, 19.5)
     ax2.set_ylabel("Improvement Factor (×)")
-    ax2.set_title("(b) Zero-Multiplier 1.58b TL1 Gains (2,000/2,000 Exact)")
+    ax2.set_title("(b) Ratios vs. Scalar FP32 (superseded)")
 
     fig.tight_layout()
     save_fig(fig, "fig3_silicon_5prec_frontier")
@@ -199,7 +199,7 @@ def make_fig4():
     ax1.plot(x, recs, "o-", color=C_GO, lw=2.5, ms=6.5, label="Hopfield $N=1{,}024$ Recall (%)")
     ax1.plot(x, fids, "s--", color=C_CY, lw=2.2, ms=6, label="Vector Cosine Fidelity (%)")
     ax1.scatter([1], [recs[1]], s=120, color=C_EM, zorder=6)
-    ax1.annotate("$b=2 \\to 3$: Recall 93.2% → 99.0%\n(51.2% distortion erased in 1 trit!)",
+    ax1.annotate("$b=2 \\to 3$: Recall 93.2% → 99.0%\n(quinary step untuned)",
                  xy=(1, recs[1]), xytext=(1.55, 86.0),
                  arrowprops=dict(arrowstyle="->", color=C_EM, lw=1.4),
                  fontsize=8.3, fontweight="bold", color=C_EM)
@@ -207,7 +207,7 @@ def make_fig4():
     ax1.set_xticklabels(labels)
     ax1.set_ylim(78, 102.5)
     ax1.set_ylabel("Percentage (%)")
-    ax1.set_title("(a) Exponential Hopfield Cliff Across Radix $b$ (Lab #48)")
+    ax1.set_title("(a) Hopfield Recall Against Radix $b$")
     ax1.legend(loc="lower right", frameon=True)
 
     # Panel (b): Cumulative distortion removed per extra bit above binary

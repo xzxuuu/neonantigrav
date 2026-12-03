@@ -44,10 +44,10 @@
 
 \paragraph{Correction notice (2026-11-29).} An earlier version of this manuscript claimed that balanced ternary is the unique radix at which exact computation survives, and that four independent laws single it out. \textbf{That claim is withdrawn.} The depth-$7$ collapse of the $5$-level, $9$-level and $8$-bit quantizers was caused by a grid scaled by $\max|M|/\mathrm{half}$ instead of $1/\mathrm{half}$; the ``Landauer'' energy formula was a radix-economy digit count, not an energy; one item of the three-state classification was false; and a cited exhaustive census had not been performed. See \texttt{ERRATA.md} in the repository root; \texttt{errata/checks.py} reproduces the corrections.
 
-\paragraph{Audit notice (2026-12-03).} A further audit (\texttt{ERRATA.md}, E815--E820) found: the random NAND circuits are not balanced (the root is true with probability $0.949$ at depth~7, and the depth-7 sets used are $28$--$31$ true of $32$), and depth~7 has $127$ gates, $16{,}384$ being the expanded word length; quinary recalls more than ternary on the Hopfield test in $12$ of $12$ seeds once its step is tuned as the ternary threshold is; the 1-bit benchmark kernel computes a different function ($91$ of $2{,}000$ answers agree) and the network is untrained; $\pm1$ matrices scaled by $1/\sqrt{k}$ can be orthogonal ($k=2,4$); removing $K$ gives relevance logic, not affine logic, and $\{S,K\}$ is not an irreducible basis. The text below is not otherwise changed.
+\paragraph{Audit notice (2026-12-03).} A further audit (\texttt{ERRATA.md}, E815--E820) found: the random NAND circuits are not balanced (the root is true with probability $0.949$ at depth~7, and the depth-7 sets used are $28$--$31$ true of $32$), and depth~7 has $127$ gates, $16{,}384$ being the expanded word length; quinary recalls more than ternary on the Hopfield test in $12$ of $12$ seeds once its step is tuned as the ternary threshold is; the 1-bit benchmark kernel computes a different function ($91$ of $2{,}000$ answers agree) and the network is untrained; $\pm1$ matrices scaled by $1/\sqrt{k}$ can be orthogonal ($k=2,4$); removing $K$ gives relevance logic, not affine logic, and $\{S,K\}$ is not an irreducible basis. The text below states each of these where it applies.
 
 \begin{abstract}
-We collect elementary facts and measurements about balanced ternary weights $\mathcal{A}_3 = \{-1,0,+1\}$. (i) The integer orthogonal group $\Orth(k)\cap\Z^{k\times k}$ is the group $B_k$ of signed permutation matrices, already contained in $\mathcal{A}_3^{k\times k}$ (a textbook fact). (ii) We list the ways a set $\{0,1,\odot\}$ can be closed under multiplication. (iii) The radix-economy function $b/\ln b$ has integer minimum at $b=3$. (iv) On one learned $\SO(5)$ Barrington triple, rounding to any integer grid that contains $\{-1,0,+1\}$ and has a large enough snapping radius recovers an exact signed permutation solution; the radix itself is not what matters. (v) We report Hopfield recall and single-core latency measurements. Against a vectorized floating-point baseline the ternary kernel is $2.7\times$ faster, not the $16.30\times$ first reported, and native \texttt{INT8} is slightly faster than ternary.
+We collect elementary facts and measurements about balanced ternary weights $\mathcal{A}_3 = \{-1,0,+1\}$. (i) The integer orthogonal group $\Orth(k)\cap\Z^{k\times k}$ is the group $B_k$ of signed permutation matrices, already contained in $\mathcal{A}_3^{k\times k}$ (a textbook fact). (ii) We list the ways a set $\{0,1,\odot\}$ can be closed under multiplication. (iii) The radix-economy function $b/\ln b$ has integer minimum at $b=3$. (iv) On one learned $\SO(5)$ Barrington triple, rounding to any integer grid that contains $\{-1,0,+1\}$ and has a large enough snapping radius recovers an exact signed permutation solution; the radix itself is not what matters. (v) We report Hopfield recall (where a tuned quinary step does better than ternary) and single-core latency measurements. Against a vectorized floating-point baseline the ternary kernel is $2.7\times$ faster, not the $16.30\times$ first reported, and native \texttt{INT8} is slightly faster than ternary.
 \end{abstract}
 
 \section{Introduction}
@@ -130,23 +130,27 @@ Notice also the fractal resonance with Elementary Cellular Automaton Rule~90 (Ne
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_landauer_ortho_wall.pdf}
-  \caption{\textbf{Theorems~\ref{thm:ortho} and~\ref{thm:landauer}.} (a) Radix economy $b/\ln b$ has its integer minimum at $b=3$ ($2.7307$, $+0.46\%$ above $e = 2.7183$). The ``energy'' and $k_BT$ labels drawn inside the figure are wrong; see the correction above. (b) Exact integer orthogonal matrices $|\Orth(k) \cap \mathcal{A}_b^{k\times k}|$ vanish identically for binary ($b=2$, $k \ge 2$), saturate to $100\%$ of $B_k$ ($2^k k! = 46{,}080$ at $k=6$) at $b=3$, and gain $+0$ matrices for any $b > 3$.}
+  \caption{\textbf{Theorems~\ref{thm:ortho} and~\ref{thm:landauer}.} (a) Radix economy $b/\ln b$ has its integer minimum at $b=3$ ($2.7307$, $+0.46\%$ above $e = 2.7183$). It is a digit count, not an energy; see the correction above. (b) Exact integer orthogonal matrices $|\Orth(k) \cap \mathcal{A}_b^{k\times k}|$ vanish identically for binary ($b=2$, $k \ge 2$), saturate to $100\%$ of $B_k$ ($2^k k! = 46{,}080$ at $k=6$) at $b=3$, and gain $+0$ matrices for any $b > 3$.}
   \label{fig:landauer_ortho}
 \end{figure}
 
 \section{Quantizing a Learned Barrington Triple}
 \label{sec:barrington}
 
-\subsection{Universal $\mathrm{NC}^1$ Barrington Circuits at Depth $7$ ($16{,}384$ Gates)}
+\subsection{Barrington NAND Trees to Depth $7$ ($127$ Gates, Word Length $16{,}384$)}
 
 By Barrington's Theorem \citep{barrington1989}, any triple $(\sigma, U, V) \in \SO(5)^3$ satisfying the non-trivial commutator identity
 \begin{equation}
   \bigl[U \sigma U^\top,\; V \sigma V^\top\bigr] \;=\; \sigma, \qquad \sigma \ne I_5,
   \label{eq:barrington}
 \end{equation}
-computes every Boolean circuit in $\mathrm{NC}^1$ via recursive depth-$D$ conjugation ($4^D$ matrix multiplications per NAND tree: Depth~$1 = 4$ ops, Depth~$4 = 256$ ops, Depth~$7 = 16{,}384$ ops).
+computes every Boolean circuit in $\mathrm{NC}^1$ via recursive depth-$D$ conjugation (the expanded group word has length $4^D$; a depth-$7$ tree has $127$ NAND gates and $128$ leaves and costs $1{,}272$ $5\times5$ products here).
 
-Starting from pure Gaussian noise in $\mathfrak{so}(5)^3$, we optimize $(\sigma, U, V)$ via Adam solely on Depth-$1$/Depth-$2$ Boolean AND truth-table closure plus a gentle Quartimax ramp $\mathcal{L}_Q(M) = 5 - \|M\|_4^4$ \citep{neuhaus1954quartimax}, followed by global $\SO(5)$ gauge alignment $M \mapsto Q^\top M Q$. The continuous \texttt{FP32} neural solution reaches commutator error $0.009593$ and Quartimax energy $\mathcal{L}_Q = 0.016838$. We then quantize this single neurally discovered computer onto six radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ and execute random balanced NAND circuits at Depths~$1$, $4$, and $7$ (Table~\ref{tab:barrington}, Fig.~\ref{fig:barrington}). The triple used is the best of five training restarts followed by the best of five gauge alignments. Across $20$ seeds of the same procedure, only $3$ reached a triple whose rounding is an exact solution ($1$ of the $5$ used here); without the Quartimax term $0$ of $20$ did, too few runs to estimate that term's effect.
+Starting from pure Gaussian noise in $\mathfrak{so}(5)^3$, we optimize $(\sigma, U, V)$ via Adam solely on Depth-$1$/Depth-$2$ Boolean AND truth-table closure plus a gentle Quartimax ramp $\mathcal{L}_Q(M) = 5 - \|M\|_4^4$ \citep{neuhaus1954quartimax}, followed by global $\SO(5)$ gauge alignment $M \mapsto Q^\top M Q$. The continuous \texttt{FP32} neural solution reaches commutator error $0.009593$ and Quartimax energy $\mathcal{L}_Q = 0.016838$. We then quantize this single neurally discovered computer onto six radices $b \in \{2, 3, 5, 9, 255, \texttt{FP32}\}$ and execute NAND trees on uniform random leaves at depths~$1$, $4$, and $7$ (Table~\ref{tab:barrington}, Fig.~\ref{fig:barrington}). The triple used is the best of five training restarts followed by the best of five gauge alignments. Across $20$ seeds of the same procedure, only $3$ reached a triple whose rounding is an exact solution ($1$ of the $5$ used here); without the Quartimax term $0$ of $20$ did, too few runs to estimate that term's effect.
+
+The test circuits are not balanced (E815). With uniform random leaves the root is true with probability $0.75$ at depth~$1$, $0.35$ at depth~$4$ and $0.949$ at depth~$7$; the depth-$7$ sets used are $28$--$31$ true of $32$, so always answering ``true'' scores $87.5$--$96.9\%$. A depth-$7$ score near $100\%$ should be read with that in mind.
+
+The test circuits are not balanced (E815). With uniform random leaves the root is true with probability $0.75$ at depth~$1$, $0.35$ at depth~$4$ and $0.949$ at depth~$7$; the depth-$7$ sets used are $28$--$31$ true of $32$, so always answering ``true'' scores $87.5$--$96.9\%$. A depth-$7$ score near $100\%$ should be read with that in mind.
 
 \begin{proposition}[Snapping Radius]
 \label{prop:ec_paradox}
@@ -161,7 +165,7 @@ Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}
   \label{tab:barrington}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
-    Radix Alphabet & Bits/w & Orth Defect & Comm Defect & Depth-1 ($4$) & Depth-4 ($256$) & Depth-7 ($16{,}384$) \\
+    Radix Alphabet & Bits/w & Orth Defect & Comm Defect & Depth-1 & Depth-4 & Depth-7 \\
     \midrule
     $1$-Bit Binary $\{-1,+1\}$ ($b=2$) & $1.000$ & $1.773134$ & $1.078496$ & $25.5\%$ & $0.0\%$ & $0.0\%$ \\
     \textbf{$1.58$-Bit Ternary $\{-1,0,+1\}$ ($b=3$)} & \textbf{$1.585$} & \textbf{$0.000000$} & \textbf{$0.000000$} & \textbf{$100.0\%$} & \textbf{$100.0\%$} & \textbf{$100.0\%$} \\
@@ -193,20 +197,20 @@ Let $M^*\in B_k$, $\widehat M=M^*+\Delta$, and $m\ge1$ an integer. If $\max_{ij}
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_barrington_radix_paradox.pdf}
-  \caption{\textbf{Original run, retained for the record.} The collapse shown for $b=5,9$ and \texttt{INT8} reflects the mis-scaled grid and missing re-orthogonalisation, not a property of those radices. Titles drawn inside the figure are withdrawn.}
+  \caption{\textbf{Original run, retained for the record.} The collapse shown for $b=5,9$ and \texttt{INT8} reflects the mis-scaled grid and missing re-orthogonalisation, not a property of those radices.}
   \label{fig:barrington}
 \end{figure}
 
-Binary quantization fails because $\Orth(5)\cap\{-1,+1\}^{5\times5}=\emptyset$ when unscaled. The earlier conclusion that finer integer radices necessarily collapse is \textbf{withdrawn}: with the grid containing $\pm1$, $b=5$ and $b=9$ are as exact as ternary. Note also that unquantized \texttt{FP32} succeeds with a larger commutator defect than the original $b=5$ row, because its matrices are orthogonal; the failures were driven by non-orthogonality compounding over $4^7$ products.
+Binary quantization fails here because $\Orth(5)\cap\{-1,+1\}^{5\times5}=\emptyset$, and no scale helps at $k=5$. This is specific to the dimension: $M/\sqrt{k}$ with $\pm1$ entries can be orthogonal (Hadamard matrices; $8$ at $k=2$, $768$ at $k=4$, none at $k=3,5,6$; E818). The earlier conclusion that finer integer radices necessarily collapse is \textbf{withdrawn}: with the grid containing $\pm1$, $b=5$ and $b=9$ are as exact as ternary. Note also that unquantized \texttt{FP32} succeeds with a larger commutator defect than the original $b=5$ row, because its matrices are orthogonal; the failures were driven by non-orthogonality compounding over $4^7$ products.
 
 \subsection{Hopfield Associative Recall ($N = 1{,}024$, $d = 64$)}
 
-To test continuous superposition beyond discrete group crystals, we evaluate modern Hopfield associative recall \citep{ramsauer2020hopfield} over $N = 1{,}024$ unit-normalized Gaussian patterns in $d = 64$ dimensions ($16\times$ superposition) under $\sigma = 0.12$ query noise and $20\%$ feature masking across $1{,}000$ blind queries (Fig.~\ref{fig:hopfield}). Stepping from $1$-Bit Binary ($b=2$, cosine fidelity $0.8005$, recall $93.2\%$) to $1.58$-Bit Ternary ($b=3$, optimal threshold $\tau = 0.612\,\sigma$, cosine fidelity $0.9027$, recall $99.0\%$) eliminates **$51.2\%$ of all binary quantization distortion** in a single $+0.585$-bit step, closing $85.3\%$ of the recall gap to \texttt{FP32} ($100.0\%$). This is smooth diminishing returns rather than a sharp transition: Quinary ($b=5$, $2.322\text{ bits}$) yields $98.9\%$ recall ($0.9375$ fidelity), \texttt{INT4} ($b=15$, $3.907\text{ bits}$) yields $99.9\%$ ($0.9943$), and \texttt{INT8} reaches $100.0\%$.
+To test continuous superposition beyond discrete group crystals, we evaluate modern Hopfield associative recall \citep{ramsauer2020hopfield} over $N = 1{,}024$ unit-normalized Gaussian patterns in $d = 64$ dimensions ($16\times$ superposition) under $\sigma = 0.12$ query noise and $20\%$ feature masking across $1{,}000$ blind queries (Fig.~\ref{fig:hopfield}). Stepping from $1$-Bit Binary ($b=2$, cosine fidelity $0.8005$, recall $93.2\%$) to $1.58$-Bit Ternary ($b=3$, optimal threshold $\tau = 0.612\,\sigma$, cosine fidelity $0.9027$, recall $99.0\%$) eliminates $51.2\%$ of the binary quantization distortion in a single $+0.585$-bit step, closing $85.3\%$ of the recall gap to \texttt{FP32} ($100.0\%$). This is not a point in ternary's favour over finer radices. The quinary row used step $\max/2$ while the ternary threshold was tuned: quinary ($b=5$, $2.322\text{ bits}$) yields $98.9\%$ recall ($0.9375$ fidelity) as run, but with its step tuned the same way it reaches fidelity $0.960$--$0.962$ and recall $99.2$--$99.9\%$, above ternary in $12$ of $12$ pattern seeds (E816). The ternary gain over binary holds (binary $92.1$--$94.9\%$, ternary $98.2$--$99.4\%$ over $12$ seeds). \texttt{INT4} ($b=15$, $3.907\text{ bits}$) yields $99.9\%$ ($0.9943$), and \texttt{INT8} reaches $100.0\%$.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_hopfield_and_classification.pdf}
-  \caption{\textbf{Hopfield recall against bit width ($N=1{,}024$, $d=64$).} (a) Introducing $0$ ($b=2 \to 3$) lifts cosine fidelity from $0.8005 \to 0.9027$ and recall from $93.2\% \to 99.0\%$. (b) Over half ($51.2\%$) of all binary quantization error vanishes in the first $+0.585$ bits.}
+  \caption{\textbf{Hopfield recall against bit width ($N=1{,}024$, $d=64$).} Quinary is shown with an untuned step; tuned, it is above ternary (E816). Quinary is shown with an untuned step; tuned, it is above ternary (E816). (a) Introducing $0$ ($b=2 \to 3$) lifts cosine fidelity from $0.8005 \to 0.9027$ and recall from $93.2\% \to 99.0\%$. (b) Over half ($51.2\%$) of all binary quantization error vanishes in the first $+0.585$ bits.}
   \label{fig:hopfield}
 \end{figure}
 
@@ -240,7 +244,7 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Apples-to-Apples 5-Precision Single-Core Apple M4 Silicon Benchmark ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. \textbf{As originally measured:} speedups are against a scalar \texttt{FP32} kernel; see Table~\ref{tab:silicon_corrected}.}
+  \caption{\textbf{Five-Precision Single-Core Apple M4 Timing ($256 \to 64 \to 64 \to 64$).} \texttt{TL1} matches Python $2{,}000/2{,}000$ bit-exact. The 1-bit kernel computes a different function (E817), so its row compares nothing. The 1-bit kernel computes a different function (E817), so its row compares nothing. \textbf{As originally measured:} speedups are against a scalar \texttt{FP32} kernel; see Table~\ref{tab:silicon_corrected}.}
   \label{tab:silicon}
   \begin{tabular}{@{}lrrrrl@{}}
     \toprule
@@ -258,18 +262,18 @@ We compiled a unified single-core C++17 benchmark (\texttt{research/ternary\_com
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_silicon_5prec_frontier.pdf}
-  \caption{\textbf{Latency and footprint, original run.} The \texttt{FP32} comparison is inflated by a scalar baseline (see Table~\ref{tab:silicon_corrected}); ``Pareto'' and completeness labels drawn inside the figure are withdrawn.}
+  \caption{\textbf{Latency and footprint, original run.} The \texttt{FP32} comparison is inflated by a scalar baseline (see Table~\ref{tab:silicon_corrected}).}
   \label{fig:silicon}
 \end{figure}
 
-Three hardware observations stand out. First, \texttt{1.58-Bit TL1} matches our Python integer reference **$2{,}000 / 2{,}000$ bit-exact** using zero floating-point instructions and zero hardware multipliers. Second, while $1$-Bit XNOR is $2.54\times$ faster ($143.26\text{ ns}$), its unscaled matrices cannot be orthogonal. Third, native \texttt{INT8} ($358.93\text{ ns}$) is as fast as \texttt{TL1} ($363.66\text{ ns}$, ratio $0.99\times$) at $3.67\times$ the weight footprint. \texttt{TL1} is $4.48\times$ faster than the packed \texttt{INT4} kernel, which is also scalar.
+Three hardware observations stand out. First, \texttt{1.58-Bit TL1} matches our Python integer reference $2{,}000 / 2{,}000$ bit-exact using no floating-point instructions and no hardware weight multipliers; the weights are random and the labels are the engine's own definition, so this checks the kernel, not accuracy. Second, the $1$-bit XNOR kernel ($143.26\text{ ns}$) agrees with those labels on only $91$ of $2{,}000$ inputs: it takes signs of weights and inputs, ignores the biases and uses other thresholds, so its speed cannot be compared (E817). Third, native \texttt{INT8} ($358.93\text{ ns}$) is as fast as \texttt{TL1} ($363.66\text{ ns}$, ratio $0.99\times$) at $3.67\times$ the weight footprint. \texttt{TL1} is $4.48\times$ faster than the packed \texttt{INT4} kernel, which is also scalar.
 
 \subsection{Yoneda Faithfulness and Curry--Howard $\{S, K\}$ Logical Duality}
 
 We record two small computations. Relating them to ternary weights is an analogy only, not a mathematical result (Labs \#72 and \#73):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Yoneda Lemma \& Cayley Embedding \citep{maclane1998,lawvere1969diagonal}:} Exhaustively enumerating all $3^4 = 81$ functions $\eta : C_4 \to \{0, 1, 2\}$ across all $4/4$ homomorphic $C_4$-actions on a $3$-element set verifies $|\Nat(\Hom(*, -), F)| = 3 = |F(*)|$ identically in every case ($3/81$ maps are natural in each). Every finite group $G$ embeds faithfully via its Yoneda/Cayley action into $B_{|G|} \subset \{-1, 0, +1\}^{|G| \times |G|}$---which is impossible in binary $\{-1, +1\}$ without $0$.
-  \item \textbf{Pure $\{S, K\}$ Combinatory Logic \citep{curry1958}:} Our pure bracket-abstraction reducer (zero built-in arithmetic) compiles Church numerals and executes \texttt{PLUS 2 3 = 5} in $579$ SKI steps and \texttt{MULT 3 4 = 12} in $486$ SKI steps. Deleting $K$ (erasure/projection, the logical dual of $0$) leaves affine logic unable to discard unused arguments; deleting $S$ (duplication/branching, the dual of $\pm 1$ polarity) forces strict AST size decrease and destroys Turing completeness.
+  \item \textbf{Yoneda Lemma \& Cayley Embedding \citep{maclane1998,lawvere1969diagonal}:} Exhaustively enumerating all $3^4 = 81$ functions $\eta : C_4 \to \{0, 1, 2\}$ across all $4/4$ homomorphic $C_4$-actions on a $3$-element set verifies $|\Nat(\Hom(*, -), F)| = 3 = |F(*)|$ identically in every case ($3/81$ maps are natural in each). Every finite group $G$ embeds faithfully via its Yoneda/Cayley action into $B_{|G|} \subset \{-1, 0, +1\}^{|G| \times |G|}$---which unscaled $\{-1,+1\}$ matrices of size $|G|\ge2$ cannot do.
+  \item \textbf{Pure $\{S, K\}$ Combinatory Logic \citep{curry1958}:} Our pure bracket-abstraction reducer (zero built-in arithmetic) compiles Church numerals and executes \texttt{PLUS 2 3 = 5} in $579$ SKI steps and \texttt{MULT 3 4 = 12} in $486$ SKI steps. $\{S,K\}$ is not an irreducible basis: a single combinator suffices (Barker's $\iota x = xSK$). A calculus without $K$ lacks weakening and matches relevance logic; affine logic is what remains without contraction. The script tests neither universality nor its loss (E819).
 \end{itemize}
 
 \section{Limitations, Scope, and Reproducibility}
@@ -278,11 +282,11 @@ We record two small computations. Relating them to ternary weights is an analogy
 Nothing here establishes that $b=3$ is a unique fixed point of exact computation. Further limitations:
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Non-Crystallographic Continuous Spectra \& Quantum Magic:} As shown in Preprint \#7 (Discovery \#40), non-Clifford quantum gates ($T$, Fibonacci anyons with Stabilizer Magic $M_2 > 0$) and irrational continuous rotations lie strictly outside $B_k$ and cannot be represented by a single ternary matrix without multi-layer composition or continuous phases.
-  \item \textbf{Activation Quantization \& Training Warmup:} While inference in \texttt{TL1} is zero-float and zero-multiplier, gradient-based crystallization of $\SO(5)$ Barrington triples still uses continuous Lie-algebra warmup before snapping to $B_5^+$; designing purely discrete ternary training dynamics remains open.
+  \item \textbf{Activation Quantization \& Training Warmup:} While the \texttt{TL1} inference kernel uses no floats or weight multipliers, gradient-based crystallization of $\SO(5)$ Barrington triples still uses continuous Lie-algebra warmup before snapping to $B_5^+$; designing purely discrete ternary training dynamics remains open.
   \item \textbf{Hardware Microarchitecture:} In the original run \texttt{TL1} and compiler-vectorized \texttt{INT8} were close ($363.66$ vs.\ $358.93\text{ ns}$); a hand-written \texttt{SDOT} \texttt{INT8} kernel is clearly faster than \texttt{TL1}. Whether the smaller footprint helps once weights exceed cache has not been measured.
 \end{enumerate}
 
-\paragraph{Reproducibility.} All experiments execute locally on Apple M4 in $5.91\text{ s}$ with zero cloud compute via \texttt{python3 research/ternary\_completeness\_discovery.py}, exporting verified telemetry to \texttt{research/ternary\_completeness\_data.json}. A script checks that selected numbers appear somewhere in the text and that references resolve; it does not check that any statement is correct: \texttt{python3 paper/ternary\_completeness\_circumpunct/verify\_paper\_numbers.py} under the immutable NeonAntigrav Centennial Seal \texttt{14b9b66e9c3d3bc6}.
+\paragraph{Reproducibility.} All experiments execute locally on Apple M4 in $5.91\text{ s}$ with zero cloud compute via \texttt{python3 research/ternary\_completeness\_discovery.py}, writing its results to \texttt{research/ternary\_completeness\_data.json}. A script checks that selected numbers appear somewhere in the text and that references resolve; it does not check that any statement is correct: \texttt{python3 paper/ternary\_completeness\_circumpunct/verify\_paper\_numbers.py} The original lab snapshot carries Centennial Seal \texttt{14b9b66e9c3d3bc6}; later audit edits to the proof files mean the current tree no longer hashes to it (\texttt{ERRATA.md}).
 
 \bibliographystyle{plainnat}
 \bibliography{references}

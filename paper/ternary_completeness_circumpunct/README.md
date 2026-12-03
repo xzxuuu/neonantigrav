@@ -1,6 +1,6 @@
 # Preprint #8 · *Why 1.58 Bits?: Notes on Balanced Ternary Weights*
 
-LaTeX draft (central claim withdrawn, see [ERRATA.md](../../ERRATA.md)) packaging **NeonAntigrav Discovery #50** (`research/ternary_completeness_data.json`) under the immutable **100-Lab Centennial Seal (`14b9b66e9c3d3bc6`)**.
+LaTeX draft (central claim withdrawn, see [ERRATA.md](../../ERRATA.md)) packaging **NeonAntigrav Discovery #50** (`research/ternary_completeness_data.json`) citing the original snapshot's Centennial Seal (`14b9b66e9c3d3bc6`).
 
 ## Contents
 - `main.tex` — LaTeX draft with Theorems 1–3, Proposition 4, tables and limitations.
@@ -22,4 +22,6 @@ cd paper/ternary_completeness_circumpunct
 pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 ```
 
-**Audit 2026-12-03:** see `ERRATA.md` E815–E820 (unbalanced test circuits, quinary above ternary with a tuned step, a 1-bit kernel computing another function, `{S,K}` not irreducible). The PDF, if built earlier, does not carry the notice; LaTeX was not compiled.
+**Audit 2026-12-03:** the text states the findings of `ERRATA.md` E815–E820 (unbalanced test circuits, quinary above ternary with a tuned step, a 1-bit kernel computing another function, `{S,K}` not irreducible), and the figure titles were redrawn to match. LaTeX was not compiled; a PDF built earlier is out of date.
+
+The verifier's Centennial Seal check fails on the current tree because the lab audit edited `proofs/*.py`; the expected value is that of the original snapshot.
