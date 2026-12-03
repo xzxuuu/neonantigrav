@@ -274,7 +274,7 @@ Let the first layer be causal self-attention whose input at position $s$ depends
 The query and key are linear in the inputs at $t$ and $s$, followed by rotations that enter the inner product only through $t-s$.
 \end{proof}
 
-This is a statement about one layer, not about the network: no information is lost, and later layers could in principle still solve the task. In the saved runs they do not: \texttt{[RoPE, SO4, SO4]} gets $17.26\% \pm 0.03\%$, \texttt{[SO4, RoPE, SO4]} $99.80\% \pm 0.01\%$, \texttt{[SO4, SO4, RoPE]} $99.94\%$, \texttt{[SO4, SO4, SO4]} $43.59\%$, and three attention layers $100.00\%$. In the audit ($5$ seeds), diagonal \texttt{[D, RoPE, D]} ($99.9\%$) and unconstrained transitions ($100.0\%$) do as well as $\SO(4)$ ($99.8\%$), two layers \texttt{[SO4, RoPE]} suffice ($99.8\%$), and two attention layers reach $100.0\%$. The no-attention stack varies from $16\%$ to $47\%$ by seed.
+This is a statement about one layer, not about the network: no information is lost, and later layers could in principle still solve the task. In the saved runs they do not: \texttt{[RoPE, SO4, SO4]} gets $17.26\% \pm 0.03\%$, \texttt{[SO4, RoPE, SO4]} $99.80\% \pm 0.01\%$, \texttt{[SO4, SO4, RoPE]} $99.94\%$, \texttt{[SO4, SO4, SO4]} $43.59\%$ (a CPU rerun at $2{,}400$ and $7{,}200$ steps stays seed-dependent, $44.6$--$68.6\%$ over two seeds, E825), and three attention layers $100.00\%$. In the audit ($5$ seeds), diagonal \texttt{[D, RoPE, D]} ($99.9\%$) and unconstrained transitions ($100.0\%$) do as well as $\SO(4)$ ($99.8\%$), two layers \texttt{[SO4, RoPE]} suffice ($99.8\%$), and two attention layers reach $100.0\%$. The no-attention stack varies from $16\%$ to $47\%$ by seed.
 
 \section{Small BPE-1024 Models, Residual-Stream Rank, and Layer-0 $\mathrm{SO}(4)$ Gates}
 \label{sec:bpe}
@@ -444,6 +444,8 @@ DeltaNet ($4\times 8$, \citealp{yang2024parallelizing}) & $256$ & $30.03\%$ & $1
 \end{tabular}
 \end{adjustbox}
 \end{table}
+
+\noindent The diagonal $4\times8$ row is undertrained at $480$ steps: on a $2{,}400$-step schedule (CPU, seeds 42 and 7) it reaches $48.2\%$ on MQAR-8 and $51.8$--$53.0\%$ on overwrite (E824), still far below $\SO(16)$.
 
 \begin{figure}[t]
   \centering
