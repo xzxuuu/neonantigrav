@@ -1,6 +1,71 @@
-# Discovery audit: accuracy before and after (#01–#25)
+# Discovery audit: accuracy before and after (#01–#50)
 
-**Scope.** Discoveries #01–#25 only. **#26–#50 are not audited and are excluded from every number here.** `research/TRIAGE.md` has only a first-pass reading of them, and some looked badly wrong there. Written 2026-12-01 at commit `c77442e`, from the audit records (`ERRATA.md` “Discovery audit”, E416–E610), `research/TRIAGE.md`, and the cards in `app.js` before (`origin/main`, `1c67e0d`) and after. No audit was redone and no GPU work was run.
+**Scope.** All fifty discoveries have been audited: #01–#25 (E416–E610) and then #26–#50 (E611–E820), one session per discovery. “Accuracy” here means **the share of headline claims that survived this audit**. It is not an independent verification of the research or of the corrected text. The #26–#50 marks were assigned one per session and may not be perfectly consistent with each other or with #01–#25.
+
+## All fifty
+
+Before = the three metric tiles of each card as claimed (`app.js` at `1c67e0d`), each presented as accurate. After = the audit’s score of those same claims (H = 1, N = ½, W = 0).
+
+| | #01–#25 | #26–#50 | #01–#50 |
+|---|---|---|---|
+| Claimed before | 75 of 75 | 75 of 75 | 150 of 150 |
+| Held | 10 | 11 | **21** |
+| Narrowed | 29 | 49 | **78** |
+| Withdrawn | 36 | 15 | **51** |
+| Score after (H + ½N) | 24.5 (33%) | 35.5 (47%) | **60 of 150 (40%)** |
+| Held as worded | 13% | 15% | **14%** |
+| Errata entries | 195 | 210 | 405 |
+
+By discovery (score out of 3), all fifty: 4 scored 0, 24 scored ½–1, 13 scored 1½, 9 scored 2 or more, none 3.
+
+The gap between 33% and 47% should not be read as the later research being better: the two halves were marked by different sessions under the same written rule, and no tile was re-marked to compare them.
+
+## #26–#50, per discovery
+
+| # | Topic | Before | After | H/N/W | Errata | What stands | What changed |
+|---|---|---|---|---|---|---|---|
+| 26 | Swept Llama-3, 8K runs, passkey | 3/3 | 1/3 | 0/2/1 | 8 | 8K scores as saved (two sequences) | 4K passkey ratio is per-token; exact recall 0% for both |
+| 27 | Lossless coding of 50 KB, CPU speed | 3/3 | 1.5/3 | 0/3/0 | 8 | 2.584 bpc and the speeds as saved | primed lzma (2.358) beats it; SHA covers 500 tokens; weights not counted |
+| 28 | NoPE hybrid passkey to 32× | 3/3 | 2/3 | 1/2/0 | 8 | 100% exact 8K passkey | easy task; Llama baseline one seed; enwik8 figures mix a T=128 gap with other text |
+| 29 | 31M looped cores, space × depth | 3/3 | 1.5/3 | 0/3/0 | 7 | saved PPL ratios | most of 1.70× is present at 512; “more loops help” withdrawn |
+| 30 | 47M flagship, 64×, NEON INT8 | 3/3 | 1.5/3 | 0/3/0 | 8 | speeds; passkey for a 0.76M model | 8K/32K scores use other text; enwik9 hours used too few tokens |
+| 31 | fx-cmix-SO(16) codec | 3/3 | 2/3 | 1/2/0 | 8 | byte-exact round trips | 6% ahead of primed lzma, not 24–26%; weights not counted; hours scaled |
+| 32 | Online fast weights | 3/3 | 2/3 | 1/2/0 | 8 | 2.1721 bpc, ahead of Llama-3 on 3 slices | coded gain 0.004–0.016, not 0.06; hours scaled |
+| 33 | “100 MB enwik8”, 1.8215 bpc | 3/3 | 1.5/3 | 0/3/0 | 8 | number reproduces | 30 of 90 MB used; lead over primed lzma −0.198, not −0.710 |
+| 34 | Ternary SO(16), S₄ “resonance” | 3/3 | 1/3 | 0/2/1 | 9 | 2.509 bpc at 8× repeats | S₄ result does not reproduce; engine is not 0-multiply |
+| 35 | Ternary codec, TL1 kernel | 3/3 | 1.5/3 | 0/3/0 | 10 | bpc and speed repeat | not zero-multiplier; coded gain −0.052, not −0.126; archive never assembled |
+| 36 | Looped ternary codec | 3/3 | 2/3 | 1/2/0 | 9 | 1.7994 bpc on 1 MB, byte-exact | 200 KB slice is favourable; looped model gains 0.0017; “96% of tax” withdrawn |
+| 37 | Ternary Lagrange theorem, S₅ | 3/3 | 2/3 | 1/2/0 | 9 | textbook theorem; exact once snapped | snap lands in 2–3 of 12 seeds; readout bytes left out |
+| 38 | 19-byte Barrington cell | 3/3 | 2/3 | 1/2/0 | 9 | adder and depth runs exact | textbook cell, loss encodes the commutator; 1.5×10⁹ is a rounding artefact |
+| 39 | Crystal language model | 3/3 | 1/3 | 0/2/1 | 8 | 100% for the saved seed | 1 of 12 seeds; Llama baseline scored past its trained positions |
+| 40 | Quartimax and quantum magic | 3/3 | 1/3 | 0/2/1 | 10 | numbers reproduce | “equivalence” is a definition; 114× is 15.7× and loses to a plain loop |
+| 41 | Ternary surface-code decoder | 3/3 | 1/3 | 0/2/1 | 9 | sub-µs latency | 22.39× from a scalar loop; not at the ML ceiling; FP32 net decodes better |
+| 42 | 24-cell theorems, D₄ quantiser | 3/3 | 1.5/3 | 1/1/1 | 10 | theorem (elementary); quantiser (textbook) | regulariser not the cause; 4,784× is one random draw |
+| 43 | 3D space-time decoder | 3/3 | 1.5/3 | 1/1/1 | 9 | 146 ns pure stream | baseline ignores Y errors; 51.5× from a scalar loop |
+| 44 | “ZK-STARK” over F65537 | 3/3 | 1/3 | 0/2/1 | 9 | prover timing; degree halving | not zero-knowledge, no 129-bit security; 26,214× from assumed constants |
+| 45 | Hopfield lookup, grid cells, flow | 3/3 | 1/3 | 0/2/1 | 9 | exact engine and recall figures | a stored-table argmax; flow net worse than snapping its input |
+| 46 | Chern classifier, Aztec, SLE | 3/3 | 1.5/3 | 1/1/1 | 8 | Aztec sampler and GFF slope | +45.6 pts is over an unwrapped sum; nearest template beats the net |
+| 47 | SL(2,Z) tree, Heegner, Sato–Tate | 3/3 | 1/3 | 1/0/2 | 8 | Heegner census (textbook) | tree 100% is an identity; 50% baseline not told the noise |
+| 48 | OAM classifier, symplectic physics | 3/3 | 1/3 | 0/2/1 | 8 | textbook physics reproduces | a one-line untrained estimator beats the classifier |
+| 49 | Ising detector, criticality tour | 3/3 | 1/3 | 0/2/1 | 7 | textbook simulations reproduce | the same two features refitted at test noise beat the net |
+| 50 | “Why 1.58 bits” | 3/3 | 1.5/3 | 1/1/1 | 6 | textbook facts and counts | ternary-only collapse was a quantiser artefact; 16.3× is 2.0–2.5× |
+
+Changed in every one of the 25: the three card tiles, the card description, a correction note, and notes in the scripts and explorers. The full text for each is in its “Added later” section below and in `ERRATA.md`.
+
+## Review of the #26–#50 audits (2026-12-03)
+
+**Checked.** Each section’s three marks, score, errata count and quoted tiles were recomputed against the text and `app.js` at `1c67e0d`: all agree (one quote, #45’s third tile, omits its “53/100 Labs” suffix). E611–E820 are present with no gaps or duplicates. All 25 card descriptions were read. A few numbers were spot-checked against saved rerun outputs (#46, #48, #49, #50 recall). `app.js` parses. `errata/discovery_checks.py` was rerun (result under “Checking”).
+
+**Not checked.** No audit was redone. Most errata numbers were not traced to their rerun files, explorers were only searched for a few headline strings, and manuscripts, docstrings and the literature statements were not reviewed.
+
+**Found, not fixed:**
+
+1. **Old claims are still shown in the app.** The `decoupling` paragraph, which the Meta-Atlas inspector displays above the correction note, is identical to the pre-audit text for #38–#42 and #44–#49. It still states, for example, a “129-bit Post-Quantum ZK-STARK” (#44), “22.39× faster than FP32” (#41) and “+68.0 pts” (#48). #28, #31, #32, #33, #37 and #43 were edited but keep some of the original promotional wording. The statement below that the cards state the narrowed versions does not hold for this field.
+2. **Explorers** carry a correction box, but their bodies, tables and chart labels still state the original claims (seen in #43, #44, #45, #46).
+3. **Titles.** Only 5 of the 25 card titles changed (#26, #27, #40, #44, #50), against 23 of 25 in #01–#25. Titles such as “Shattering 2.0 bpc” (#33) remain.
+4. **README** still names a paper row with “`114×`” (#40, withdrawn); `ROADMAP.md` keeps the original entries under a note dated 2026-11-29.
+5. **Scoring consistency.** The rule says a tile that leads with the model’s own figure and adds a withdrawn ratio is N. Five tiles of that shape were marked W: #39 second, #40 third, #41 first, #43 first, #45 third. Each has a stated reason, so the marks are left as they are; marking all five N would give #26–#50 38 of 75 and all fifty 62.5 of 150 (42%).
+6. A compiled `errata/__pycache__/*.pyc` was committed with #28. It is now untracked; it remains in history and holds a local folder path, no secrets.
 
 ## How accuracy is scored
 
@@ -14,7 +79,9 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 
 **These marks are a judgment, not a measurement.** They were assigned by one reader of the audit records, after the audits, and not independently checked. The ½ for N is arbitrary; read H/N/W counts first. Tiles do not carry every claim: card text, titles, scripts and manuscripts held more, which is why the errata counts are higher. A true result can appear only in the text (#03’s does), so 0/3 does not mean nothing survives.
 
-## Totals
+## Totals for #01–#25
+
+Written 2026-12-01 at commit `c77442e`, before #26–#50 were audited.
 
 | | Before (old tiles, judged against the audit) |
 |---|---|
@@ -30,7 +97,7 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 
 **After.** The cards now state the narrowed or surviving versions, and the audits record no headline claim they left standing that they know to be false. That is all “after” means. It is **not** a score of 100%: nobody has independently reviewed the corrected text, this summary did not re-verify card numbers one by one, and the underlying research is no better than before. The last column of the second table lists what is still untested.
 
-## Score per discovery
+## Score per discovery (#01–#25)
 
 | # | Topic | Tiles 1–3 | Score before | H/N/W | Errata entries |
 |---|---|---|---|---|---|
@@ -60,7 +127,7 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 | 24 | Block size and recall | H H N | 2.5/3 | 2/1/0 | 6 |
 | 25 | SO(k) kernels, 46M models, <BOS> | N N W | 1/3 | 0/2/1 | 8 |
 
-## Before and after, per discovery
+## Before and after, per discovery (#01–#25)
 
 “Claimed” lists the three old tiles in order. “Card now” and “Survives” are shortened from the cards and ERRATA; go there for conditions and seed counts.
 
@@ -94,7 +161,7 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 
 ## What “after” does not cover
 
-- **#26–#50**: unaudited. Later cards were not changed by this audit.
+- **#26–#50** are covered by their own sections below, not by this list.
 - **GPU results** (#23, #25, and GPU-trained figures elsewhere): checked against saved JSON and code, or by small CPU reruns; timings and large training runs were not repeated.
 - **Figures** with old wording drawn inside them (noted in the records for Preprint 1’s fig1–fig4), and **LaTeX**, which was not compiled.
 - **Lab pages**, the links between labs, `proofs/` and `data/` are outside the discovery audit.
@@ -105,7 +172,7 @@ Where a tile’s main point was a margin over a baseline and the margin was with
 
 Three were found while writing this and fixed on 2026-12-01: a stale “Not corrected in place” item in `ERRATA.md` “Still open”; `research/TRIAGE.md` text from before the audit with no note saying so; and its table, where #01–#10, #15 and #17 still showed first-pass risk letters (and #09 and #17 lacked their errata numbers).
 
-Also fixed afterwards: the app header in `index.html`, which read “50 Verified Studies”, now says which discoveries were audited. Noticed and not changed: the text of card #50 in `app.js` still says “50 Verified Studies”; #50 is unaudited.
+Also fixed afterwards: the app header in `index.html`, which read “50 Verified Studies”, now says which discoveries were audited. Noticed and not changed: the text of card #50 in `app.js` still said “50 Verified Studies” when this was written; the #50 audit has since replaced that card text.
 
 ## Added later: #26
 
@@ -133,7 +200,7 @@ This file scores #01–#25 only, and its totals above are unchanged. #26 was aud
 python3 -B errata/discovery_checks.py
 ```
 
-It printed “All discovery checks hold” (exit 0) on 2026-12-01 at `c77442e`. It tests the audit’s findings, not the scoring above.
+It printed “All discovery checks hold” (exit 0) on 2026-12-01 at `c77442e`. It tests the audit’s findings, not the scoring above. Rerun on 2026-12-03 on the #26–#50 branch (audit tip `59d06b0` plus the untracking commit): “All discovery checks hold” (exit 0).
 
 ## Added later: #31
 

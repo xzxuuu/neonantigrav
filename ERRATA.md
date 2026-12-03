@@ -2136,6 +2136,7 @@ E1–E3, E8, E14 and E15 already cover the radix collapse, the C++ “census”,
 
 ## Still open
 
+- **Pre-audit text still shown (found 2026-12-03):** the `decoupling` field of cards #38–#42 and #44–#49 in `app.js` is unchanged from before the audit, some other later cards and explorer bodies keep original claims, and the README paper table still says `114×` (`errata/DISCOVERY_AUDIT_SUMMARY.md`, “Review of the #26–#50 audits”).
 - **Short training budgets:** #24's DeltaNet arm had simply not learned in 480 steps (E598). Other recall comparisons at a few hundred steps may have the same fault (not checked).
 - **Minor:** `app.js` has no `hashchange` listener; literal Markdown bold remains in two `.tex` files; `serve.py` also serves `.git`.
 - **Verification does not test correctness.** `verify_paper_numbers.py` checks that selected strings appear somewhere in a `.tex` file; edited results still pass. The Centennial seal covers five fields of `data/labs.json` and the bytes of `proofs/*.py`, not labs, research or papers, and the script never compares against an expected value. 55 of the 102 proof scripts contain no assertion.
