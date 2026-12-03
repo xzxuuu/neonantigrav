@@ -103,7 +103,7 @@ def make_fig1():
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=7.4)
 
     # Inset: exact 3D projection of the backprop-discovered 12-vertex, 30-edge Golden Icosahedron!
-    ax_in = ax2.inset_axes([0.70, 0.56, 0.29, 0.42])
+    ax_in = ax2.inset_axes([0.70, 0.50, 0.29, 0.42])
     ax_in.set_facecolor("#F8FAFC")
     solid = a5p["solid_3d"]
     verts = np.array(solid["vertices"])
@@ -153,7 +153,8 @@ def make_fig2():
     ax1.set_xticklabels([f"$t={t}$" for t in xs])
     ax1.set_xlabel("Prefix Step $t$ on Non-Abelian $S_4$ ($g_1 \\cdots g_t$)")
     ax1.set_ylabel("Test Accuracy (%) (2 Seeds)")
-    ax1.set_ylim(-4, 108)
+    ax1.set_ylim(-48, 108)
+    ax1.set_yticks(range(0, 101, 20))
     ax1.set_title("(a) $S_4$ prefixes, saved 2 seeds")
     ax1.legend(loc="lower left", frameon=True, framealpha=0.94, fontsize=7.2)
 
@@ -357,7 +358,7 @@ def make_fig6():
         ys = [m1[k]["by_M"][M]["mean_acc"] for M in ms]
         ax1.plot(x, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=5.0, linewidth=lw)
     ax1.annotate("99.9% @ M=8 · 99.3% @ M=12\n(512 state numbers)",
-                 xy=(2.0, 99.29), xytext=(0.48, 86.0),
+                 xy=(2.0, 99.29), xytext=(0.48, 106.0),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_TEAL)
     ax1.annotate("DeltaNet 4×8: not yet learned\nat 480 steps", xy=(1.0, 18.42), xytext=(0.12, 51.0),
@@ -367,7 +368,7 @@ def make_fig6():
     ax1.set_xticklabels(["$M=4$ pairs", "$M=8$ pairs", "$M=12$ pairs"])
     ax1.set_xlabel("MQAR Key–Value Pairs $M$ (no attention, 480 steps, 2 seeds)")
     ax1.set_ylabel("0%-KV Associative Recall (%)")
-    ax1.set_ylim(-4, 112)
+    ax1.set_ylim(-4, 120)
     ax1.set_title("(a) Recall by block size (state grows with $k$)")
     ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.44), frameon=True, framealpha=0.95, fontsize=6.4, ncol=1)
 
