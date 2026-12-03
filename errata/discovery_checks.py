@@ -4158,6 +4158,79 @@ def d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_
     print("[E783] A2 Monte Carlo is -3.30% against the quoted -3.77% (theory); D4 -8.08% against the docstring's -8.06%")
 
 
+def d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cherry_pick_gff_slope_timing_and_bytes():
+    """E784-E792: the 45.6-point gain is over an unwrapped sum; wrapped sum, nearest-library map; Schramm +-0.0002 is two of five rows; Aztec exact; GFF slope; timing; bytes."""
+    root = ROOT
+    import numpy as np
+
+    ch = json.loads((root / "errata" / "d46_rerun_chern.json").read_text())
+    cl = json.loads((root / "errata" / "d46_rerun_clean.json").read_text())
+    az = json.loads((root / "errata" / "d46_rerun_aztec.json").read_text())
+    cp = json.loads((root / "errata" / "d46_rerun_cpp.json").read_text())
+    sv = json.loads((root / "research" / "topo_chern_arctic_data.json").read_text())
+    src = (root / "research" / "topo_chern_arctic_discovery.py").read_text()
+    cpp = (root / "research" / "topo_chern_arctic_cpu.cpp").read_text()
+    runs = ch["runs"]
+    assert [r["seed"] for r in runs] == list(range(46, 58))
+    # seed 46 reproduces the saved sweep
+    assert [(a["naive_acc"], a["tl1_acc"]) for a in runs[0]["sweep"]] == [(a["naive_acc"], a["tl1_acc"]) for a in sv["chern_disorder_sweep"]]
+    # E784: the spikes are added after the flux is wrapped, to a baseline that does not wrap
+    assert "F_noisy + v_sign * (2.0 * math.pi)" in src and "physical Wilson plaquette arg(W) wraps into (-pi, pi]" in src and "np.sum(F_meas, axis=1) / (2.0 * math.pi)" in src
+    def gap(f):
+        return ([min(f(r["sweep"][i]) for r in runs) * 100 for i in range(8)], [max(f(r["sweep"][i]) for r in runs) * 100 for i in range(8)])
+    lo, hi = gap(lambda x: x["wrapped_acc"] - x["naive_acc"])
+    assert lo[2] > 40 and hi[2] < 46 and max(x["gain_pts"] for r in runs for x in r["sweep"]) < 47.6 and min(max(x["gain_pts"] for x in r["sweep"]) for r in runs) > 45.0
+    lo, hi = gap(lambda x: x["tl1_acc"] - x["wrapped_div_acc"])
+    assert -0.7 < lo[1] and hi[1] < -0.1 and -0.2 < lo[2] and hi[2] < 0.8 and 3.7 < lo[3] and hi[3] < 7.3 and 8.0 < lo[4] and hi[4] < 10.6 and 5.9 < lo[5] and 3.2 < lo[6] and hi[7] < 4.3
+    assert max(hi) < 10.6 and all(r["sweep"][0]["tl1_acc"] == r["sweep"][0]["naive_acc"] == r["sweep"][0]["wrapped_div_acc"] == 1.0 for r in runs)
+    assert all(0.44 < t["thr"] < 0.55 for t in ch["thr"])
+    print("[E784] the 45.6 points are over an unwrapped sum (45.1-47.5 over 12 seeds); wrapping alone gives +43 points at sigma = 0.08; against the wrapped sum the net is -0.6..-0.2 / -0.1..+0.7 points at sigma 0.04 / 0.08 and at most +10.5 (sigma 0.22)")
+    # E785: nearest clean-library map beats the net at every noisy level, 84 of 84
+    nn = ch["nn"]
+    assert all(nn[k]["nn_all"][i] > runs[k]["sweep"][i]["tl1_acc"] for i in range(2, 8) for k in range(12)) and all(nn[k]["nn_masked"][i] >= runs[k]["sweep"][i]["tl1_acc"] for i in range(1, 8) for k in range(12))
+    assert min(nn[k]["nn_masked"][2] for k in range(12)) >= 0.9992 and max(runs[k]["sweep"][2]["tl1_acc"] for k in range(12)) < 0.984
+    print("[E785] nearest of the 90 clean maps (no learning): 99.9-100% at sigma 0.08 against the net's 97.6-98.3%, 79.8-81.6% against 67.0-69.3% at sigma 0.32; the net is below it at 84 of 84 (level, seed) pairs")
+    # E786: timing
+    ns = lambda k: [r["ns"][k] for r in cp["runs"]]
+    assert len(cp["runs"]) == 7 and all(r["parity"]["tl1"] == r["parity"]["plain"] == r["parity"]["n"] == 20000 for r in cp["runs"]) and all(r["parity"]["fp32scalar"] == 19937 for r in cp["runs"])
+    assert 505 < min(ns("tl1_all")) and max(ns("tl1_all")) < 520 and 450 < min(ns("tl1_2000")) and max(ns("tl1_2000")) < 485 and 340 < min(ns("tl1_1")) and max(ns("tl1_1")) < 355
+    assert 5200 < min(ns("fp32_scalar")) and max(ns("fp32_scalar")) < 5300 and 575 < min(ns("fp32_fast")) and max(ns("fp32_fast")) < 700 and 11600 < min(ns("plain_int8")) and max(ns("plain_int8")) < 11900
+    assert abs(sv["cpp_benchmark"]["tl1_ns"] - 526.54) < 1e-9 and sv["cpp_benchmark"]["chern_speedup"] == 10.11
+    print("[E786] 20,000/20,000 equal (numpy copy, NEON, plain C++ loop); TL1 511-514 ns (456-479 over 2,000 maps, 342-351 for one repeated map); FP32 scalar 5.25-5.28 us (the 10.1x), vectorized 579-697 ns (1.13-1.36x); a plain scalar int8 loop 11.6-11.8 us; the float copy of the net agrees on 19,937 of 20,000")
+    # E787: bytes
+    b = cp["runs"][0]["bytes"]
+    assert b == dict(l1=4096, l2=1024, head=48, biases=524, counted=5692, int8_weights=20672) and sv["cpp_benchmark"]["tl1_bytes"] == 5692 and sv["cpp_benchmark"]["fp32_bytes"] == 83212 and abs(83212 / 5692 - 14.62) < 0.01
+    assert (256 * 64 + 64 * 64 + 64 * 3 + 131) * 4 == 83212 and abs(sv["chern_ternary_sparsity"] - 0.3826) < 1e-9
+    print("[E787] 5,692 B = 4,096 + 1,024 + 48 + 524 biases (omits the three 4-byte multipliers); the 83,212 B 'FP32' is the same ternary net in float, int8 weights 20,672 B (3.6x)")
+    # E788: Schramm
+    ex = {k["kappa"]: k["schramm_exact"] for k in cl[0]["sle"]}
+    dev = {kk: [abs(r["sle"][i]["schramm_emp"] - r["sle"][i]["schramm_exact"]) for r in cl] for i, kk in enumerate(ex)}
+    s0 = [abs(k["schramm_emp"] - k["schramm_exact"]) for k in sv["sle_scaling"]]
+    assert s0[0] < 0.00021 and s0[4] < 0.00021 and min(s0[1:4]) > 0.012
+    assert max(dev[3.0]) > 0.02 and max(dev[4.0]) > 0.035 and min(dev[3.0]) > 0.015 and min(dev[4.0]) > 0.012
+    assert all(0.4978 <= r["ginibre"]["mean_r2"] <= 0.505 for r in cl) and sv["ginibre"]["mean_r2"] == 0.5029
+    assert all(k["loewner_emp_dim"] < k["beffara_exact"] - 0.09 for k in sv["sle_scaling"]) and "matching Beffara" in src
+    print("[E788] Schramm P_left error 0.0002 only for kappa = 2 and 6; kappa = 8/3, 3, 4 are off by 0.013, 0.022, 0.019 (all six seeds: kappa 3 by 0.015-0.025, kappa 4 by 0.012-0.038); box dimensions 1.15-1.27 against Beffara's 1.25-1.75; Ginibre E|z|^2 0.498-0.505")
+    # E789: SSH
+    lo = [min(r["ssh"][i]["edge_6site_loc"] for r in cl) for i in range(5)]; hi = [max(r["ssh"][i]["edge_6site_loc"] for r in cl) for i in range(5)]
+    assert lo[0] == hi[0] == 0.9706 and 0.90 < lo[4] and hi[4] <= 0.9418 and sv["ssh_phononic_disorder"][4]["edge_6site_loc"] == 0.9418
+    print("[E789] SSH 6-site edge weight 97.1% -> 90.4-94.2% at W = 0.55 over six disorder draws (saved 94.2% is the highest); no trivial-phase control in the script")
+    # E790: Aztec sampler exact; GFF
+    for c in az["counts"]:
+        assert c["distinct"] == c["expected"] == 2 ** (c["N"] * (c["N"] + 1) // 2) and c["bad_cells"] == 0 and c["chi2"] < c["dof"] + 5 * (2 * c["dof"]) ** 0.5
+    assert all(g["badcov"] == 0 for g in az["gff"]) and len(az["gff"]) == 12
+    def fit(c, lo_, hi_):
+        dx = np.arange(lo_, hi_ + 1, dtype=float); y = np.array(c[lo_ - 1:hi_]); sl, ic = np.polyfit(np.log(dx), y, 1)
+        return sl, 1 - ((y - (ic + sl * np.log(dx))) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+    C = np.array([g["cov"] for g in az["gff"]]); per = [fit(c, 1, 20) for c in C]; pooled = fit(C.mean(0), 1, 20)
+    assert -0.0518 < pooled[0] < -0.0515 and -0.055 < min(p[0] for p in per) and max(p[0] for p in per) < -0.047 and min(p[1] for p in per) > 0.985
+    assert -0.0507 > pooled[0] and abs(pooled[0] / -0.05066 - 1) < 0.03 and abs(sv["cpp_benchmark"]["gff_log_slope"] - (-0.04975)) < 1e-9 and "R_arc = AZ_N / std::sqrt(2.0)" in cpp
+    print("[E790] the Propp shuffler is exactly uniform at N = 2, 3, 4 (8, 64, 1,024 tilings, chi2 in range, every Aztec cell covered); N = 64 GFF slope over 12 x 4,000 tilings -0.0517 (2% from Kenyon's -0.05066; per seed -0.047..-0.055, R2 0.987-0.997; saved -0.04975 is one 1,000-tiling draw)")
+    # E791: card/typed
+    assert "5.7 KB" in src and "~200 ns/map" in src and "N=64, 200 tilings" in src and "25% missing" in src and "0.20 if sigma_flux > 0" in src
+    print("[E791] docstring says ~200 ns/map, 200 tilings, 25% missing plaquettes, 5.7 KB; the code does 20% dropout (0 at sigma = 0), 1,000 tilings, 5.56 KiB, 512 ns")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4206,4 +4279,5 @@ if __name__ == "__main__":
     d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_scope_timing_and_bytes()
     d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding_assumed_constraint_constants_and_timing()
     d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_the_clue_timing_and_bytes()
+    d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cherry_pick_gff_slope_timing_and_bytes()
     print("\nAll discovery checks hold.")
