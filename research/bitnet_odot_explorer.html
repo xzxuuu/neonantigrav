@@ -125,7 +125,6 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>8× length: 2.509 bpc (FP32 L3 2.767; L3 2.357 vs 2.519 at T=128)</li><li>S₄: all arms at chance (4.17%) on 6 seeds</li><li>2-Bit NEON: 938 KB packed (4.10M untrained), 10.0k–36.7k tok/s</li></ul>
 <div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
@@ -198,14 +197,14 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table B — Bare-Metal 1-Core C++17 NEON 2-Bit Packed Ternary Engine Telemetry</div>
-        <div class="card-sub">Strict 1 thread · Zero external BLAS · Exact PyTorch parity verified</div>
+        <div class="card-sub">Strict 1 thread · Zero external BLAS · PyTorch parity cosine 0.99994 (untrained), 0.999997 (trained)</div>
       </div>
       <div style="overflow-x:auto;"><table id="tblNeon"></table></div>
     </div>
   </div>
 
   <div class="footer">
-    <span>Verified Data: <code>research/bitnet_odot_data.json</code> · C++ 2-Bit Engine: <code>research/bitnet_odot_cpu.cpp</code> · Script: <code>research/bitnet_odot_discovery.py</code></span>
+    <span>Data: <code>research/bitnet_odot_data.json</code> · C++ 2-Bit Engine: <code>research/bitnet_odot_cpu.cpp</code> · Script: <code>research/bitnet_odot_discovery.py</code></span>
     <span>NeonAntigrav Observatory ⊙ · 34 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -310,7 +309,7 @@ function drawC2() {
   ctx.fillStyle = 'rgba(52,211,153,0.08)';
   ctx.fillRect(pad.l, pad.t + ph * 0.48, pw * 0.34, ph * 0.52);
   ctx.fillStyle = '#34d399'; ctx.font = 'bold 9.8px ui-monospace, monospace'; ctx.textAlign = 'left';
-  ctx.fillText('← PARETO OPTIMAL', pad.l + 6, h - pad.b - 10);
+  ctx.fillText('← smaller and lower bpc', pad.l + 6, h - pad.b - 10);
 
   const pts = [
     { key: 'FP32 Llama-3 (100% KV)', lbl: 'FP32 Llama-3', c: '#fb7185', dx: -10, dy: -12, align: 'right' },
@@ -397,9 +396,9 @@ function drawC4() {
       { lbl: '6L FP32', sub: '15.0 MB', val: n6.fp32_block_kb, color: '#fb7185' },
       { lbl: '6L INT8', sub: '3.75 MB', val: n6.int8_block_kb, color: '#a78bfa' },
       { lbl: '6L 2-Bit', sub: 'BitNet-⊙ RAM', val: n6.packed_2bit_block_kb, color: '#38bdf8' },
-      { lbl: '6L LZMA', sub: 'On Disk!', val: n6.lzma_block_kb, color: '#34d399' },
+      { lbl: '6L LZMA', sub: 'On disk', val: n6.lzma_block_kb, color: '#34d399' },
       { lbl: '4L 2-Bit', sub: 'BitNet-⊙ RAM', val: n4.packed_2bit_block_kb, color: '#fbbf24' },
-      { lbl: '4L LZMA', sub: 'On Disk!', val: n4.lzma_block_kb, color: '#10b981' },
+      { lbl: '4L LZMA', sub: 'On disk', val: n4.lzma_block_kb, color: '#10b981' },
     ];
     const yMax = 17000;
     drawGrid(ctx, w, h, pad, 0, yMax, v => v >= 1000 ? (v/1000).toFixed(0) + 'MB' : v.toFixed(0) + 'K');
@@ -446,7 +445,7 @@ function drawC4() {
 function renderTables() {
   const m1 = DATA.module1_enwik8_8x;
   const rowsA = Object.entries(m1).map(([k, v]) => ({
-    name: k, b128: v.extrap_bpc['128'].toFixed(4), b512: v.extrap_bpc['512'].toFixed(4),
+    name: k.replace('(5 Zeros!)', '(0% KV)'), b128: v.extrap_bpc['128'].toFixed(4), b512: v.extrap_bpc['512'].toFixed(4),
     b1k: v.extrap_bpc['1024'].toFixed(4), d: (v.drift_8x >= 0 ? '+' : '') + v.drift_8x.toFixed(4),
     kb: v.weights.lzma_block_kb.toFixed(1) + ' KB', bpw: v.weights.shannon_bpw.toFixed(2),
     hi: k.includes('BitNet-⊙'),

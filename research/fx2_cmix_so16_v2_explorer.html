@@ -126,13 +126,12 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>100KB Warm: 2.1721 bpc, ahead of Llama-3 on 3/3 slices at 2 seeds (lzma primed 2.349)</li><li>Online ΔW_fw: −0.061 bpc net alone, 0.004–0.016 on the coded output (0 B, +19–30% decode time)</li><li>Decode 41–49 KiB/s: 5.9–6.7 h scaled to 1 GB (not run); 1.78 MB with weights; 6/6 SHA-256 all bytes</li></ul>
 <div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. v1 vs. v2 Official enwik8 Compression Sweep (SO(16) Beats Llama-3 on ALL 3 Slices!)</div>
+          <div class="card-title">1. v1 vs. v2 Official enwik8 Compression Sweep (SO(16) vs a Small Llama-3 on 3 Slices)</div>
           <div class="card-sub">Lower bpc is better · Pure SO(16) uses 18% fewer params &amp; 378 KB smaller INT8 weights than Llama-3</div>
         </div>
         <div class="controls">
@@ -149,7 +148,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. Bare-Metal C++ NEON Online Fast-Weight Gain (ΔW_head, 0 Extra Archive Bytes!)</div>
-          <div class="card-sub">Normalized-LMS 1-byte convex update beats D#31 AdamW overshoot &amp; grows with stream length</div>
+          <div class="card-sub">Normalized-LMS readout update: large on the net alone, 0.004–0.016 bpc on the coded output, +19–30% decode time</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC2Standalone">Standalone Neural bpc</button>
@@ -177,11 +176,11 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Evolution Across Discoveries #27 → #31 → #32 (50 KB Held-Out Official enwik8)</div>
-          <div class="card-sub">From 3.223 bpc gzip → 2.584 D#27 standalone → 2.216 D#31 v1 → 2.202 cold / 2.172 warm D#32 v2!</div>
+          <div class="card-title">4. Discoveries #27 → #31 → #32 (50 KB Held-Out Official enwik8)</div>
+          <div class="card-sub">Classical bars are cold-start (lzma primed with the training text: 2.358). The warm bar codes different bytes with warm-up</div>
         </div>
         <div class="controls">
-          <span class="pill active" style="cursor:default;">Honest 1.9MB Data Ceiling</span>
+          <span class="pill active" style="cursor:default;">1.9 MB training text</span>
         </div>
       </div>
       <canvas id="c4"></canvas>
@@ -193,7 +192,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table A — Discovery #32 Exact Lossless Compression Results (Official enwik8)</div>
-        <div class="card-sub">Bits per character (bpc) · All C++17 NEON runs cryptographically SHA-256 verified</div>
+        <div class="card-sub">Bits per character (bpc) · C++17 NEON round trips checked by SHA-256 · weights not counted in bpc</div>
       </div>
       <div style="overflow-x:auto;"><table id="tblMain"></table></div>
     </div>
@@ -208,7 +207,7 @@
   </div>
 
   <div class="footer">
-    <span>Verified Data: <code>research/fx2_cmix_so16_v2_data.json</code> · C++ v2 Codec: <code>research/fx2_cmix_so16_v2_codec.cpp</code> · Driver: <code>research/fx2_cmix_so16_v2_discovery.py</code></span>
+    <span>Data: <code>research/fx2_cmix_so16_v2_data.json</code> · C++ v2 Codec: <code>research/fx2_cmix_so16_v2_codec.cpp</code> · Driver: <code>research/fx2_cmix_so16_v2_discovery.py</code></span>
     <span>NeonAntigrav Observatory ⊙ · 32 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -321,7 +320,7 @@ function drawC2() {
   });
   document.getElementById('leg2').innerHTML = `
     <span><span class="dot" style="background:#38bdf8"></span>Static INT8 NEON</span>
-    <span><span class="dot" style="background:#34d399"></span>+ Online C++ Fast-Weight ΔW_head (0 extra archive bytes, strictly convex!)</span>
+    <span><span class="dot" style="background:#34d399"></span>+ Online C++ Fast-Weight ΔW_head (0 extra archive bytes)</span>
   `;
 }
 
@@ -386,7 +385,7 @@ function drawC4() {
   ctx.save(); ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(pad.l, y2); ctx.lineTo(w - pad.r, y2); ctx.stroke();
   ctx.fillStyle = '#fbbf24'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
-  ctx.fillText('2.00 bpc Frontier (needs >1.9 MB training data)', pad.l + 6, y2 - 6);
+  ctx.fillText('2.00 bpc', pad.l + 6, y2 - 6);
   ctx.restore();
 
   ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.6;
@@ -441,7 +440,7 @@ function renderTables() {
 function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
-    <strong>BARE-METAL ONLINE FAST-WEIGHT NEON (6/6 BLIND SHA-256 PASS, every decoded byte compared):</strong>
+    <strong>ONLINE FAST-WEIGHT READOUT (6/6 SHA-256 ROUND TRIPS, every decoded byte compared):</strong>
     Our C++17 ARM64 NEON <code>ΔW_head</code> fast-weight readout delivers <strong>−0.0421 bpc</strong> (50 KB) to <strong>−0.0607 bpc</strong> (100 KB)
     of online gain of the standalone net (0.004–0.016 bpc on the coded output) at <strong>0 extra archive bytes</strong>, pushing <code>fx2-cmix-SO16 v2</code> to <strong>${h.warm100_v2_so16_online_fw_bpc} bpc</strong>
     (100 KB warm) &amp; <strong>${h.cold50_v2_so16_online_fw_bpc} bpc</strong> (50 KB cold) — ahead of <code>Llama-3</code> on <strong>all 3 slices</strong> with 18% fewer params,
@@ -453,8 +452,8 @@ function renderAll() {
     { val: `${h.cold50_v2_so16_online_fw_bpc} bpc`, cls: 'cyan', lbl: '50KB Cold (−0.727 vs cold bzip2; −0.156 vs primed lzma)' },
     { val: '−0.061 bpc', cls: 'amber', lbl: 'Online ΔW_fw, net alone (0 B; coded output 0.004–0.016)' },
     { val: `${h.online_fw_enwik9_hrs} h`, cls: 'violet', lbl: '1-Core enwik9 (scaled from 100 KB, not run)' },
-    { val: '3 / 3 Wins', cls: '', lbl: 'Ahead of Llama-3 on all slices, 2 seeds (−18% P)' },
-    { val: '6/6 PASS', cls: 'cyan', lbl: 'Cryptographic SHA-256 Verified' },
+    { val: '3 / 3', cls: '', lbl: 'Ahead of Llama-3 on all slices, 2 seeds (−18% P)' },
+    { val: '6/6 PASS', cls: 'cyan', lbl: 'SHA-256 round trips' },
   ];
   document.getElementById('kpiRow').innerHTML = kpis.map(k =>
     `<div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`

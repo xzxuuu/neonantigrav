@@ -166,18 +166,17 @@
     </section>
 
     <ul style="margin:12px 0;padding-left:20px"><li>Bit-word tree: 100% is an identity (xor + ctz, 0.71 ns); float64 Poincaré fails too from D=20</li><li>Heegner 100K census: 9 / 30,392 (70–71 ms) · j err 2.5e−41 (textbook, reproduced)</li><li>Modular-⊙ 97.8–99.0% at σ=0.24; 50% is a fixed rule (likelihood ratio 90–92%, nearest template 99.8–100%)</li></ul>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
     <section class="grid2">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title" id="t1">1. Exact Integer SL(2,ℤ) Hyperbolic Tree vs FP32 Poincaré Collapse</h2>
+          <h2 class="card-title" id="t1">1. Integer SL(2,ℤ) Tree vs Poincaré Coordinates</h2>
           <div class="toggles">
             <button class="btn active" id="b1Hyp">Hyperbolic Depth</button>
             <button class="btn" id="b1Psi">Riemann ψ(x)</button>
           </div>
         </div>
-        <p class="card-sub" id="s1">Sibling-vs-cousin exact retrieval across tree depth D=4&rarr;60 (2<sup>60</sup> = 1.15&times;10<sup>18</sup> leaves): FP32 saturates at D=16 while 16 B SL(2,ℤ) stays 100.0%.</p>
+        <p class="card-sub" id="s1">Sibling-vs-cousin exact retrieval across tree depth D=4&rarr;60 (2<sup>60</sup> = 1.15&times;10<sup>18</sup> leaves): FP32 saturates at D=16 (float64 too, from D=20). The 100% is an identity on the bits handed to it (xor + count-trailing-zeros).</p>
         <canvas id="c1"></canvas>
       </div>
 
@@ -197,7 +196,7 @@
         <div class="card-head">
           <h2 class="card-title">3. Zero-Float 1.58b TL1 Modular-⊙ vs Classical Tests Under Noise</h2>
         </div>
-        <p class="card-sub">4,000 blind curves/pt (80 unseen Non-CM curves vs 9 Heegner CM fields + 25% missing primes): 2.54 KB Modular-⊙ holds 99.0% when classical tests hit 50% coin-flip.</p>
+        <p class="card-sub">4,000 blind curves/pt (80 unseen Non-CM curves vs 9 Heegner CM fields + 25% missing primes): 2.54 KB Modular-⊙ holds 99.0% at σ=0.24. The 50% is a fixed-threshold rule: a likelihood ratio gets 90–92% there and a nearest-template rule 99.8–100%.</p>
         <canvas id="c3"></canvas>
       </div>
 
@@ -205,7 +204,7 @@
         <div class="card-head">
           <h2 class="card-title">4. Bare-Metal 1-Core C++17 ARM64 NEON Multi-Engine Throughput</h2>
         </div>
-        <p class="card-sub">All four zero-float/integer engines compiled with clang++ -O3 -std=c++17 -mcpu=native on 1 Apple M4 core (2,000/2,000 bit-exact).</p>
+        <p class="card-sub">Engines compiled with clang++ -O3 -std=c++17 -mcpu=native on 1 Apple M4 core (classifier 2,000/2,000 equal to numpy and a C++ loop). Classifier time is 0.88–1.05× vectorized FP32; 4.69× was against a scalar loop.</p>
         <canvas id="c4"></canvas>
       </div>
     </section>
@@ -213,11 +212,11 @@
     <section class="tables">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Table A · Blind CM vs Sato–Tate Classification (4,000 curves/pt, 25% missing)</h2>
+          <h2 class="card-title">Table A · CM vs Sato–Tate Classification (4,000 curves/pt, 25% missing)</h2>
         </div>
         <table>
           <thead>
-            <tr><th>Noise &sigma;</th><th>Zero-Spike</th><th>M<sub>4</sub> Moment</th><th>1.58b Modular-⊙</th><th>Gain</th></tr>
+            <tr><th>Noise &sigma;</th><th>Zero-Spike (fixed rule)</th><th>M<sub>4</sub> Moment</th><th>1.58b Modular-⊙</th><th>Gain</th></tr>
           </thead>
           <tbody id="tbMod"></tbody>
         </table>
@@ -225,7 +224,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Table B · Exact Arithmetic &amp; Spectral Invariants (Labs #01, #05, #44, #53, #92)</h2>
+          <h2 class="card-title">Table B · Arithmetic &amp; Spectral Checks (Labs #01, #05, #44, #53, #92)</h2>
         </div>
         <table>
           <thead>
@@ -237,7 +236,7 @@
     </section>
 
     <div class="foot">
-      Discovery #47 · <code>research/modular_heegner_discovery.py</code> &amp; <code>research/modular_heegner_cpu.cpp</code> · 100% Local Apple M4 ($0 Cloud Spend) · 63/100 Observatory Labs Cited
+      Discovery #47 · <code>research/modular_heegner_discovery.py</code> &amp; <code>research/modular_heegner_cpu.cpp</code> · Local Apple M4 · 63/100 Observatory Labs Cited
     </div>
   </div>
 
@@ -509,7 +508,7 @@
         ctx.fillText(p.s.toFixed(2), x, h - pad.b + 16);
       });
       ctx.fillStyle = em; ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
-      ctx.fillText('+49.0 pts @ σ=0.24 (99.0% vs 50.0%)', pad.l + pw * 0.62, yOf(75));
+      ctx.fillText('99.0% vs a fixed rule (50.0%) @ σ=0.24', pad.l + pw * 0.62, yOf(75));
 
       ctx.fillStyle = em; ctx.fillRect(w - 275, 10, 12, 3);
       ctx.fillStyle = text; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
@@ -528,8 +527,8 @@
       const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
       const text = css('--text'), muted = css('--muted'), grid = css('--border');
       const items = [
-        { label: 'Modular-⊙ 1.58b TL1', sub: '2.54 KB · 3.83M/s', val: 261.23, max: 1350, txt: '261.2 ns (4.69×)', col: css('--emerald') },
-        { label: 'FP32 Baseline', sub: '33.0 KB · 0.82M/s', val: 1226.15, max: 1350, txt: '1,226 ns (1.0×)', col: css('--rose') },
+        { label: 'Modular-⊙ 1.58b TL1', sub: '2.54 KB · 3.83M/s', val: 261.23, max: 1350, txt: '261.2 ns', col: css('--emerald') },
+        { label: 'FP32 (scalar loop)', sub: '33.0 KB · 0.82M/s', val: 1226.15, max: 1350, txt: '1,226 ns', col: css('--rose') },
         { label: 'SL(2,ℤ) Hyperbolic', sub: '16 B · D=60 exact', val: 110, max: 1350, txt: '0.712 ns (1.40B/s)', col: css('--cyan') },
         { label: 'Heegner 100K Census', sub: '30,392 fields (9 h=1)', val: 712, max: 1350, txt: '71.2 ms total', col: css('--gold') },
       ];
@@ -549,7 +548,7 @@
         ctx.fillText(it.txt, pad.l + bw + 8, y + bh / 2 + 5);
       });
       ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · 2,000/2,000 Bit-Exact', w / 2, h - 10);
+      ctx.fillText('Single-Core Apple M4 C++17 (-O3 -mcpu=native) · one run', w / 2, h - 10);
     }
 
     function fillTables() {
@@ -567,7 +566,7 @@
           <td>${r.name}</td>
           <td class="${r.cls}">${r.val}</td>
           <td>${r.ex}</td>
-          <td class="good">EXACT ✓</td>
+          <td class="good">reproduced</td>
         </tr>`).join('');
     }
 
@@ -577,8 +576,8 @@
       mode1 = 'hyp';
       document.getElementById('b1Hyp').classList.add('active');
       document.getElementById('b1Psi').classList.remove('active');
-      document.getElementById('t1').textContent = '1. Exact Integer SL(2,ℤ) Hyperbolic Tree vs FP32 Poincaré Collapse';
-      document.getElementById('s1').textContent = 'Sibling-vs-cousin exact retrieval across tree depth D=4→60 (2^60 = 1.15×10^18 leaves): FP32 saturates at D=16 while 16 B SL(2,ℤ) stays 100.0%.';
+      document.getElementById('t1').textContent = '1. Integer SL(2,ℤ) Tree vs Poincaré Coordinates';
+      document.getElementById('s1').textContent = 'Sibling-vs-cousin exact retrieval across tree depth D=4→60 (2^60 = 1.15×10^18 leaves): FP32 saturates at D=16 (float64 too, from D=20). The 100% is an identity on the bits handed to it (xor + count-trailing-zeros).';
       drawC1();
     };
     document.getElementById('b1Psi').onclick = () => {

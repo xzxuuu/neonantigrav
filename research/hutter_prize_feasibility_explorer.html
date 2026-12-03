@@ -137,7 +137,6 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>2.584 bpc online on a 50 KB slice (offline 2.597; primed lzma 2.358)</li><li>0.837 ms/token SO(16) vs 3.04 ms Llama-3 at 8K (3.63×; 1.2× at T=128)</li><li>State 12–24 KB vs 96 MB KV (weights ~16–20 MB not counted)</li></ul>
 <div hidden id="kpiStrip"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <!-- CANVAS 1: Exact Lossless Arithmetic Compression on 50KB enwik8 -->
@@ -187,7 +186,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Weight-Counted Hutter Pareto Curve: LZMA Weights vs. Lossless bpc</div>
-          <div class="card-sub">Lower-left = ideal (smaller weights + better compression): SO(16) &amp; SO(8) strictly dominate Llama-3 across every width!</div>
+          <div class="card-sub">Lower-left is better. Toy scale, one seed, Llama-3 scored in 128-token chunks; weights are not counted in the bpc figures</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c3="int8">INT8 Weights</button>
@@ -207,14 +206,14 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Honest Hutter Prize enwik9 (1 GB) Score Ladder vs. 2026 Record</div>
-          <div class="card-sub">Total Size = Stream + Compressed Weights: the 46M figures apply #26's WikiText-103 loss to enwik9 (withdrawn as a projection, E626)</div>
+          <div class="card-title">4. enwik9 (1 GB) Totals: Extrapolations from a 50 KB Slice vs. the Record</div>
+          <div class="card-sub">Not run on enwik9. The 46M bars that applied #26's WikiText-103 loss to enwik9 are removed (withdrawn, E626)</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
       <div class="legend">
         <span><span class="dot" style="background:#fbbf24"></span>2026 Record: fx2-cmix-T (100.4 MB)</span>
-        <span><span class="dot" style="background:#34d399"></span>Our SO(16) Scaling Ladder</span>
+        <span><span class="dot" style="background:#34d399"></span>SO(16), this run</span>
         <span><span class="dot" style="background:#fb7185"></span>Llama-3 / Classical</span>
       </div>
     </div>
@@ -223,8 +222,8 @@
   <div class="card">
     <div class="card-head">
       <div>
-        <div class="card-title">Complete Verified Discovery #27 Telemetry (SHA-256 Lossless Round-Trip + 1-Core CPU)</div>
-        <div class="card-sub">Loaded live from <code>research/hutter_prize_feasibility_data.json</code> (zero synthetic values)</div>
+        <div class="card-title">Discovery #27 Run Data (SHA check covers the first 500 INT8 tokens only)</div>
+        <div class="card-sub">Loaded live from <code>research/hutter_prize_feasibility_data.json</code></div>
       </div>
     </div>
     <div style="overflow-x:auto;">
@@ -233,7 +232,7 @@
   </div>
 
   <div class="footer">
-    <span>NeonAntigrav Research Observatory ⊙ · Discovery #27 · SHA-256 Lossless Verified: <code>e77dc6af6eb79923</code></span>
+    <span>NeonAntigrav Research Observatory ⊙ · Discovery #27 · SHA-256 of the first 500 tokens: <code>e77dc6af6eb79923</code></span>
     <span>Source: <code>research/hutter_prize_feasibility_discovery.py</code> · <code>research/hutter_prize_feasibility_data.json</code></span>
   </div>
 </div>
@@ -279,11 +278,11 @@ function renderKPIs() {
   const p = DATA.module2_single_core_cpu.enwik9_projection;
   const items = [
     { v: h.so16_online8_bpc.toFixed(4), cls: '', l: 'Pure SO(16) Lossless bpc (Online INT8)' },
-    { v: '4/4 SHA', cls: 'amber', l: 'Blind 1-Core CPU Decode Verified!' },
-    { v: `${Math.round(p.so16_hours_1core_fp32)} hr`, cls: 'cyan', l: 'SO(16) 1-Core enwik9 (1,195 tok/s)' },
-    { v: `${h.cpu_1core_so16_vs_l3_8k.toFixed(2)}×`, cls: '', l: 'Faster than Llama-3 on 1 CPU @ 8K' },
-    { v: `${Math.round(p.kv_mem_ratio_8k_so8).toLocaleString()}×`, cls: 'violet', l: 'Less Memory (12 KB vs 96 MB KV)' },
-    { v: `${DATA.d26_46m_projection.pure_so16_46m_enwik9_est_mb} MB`, cls: 'cyan', l: 'SO(16)-46M enwik9 Est (vs 210 L3)' },
+    { v: '500', cls: 'amber', l: 'Tokens decoded in the SHA check (about 1.1 KB, INT8, no online step)' },
+    { v: '~107 hr', cls: 'cyan', l: 'SO(16) 1-core enwik9, extrapolated at 458M tokens (not run)' },
+    { v: `${h.cpu_1core_so16_vs_l3_8k.toFixed(2)}×`, cls: '', l: 'vs Llama-3 per token at 8K (1.2× at 128; untrained models)' },
+    { v: `${Math.round(p.kv_mem_ratio_8k_so8).toLocaleString()}×`, cls: 'violet', l: 'State vs KV cache (weights, 16–20 MB, not counted)' },
+    { v: '323.7 MB', cls: 'cyan', l: 'enwik9 extrapolation from this run (Llama-3 349.9)' },
   ];
   document.getElementById('kpiStrip').innerHTML = items.map(x =>
     `<div class="kpi"><div class="kpi-val ${x.cls}">${x.v}</div><div class="kpi-lbl">${x.l}</div></div>`
@@ -353,7 +352,7 @@ function renderC1() {
       ctx.textBaseline = 'middle';
     });
     ctx.fillStyle = '#cbd5e1'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
-    ctx.fillText('Blue=FP32 · Green=INT8 (FREE!) · Rose=INT4 (needs QAT)', pad.l + 4, pad.t + 8);
+    ctx.fillText('Blue=FP32 · Green=INT8 · Rose=INT4 (no QAT)', pad.l + 4, pad.t + 8);
   }
 }
 
@@ -400,7 +399,7 @@ function renderC2() {
     ctx.beginPath(); ctx.moveTo(pad.l, yH); ctx.lineTo(W - pad.r, yH); ctx.stroke();
     ctx.restore();
     ctx.fillStyle = '#fde68a'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
-    ctx.fillText('Hutter ~50h 1-core pace (1,200 tok/s)', pad.l + 6, yH - 10);
+    ctx.fillText('1,200 tok/s', pad.l + 6, yH - 10);
   } else {
     // Log10 memory plot (10 KB -> 100,000 KB)
     const yMin = 0.8, yMax = 5.3;
@@ -493,8 +492,6 @@ function renderC4() {
   const rows = [
     { lbl: 'fx2-cmix-T (Jul 2026)',   val: 100.4, col: '#fbbf24' },
     { lbl: 'Prize Target (<1% beat)', val: 99.4,  col: '#fde047' },
-    { lbl: 'SO(16)-46M (D#26 Est)',   val: p26.pure_so16_46m_enwik9_est_mb, col: '#34d399' },
-    { lbl: 'Llama-3-50M (D#26 Est)',  val: p26.llama3_50m_enwik9_est_mb,    col: '#fb7185' },
     { lbl: 'lzma -9 (2MB enwik8)',    val: +(1000 * DATA.corpus.classical_2m.lzma_9_bpc / 8).toFixed(1), col: '#94a3b8' },
     { lbl: 'SO(16) 771k (D#27)',      val: DATA.module1_lossless_enwik8['Pure Cartan-SO(16) (0% KV)'].proj_enwik9_total_mb, col: '#38bdf8' },
     { lbl: 'gzip -9 (2MB enwik8)',    val: +(1000 * DATA.corpus.classical_2m.gzip_9_bpc / 8).toFixed(1), col: '#64748b' },
@@ -537,7 +534,7 @@ function renderTable() {
     <thead>
       <tr>
         <th>Architecture (d=128, 4L, Official enwik8 50 KB Held-Out)</th>
-        <th>Params</th><th>LZMA INT8</th><th>FP32 bpc</th><th>INT8 Lossless</th><th>Online INT8</th><th>INT4 Lossless</th><th>SHA-256 Decode</th>
+        <th>Params</th><th>LZMA INT8</th><th>FP32 bpc</th><th>INT8 Lossless</th><th>Online INT8</th><th>INT4 Lossless</th><th>SHA-256 (first 500 tok)</th>
       </tr>
     </thead>
     <tbody>

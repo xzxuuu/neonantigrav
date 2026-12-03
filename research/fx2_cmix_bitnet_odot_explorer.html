@@ -152,14 +152,13 @@
       <div class="kpi-lbl">443 KB 1.85M @ 1.8717 bpc (FP32 L3 1.8728 has no online arm)</div>
     </div>
   </div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">1. Official 200 KB enwik8 Lossless Compression (bpc, lower = better)</div>
-          <div class="card-sub">SHA-256 d8714bbe393b07b4 · Both 1.58-bit models beat FP32 Llama-3 &amp; BitNet Llama-3!</div>
+          <div class="card-sub">SHA-256 d8714bbe393b07b4 · Classical bars are cold-start and weights are not counted in bpc</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC1Warm">10 MB Warm</button>
@@ -167,13 +166,13 @@
         </div>
       </div>
       <canvas id="c1"></canvas>
-      <div class="note" id="n1">Warm steady-state: 3.90M BitNet-⊙ (1.8382 bpc, 862 KB) beats FP32 Llama-3 (1.8728) &amp; BitNet-L3 (1.9073) — and 1.85M (1.8717 bpc, 443 KB) ALSO beats FP32 Llama-3!</div>
+      <div class="note" id="n1">Warm: 3.90M BitNet-⊙ 1.8382 against FP32 Llama-3 1.8728 and BitNet-L3 1.9073. The 1.85M model (1.8717) is ahead of FP32 Llama-3 only with the online readout</div>
     </div>
 
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">2. The 1.58-Bit Fast-Weight Recovery Law (Standalone Neural bpc)</div>
+          <div class="card-title">2. Online Readout Gain (Standalone Neural bpc)</div>
           <div class="card-sub">Zero-archive-byte ΔW_fw recovers 2.9–3.1× more net-alone bpc on ternary than on an INT8 net of another recipe (80.8% of that net gap; 63% of the coded gap)</div>
         </div>
         <div class="badge">Net alone · 0 extra bytes · +15% decode time</div>
@@ -186,7 +185,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Weight-Counted 1 GB enwik9 Pareto Frontier (MB vs 1-Core Decode Hours)</div>
-          <div class="card-sub">Bottom-left is optimal · Real bytes counted: stream + LZMA weights + fx dict + stripped LZMA binary</div>
+          <div class="card-sub">Bottom-left is better · projections from one 200 KB slice, not run on 1 GB · Real bytes counted: stream + LZMA weights + fx dict + stripped LZMA binary</div>
         </div>
         <div class="badge">230.7 MB in 9.33 h · 234.4 MB in 5.31 h</div>
       </div>
@@ -197,8 +196,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. Bare-Metal 1-Core ARM64 NEON Kernel Shootout &amp; Real Archive Budget</div>
-          <div class="card-sub">Apple M4 strict 1 thread · Zero external BLAS · TL1 uses ZERO hardware multipliers (vqtbl1q_s8)</div>
+          <div class="card-title">4. 1-Core ARM64 NEON Kernels &amp; Archive Budget</div>
+          <div class="card-sub">Apple M4 strict 1 thread · Zero external BLAS · TL1 block products use a lookup table (vqtbl1q_s8), no multiplies; the INT8 head and float norms/gates still multiply</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC4Speed">1-Core tok/s</button>
@@ -234,7 +233,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Table B — 1-Core ARM64 NEON Kernel Shootout &amp; Exact Disk Audit</div>
+        <div class="card-title">Table B — 1-Core ARM64 NEON Kernels &amp; Disk Sizes</div>
         <div class="card-sub">Real stripped binary: 102,016 B → 29,812 B LZMA-9 · fx-v2 dict: 8,308 B</div>
       </div>
       <table id="tblB">
@@ -254,7 +253,7 @@
   </div>
 
   <div class="foot">
-    <span>Verified ground truth: <code>research/fx2_cmix_bitnet_odot_data.json</code> · Bare-metal C++17: <code>research/fx2_cmix_bitnet_odot_codec.cpp</code></span>
+    <span>Data: <code>research/fx2_cmix_bitnet_odot_data.json</code> · Bare-metal C++17: <code>research/fx2_cmix_bitnet_odot_codec.cpp</code></span>
     <span>NeonAntigrav Observatory · 35 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -302,9 +301,9 @@ const D = {
     { name: "D#34 16-wt\n(4.10M)", val: 10002, col: "#fb7185" },
     { name: "D#35 SDOT2B\n(3.90M)", val: 16492, col: "#a78bfa" },
     { name: "D#30 INT8\nSDOT (4.1M)", val: 21788, col: "#38bdf8" },
-    { name: "D#35 TL1 ★\n3.90M (0-mul)", val: 22458, col: "#34d399" },
+    { name: "D#35 TL1\n3.90M", val: 22458, col: "#34d399" },
     { name: "D#35 SDOT2B\n(1.85M)", val: 33695, col: "#c084fc" },
-    { name: "D#35 TL1 ★\n1.85M (0-mul)", val: 45835, col: "#fbbf24" }
+    { name: "D#35 TL1\n1.85M", val: 45835, col: "#fbbf24" }
   ],
   overhead: [
     { name: "D#33 Llama-3\nINT8 (4.79M)", val: 4421, col: "#fb7185" },
@@ -368,7 +367,7 @@ function drawC1() {
   ctx.beginPath(); ctx.moveTo(x2, padT); ctx.lineTo(x2, h - padB); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "#fbbf24"; ctx.textAlign = "center";
-  ctx.fillText("2.0 bpc barrier", x2, 16);
+  ctx.fillText("2.0 bpc", x2, 16);
 
   const rowH = ph / items.length;
   items.forEach((it, i) => {
@@ -483,7 +482,7 @@ function drawC3() {
   ctx.stroke(); ctx.restore();
 
   ctx.fillStyle = "rgba(52,211,153,0.85)"; ctx.textAlign = "left";
-  ctx.fillText("↙ PARETO FRONTIER (Smaller & Faster)", padL + 8, toY(247));
+  ctx.fillText("↙ smaller and faster", padL + 8, toY(247));
 
   D.pareto.forEach(p => {
     const px = toX(p.hrs), py = toY(p.mb);

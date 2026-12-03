@@ -123,7 +123,6 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>8K passkey: 48/48 exact, 3:1 SO(16)+NoPE (seed 42; seed 1 also 100%); Llama-3 NoPE 75.0%, 89.6–91.7% on two more seeds</li><li>4K needle attention mass: 100% (best of 4 heads, one layer); Llama-3 NoPE 48.6% (86% on two more seeds)</li><li>enwik8 T=1,024: 2.37 vs 3.65 bpb (2.43× lower PPL than Llama-3); pure SO(16) 2.33; −0.947 is a T=128 gap</li></ul>
 <div hidden id="kpiStrip"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <!-- CANVAS 1: 32x Passkey Retrieval (T = 256 -> 8,192) -->
@@ -131,7 +130,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">1. Zero-Shot Passkey Retrieval Out to 32× (T = 256 → 8,192)</div>
-          <div class="card-sub">3:1 SO(16) + NoPE holds 100.0% exact across EVERY length to 8K (32×) with 0 pos encodings &amp; 25% KV!</div>
+          <div class="card-sub">3:1 SO(16) + NoPE answers 48/48 exact at 8K (32×) on an easy synthetic task; Llama-3 NoPE 75.0% on this seed, 89.6–91.7% on two more</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c1="exact">Exact-4 Acc (%)</button>
@@ -140,7 +139,7 @@
       </div>
       <canvas id="c1"></canvas>
       <div class="legend">
-        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE / SSMax (100% @ 8K!)</span>
+        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE / SSMax (100% @ 8K)</span>
         <span><span class="dot" style="background:#38bdf8"></span>Llama-3 NoPE (75% ex @ 8K)</span>
         <span><span class="dot" style="background:#fbbf24"></span>3:1 SO(16)+RoPE (0% @ 4K)</span>
         <span><span class="dot" style="background:#fb7185"></span>Llama-3 RoPE (0% @ 8K)</span>
@@ -152,12 +151,12 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. Mechanistic Layer-1 Attention Weight on Needle Span (256 → 4K)</div>
-          <div class="card-sub">3:1 SO(16) + NoPE locks 100.0% attention onto the 4-token needle inside 4,096 distractors (vs 26.3% RoPE)!</div>
+          <div class="card-sub">Best of 4 heads in the one attention layer: 100% on the needle span at 4K (Llama-3 NoPE 48.6%, 86% on two more seeds)</div>
         </div>
       </div>
       <canvas id="c2"></canvas>
       <div class="legend">
-        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE (100.0% @ 4K!)</span>
+        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE (100.0% @ 4K)</span>
         <span><span class="dot" style="background:#38bdf8"></span>Llama-3 NoPE (48.6% @ 4K)</span>
         <span><span class="dot" style="background:#fbbf24"></span>3:1 SO(16)+RoPE (36.2% @ 4K)</span>
         <span><span class="dot" style="background:#fb7185"></span>Llama-3 RoPE (26.3% @ 4K)</span>
@@ -169,7 +168,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Real Official enwik8 Wikipedia 8× OOD (T = 128 → 1,024, 2 Seeds)</div>
-          <div class="card-sub">Llama-3 NoPE fails real language (3.099 at T=128, 3.655 at 1,024); the SSMax hybrid scores 2.152 at T=128 (gap 0.947) and 2.363 at 1,024 (different bytes)</div>
+          <div class="card-sub">2 seeds, 400 steps. The −0.947 gap is at T=128; the T=1,024 figures are on other bytes. Pure SO(16) with no attention scores 2.33 against the hybrid’s 2.36</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -185,16 +184,16 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. The Unified Frontier: 32× Passkey (8K) vs. 8× Wikipedia (enwik8)</div>
-          <div class="card-sub">Top-right = ideal: ONLY 3:1 Cartan-SO(16) + NoPE occupies the corner (100% 32× Passkey + 2.36 bpb 8×)!</div>
+          <div class="card-title">4. 8K Passkey vs. enwik8 at T=1,024</div>
+          <div class="card-sub">Two separate tasks and models; only the arms shown were compared, and Pure SO(16) (2.33 bpb) is not on this chart</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
       <div class="legend">
-        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE / SSMax ★ CORNER</span>
-        <span><span class="dot" style="background:#38bdf8"></span>Llama-3 NoPE (fails enwik8)</span>
-        <span><span class="dot" style="background:#fb7185"></span>Llama-3 RoPE (fails both OOD)</span>
-        <span><span class="dot" style="background:#fbbf24"></span>3:1 SO(16)+RoPE (fails 8K passkey)</span>
+        <span><span class="dot" style="background:#34d399"></span>3:1 SO(16)+NoPE / SSMax</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Llama-3 NoPE (3.65 bpb)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3 RoPE (0% passkey, 3.64 bpb)</span>
+        <span><span class="dot" style="background:#fbbf24"></span>3:1 SO(16)+RoPE (0% passkey, 2.37 bpb)</span>
       </div>
     </div>
   </div>
@@ -202,8 +201,8 @@
   <div class="card">
     <div class="card-head">
       <div>
-        <div class="card-title">Complete Verified Discovery #28 Telemetry (Zero-Position Cartan-SO(16) + NoPE Duality)</div>
-        <div class="card-sub">Loaded live from <code>research/nope_so16_passkey_data.json</code> (zero synthetic values)</div>
+        <div class="card-title">Discovery #28 Run Data (passkey: one seed on Apple MPS)</div>
+        <div class="card-sub">Loaded live from <code>research/nope_so16_passkey_data.json</code></div>
       </div>
     </div>
     <div style="overflow-x:auto;">
@@ -212,7 +211,7 @@
   </div>
 
   <div class="footer">
-    <span>NeonAntigrav Research Observatory ⊙ · Discovery #28 · Zero Positional Encodings · Zero MLP Nonlinearities</span>
+    <span>NeonAntigrav Research Observatory ⊙ · Discovery #28 · No positional encodings</span>
     <span>Source: <code>research/nope_so16_passkey_discovery.py</code> · <code>research/nope_so16_passkey_data.json</code></span>
   </div>
 </div>
@@ -255,8 +254,8 @@ function renderKPIs() {
   const h = DATA.headline;
   const m1 = DATA.module1_passkey_16x_32x;
   const items = [
-    { v: '100.0%', cls: '', l: '3:1 SO(16)+NoPE Exact @ 8K (32×!)' },
-    { v: '100.0%', cls: 'cyan', l: 'Layer-1 Needle Attn Mass @ 4K' },
+    { v: '100.0%', cls: '', l: '3:1 SO(16)+NoPE exact @ 8K (48/48, 32× length)' },
+    { v: '100.0%', cls: 'cyan', l: 'Best-head needle attention mass @ 4K (one layer)' },
     { v: '0.0%', cls: 'rose', l: 'Llama-3 RoPE & 3:1 RoPE Exact @ 8K' },
     { v: '75.0%', cls: 'amber', l: 'Llama-3 NoPE Exact @ 8K (100% KV; seed 42, 91.7% / 89.6% on two more)' },
     { v: '−0.947', cls: '', l: 'bpb gap to Llama-3 NoPE at T=128 (3.099 − 2.152)' },
@@ -414,7 +413,7 @@ function renderC4() {
   });
 
   const pts = [
-    { lbl: '3:1 SO(16)+NoPE ★\n100% @ 8K · 2.36 bpb', x: m1['3:1 SO(16) + NoPE-SSMax (25% KV)'].exact_acc['8192'], y: m2['3:1 SO(16) + NoPE-SSMax (25% KV)'].mean_extrap_bpb['1024'], col: '#34d399', dx: -12, dy: 24, align: 'right' },
+    { lbl: '3:1 SO(16)+NoPE\n100% @ 8K · 2.36 bpb', x: m1['3:1 SO(16) + NoPE-SSMax (25% KV)'].exact_acc['8192'], y: m2['3:1 SO(16) + NoPE-SSMax (25% KV)'].mean_extrap_bpb['1024'], col: '#34d399', dx: -12, dy: 24, align: 'right' },
     { lbl: 'Llama-3 NoPE\n75% @ 8K · 3.65 bpb', x: m1['Llama-3 (NoPE, 100% KV)'].exact_acc['8192'], y: m2['Llama-3 (NoPE, 100% KV)'].mean_extrap_bpb['1024'], col: '#38bdf8', dx: -10, dy: -18, align: 'right' },
     { lbl: '3:1 SO(16)+RoPE\n0% @ 8K · 2.37 bpb', x: m1['3:1 SO(16) + RoPE (25% KV)'].exact_acc['8192'], y: m2['3:1 SO(16) + RoPE (25% KV)'].mean_extrap_bpb['1024'], col: '#fbbf24', dx: 12, dy: 16, align: 'left' },
     { lbl: 'Llama-3 RoPE\n0% @ 8K · 3.64 bpb', x: m1['Llama-3 (RoPE, 100% KV)'].exact_acc['8192'], y: m2['Llama-3 (RoPE, 100% KV)'].mean_extrap_bpb['1024'], col: '#fb7185', dx: 12, dy: -18, align: 'left' },
@@ -429,7 +428,7 @@ function renderC4() {
     p.lbl.split('\n').forEach((ln, li) => ctx.fillText(ln, px + p.dx, py + p.dy + li * 13));
   });
   ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
-  ctx.fillText('★ IDEAL (↑ better bpb, → 100% 8K)', W - pad.r - 4, pad.t + 8);
+  ctx.fillText('↑ lower bpb · → higher passkey', W - pad.r - 4, pad.t + 8);
 }
 
 function renderTable() {
