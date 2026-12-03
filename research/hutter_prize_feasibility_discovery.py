@@ -56,7 +56,7 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "hutter_prize_feasibility_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 DEV = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 torch.set_float32_matmul_precision("high")

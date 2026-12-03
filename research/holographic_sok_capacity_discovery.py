@@ -22,6 +22,7 @@ Corrections (2026-12-01, ERRATA E597-E602):
     scores the same 8,192 bytes. No record is claimed.
 """
 
+import os
 import json
 import math
 import sys
@@ -38,7 +39,7 @@ torch.set_num_threads(4)
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "holographic_sok_capacity_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 sys.path.insert(0, str(RES))
 import llama3_vs_cartan_so4_discovery as lvc  # noqa: E402

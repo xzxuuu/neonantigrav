@@ -37,9 +37,7 @@ import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON = ROOT / "research" / "hutter_e8_mdl_data.json"
-SCRATCH_ENWIK = Path(
-    "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin"
-)
+SCRATCH_ENWIK = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 # ---------------------------------------------------------------------------
 # 1. Exact E₈ Conway–Sloane Decoder, Eisenstein E₄(τ) Shell Code & FWHT

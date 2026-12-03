@@ -56,7 +56,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/Users/m/Desktop/neonantigrav")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "research" / "zk_bitnet_stark_data.json"
 CPP_SRC = ROOT / "research" / "zk_bitnet_stark_cpu.cpp"
 CPP_BIN = Path("/tmp/zk_bitnet_stark_cpu")

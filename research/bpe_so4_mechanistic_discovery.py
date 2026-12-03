@@ -19,6 +19,7 @@ CORRECTED (ERRATA E566-E573). Read before quoting any number printed or saved by
 The code below that computes is unchanged; only text and printed summaries are corrected.
 """
 
+import os
 import collections
 import json
 import math
@@ -33,7 +34,7 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "bpe_so4_mechanistic_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 DEV = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 

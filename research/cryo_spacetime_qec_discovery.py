@@ -60,7 +60,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-ROOT = Path("/Users/m/Desktop/neonantigrav")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "research" / "cryo_spacetime_qec_data.json"
 CPP_SRC = ROOT / "research" / "cryo_spacetime_qec_cpu.cpp"
 MWPM_HDR = ROOT / "research" / "cryo_spacetime_qec_mwpm.hpp"

@@ -3432,7 +3432,7 @@ def d36_bitnet_dual_readout_baseline_slices_projection_and_sha_scope():
     assert round(e2["v2_390m_warm"]["dec_sec"] * 5000 / 3600, 2) == 9.63 and round(st["v2_390m"]["dec_sec"] * 1000 / 3600, 2) == 9.78
     sha = [x["sha256"] for x in list(ab.values()) + list(e2.values()) + list(st.values())]
     assert len(sha) == 14 and sha.count("d8714bbe393b07b4") == 11 and sha.count("9fb4d776b32de68d") == 3
-    assert "/tmp/d35_bitnet_390m.bin" in src and ".gemini" in src
+    assert "/tmp/d35_bitnet_390m.bin" in src and "NEONANTIGRAV_CORPUS" in src
     print("[E700-E701] hours are 200 KB x 5,000 and 1 MB x 1,000; the 14 SHA round trips are 11 on one 200 KB slice and 3 on the 1 MB slice; /tmp/d35 weights not in the repo")
 
 

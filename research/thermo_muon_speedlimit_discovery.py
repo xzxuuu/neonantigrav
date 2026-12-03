@@ -26,6 +26,7 @@ Modules:
 Exports telemetry to research/thermo_muon_speedlimit_data.json.
 """
 
+import os
 import json
 import math
 import sys
@@ -42,7 +43,7 @@ torch.set_num_threads(4)
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "thermo_muon_speedlimit_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 sys.path.insert(0, str(RES))
 import grand_unification_grokking_discovery as gu  # noqa: E402

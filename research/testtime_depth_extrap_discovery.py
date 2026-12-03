@@ -29,6 +29,7 @@ The code below is unchanged apart from this header, labels in comments and the c
 reproduces the saved data. Exports to research/testtime_depth_extrap_data.json.
 """
 
+import os
 import json
 import math
 import sys
@@ -45,7 +46,7 @@ torch.set_num_threads(4)
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "testtime_depth_extrap_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 sys.path.insert(0, str(RES))
 import llama3_vs_cartan_so4_discovery as lvc  # noqa: E402

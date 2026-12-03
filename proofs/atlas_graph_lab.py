@@ -10,7 +10,7 @@ import json
 import os
 import numpy as np
 
-BASE = "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0"
+BASE = os.environ.get("NEONANTIGRAV_CORPUS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "corpus"))
 
 html_files = sorted(glob.glob(os.path.join(BASE, "*.html")))
 py_files = sorted(glob.glob(os.path.join(BASE, "scratch", "*.py")))
