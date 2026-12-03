@@ -10,7 +10,7 @@ Eight LaTeX manuscript drafts synthesizing **NeonAntigrav Discoveries `#04–#50
 |---|---|---|---:|---:|---:|
 | **1** | `ricci_schatten_grokking/` | *Entropy and Readout Interventions, a Non-Associative Moufang Loop, and an Octonion Stall in Neural Grokking* | `#04–#07` | `44/44` | `4` PDF+PNG |
 | **2** | `cartan_so4_circumpunct/` | *Cartan–Dieudonné SO(k) State-Space Models: Group Word Problems, Small Language Models, Fused Triton Kernels, and One-Seed 50M-Parameter Runs* | `#16–#26`, `#28` | `135/135` | `7` PDF+PNG |
-| **3** | `testtime_depth_circumpunct/` | *Weight-Tied Loops at Greater Depth and Longer Context* | `#20–#26` | `58/58` | `4` PDF+PNG |
+| **3** | `testtime_depth_circumpunct/` | *Weight-Tied Loops at Greater Depth and Longer Context* | `#22`, `#29` | `58/58` | `4` PDF+PNG |
 | **4** | `hutter_neon_so16_circumpunct/` | *Small Cartan-SO(16) Models in a Single-Core C++17 NEON Lossless Coder: Measurements on Short Slices of enwik8* | `#30–#34` | `103/103` | `4` PDF+PNG |
 | **5** | `bitnet_odot_tl1_circumpunct/` | *Ternary Cartan-SO(16) Language Models in a Small Lossless Coder: TL1 NEON Kernels and Short-Slice Measurements* | `#35–#36` | `122/122` | `4` PDF+PNG |
 | **6** | `crystallographic_bitnet_nc1/` | *Ternary Orthogonal Matrices in Small Models: Textbook Group Facts, a 19-Byte Barrington Cell, and Exact Execution When a Snap Succeeds* | `#37–#39` | `126/126` | `4` PDF+PNG |
