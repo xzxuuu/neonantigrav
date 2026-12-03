@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #42 — The 24-Cell Singularity: Bimodal Quartimax (F₄), Schrödinger Bridges &amp; Optimal Transport</title>
+<title>Discovery #42: The 24-Cell: F₄, Sinkhorn Cooling &amp; D₄ Quantisation</title>
 <style>
   :root {
     --bg: #070b14;
@@ -117,23 +117,14 @@
 <div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-12-02 (ERRATA E747&ndash;E756).</strong> The theorem is true and elementary: for an orthogonal 4&times;4 matrix the sum of fourth powers lies in [1, 4], equal to 4 only for the 384 signed permutations and to 1 only for the 768 matrices with all entries &plusmn;1/2, and together these are exactly the symmetry group of the 24-cell (checked by brute force); &ldquo;max L&#8322;&#8324; = 0.00&rdquo; is the formula, and the 16-cell &harr; tesseract &ldquo;duality&rdquo; is what an all-&plusmn;1/2 matrix does by definition (all 300 random Anti-Quartimax starts reach it). The trace obstruction holds for the quaternion (left-multiplication) representation only: every order-3 signed permutation has trace +1, and the abstract group SL(2,3) does embed in B&#8324;&#8314; (trace +1). The snap onto dyadic F&#8324; matrices lands in 12 of 12 seeds with <em>no</em> regulariser (&lambda; = 0), 12 of 12 with the B&#8324; term and 10 of 12 with the Bimodal L&#8322;&#8324; term, so the term is not what makes it work; 100.0% at 100K and 10M steps is exact by construction once it lands, and &ldquo;0.0% FP32&rdquo; is the unsnapped net (15.6% and 21.9% in two seeds at &lambda; = 0). &ldquo;16 B&rdquo; is a formula (4 matrices &times; 4 B); the engine runs at 102&ndash;108M steps/s, <strong>0.41&ndash;0.43&times; a vectorized FP32 loop of the same binary</strong> (the saved JSON holds 0.31&times;; FP32 is faster), and a 24-entry Cayley table does 710&ndash;741M. The D&#8324; quantiser is the textbook Conway&ndash;Sloane algorithm, exactly nearest (0 of 200,000 mismatches), the gain is 8.08% by theory (G = 0.076603 vs 1/12; the &minus;8.06% is one Monte Carlo), 5.2&ndash;6.1 ns per vector against 0.65 ns for plain Z&#8308; rounding. Sinkhorn cooling to a permutation is textbook and smooth (not a sharp transition; the argmax is already the optimal assignment at every &epsilon;); the 4,784&times; is one random draw (median 27,000 over 200 draws, 10&ndash;90% range 4,900&ndash;260,000, and ~9&times;10&#8312; with the noise norm held fixed), not a constant. The numbers and charts below are the script&rsquo;s original text.</div>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #42 · OPTIMA FRONTIER · LABS #18, #41, #57 (NEW!), #59 (NEW!), #77 (NEW!), #100</div>
-  <h1>The 24-Cell Singularity: Bimodal Quartimax (F₄), Schrödinger Bridges &amp; Zero-Float Optimal Transport</h1>
-  <p class="subtitle">
-    Opens the Observatory's widest frontier (<strong>Optima constellation: 2/12 → 5/12 cited!</strong>) by proving two exact theorems on the self-dual <strong>4D 24-Cell (Lab #77, Coxeter group F₄, |F₄| = 1,152)</strong>: (1) the <strong>Bimodal Quartimax potential</strong> <code>L₂₄(M) = (4 − ||M||₄⁴)(||M||₄⁴ − 1)</code> vanishes on O(4) <em>if and only if</em> <code>M ∈ F₄</code> (<code>384</code> 1.58-bit B₄ crystals at L_Q = 0 + <code>768</code> Hadamard/Hurwitz 24-Cell dualizers at the exact global maximum L_Q = 3.0!); and (2) the <strong>24-Cell Trace Obstruction</strong> forbids the 24-element Binary Tetrahedral group <code>2T = SL(2,3)</code> from pure B₄⁺ (<code>Tr(ω) = −2</code> vs <code>+1</code>), while ONE dyadic bit-shift (<code>&gt;&gt; 1</code>, 0 floats, 0 multipliers!) unlocks <strong>100.0% exactness to 10,000,000 steps in 16 bytes</strong>!
-  </p>
+  <h1>The 24-Cell: F₄, Sinkhorn Cooling &amp; D₄ Quantisation</h1>
+  <p class="subtitle sub">The 24-cell symmetry group F₄ (1,152 = 384 signed permutations + 768 ±1/2 matrices) is exactly where the elementary potential L₂₄ = (4 − s)(s − 1) of an orthogonal 4×4 matrix vanishes (verified against a brute-force symmetry group); the 4D quaternion representation of 2T cannot be signed permutations (trace −2 vs +1) but snaps exactly onto dyadic F₄ matrices (12 of 12 seeds even without a regulariser; 100.0% at 100K and 10M steps by construction, 102–108M steps/s = 0.41× a vectorized FP32 loop, 16 B is 4 × 4 B). Also textbook: Sinkhorn → permutation as ε → 0 (smooth; the 4,784× was one draw) and the D₄ Conway–Sloane quantiser (−8.08% MSE, 5.2–6.1 ns/vector vs 0.65 ns for Z⁴ rounding).</p>
 
-  <div class="banner">
-    <strong>UNIFYING 4D 24-CELL DUALITY, SCHRÖDINGER BRIDGES &amp; HIGH-D SPHERE CONCENTRATION:</strong> Anti-Quartimax (λ_Q &lt; 0) on SO(4) spontaneously discovers an exact 24-Cell Hadamard dualizer (<code>L_Q = 3.000000</code>, mapping 16-cell ↔ tesseract with <code>0.00e+00</code> error); entropic Schrödinger Bridges (Lab #57) cool sharply onto exact 1-bit Monge permutation crystals on the Birkhoff Polytope (Lab #41, <code>W₂ gap → 0.000000</code>), sharpened <strong>4,784×</strong> by High-D Sphere Concentration (Lab #59, S¹ → S³¹); and bare-metal C++17 verifies <strong>10,000,000 zero-float F₄⁺ steps (102.7M ops/s)</strong> and <strong>1,000,000 zero-float D₄ 24-Cell lattice quantizations at 4.81 ns/vec (207.8M vecs/s, 2.00× denser &amp; −8.06% lower MSE than ℤ⁴!)</strong>!
-  </div>
+  
 
-  <div class="kpis">
-    <div class="kpi"><div class="kpi-val" id="k1">—</div><div class="kpi-lbl">Exact 24-Cell Symmetries F₄ (max L₂₄ = 0.00)</div></div>
-    <div class="kpi"><div class="kpi-val emerald" id="k2">—</div><div class="kpi-lbl">Dyadic F₄⁺ @ 100K &amp; 10M Steps (vs 0.0% FP32/B₄!)</div></div>
-    <div class="kpi"><div class="kpi-val cyan" id="k3">—</div><div class="kpi-lbl">Zero-Float D₄ (24-Cell) VQ Speed (207.8M vec/s!)</div></div>
-    <div class="kpi"><div class="kpi-val emerald" id="k4">—</div><div class="kpi-lbl">4D D₄ Packing Density &amp; Quantization MSE Gain</div></div>
-    <div class="kpi"><div class="kpi-val violet" id="k5">—</div><div class="kpi-lbl">High-D Sphere S¹→S³¹ Birkhoff Sharpening (Lab #59)</div></div>
-    <div class="kpi"><div class="kpi-val rose" id="k6">—</div><div class="kpi-lbl">24-Cell Trace Wall: Tr(ω) in 2T vs Order-3 in B₄⁺</div></div>
-  </div>
+  <ul style="margin:12px 0;padding-left:20px"><li>F₄ (1,152) = B₄ ∪ 768 Hadamard: L₂₄=0 iff F₄ (elementary, verified) · 2T snaps 12/12 at λ=0</li><li>Sinkhorn → S₂₄ as ε→0: textbook, smooth (4,784× was one draw)</li><li>D₄ VQ: −8.08% MSE (textbook), 5.2–6.1 ns/vec vs 0.65 ns Z⁴</li></ul>
+<div hidden id="k1"></div><div hidden id="k2"></div><div hidden id="k3"></div><div hidden id="k4"></div><div hidden id="k5"></div><div hidden id="k6"></div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <!-- Chart 1: Anti-Quartimax SO(4) 24-Cell Discovery & Bimodal L_24 Landscape -->

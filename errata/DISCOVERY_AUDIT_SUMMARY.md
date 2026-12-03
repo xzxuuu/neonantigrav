@@ -58,14 +58,17 @@ Changed in every one of the 25: the three card tiles, the card description, a co
 
 **Not checked.** No audit was redone. Most errata numbers were not traced to their rerun files, explorers were only searched for a few headline strings, and manuscripts, docstrings and the literature statements were not reviewed.
 
-**Found, not fixed:**
+**Found by the review, then fixed the same day (2026-12-03):**
 
-1. **Old claims are still shown in the app.** The `decoupling` paragraph, which the Meta-Atlas inspector displays above the correction note, is identical to the pre-audit text for #38–#42 and #44–#49. It still states, for example, a “129-bit Post-Quantum ZK-STARK” (#44), “22.39× faster than FP32” (#41) and “+68.0 pts” (#48). #28, #31, #32, #33, #37 and #43 were edited but keep some of the original promotional wording. The statement below that the cards state the narrowed versions does not hold for this field.
-2. **Explorers** carry a correction box, but their bodies, tables and chart labels still state the original claims (seen in #43, #44, #45, #46).
-3. **Titles.** Only 5 of the 25 card titles changed (#26, #27, #40, #44, #50), against 23 of 25 in #01–#25. Titles such as “Shattering 2.0 bpc” (#33) remain.
-4. **README** still names a paper row with “`114×`” (#40, withdrawn); `ROADMAP.md` keeps the original entries under a note dated 2026-11-29.
+1. **App cards.** The `decoupling` paragraph (shown in the Meta-Atlas inspector) of #28, #31–#33 and #37–#49 was replaced by the audited card description; several titles, sector labels and one badge that carried withdrawn claims were rewritten.
+2. **Explorers #26–#50.** Header blocks (subtitle, banners, headline statistics) still identical to the pre-audit page were replaced by the audited card text or removed; blocks the audits had already corrected were left. **Charts, tables and captions were not rewritten**, and a note on each page says so.
+3. **README** paper rows no longer present “`114×`” or “zero-multiplier” as results. The manuscripts’ own titles were not changed.
+4. **Titles in this file** are the ones judged before these rewrites.
+
+**Still not fixed:** explorer bodies (above), manuscripts, and `ROADMAP.md`, which keeps the original entries under a note dated 2026-11-29.
+
 5. **Scoring consistency.** The rule says a tile that leads with the model’s own figure and adds a withdrawn ratio is N. Five tiles of that shape were marked W: #39 second, #40 third, #41 first, #43 first, #45 third. Each has a stated reason, so the marks are left as they are; marking all five N would give #26–#50 38 of 75 and all fifty 62.5 of 150 (42%).
-6. A compiled `errata/__pycache__/*.pyc` was committed with #28. It is now untracked; it remains in history and holds a local folder path, no secrets.
+Also: a compiled `errata/__pycache__/*.pyc` was committed with #28. It is now untracked; it remains in history and holds a local folder path, no secrets.
 
 ## How accuracy is scored
 
