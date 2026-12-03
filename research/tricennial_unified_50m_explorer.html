@@ -123,13 +123,12 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>47M, first 32,768 val tokens: 56.1–56.8 PPL at 512–4K and 16K (flat); 8K 52.92 (1.82× vs #26 Llama-3; 1.40× at 512) is other text</li><li>16K passkey, 0.76M model: 192/192 vs RoPE 0.0% (NoPE Llama-3 74%, CPU rerun); one seed, easy task</li><li>NEON INT8 (untrained 4.1M, 1 core): 21.8k tok/s, 5.84 h on 458M-token enwik9 (not 2.80 h); trained 1.13M: 60.3k tok/s, 2.11 h</li></ul>
 <div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. Grand Unified 47M Flagship — 64× Zero-Shot WikiText-103 (T = 512 → 32,768)</div>
+          <div class="card-title">1. Grand Unified 47M — Zero-Shot WikiText-103 (T = 512 → 32,768)</div>
           <div class="card-sub">Same 32.77M-tok seed-42 protocol as D#26 · 512–4K and 16K score the same 32,768 tokens (flat); 8K and 32K score other text</div>
         </div>
         <div class="controls">
@@ -144,7 +143,7 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">2. 64× (16,384-Token) GPU Passkey Retrieval Showdown (Train T ≤ 256)</div>
+          <div class="card-title">2. 64× (16,384-Token) Passkey Retrieval (Train T ≤ 256)</div>
           <div class="card-sub">192 sequences per length, 0.76M-parameter models, one seed · no position code vs RoPE (a NoPE Llama-3 scores 74% at 16K on a CPU rerun)</div>
         </div>
         <div class="controls">
@@ -209,7 +208,7 @@
   </div>
 
   <div class="footer">
-    <span>Verified Data: <code>research/tricennial_unified_50m_data.json</code> · GPU: <code>tricennial_unified_50m_gpu.py</code> · CPU: <code>cartan_so_int8_cpu.cpp</code></span>
+    <span>Data: <code>research/tricennial_unified_50m_data.json</code> · GPU: <code>tricennial_unified_50m_gpu.py</code> · CPU: <code>cartan_so_int8_cpu.cpp</code></span>
     <span>NeonAntigrav Observatory ⊙ · 30 Discoveries × 100 Labs · Centennial Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
@@ -276,7 +275,7 @@ function drawC1() {
     ctx.fillStyle = 'rgba(251, 191, 36, 0.06)';
     ctx.fillRect(x4, pad.t, w - pad.r - x4, ph);
     ctx.fillStyle = '#fbbf24'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
-    ctx.fillText('D#30 32×–64× FRONTIER →', w - pad.r - 6, pad.t + 12);
+    ctx.fillText('D#30 only →', w - pad.r - 6, pad.t + 12);
 
     const series = [
       { name: 'Tuned Llama-3-50M (100% KV, D#26)', color: '#fb7185', dash: [5, 4], map: ref.tuned_llama3_50m.extrap_ppl },
@@ -312,7 +311,7 @@ function drawC1() {
     ctx.fillStyle = '#fb7185'; ctx.textAlign = 'center';
     ctx.fillText('96.49', pad.l + (4 / 6) * pw, pad.t + ph * (1 - (96.49 - yMin) / (yMax - yMin)) - 10);
     ctx.fillStyle = '#34d399'; ctx.textAlign = 'right';
-    ctx.fillText('53.38 @ 32K!', w - pad.r - 2, pad.t + ph * (1 - (53.38 - yMin) / (yMax - yMin)) - 22);
+    ctx.fillText('53.38 @ 32K (other text)', w - pad.r - 2, pad.t + ph * (1 - (53.38 - yMin) / (yMax - yMin)) - 22);
     ctx.fillText('52.92', pad.l + (4 / 6) * pw + 18, pad.t + ph * (1 - (52.92 - yMin) / (yMax - yMin)) + 16);
 
     document.getElementById('leg1').innerHTML = series.map(s => `<span><span class="dot" style="background:${s.color}"></span>${s.name}</span>`).join('');
@@ -387,11 +386,11 @@ function drawC2() {
   const vL3 = pk['Llama-3 (RoPE + SwiGLU, 100% KV)'][field]['16384'];
   ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'right';
   ctx.fillStyle = '#34d399';
-  ctx.fillText(`${vNoPE.toFixed(1)}% @ 16K (64×)!`, w - pad.r - 2, pad.t + ph * (1 - vNoPE / yMax) - 12);
+  ctx.fillText(`${vNoPE.toFixed(1)}% @ 16K`, w - pad.r - 2, pad.t + ph * (1 - vNoPE / yMax) - 12);
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`${vSS.toFixed(1)}%`, w - pad.r - 2, pad.t + ph * (1 - vSS / yMax) + 17);
   ctx.fillStyle = '#fb7185';
-  ctx.fillText(`${vL3.toFixed(1)}% (Collapsed)`, w - pad.r - 2, pad.t + ph * (1 - vL3 / yMax) - 14);
+  ctx.fillText(`${vL3.toFixed(1)}% (RoPE)`, w - pad.r - 2, pad.t + ph * (1 - vL3 / yMax) - 14);
 
   document.getElementById('leg2').innerHTML = series.map(s => `<span><span class="dot" style="background:${s.color}"></span>${s.key}</span>`).join('');
 }
@@ -513,8 +512,8 @@ function drawC4() {
   });
 
   document.getElementById('leg4').innerHTML = `
-    <span><span class="dot" style="background:#a78bfa"></span>Peak GPU VRAM (MB, left axis) — only 1,389 MB @ 32K!</span>
-    <span><span class="dot" style="background:#38bdf8"></span>Prefill Throughput (tok/s, right axis) — flat 156k–168k tok/s!</span>
+    <span><span class="dot" style="background:#a78bfa"></span>Peak GPU VRAM (MB, left axis) — 1,389 MB @ 32K (no logits)</span>
+    <span><span class="dot" style="background:#38bdf8"></span>Prefill Throughput (tok/s, right axis) — 156k–168k tok/s</span>
   `;
 }
 
@@ -563,7 +562,7 @@ function renderTables() {
 function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
-    <strong>TRICENNIAL CAPSTONE, AS SAVED (NVIDIA A40 + Apple M4 ARM64 NEON; see the correction above):</strong>
+    <strong>AS SAVED (NVIDIA A40 + Apple M4 ARM64 NEON; see the correction above):</strong>
     Our single <strong>47.11M</strong> Grand Unified <strong>3:1 Cartan-SO(16) + NoPE-SSMax</strong> (zero positional encodings, zero MLP nonlinearities, 25% KV)
     scores <strong>${h.unified_47m_512_ppl} PPL (512) and ${h.unified_47m_32k_ppl} PPL (32,768, a different 65,536-token window)</strong> zero-shot on WikiText-103
     in <strong>${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GiB VRAM</strong> (hidden-state forward only); a 0.76M-parameter 3:1 model hits <strong>${h.passkey_64x_16k_nope_exact.toFixed(1)}% exact passkey at 16,384</strong> vs. RoPE Llama-3's <strong>${h.passkey_64x_16k_llama3_exact.toFixed(1)}%</strong> (NoPE Llama-3: 74%, CPU rerun);
