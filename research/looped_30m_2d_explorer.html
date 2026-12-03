@@ -119,7 +119,6 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>4K×D8: Pure SO(16) 390.1 vs Naive 662.4 (1.70×; 1.45× vs geodesic Llama-3; 1.30× at 512); one seed</li><li>4K×D16: 1:1 NoPE 529.5 vs Naive 777.3 (1.47×; 1.06× vs geodesic 563.9; own D4 470.7)</li><li>Step δ₁₆: 0.0023 vs 0.0455 (19.8×); every arm best at trained D=4</li></ul>
 <div hidden id="kpiStrip"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="banner" style="border-color:#fbbf24">
     <strong>Corrected 2026-12-02 (ERRATA E635–E641).</strong> The saved numbers are as shown; what they support is narrower. The 1.70× is Pure SO(16) against the Naive arm at D8 (1.30× of it is the in-distribution gap at 512; 1.45× against the geodesic Llama-3 at 564.4). The hybrid wins only the D16 column (its own D4 is 470.7, Pure SO(16)'s 386.7). The 19.8× is a ratio of relative step sizes and does not track quality: Pure SO(16) has δ₁₆ = 0.00285 and gets 47% worse from D8 to D16, and every arm is best at the trained D=4. One seed, 900 steps (14.75M tokens, PPL 390–540, unconverged), the first 16,384 validation tokens for every cell (4 sequences at 4K), SO(16) recipe unswept; “improves across 8× Space” is a 0.4% change.
@@ -153,7 +152,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. 4× Zero-Shot Test-Time Depth Scaling at T = 4,096 (D = 2 → 16)</div>
-          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE is best of the four at (4K, D=16): 529.5 vs 777.3 Naive and 563.9 geodesic Llama-3, but every arm is best at D=4</div>
+          <div class="card-sub">Trained at D ≤ 4, one seed: Looped 1:1 SO(16)+NoPE is best of the four at (4K, D=16): 529.5 vs 777.3 Naive and 563.9 geodesic Llama-3, but every arm is best at D=4</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c2="4096">T = 4,096 (8× Space)</button>
@@ -163,7 +162,7 @@
       <canvas id="c2"></canvas>
       <div class="legend">
         <span><span class="dot" style="background:#34d399"></span>Looped Pure SO(16) (390 @ D8)</span>
-        <span><span class="dot" style="background:#38bdf8"></span>Looped 1:1 SO(16)+NoPE (530 @ D16!)</span>
+        <span><span class="dot" style="background:#38bdf8"></span>Looped 1:1 SO(16)+NoPE (530 @ D16)</span>
         <span><span class="dot" style="background:#a78bfa"></span>Looped Llama-3 Geo (564 @ D16)</span>
         <span><span class="dot" style="background:#fb7185"></span>Looped Llama-3 Naive (777 @ D16)</span>
       </div>
@@ -173,8 +172,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. Banach Fixed-Point Contraction at 31M Scale: δ_k = ‖h_k − h_{k−1}‖ / ‖h_k‖</div>
-          <div class="card-sub">Spherical Geodesic ⊙-Gating contracts δ_k 20× tighter (0.0023 vs 0.0455 Naive) across 16 thinking loops!</div>
+          <div class="card-title">3. Step Size Between Loop Iterations: δ_k = ‖h_k − h_{k−1}‖ / ‖h_k‖</div>
+          <div class="card-sub">The geodesic gate keeps the state nearly still (δ₁₆ 0.0023 vs 0.0455 naive). A small step is not a quality gain: nothing improves beyond the trained D=4</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -182,7 +181,7 @@
         <span><span class="dot" style="background:#38bdf8"></span>1:1 SO(16)+NoPE Geo (δ₁₆=0.00230)</span>
         <span><span class="dot" style="background:#a78bfa"></span>Llama-3 Geo (δ₁₆=0.00229)</span>
         <span><span class="dot" style="background:#34d399"></span>Pure SO(16) Geo (δ₁₆=0.00285)</span>
-        <span><span class="dot" style="background:#fb7185"></span>Llama-3 Naive (δ₁₆=0.04553 · 20×!)</span>
+        <span><span class="dot" style="background:#fb7185"></span>Llama-3 Naive (δ₁₆=0.04553 · 19.8× larger)</span>
       </div>
     </div>
 
@@ -190,8 +189,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">4. The 4-Corner 2D Space × Depth Comparison (Lower PPL = Better)</div>
-          <div class="card-sub">Comparing In-Dist (512,D4), 8× Space (4K,D4), 16× Joint (4K,D8), and 32× Joint (4K,D16)!</div>
+          <div class="card-title">4. Four Space × Depth Settings (Lower PPL = Better)</div>
+          <div class="card-sub">(512,D4), (4K,D4), (4K,D8), (4K,D16), all on the first 16,384 validation tokens; one seed</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
@@ -207,8 +206,8 @@
   <div class="card">
     <div class="card-head">
       <div>
-        <div class="card-title">Complete Verified Discovery #29 Telemetry (NVIDIA A40 48 GB, 31.4M–32.6M Params)</div>
-        <div class="card-sub">Loaded live from <code>research/looped_30m_2d_data.json</code> (zero synthetic numbers)</div>
+        <div class="card-title">Discovery #29 Run Data (NVIDIA A40 48 GB, 31.4M–32.6M Params)</div>
+        <div class="card-sub">Loaded live from <code>research/looped_30m_2d_data.json</code></div>
       </div>
     </div>
     <div style="overflow-x:auto;">
@@ -272,7 +271,7 @@ function renderKPIs() {
   const items = [
     { v: p16.grid_ppl['4096']['8'].toFixed(1), cls: '', l: 'Pure SO(16) @ (4K, D8 · 16×)' },
     { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 4K,D8 (1.45× vs geodesic L3)' },
-    { v: h16.corners.joint_32x_4096_D16.toFixed(1), cls: 'cyan', l: '1:1 SO(16)+NoPE #1 @ 32× (4K,D16)' },
+    { v: h16.corners.joint_32x_4096_D16.toFixed(1), cls: 'cyan', l: '1:1 SO(16)+NoPE, best of four @ (4K,D16); its D4 is 470.7' },
     { v: l3n.corners.joint_32x_4096_D16.toFixed(1), cls: 'rose', l: 'Looped Llama-3 Naive @ 32×' },
     { v: '19.8×', cls: 'violet', l: 'Smaller step δ₁₆ (0.0023 vs 0.0455); not a quality measure' },
     { v: '31.4M', cls: 'amber', l: 'Weight-Tied Params (4× fewer block wts)' },
@@ -418,7 +417,7 @@ function renderTable() {
     <thead>
       <tr>
         <th>Weight-Tied 2-Block Core (~31M Params, A40)</th>
-        <th>Params</th><th>KV</th><th>(512, D4)</th><th>(4K, D4) 8×</th><th>(4K, D8) 16×</th><th>(4K, D16) 32×</th><th>δ₁₆ Contraction</th>
+        <th>Params</th><th>KV</th><th>(512, D4)</th><th>(4K, D4) 8×</th><th>(4K, D8) 16×</th><th>(4K, D16) 32×</th><th>δ₁₆ step</th>
       </tr>
     </thead>
     <tbody>
