@@ -4231,6 +4231,73 @@ def d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cher
     print("[E791] docstring says ~200 ns/map, 200 tilings, 25% missing plaquettes, 5.7 KB; the code does 20% dropout (0 at sigma = 0), 1,000 tilings, 5.56 KiB, 512 ns")
 
 
+def d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_net_identity_tree_prolate_is_two_increasing_sequences_timing_and_bytes():
+    """E792-E799: the 50% is a fixed-threshold rule; theory-only likelihood ratio and nearest template; the SL(2,Z) tree is an identity; float64 walk; prolate r; census; timing; bytes."""
+    root = ROOT
+    import re
+    R = json.loads((root / "errata" / "d47_rerun_clf.json").read_text())
+    HM = json.loads((root / "errata" / "d47_rerun_hyp_misc.json").read_text())
+    txt = (root / "errata" / "d47_rerun_cpp.txt").read_text()
+    sv = json.loads((root / "research" / "modular_heegner_data.json").read_text())
+    src = (root / "research" / "modular_heegner_discovery.py").read_text()
+    cpp = (root / "research" / "modular_heegner_cpu.cpp").read_text()
+    runs = [R[str(s)] for s in range(47, 59)]
+    assert len(runs) == 12
+    sw = lambda r, i, k: r["sweep"][i][k]
+    # seed 47 reproduces the saved sweep
+    assert [(a["zero_spike_acc"], a["m4_moment_acc"], a["tl1_acc"]) for a in runs[0]["sweep"]] == [(a["zero_spike_acc"], a["m4_moment_acc"], a["tl1_acc"]) for a in sv["modular_tl1_sweep"]]
+    rng = lambda k, i: (min(sw(r, i, k) for r in runs) * 100, max(sw(r, i, k) for r in runs) * 100)
+    # E794: fixed thresholds not told sigma; theory-only likelihood ratio; corrected moment
+    assert "X_noisy < 0.04" in src and "m4 > 0.156" in src and "np.minimum(X_noisy, 1.0)" in src
+    assert rng("zero_spike_acc", 0) == (100.0, 100.0) and rng("zero_spike_acc", 1)[0] > 97.7 and rng("zero_spike_acc", 5)[1] < 50.05 and rng("m4_moment_acc", 5)[1] < 48.3
+    lo, hi = rng("m4_corrected_acc", 5); assert 58.5 < lo and hi < 60.8
+    assert min(sw(r, 5, "m4_corrected_best_thr") for r in runs) > 0.60 and max(sw(r, 5, "m4_corrected_best_thr") for r in runs) < 0.617
+    for i, (a, b) in {2: (100.0, 100.0), 3: (99.7, 99.9), 4: (97.2, 98.0), 5: (90.3, 91.8), 6: (78.2, 79.9), 7: (67.2, 70.2)}.items():
+        lo, hi = rng("iid_llr_acc", i); assert abs(lo - a) < 0.06 and abs(hi - b) < 0.06, (i, lo, hi)
+    d = lambda i, k: [(sw(r, i, "tl1_acc") - sw(r, i, k)) * 100 for r in runs]
+    assert all(-1.9 < x < -0.6 for i in (1, 2, 3) for x in d(i, "iid_llr_acc")) and all(0.4 < x < 1.8 for x in d(4, "iid_llr_acc")) and all(5.9 < x < 8.5 for x in d(5, "iid_llr_acc"))
+    assert all(13.5 < x < 16.8 for x in d(6, "iid_llr_acc")) and all(7.6 < x < 13.9 for x in d(7, "iid_llr_acc"))
+    print("[E794] the 50% is a fixed-threshold rule not told sigma; theory-only likelihood ratio (known sigma, no learning) 100% to sigma 0.08, 97.2-98.0% at 0.18, 90.3-91.8% at 0.24; net +6.0..+8.4 over it at 0.24, below it by 0.7-1.8 at sigma 0.04-0.12")
+    # E795: nearest template beats the net; held-out CM curves
+    below = sum(sw(r, i, "tl1_acc") < sw(r, i, "nn_template_acc") for r in runs for i in range(8))
+    assert below == 60 and all(sw(r, i, "tl1_acc") > sw(r, i, "nn_template_acc") for r in runs for i in (6, 7)) and rng("nn_template_acc", 5)[0] > 99.7 and all(rng("nn_template_acc", i)[0] > 99.97 for i in range(5))
+    assert rng("tl1_acc", 5)[0] > 97.7 and rng("tl1_acc", 5)[1] < 99.1 and rng("tl1_acc", 6)[0] > 93.2 and rng("tl1_acc", 7)[0] > 77.2 and sv["modular_tl1_sweep"][5]["tl1_acc"] == 0.9895
+    h = lambda i, k: [r["heldout_cm"][i][k] * 100 for r in runs]
+    assert min(h(2, "net_cm_recall")) > 98.4 and min(h(3, "net_cm_recall")) > 93.3 and max(h(2, "nn_cm_recall")) < 95.4 and max(h(3, "nn_cm_recall")) < 86.5
+    assert "cm_idx = rng.integers(0, len(cm_bank)" in src and "noncm_bank[:160], noncm_bank[160:]" in src and "cm_bank, nc_train, nc_test = build_elliptic_banks" in src
+    print("[E795] nearest of the 169 library spectra (no network) 99.98-100% to sigma 0.18, 99.80-99.98% at 0.24; the net is below it in 60 of 96 pairs and above it only at sigma 0.32-0.40; the nine CM spectra are shared by training and test; four unseen non-maximal CM curves are recalled 98.5-99.9% / 93.4-98.8% at sigma 0.18 / 0.24 (template 93-95 / 84-86%)")
+    # E792: the identity tree; float64 walk
+    w = {r["depth"]: r for r in HM["hyp"]["walk"]}
+    assert HM["hyp"]["trie_all_depths_2_60_ok"] is True and HM["hyp"]["sb_fits_int64"] is True and 3.0e11 < HM["hyp"]["sb_max_entry_D60"] < 3.2e11 and HM["hyp"]["sb_max_entry_D60"] < HM["hyp"]["F62"]
+    assert w[12]["fp64"] == 1.0 and 0.15 < w[16]["fp64"] < 0.16 and all(w[D]["fp64"] == 0.0 for D in (20, 24, 28, 32, 36, 40, 48, 60)) and all(0.03 < w[D]["fp32"] < 0.1 for D in (20, 24, 28, 32, 36, 40, 48, 60))
+    assert "return 2 * (D - lcp)" in src and "w_leaf ^ (1 << (D - 1))" in src and "w_leaf ^ (1 << (D - 2))" in src
+    assert sv["hyperbolic_tree_curve"][-1]["fp32_poincare_acc"] == 0.048 and all(x["sl2z_exact_acc"] == 1.0 for x in sv["hyperbolic_tree_curve"])
+    print("[E792] the exact-tree 100% is ctz(a^b) on the bits the node is handed (true for every word at depths 2-60, no matrix formed; Stern-Brocot entries <= 3.1e11 < F62); the same Poincare walk in float64 is 100% at D <= 12, 15.3% at 16 and 0.0% at every D >= 20, float32 3.7-9.3%")
+    # E793/E796: timing, parity, bytes
+    f = lambda pat, grp: [float(x) for x in re.findall(pat, txt)]
+    hyp = f(r"HYP_SL2Z NS ([0-9.]+)", 1); assert len(hyp) == 3 and all(0.71 < x < 0.76 for x in hyp) and sv["cpp_suite"]["hyp_sl2z_ns"] == 0.712
+    m = re.search(r"HYP N 4096 script_loop_ns ([0-9.]+) ctz_only_ns ([0-9.]+) sequential_pairs_ns ([0-9.]+) fp32_poincare_dist_ns ([0-9.]+)", txt); assert float(m[1]) < 0.4 and float(m[4]) > 2.3
+    m = re.search(r"HYP N 1048576 script_loop_ns ([0-9.]+)", txt); assert 0.7 < float(m[1]) < 0.8
+    assert "nodes[i] = HyperbolicNode{rng & ((1ull << 60) - 1ull), 60u, 0u}" in cpp and "__builtin_ctzll(diff)" in cpp
+    c = re.search(r"CLF n (\d+) parity tl1 (\d+) plain (\d+) fp32scalar (\d+) fp32fast (\d+) zero_frac ([0-9.]+)", txt); assert c.groups()[:5] == ("2000",) * 5 and 0.26 < float(c[6]) < 0.262
+    n = re.search(r"CLF_NS tl1 ([0-9.]+) tl1_1input ([0-9.]+) plain_int8 ([0-9.]+) fp32_scalar ([0-9.]+) fp32_fast ([0-9.]+)", txt)
+    assert 245 < float(n[1]) < 256 and 185 < float(n[2]) < 195 and 3400 < float(n[3]) < 3600 and 1210 < float(n[4]) < 1230 and 245 < float(n[5]) < 256
+    assert all(245 < x < 260 for x in f(r"MOD_TL1 NS ([0-9.]+)", 1)) and sv["cpp_suite"]["tl1_ns"] == 261.23 and sv["cpp_suite"]["mod_speedup"] == 4.69
+    b = re.search(r"CLF_BYTES packed (\d+)\+(\d+) head 32 biases (\d+) mul_q16 12 int8_weights (\d+)", txt)
+    assert int(b[1]) + int(b[2]) + 32 + int(b[3]) == 2600 == sv["cpp_suite"]["tl1_bytes"] and int(b[4]) == 8320 and sv["cpp_suite"]["fp32_bytes"] == 33800 and (64 * 64 * 2 + 64 * 2 + 64 + 64 + 2) * 4 == 33800
+    print("[E793/E796] 0.712 ns repeats at 0.71-0.75 (xor + ctz; 0.33 ns at 20M reps, 0.74 over 1M nodes; the FP32 Poincare distance 2.36 ns); TL1 247-285 ns, FP32 scalar 1,218-1,223, vectorized 248-259 (0.88-1.05x), plain int8 3.5 us; 2,000/2,000 on five kernels; 2,600 B omits 12 B of multipliers, int8 weights 8,320 B")
+    # E797/E798/E799: census, Sato-Tate, Apollonian, prolate, explicit formula
+    ms = HM["misc"]
+    assert ms["fund_count"] == 30392 == sv["cpp_suite"]["census_fundamental_discriminants"] and ms["h_95471"] == 533 == sv["cpp_suite"]["max_class_number"] and ms["h_163"] == 1 and ms["h1_below_200"] == [-7, -8, -11, -19, -43, -67, -163]
+    assert 12.0 < ms["st_chi2_10bins"] < 12.4 and abs(sv["apollonian_gasket"]["hausdorff_dim"] - 1.2667) < 1e-9 and "exact_dim=1.3057" in src
+    assert abs(HM["hyp"]["apollonian_k600"]["slope"] - 1.2667) < 1e-3 and HM["hyp"]["apollonian_k600"]["n"] == 863 and abs(HM["hyp"]["apollonian_k20000"]["slope"] - 1.3006) < 1e-3
+    assert 0.9971 < ms["r_uv_gamma"] < 0.9972 and 0.9945 < ms["r_gamma_index"] < 0.9947 and 0.9934 < ms["r_uv_index"] < 0.9936 and ms["uv_first_last"][1] < 40 and ms["gamma_first_last"][1] > 101 and ms["mean_abs_err_uv_vs_gamma"] > 35
+    assert all(0.988 < v["r"] < 0.9980 for v in ms["c_scan"].values()) and 0.59 < ms["r_spacings"] < 0.6 and all(0.97 < x < 0.994 for x in ms["r_uv_randsorted"])
+    assert abs(ms["psi_r_vs_x"] - 0.9975) < 1e-4 and abs(ms["psi_mae_vs_x"] - 1.885) < 0.01 and abs(ms["psi_mae_30zeros"] - 0.382) < 0.001 and sv["riemann_connes_prolate"]["psi_pearson_r"] == 0.99937
+    assert "c_val = 28.0" in src and "-163, -262537412640768000" in src and "assert p[\"heegner_list\"] == [-3, -4, -7, -8, -11, -19, -43, -67, -163]" in src
+    print("[E797-E799] census 30,392 / 9 fields / h(-95,471) = 533 recounted independently; Sato-Tate histogram chi2 12.2 on 9 df (one curve); Apollonian fit 1.2667 (k <= 600) vs 1.3006 (k <= 20,000); prolate r = 0.9972 is two increasing sequences (index alone 0.9946, c = 10-60 gives 0.989-0.998, levels 15.5-39.1 vs zeros 14.1-101.3); psi(x) = x already r 0.9975")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4280,4 +4347,5 @@ if __name__ == "__main__":
     d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding_assumed_constraint_constants_and_timing()
     d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_the_clue_timing_and_bytes()
     d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cherry_pick_gff_slope_timing_and_bytes()
+    d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_net_identity_tree_prolate_is_two_increasing_sequences_timing_and_bytes()
     print("\nAll discovery checks hold.")
