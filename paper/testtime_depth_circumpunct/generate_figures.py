@@ -187,14 +187,14 @@ def make_fig3():
         ys = [arms[k]["grid_ppl"]["4096"][D] for D in Ds]
         ax2.plot(x2, ys, label=lbl, color=col, linestyle=ls, marker=mk, markersize=4.8, linewidth=lw)
     ax2.annotate("D16: 529.5, lowest at this depth;\nits own D4 is 470.7",
-                 xy=(3.0, 529.52), xytext=(1.05, 435.0),
+                 xy=(3.0, 529.52), xytext=(1.05, 290.0),
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.4),
                  fontsize=7.1, fontweight="bold", color=C_BLUE)
     ax2.set_xticks(x2)
     ax2.set_xticklabels(["D=2\n(4L)", "D=4\n(8L·tr)", "D=8\n(16L·2×)", "D=16\n(32L·4×)"])
     ax2.set_xlabel("Zero-Shot Thinking Loops $D$ at $T=4{,}096$ ($8\\times$ Space)")
     ax2.set_ylabel("WikiText-103 Val Perplexity (PPL $\\downarrow$)")
-    ax2.set_ylim(360, 980)
+    ax2.set_ylim(260, 980)
     ax2.set_title("(b) Loop depth at $T=4\\mathrm{K}$ (trained $D\\leq 4$)")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.94, fontsize=6.5)
 

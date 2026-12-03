@@ -33,10 +33,12 @@
 
 \author{
   NeonAntigrav Research Observatory\\
-  \texttt{research/testtime\_depth\_circumpunct}
+  \texttt{paper/testtime\_depth\_circumpunct}
 }
 
 \date{\today}
+
+\setlength{\belowcaptionskip}{6pt}
 
 \begin{document}
 \maketitle
@@ -54,7 +56,7 @@ Looping a weight-tied neural block over depth $D$ \citep{dehghani2019universal,b
 \section{Introduction}
 \label{sec:intro}
 
-A looped sequence model can be pushed beyond training along two axes: \textbf{horizontal space} (processing sequences $T \gg T_{\mathrm{train}}$) and \textbf{vertical depth} (applying a weight-tied recurrent block for $D \gg D_{\mathrm{train}}$ test-time thinking iterations \citealp{dehghani2019universal,giannou2023looped,geiping2025scaling}). Our companion study of horizontal sequence length compares Cartan--Dieudonn{\'e} $\SO(k)$ state-space transitions \citep{cartan1938theory} with rotary attention, using the Hadamard ($\odot$) MLP and \texttt{Muon} \citep{jordan2024muon}; there, as here, a sliding window removes most of attention's loss at long context.
+A looped sequence model can be pushed beyond training along two axes: \textbf{horizontal space} (processing sequences $T \gg T_{\mathrm{train}}$) and \textbf{vertical depth} (applying a weight-tied recurrent block for $D \gg D_{\mathrm{train}}$ test-time thinking iterations~\citep{dehghani2019universal,giannou2023looped,geiping2025scaling}). Our companion study of horizontal sequence length compares Cartan--Dieudonn{\'e} $\SO(k)$ state-space transitions \citep{cartan1938theory} with rotary attention, using the Hadamard ($\odot$) MLP and \texttt{Muon} \citep{jordan2024muon}; there, as here, a sliding window removes most of attention's loss at long context.
 
 Two elementary facts motivate the depth experiments:
 \begin{itemize}[leftmargin=*,nosep]
@@ -71,6 +73,7 @@ Consider a weight-tied recurrent-depth model computing $h_k = \Phi(h_{k-1}; x)$ 
 
 \begin{theorem}[Two Sufficient Conditions for Depth Stability; standard]
 \label{thm:two_regime}
+\leavevmode
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Regime I (isometry).} If $h_k=M_kh_{k-1}$ with every $M_k\in\Orth(d)$, then $\|h_D\|=\|h_0\|$ for all $D$, and a perturbation of $h_0$ is neither amplified nor damped.
   \item \textbf{Regime II (contraction).} If $\Phi(\cdot;x)$ maps a complete metric space to itself with Lipschitz constant $L<1$, it has a unique fixed point and $h_k$ converges to it geometrically \citep{banach1922operations}.
@@ -256,7 +259,7 @@ Three limits of these results:
 \end{enumerate}
 
 \paragraph{Reproducibility.}
-The saved results are under \texttt{research/testtime\_depth\_extrap\_data.json} (Discovery \#22) and \texttt{research/looped\_30m\_2d\_data.json} (Discovery \#29). All four vector figures are regenerated via \texttt{generate\_figures.py} and \texttt{verify\_paper\_numbers.py} checks that selected numbers appear in this file.
+The saved results are in \texttt{research/testtime\_depth\_extrap\_data.json} (Discovery \#22) and \texttt{research/looped\_30m\_2d\_data.json} (Discovery \#29). All four vector figures are regenerated via \texttt{generate\_figures.py} and \texttt{verify\_paper\_numbers.py} checks that selected numbers appear in this file.
 
 \section{What Was Corrected}
 Earlier versions claimed a two-regime law in which exact isometry ``unlocks'' reasoning depth; a pointer-chasing result that is in fact built into the model; $A_5$ baselines that had not been trained to the task; a $2\times 2$ factorization from runs that changed supervision together with the gate and the MLP together with the mixer; and that only the $\SO(4)$ gated model is stable on both axes, which does not survive a windowed attention control. The perplexity ratio $4.36\times$ should not be quoted. The statements that remain are Theorem~\ref{thm:two_regime} (standard), Proposition~\ref{thm:geodesic_gate} and Remark~\ref{thm:2d_factor}. Details are in \texttt{ERRATA.md}, entries E583--E590. The Discovery \#29 results (Section~\ref{sec:gpu31m}) were audited separately (E635--E641): they are one seed of early training scored on the same $16{,}384$ validation tokens, no arm improves with more loops than it was trained with, and the attention arms are not windowed.
