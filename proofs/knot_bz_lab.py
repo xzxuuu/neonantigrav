@@ -110,7 +110,7 @@ def kauffman_jones(crossings):
     # Substitute A = t^(-1/4) => A^e = t^(-e/4)
     Vt = {}
     for e, c in sorted(fA.items()):
-        assert e % 4 == 0 or e % 2 == 0
+        assert e % 4 == 0  # a one-component knot has only integer powers of t
         p = -e / 4.0
         key = int(p) if p.is_integer() else p
         Vt[key] = c
@@ -165,6 +165,9 @@ for name, pd in [
         "V_at_1": int(round(eval_jones(Vt, 1.0).real)),
         "abs_V_fib_root": round(float(abs(val_fib)), 6),
     }
+
+# V(1) = 1 for every one-component knot
+assert all(k["V_at_1"] == 1 for k in knot_table.values())
 
 # Verify chirality and amphichirality
 trefoil_chiral = (knot_table["trefoil_right_3_1"]["V_t"] != knot_table["trefoil_left_mirror"]["V_t"])
