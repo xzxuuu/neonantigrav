@@ -11,7 +11,7 @@ LaTeX draft (see [ERRATA.md](../../ERRATA.md), E4) synthesizing **NeonAntigrav D
 - `figures/fig4_a5_and_transformer.{pdf,png}` — Original runs: $A_5$ energy shares next to $d_\rho^2/59$ and a 4-head Transformer (E457–E462).
 - The figures were redrawn on 2026-12-03 with the earlier labels removed.
 - `generate_figures.py` — Programmatically regenerates all 4 vector PDF + 260-DPI PNG figures directly from `../../research/*_data.json`.
-- `verify_paper_numbers.py` — Automated audit checking all 4 PDF/PNG figures, balanced LaTeX environments/braces, `\cite`/`\ref` integrity, 44 verbatim ground-truth JSON cross-checks, and invariance of the 100-Lab Centennial Seal (`14b9b66e9c3d3bc6`).
+- `verify_paper_numbers.py` — Automated audit checking all 4 PDF/PNG figures, balanced LaTeX environments/braces, `\cite`/`\ref` integrity, 44 verbatim ground-truth JSON cross-checks, and recomputes the Centennial Seal. That last check fails by design on current files: the lab audit edited `proofs/*.py`, and `14b9b66e9c3d3bc6` matches only the files at git tag `sealed-original` (ERRATA.md).
 
 ## Compiling to PDF (Overleaf / arXiv / Local TeX Live)
 Upload the `paper/ricci_schatten_grokking/` folder directly to Overleaf or arXiv, or compile locally with TeX Live:
