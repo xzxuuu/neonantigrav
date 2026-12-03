@@ -4298,6 +4298,100 @@ def d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_n
     print("[E797-E799] census 30,392 / 9 fields / h(-95,471) = 533 recounted independently; Sato-Tate histogram chi2 12.2 on 9 df (one curve); Apollonian fit 1.2667 (k <= 600) vs 1.3006 (k <= 20,000); prolate r = 0.9972 is two increasing sequences (index alone 0.9946, c = 10-60 gives 0.989-0.998, levels 15.5-39.1 vs zeros 14.1-101.3); psi(x) = x already r 0.9975")
 
 
+def d48_oam_one_line_estimator_beats_net_winding_baseline_breaks_yee_roundoff_kepler_ratio_grows_gr_quantised_timing_and_bytes():
+    """E800-E807: the winding baseline breaks on occlusion/speckle and a one-line angle of the summed links beats the net; Yee is round-off; 47.7x grows with run length; GR 99.58% is grid quantisation; timing; bytes."""
+    root = ROOT
+    import re
+    R = json.loads((root / "errata" / "d48_rerun_oam.json").read_text())["runs"]
+    P = json.loads((root / "errata" / "d48_rerun_phys.json").read_text())
+    txt = (root / "errata" / "d48_rerun_cpp.txt").read_text()
+    sv = json.loads((root / "research" / "symplectic_maxwell_arago_data.json").read_text())
+    src = (root / "research" / "symplectic_maxwell_arago_discovery.py").read_text()
+    cpp = (root / "research" / "symplectic_maxwell_arago_cpu.cpp").read_text()
+    assert len(R) == 12
+    # seed 48 reproduces the saved sweep
+    assert [(a["naive_acc"], a["tl1_acc"]) for a in R[0]["script_sweep"]] == [(a["naive_acc"], a["tl1_acc"]) for a in sv["oam_tl1_sweep"]]
+    rg = lambda grp, i, k: (min(r[grp][i][k] for r in R) * 100, max(r[grp][i][k] for r in R) * 100)
+    # E800: the net beats the script's baseline everywhere, but the angle of the summed links beats the net above sigma 0.05 in 12/12 seeds
+    assert sum(r["script_sweep"][i]["tl1_acc"] > r["script_sweep"][i]["naive_acc"] for r in R for i in range(1, 8)) == 84
+    assert all(r["levels"][i]["net"] < r["levels"][i]["angle_of_summed_links"] for r in R for i in range(3, 10))
+    assert all(r["levels"][i]["net"] <= r["levels"][i]["angle_of_summed_links"] for r in R for i in (0, 1, 2))
+    lo, hi = rg("levels", 2, "net"); assert 99.4 < lo and hi < 99.9
+    lo, hi = rg("levels", 2, "angle_of_summed_links"); assert lo > 99.98
+    lo, hi = rg("levels", 3, "angle_of_summed_links"); assert 99.6 < lo and hi < 99.8
+    lo, hi = rg("levels", 3, "net"); assert 96.7 < lo and hi < 98.6
+    gaps = [(r["levels"][i]["net"] - r["levels"][i]["angle_of_summed_links"]) * 100 for r in R for i in range(3, 10)]
+    assert -7.4 < min(gaps) and max(gaps) < -0.7
+    # baseline failure: already ~68-69% with no occlusion at sigma 0.15; chance at 40% missing; mean of valid angles still ~67% at 25%
+    lo, hi = rg("drops", 0, "naive_winding"); assert 68.0 < lo and hi < 69.3
+    lo, hi = rg("drops", 6, "naive_winding"); assert 20.3 < lo and hi < 21.7
+    lo, hi = rg("drops", 5, "mean_valid_link"); assert 66.6 < lo and hi < 68.4
+    lo, hi = rg("drops", 6, "net"); assert 93.9 < lo and hi < 97.7
+    lo, hi = rg("drops", 6, "angle_of_summed_links"); assert lo > 99.89
+    assert "dphi = np.where(np.abs(U_th) > 1e-6, np.angle(U_th), 0.0)" in src and "np.sum(dphi, axis=2)" in src and "speckle = rng.random" in src
+    print("[E800] net beats the script's winding sum at 84/84 (level, seed) pairs; the angle of the sum of the complex links (no training) is 100.0% at sigma 0.15 and beats the net at every level above 0.05 in 12/12 seeds; the winding sum is 68-69% with no occlusion")
+    # E801: timing, parity, bytes
+    f = lambda pat: [float(x) for x in re.findall(pat, txt)]
+    tl1 = f(r"OAM_NS run \d tl1 ([0-9.]+)"); assert len(tl1) == 10 and 478 < min(tl1) and max(tl1) < 512 and sv["cpp_suite"]["tl1_ns"] == 484.63
+    sc = f(r"fp32_scalar ([0-9.]+)"); assert 5270 < min(sc) and max(sc) < 5385 and sv["cpp_suite"]["oam_speedup"] == 11.07
+    ff = f(r"fp32_fast ([0-9.]+)"); assert 577 < min(ff) and max(ff) < 640
+    pl = f(r"plain_int8 ([0-9.]+)"); assert 8000 < min(pl) and max(pl) < 8800
+    one = f(r"tl1_1input ([0-9.]+)"); assert 293 < min(one) and max(one) < 307
+    ratios = f(r"fast/tl1 ([0-9.]+)"); assert 1.13 < min(ratios) and max(ratios) < 1.34
+    m = re.search(r"OAM n (\d+) parity tl1 (\d+) plain (\d+) fp32scalar (\d+) fp32fast (\d+) zero_input_frac ([0-9.]+)", txt); assert m.groups()[:3] == ("2000",) * 3 and m[4] == m[5] == "1996" and 0.44 < float(m[6]) < 0.442
+    b = re.search(r"OAM_BYTES packed (\d+) head_2bit (\d+) biases (\d+) mul_q16 12 -> script_formula (\d+) ; true_int8_head_bytes (\d+) fp32 (\d+)", txt)
+    assert int(b[1]) + int(b[2]) + int(b[3]) == 5732 == int(b[4]) == sv["cpp_suite"]["tl1_bytes"] and int(b[6]) == 83732 == sv["cpp_suite"]["fp32_bytes"] and int(b[5]) == 320
+    print("[E801] TL1 478-512 ns over ten runs, scalar FP32 5,272-5,384 (10.5-11.2x), vectorized 577-639 (1.14-1.33x), plain int8 8.0-8.8 us; 44% zero input bytes; 2,000/2,000 on three kernels; 5,732 B omits 12 B multipliers")
+    # E802: Yee
+    assert abs(sv["cpp_suite"]["yee_max_rel_drift"] - 5.281e-15) < 1e-18
+    m = re.search(r"YEE_ENERGY double steps 10000 max_rel_staggered_every_step ([0-9.e+-]+) at_1000_checkpoints ([0-9.e+-]+) naive_energy_ratio_min ([0-9.]+) max ([0-9.]+)", txt)
+    assert float(m[2]) == 5.281e-15 and 1.4e-14 < float(m[1]) < 1.5e-14 and float(m[3]) < 0.96 and float(m[4]) > 1.04
+    m = re.search(r"YEE_ENERGY float steps 10000 max_rel_staggered_every_step ([0-9.e+-]+)", txt); assert 2e-7 < float(m[1]) < 3e-7
+    y = f(r"YEE_SCRIPT run \d max_rel 5.281e-15 ms [0-9.]+ Mcells/s ([0-9.]+)"); assert len(y) == 13 and sum(2460 < v < 2551 for v in y) == 9 and min(y) < 1000
+    ys = f(r"YEE_SCRIPT run \d max_rel 5.396e-15 ms [0-9.]+ Mcells/s ([0-9.]+)"); assert len(ys) == 5 and all(1200 < v < 1240 for v in ys)
+    assert "(st % 1000) == 999" in cpp and "static double Ez[N][N]" in cpp
+    print("[E802] Yee 5.281e-15 at the 10 checkpoints (1.46e-14 every step, float32 2.5e-7); unstaggered energy moves +-4%; 2,463-2,550 M cells/s in 9 of 13 calls, 1,229-1,235 with the vectorizer off")
+    # E803: Kepler ratio grows with run length; RK4 better on LRL
+    k = re.findall(r"KEPLER steps (\d+) dt 0.015.*?\n  Yoshida4 dE_end ([0-9.e+-]+) dE_max ([0-9.e+-]+) LRLerr_end ([0-9.e+-]+).*?\n  RK4      dE_end ([0-9.e+-]+) dE_max ([0-9.e+-]+) LRLerr_end ([0-9.e+-]+)", txt)
+    assert [int(x[0]) for x in k] == [2500, 25000, 250000, 1000000]
+    rat = [float(x[4]) / float(x[2]) for x in k]
+    assert rat[0] < 1 and 4.7 < rat[1] < 5.1 and 47.5 < rat[2] < 47.9 and 190 < rat[3] < 191 and abs(rat[2] - sv["cpp_suite"]["kepler_symp_ratio_E"]) < 0.1
+    assert all(6.9 < float(x[3]) / float(x[6]) < 7.4 for x in k) and all(float(x[2]) < 1.04e-6 for x in k)
+    e = re.search(r"EQUAL_COST T=3750: Yoshida dt .015 evals (\d+) dE_end ([0-9.e+-]+) dE_max ([0-9.e+-]+) LRL_end ([0-9.e+-]+) \| RK4 dt .01125 evals (\d+) dE_end ([0-9.e+-]+) dE_max ([0-9.e+-]+) LRL_end ([0-9.e+-]+)", txt)
+    assert int(e[1]) == 750000 and int(e[5]) == 1333332 and 11 < float(e[6]) / float(e[2]) < 12 and 22 < float(e[4]) / float(e[8]) < 24
+    assert "constexpr double dt = 0.015" in cpp and "same dt = 0.025, same 100,000 steps" in cpp and "rk4_end_dE / (symp_max_dE + 1e-18)" in cpp
+    print("[E803] Yoshida-4 / RK4 energy ratio 0.6 at 6 orbits, 4.9 at 60, 47.7 at 597, 190.6 at 2,387; RK4 is 7.3x better on the Runge-Lenz vector; at equal cost RK4 is 11x worse in energy, 23x better in LRL")
+    # E804: GR quantisation
+    g = re.search(r"GR script inv_c2 0.0020 dt 0.0020 exact_formula ([0-9.]+) \| perihelia (\d+)\n  script-style grid diffs \(rad, minus 2pi\): ([0-9. -]+)\n  parabolic-refined diffs: ([0-9. -]+)", txt)
+    grid = [float(x) for x in g[3].split()]; ref = [float(x) for x in g[4].split()]
+    assert abs(float(g[1]) - 0.058905) < 1e-6 and grid[:2] == [0.059155, 0.059155] and max(grid) > 0.069 and all(abs(x - 0.060409) < 1e-6 for x in ref)
+    assert sv["cpp_suite"]["gr_emp_dphi"] == 0.059155 and sv["cpp_suite"]["gr_exact_dphi"] == 0.058905 and abs(0.060409 / 0.058905 - 1.0255) < 1e-3
+    assert len(re.findall(r"parabolic-refined diffs: 0.060409 0.060409 0.060409 0.060409 0.060409 0.060409", txt)) == 3
+    n = re.search(r"GR Newtonian control inv_c2 0.0000 dt 0.0020 .*?\n  script-style grid diffs \(rad, minus 2pi\): ([0-9. -]+)", txt); nv = [float(x) for x in n[1].split()]; assert min(nv) < -0.005 and max(nv) > 0.004
+    assert "6.0 * PI * inv_c2 / (1.0 * (1.0 - e_ecc * e_ecc))" in cpp and "peri_phis.push_back(phi_prev1)" in cpp
+    print("[E804] GR grid diffs 0.059155 / 0.069155 ...; the Newtonian control reads -0.0059..+0.0041; parabolic-refined precession 0.060409 rad = 102.5% of the first-order formula at every dt")
+    # E805: FPUT holds
+    fp = re.findall(r"FPUT dt ([0-9.]+) amp ([0-9.]+) alpha ([0-9.]+) T (\d+): min_mode1 ([0-9.]+) at t=(\d+) ; rebound peak ([0-9.]+) at t=(\d+)", txt)
+    d = {(x[0], x[1], x[2]): x for x in fp}
+    assert d[("0.100", "1.00", "0.25")][4:5] == ("0.0874",) and d[("0.100", "1.00", "0.25")][6] == "0.9810" and sv["cpp_suite"]["fput_peak_rec"] == 0.981
+    assert d[("0.200", "1.00", "0.25")][6] == "0.9802" and d[("0.050", "1.00", "0.25")][6] == "0.9811" and d[("0.100", "0.50", "0.25")][6] == "0.9659" and d[("0.100", "2.00", "0.25")][6] == "0.9711" and d[("0.100", "1.00", "0.00")][4] == "1.0000"
+    print("[E805] FPUT rebound 0.9802 / 0.9810 / 0.9811 at dt 0.2 / 0.1 / 0.05, 0.9659 at amp 0.5, 0.9711 at amp 2.0, no rebound at alpha = 0")
+    # E806: physics identities
+    assert all(abs(v - 1) < 1e-12 for v in P["I0_vs_NF"].values()) and abs(P["script_reproduced"]["contrast"] - 25.39) < 0.01
+    assert all(abs(a - b) < 1e-12 and abs(a - c) < 1e-12 for _, a, b, c in P["quad_check_r_adaptive_gl1024_gl256"])
+    c = P["casimir_rel_err_vs_eps"]; assert abs(c["1e-6"] - 2.38e-13) < 1e-15 and abs(c["1e-2"] / 2.38095e-5 - 1) < 1e-3 and abs(c["1e-8"] - 2.38e-17) < 1e-19
+    assert P["unruh_hawking"]["rel"] == 0.0 and sv["quantum_vacuum"]["unruh_hawking_rel_err"] == 0.0 and abs(P["casimir_100nm_Pa"] + 13.0) < 0.01 and abs(P["schwinger_Ec"] / 1.3233e18 - 1) < 1e-4
+    ct = P["contrast_vs_NF_window"]; assert 8.6 < ct["NF2.0_win0.15-0.85"] < 8.8 and 92 < ct["NF32.0_win0.15-0.85"] < 93 and min(ct.values()) < 4.3 and max(ct.values()) > 126
+    html = (root / "research" / "symplectic_maxwell_arago_explorer.html").read_text()
+    ex = [float(x) for x in re.search(r"aragoI:\s*\[([^\]]*)\]", html)[1].replace("\n", " ").split(",") if x.strip()]
+    dj = sv["arago_circumpunct"]["sample_I"]; assert len(ex) == len(dj) == 28 and ex[0] == dj[0] == 1.0 and max(abs(a - b) for a, b in zip(ex, dj)) > 0.74 and abs(ex[1] - 0.0548) < 1e-9 and dj[1] == 0.0038
+    assert "eps_d = Decimal(\"1e-6\")" in src and "T_hawking = hbar" in src
+    print("[E806] I(0) = 1 for N_F 0.1-30 (identity), quadrature agrees with adaptive and 1,024-point Gauss to 1e-12, contrast 8.7-127 over N_F and window, Casimir error 0.238 eps^2, T_U = T_H the same expression; the explorer's Arago curve differs from the saved one by up to 0.75")
+    # banner/docstring/card carry the correction
+    app = (root / "app.js").read_text()
+    assert "E800-E807" in app and "E800-E807" in src and "E800&ndash;E807" in html
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4348,4 +4442,5 @@ if __name__ == "__main__":
     d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_the_clue_timing_and_bytes()
     d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cherry_pick_gff_slope_timing_and_bytes()
     d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_net_identity_tree_prolate_is_two_increasing_sequences_timing_and_bytes()
+    d48_oam_one_line_estimator_beats_net_winding_baseline_breaks_yee_roundoff_kepler_ratio_grows_gr_quantised_timing_and_bytes()
     print("\nAll discovery checks hold.")
