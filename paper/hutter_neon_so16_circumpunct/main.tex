@@ -35,6 +35,8 @@
 
 \date{\today}
 
+\setlength{\belowcaptionskip}{6pt}
+
 \begin{document}
 \maketitle
 
@@ -193,13 +195,13 @@ To avoid PyTorch's dispatch overhead and use integer SIMD, we implemented a stan
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Strict Single-Core Apple M4 CPU Throughput \& Exact Parity} (Discovery \#30 Part B, zero threads/BLAS).}
+  \caption{\textbf{Strict Single-Core Apple M4 CPU Throughput \& Exact Parity} (Discovery \#30 Part B, zero threads/BLAS). $^{\dagger}$Hours scaled to 220M tokens; $2.08\times$ more at the measured 458M.}
   \label{tab:neon_speed}
   \small
   \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lrrrrrrr@{}}
     \toprule
-    Configuration (1 Core, Apple M4) & State & PyTorch FP32 & C++ FP32 & \textbf{C++ NEON \texttt{INT8}} & \texttt{enwik9} (220M tok; $\times 2.08$ at the measured 458M) & vs.\ PT & vs.\ L3 $8\text{K}$ \\
+    Configuration (1 Core, Apple M4) & State & PyTorch FP32 & C++ FP32 & \textbf{C++ NEON \texttt{INT8}} & \texttt{enwik9}$^{\dagger}$ & vs.\ PT & vs.\ L3 $8\text{K}$ \\
     \midrule
     \texttt{Pure SO(8)} ($d=256, 6\text{L}$, $4.10\text{M}$) & $12.0\text{ KB}$ & $1{,}225.1\text{ /s}$ & $5{,}118.3\text{ /s}$ & $\mathbf{22{,}261.9\text{ /s}}$ & $\mathbf{2.75\text{ h}}$ & $18.2\times$ & $67.6\times$ \\
     \texttt{Pure SO(16)} ($d=256, 6\text{L}$, $4.10\text{M}$) & $24.0\text{ KB}$ & $1{,}206.9\text{ /s}$ & $5{,}174.6\text{ /s}$ & $\mathbf{21{,}787.5\text{ /s}}$ & $\mathbf{2.80\text{ h}}$ & $18.1\times$ & $66.1\times$ \\
@@ -213,6 +215,28 @@ To avoid PyTorch's dispatch overhead and use integer SIMD, we implemented a stan
 \end{table}
 
 As shown in Table~\ref{tab:neon_speed} and Figure~\ref{fig:neon_speed}, on real trained \texttt{enwik8} weights evaluated across $22{,}922$ held-out BPE tokens ($50{,}000\text{ B}$), C++ NEON FP32 reproduces PyTorch FP32 to \textbf{$4$ decimal places} ($2.6654$ vs.\ $2.6654\text{ bpc}$, last-logit $\max|\Delta| = 6.68 \times 10^{-6}$), while C++ NEON \texttt{INT8 SDOT} adds only \textbf{$\Delta = +0.0062\text{ bpc}$} ($2.6716\text{ bpc}$, cosine $0.999733$) at \textbf{$60{,}263.2\text{ tok/s}$ including full $1{,}024$-way softmax}---$1.01\text{ hours}$ on $1\text{ GB}$ \texttt{enwik9} at an assumed $220$M tokens ($2.11\text{ hours}$ at the $458$M tokens that this tokenizer's $2.1813$ bytes per token implies), for one model and one $50{,}000$-byte slice; no round trip or checksum is run in Discovery \#30.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{A $200\text{ KB}$ Slice of the \texttt{enwik8} Test Split} (\texttt{bytes 95.0M..95.2M}, $200{,}000\text{ B}$, \texttt{SHA-256: d8714bbe393b07b4}). The C++17 NEON runs pass $6/6$ decode checks on one byte set. Classical rows are cold-start (primed \texttt{lzma}: $2.0194$ warm). The time column scales a $200\text{ KB}$ timing $5{,}000\times$; weights are not in the byte column.}
+  \label{tab:enwik8_100m}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Lossless Codec Stack & Cold bpc & Warm $10\text{M}$ & NN Only & Warm Bytes & \texttt{INT8} Weights & $1\text{ GB}$ Time \\
+    \midrule
+    \texttt{gzip -9} (Classical) & $2.8488$ & $2.8488$ & --- & $71{,}220\text{ B}$ & $0\text{ KB}$ & --- \\
+    \texttt{lzma -9} (Classical) & $2.5317$ & $2.5317$ & --- & $63{,}293\text{ B}$ & $0\text{ KB}$ & --- \\
+    \texttt{bzip2 -9} (Classical) & $2.4578$ & $2.4578$ & --- & $61{,}445\text{ B}$ & $0\text{ KB}$ & --- \\
+    \texttt{fx2-cmix-0} ($20$-bit $13$ Stat C++) & $2.5237$ & $2.1033$ & --- & $52{,}583\text{ B}$ & $8.3\text{ KB}$ & $0.66\text{ h}$ \\
+    \texttt{fx2-cmix-T} (\texttt{Llama-3} $4.79\text{M}$, $100\%$ KV) & $1.9233$ & $1.8728$ & $2.0330$ & $46{,}820\text{ B}$ & $4{,}384.0\text{ KB}$ & $\sim 185\text{ h}$ \\
+    \texttt{fx2-cmix-SO16} Static ($3.90\text{M}$, $0\%$ KV) & $1.8536$ & $1.8449$ & $1.9388$ & $46{,}123\text{ B}$ & $3{,}593.3\text{ KB}$ & $8.71\text{ h}$ \\
+    \textbf{\texttt{fx2-cmix-SO16 + Online $\Delta W_{\mathrm{fw}}$}} & $\mathbf{1.8392}$ & $\mathbf{1.8215}$ & $\mathbf{1.8953}$ & $\mathbf{45{,}537\text{ B}}$ & $\mathbf{3{,}593.3\text{ KB}}$ & $\mathbf{10.00\text{ h}}$ \\
+    \bottomrule
+  \end{tabular}
+\end{adjustbox}
+\end{table}
 
 \section{Lossless \texttt{fx-cmix-$\SO(16)$} Coders and the Online Readout}
 \label{sec:fxcmix}
@@ -243,27 +267,6 @@ Discovery \#33 uses more training text from the $100{,}000{,}000$-byte \texttt{e
   \label{fig:scaling}
 \end{figure}
 
-\begin{table}[t]
-  \centering
-  \caption{\textbf{A $200\text{ KB}$ Slice of the \texttt{enwik8} Test Split} (\texttt{bytes 95.0M..95.2M}, $200{,}000\text{ B}$, \texttt{SHA-256: d8714bbe393b07b4}). The C++17 NEON runs pass $6/6$ decode checks on one byte set. Classical rows are cold-start (primed \texttt{lzma}: $2.0194$ warm). The time column scales a $200\text{ KB}$ timing $5{,}000\times$; weights are not in the byte column.}
-  \label{tab:enwik8_100m}
-  \small
-  \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lrrrrrr@{}}
-    \toprule
-    Lossless Codec Stack & Cold bpc & Warm $10\text{M}$ & NN Only & Warm Bytes & \texttt{INT8} Weights & $1\text{ GB}$ Time \\
-    \midrule
-    \texttt{gzip -9} (Classical) & $2.8488$ & $2.8488$ & --- & $71{,}220\text{ B}$ & $0\text{ KB}$ & --- \\
-    \texttt{lzma -9} (Classical) & $2.5317$ & $2.5317$ & --- & $63{,}293\text{ B}$ & $0\text{ KB}$ & --- \\
-    \texttt{bzip2 -9} (Classical) & $2.4578$ & $2.4578$ & --- & $61{,}445\text{ B}$ & $0\text{ KB}$ & --- \\
-    \texttt{fx2-cmix-0} ($20$-bit $13$ Stat C++) & $2.5237$ & $2.1033$ & --- & $52{,}583\text{ B}$ & $8.3\text{ KB}$ & $0.66\text{ h}$ \\
-    \texttt{fx2-cmix-T} (\texttt{Llama-3} $4.79\text{M}$, $100\%$ KV) & $1.9233$ & $1.8728$ & $2.0330$ & $46{,}820\text{ B}$ & $4{,}384.0\text{ KB}$ & $\sim 185\text{ h}$ \\
-    \texttt{fx2-cmix-SO16} Static ($3.90\text{M}$, $0\%$ KV) & $1.8536$ & $1.8449$ & $1.9388$ & $46{,}123\text{ B}$ & $3{,}593.3\text{ KB}$ & $8.71\text{ h}$ \\
-    \textbf{\texttt{fx2-cmix-SO16 + Online $\Delta W_{\mathrm{fw}}$}} & $\mathbf{1.8392}$ & $\mathbf{1.8215}$ & $\mathbf{1.8953}$ & $\mathbf{45{,}537\text{ B}}$ & $\mathbf{3{,}593.3\text{ KB}}$ & $\mathbf{10.00\text{ h}}$ \\
-    \bottomrule
-  \end{tabular}
-\end{adjustbox}
-\end{table}
 
 Table~\ref{tab:enwik8_100m} and Figures~\ref{fig:enwik8_100m}--\ref{fig:scaling} give three observations on this slice:
 \begin{enumerate}[leftmargin=*,nosep]
@@ -275,7 +278,7 @@ Table~\ref{tab:enwik8_100m} and Figures~\ref{fig:enwik8_100m}--\ref{fig:scaling}
 \section{Discussion, Honest Limitations, and Path to $< 99.42\text{ MB}$}
 \label{sec:discussion}
 
-What these results do not establish: no $1\text{ GB}$ run was made, so no Hutter Prize rule is shown to be met; hours are scaled from slices of $50$--$200\text{ KB}$; weights are not counted in the coded sizes; the $18$ \texttt{SHA-256} round trips of Discoveries \#27 and \#31--\#33 cover few distinct byte sets (in \#27 only the first $500$ tokens, ERRATA E622). The $231.4\text{ MB}$ figure is a projection from one slice, far from the $100.42\text{ MB}$ record, and these experiments do not show that the $\SO(16)$ network would improve a full \texttt{cmix}-class compressor.
+What these results do not establish: no $1\text{ GB}$ run was made, so no Hutter Prize rule is shown to be met; hours are scaled from slices of $50$--$200\text{ KB}$; weights are not counted in the coded sizes; the $18$ \texttt{SHA-256} round trips of Discoveries \#31--\#33 cover few distinct byte sets, and the $4$ checks of \#27 cover only the first $500$ tokens (ERRATA E622). The $231.4\text{ MB}$ figure is a projection from one slice, far from the $100.42\text{ MB}$ record, and these experiments do not show that the $\SO(16)$ network would improve a full \texttt{cmix}-class compressor.
 
 \section*{Reproducibility and Verification}
 A script (\texttt{verify\_paper\_numbers.py}) checks that selected numbers from the telemetry JSONs appear somewhere in the text and that the NeonAntigrav Centennial Seal (\texttt{14b9b66e9c3d3bc6}) is printed; it does not verify every scalar, table cell or curve.
