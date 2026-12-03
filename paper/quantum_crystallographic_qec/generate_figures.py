@@ -103,7 +103,7 @@ def make_fig1():
     m2_max = m1["anti_quartimax_magic_discovery"]["theoretical_max_m2_bits"]
 
     ax2.axhline(m2_max, color=C_GOLD, ls="--", lw=1.6, label=r"Theoretical Max $|T\rangle$: $\log_2(3/2)=0.584963\text{ b}$")
-    ax2.plot(steps, m2_tr, "-o", color=C_PURP, lw=2.4, ms=5.5, label=r"Discovered State Magic $M_2(|r\rangle)$")
+    ax2.plot(steps, m2_tr, "-o", color=C_PURP, lw=2.4, ms=5.5, label=r"State Magic $M_2(|r\rangle)$")
     ax2.plot(steps, lq_tr, "-s", color=C_WIN, lw=2.0, ms=4.8, label=r"Bloch Quartimax $\mathcal{L}_Q(r) = 1 - \|r\|_4^4$")
 
     ax2.annotate(r"Converged $r^* = (0.57735, 0.57735, 0.57735)$" + "\n" + r"$= (1/\sqrt{3}, 1/\sqrt{3}, 1/\sqrt{3})$ ($M_2 = 0.584963\text{ b}$)",
@@ -116,7 +116,7 @@ def make_fig1():
     ax2.set_ylim(0.10, 0.84)
     ax2.set_xlabel(r"Anti-Quartimax ($\lambda_Q < 0$) Gradient Step on Bloch Sphere $S^2$")
     ax2.set_ylabel(r"State Magic $M_2$ (bits) / $\mathcal{L}_Q(r)$")
-    ax2.set_title(r"(b) Anti-Quartimax ($\lambda_Q < 0$) Discovers Exact $|T\rangle$ Magic State")
+    ax2.set_title(r"(b) Gradient Ascent to the Closed-Form $|T\rangle$ Maximiser")
     ax2.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=6.8)
 
     save_fig(fig, "fig1_quartimax_magic_and_anti_quartimax")
@@ -144,25 +144,19 @@ def make_fig2():
     ax1.plot(xh, [m2["q1_fp32_lam0"]["fp32_acc"][k] for k in hs], "-.d", color=C_BLUE, lw=1.9, ms=4.8,
              label=r"1Q FP32 ($\lambda_Q=0$): 65.6% @ 100K")
 
-    ax1.annotate("Topological Error Correction:\n0.0% (FP32) $\\Rightarrow$ 100.0% ($B_{15}^+$)\n$Q=0.002665$, $\\mathrm{err}=0.0$",
-                 xy=(4, 100.0), xytext=(2.15, 36.0), ha="center",
-                 fontsize=7.0, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.25", fc="#ecfdf5", ec=C_WIN, lw=0.75),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=0.95))
-
     ax1.set_xticks(xh)
     ax1.set_xticklabels(hlbls)
     ax1.set_ylim(-6, 122)
     ax1.set_xlabel(r"Consecutive Quantum Gates $T$ (Noisy $L=6$ Tomography, $\sigma=0.15$)")
     ax1.set_ylabel("Exact Pauli/Entanglement Tracking Accuracy (%)")
-    ax1.set_title(r"(a) Neural Clifford Synthesis: $1\mathrm{Q}\ B_3^+$ & $2\mathrm{Q}\ B_{15}^+$ to $100\mathrm{K}$")
+    ax1.set_title(r"(a) Successful Seed Only (2Q snap: 1 of 12)")
     ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=6.6)
 
     # Panel (b): Bare-Metal C++17 10,000,000-Gate Throughput (log scale to show 2.14M vs 858M cleanly!)
     bars = [
-        ("1Q $B_3^+$\n1.58b\n(12 B)", m4["q1"]["mgates_s"], C_WIN, f"{m4['q1']['mgates_s']:.1f}M/s\n({m4['q1']['speedup']:.2f}×)"),
+        ("1Q $B_3^+$\n1.58b\n(12 B)", m4["q1"]["mgates_s"], C_WIN, f"{m4['q1']['mgates_s']:.1f}M/s\n(4.1× vec.)"),
         ("1Q $\\mathrm{SO}(3)$\nFP32\n(180 B)", m4["q1"]["fp32_mgates_s"], C_GOLD, f"{m4['q1']['fp32_mgates_s']:.1f}M/s\n(base)"),
-        ("2Q $B_{15}^+$\n1.58b\n(282 B)", m4["q2"]["mgates_s"], C_BLUE, f"{m4['q2']['mgates_s']:.1f}M/s\n({m4['q2']['speedup']:.1f}×!)"),
+        ("2Q $B_{15}^+$\n1.58b\n(282 B)", m4["q2"]["mgates_s"], C_BLUE, f"{m4['q2']['mgates_s']:.1f}M/s\n(15.7× vec.)"),
         ("2Q $\\mathrm{SO}(15)$\nFP32\n(4.5 KB)", m4["q2"]["fp32_mgates_s"], C_RED, f"{m4['q2']['fp32_mgates_s']:.2f}M/s\n(base)"),
     ]
     xb = np.arange(len(bars))
@@ -178,7 +172,7 @@ def make_fig2():
     ax2.set_xticks(xb)
     ax2.set_xticklabels([b[0] for b in bars], fontsize=7.6)
     ax2.set_ylabel("Throughput (Million Gates / sec, log scale)")
-    ax2.set_title(r"(b) Bare-Metal C++17: $10{,}000{,}000$ Gates (0 Floats, 2/2 EXACT)")
+    ax2.set_title(r"(b) C++17 Throughput (FP32 bars here: scalar loops)")
 
     save_fig(fig, "fig2_neural_clifford_tec_and_10m_cpp")
 
@@ -204,23 +198,12 @@ def make_fig3():
     ax1.plot(xs, [r["clifford_plus_T_crystal_err"] for r in sw], ":d", color=C_RED, lw=1.9, ms=4.6,
              label=r"Clifford + $T$ 1.58b Snap Err")
 
-    ax1.annotate(r"Dense $\mathrm{SU}(2)$ Fib Braids:" + "\n" + r"Peak $M_2 = 0.901\text{ b}$",
-                 xy=(5, sw[-1]["clifford_plus_Fib_magic_m2"]), xytext=(3.55, 0.96), ha="center",
-                 fontsize=6.9, fontweight="bold", color="#4c1d95",
-                 bbox=dict(boxstyle="round,pad=0.22", fc="#f5f3ff", ec=C_PURP, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_PURP, lw=0.85))
-    ax1.annotate(r"Abelian $T^{32}=I$" + "\n" + r"$\Rightarrow 0.000\text{ b}$!",
-                 xy=(5, 0.0), xytext=(3.95, 0.14), ha="center",
-                 fontsize=6.9, fontweight="bold", color="#92400e",
-                 bbox=dict(boxstyle="round,pad=0.20", fc="#fffbeb", ec=C_GOLD, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_GOLD, lw=0.85))
-
     ax1.set_xticks(xs)
     ax1.set_xticklabels(xlbls)
     ax1.set_ylim(-0.06, 1.15)
     ax1.set_xlabel(r"Magic Injection Fraction $p_{\mathrm{magic}}$ ($L=32$ Circuits)")
     ax1.set_ylabel("Gate Magic $M_2$ (bits) / 1.58-Bit Snap Error")
-    ax1.set_title("(a) Quantum Advantage Barrier: $T$ vs. Fibonacci Anyons (Lab #09)")
+    ax1.set_title("(a) Random Circuits ($p=1$: one repeated gate)")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.95, fontsize=6.4)
 
     # Panel (b): d=3 Rotated Surface Code (Exact 2D +-J Spin-Glass ML vs 1.58b TL1 vs MWPM)
@@ -232,17 +215,11 @@ def make_fig3():
     ax2.plot(ps, [r["exact_spin_glass_ml"] * 100 for r in d3], ":^", color=C_GOLD, lw=2.0, ms=4.6,
              label=r"Exact 2D $\pm J$ Spin-Glass ML (Lab #58)")
 
-    ax2.annotate("10/10 noise levels beat MWPM;\nmatches exact Spin-Glass ceiling\n(8.60% vs 8.49% @ $p=0.09$)",
-                 xy=(0.09, 8.60), xytext=(0.135, 5.0), ha="center",
-                 fontsize=6.9, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.25", fc="#ecfdf5", ec=C_WIN, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=0.9))
-
     ax2.set_xlim(0.024, 0.216)
     ax2.set_ylim(-0.5, 38.0)
     ax2.set_xlabel("Physical Correlated Depolarizing Error Rate $p$")
     ax2.set_ylabel("Logical Failure Rate (%)")
-    ax2.set_title(r"(b) $d=3$ Surface Code: 1.2 KB 1.58b TL1 Matches Exact Spin-Glass ML")
+    ax2.set_title(r"(b) $d=3$: 1.2 KB Ternary Net, Slightly Above ML")
     ax2.legend(loc="upper left", frameon=True, framealpha=0.95, fontsize=6.7)
 
     save_fig(fig, "fig3_fibonacci_barrier_and_d3_spinglass")
@@ -261,29 +238,23 @@ def make_fig4():
     ax1.plot(ps, [r["mwpm"] * 100 for r in d5], "--s", color=C_RED, lw=2.1, ms=4.8,
              label="d=5 Independent MWPM ($Y$-blind)")
     ax1.plot(ps, [r["odot_hybrid_158b"] * 100 for r in d5], "-o", color=C_WIN, lw=2.8, ms=5.5,
-             label=r"d=5 Cryogenic $\odot$-Hybrid 1.58b TL1 (895 ns)")
+             label=r"d=5 $\odot$-Hybrid 1.58b TL1 (895 ns)")
     ax1.plot(ps, [r["fp32_standalone"] * 100 for r in d5], ":^", color=C_BLUE, lw=2.0, ms=4.6,
-             label="d=5 Standalone FP32 (20,039 ns — FAILS 1 $\\mu$s!)")
+             label="d=5 Standalone FP32")
     ax1.set_yscale("log")
     ax1.set_xlim(0.024, 0.216)
     ax1.set_ylim(0.22, 65.0)
 
-    ax1.annotate("10/10 beat MWPM!\n0.37% vs 0.45% @ $p=0.03$\n($1.22\\times$ lower error)",
-                 xy=(0.03, 0.375), xytext=(0.115, 1.65), ha="center",
-                 fontsize=6.9, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.25", fc="#ecfdf5", ec=C_WIN, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=0.9))
-
     ax1.set_xlabel("Physical Correlated Depolarizing Error Rate $p$")
     ax1.set_ylabel("Logical Failure Rate (%, log scale)")
-    ax1.set_title(r"(a) $d=5$ Willow ($16.78\mathrm{M}$ Syndromes): 10/10 Beat MWPM")
+    ax1.set_title(r"(a) $d=5$ vs. $Y$-Blind MWPM (8,000 shots/point)")
     ax1.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=6.5)
 
     # Panel (b): Bare-Metal 1-Core C++17 Latency vs 1,000 ns Willow Superconducting Deadline
     items = [
         ("d=3 1.58b\nTL1\n(1.2 KB)", m4["d3"]["bitnet_ns"], C_WIN, "192.7 ns\nPASS"),
         ("d=3\nFP32\n(19 KB)", m4["d3"]["fp32_ns"], C_BLUE, "767.1 ns\nPASS"),
-        ("d=5 $\\odot$-1.58b\nTL1\n(9.45 KB)", m4["d5_odot"]["bitnet_ns"], C_WIN, "894.9 ns\nPASS!"),
+        ("d=5 $\\odot$-1.58b\nTL1\n(9.45 KB)", m4["d5_odot"]["bitnet_ns"], C_WIN, "894.9 ns\nPASS"),
         ("d=5 $\\odot$-Hyb\nFP32\n(144 KB)", m4["d5_odot"]["fp32_ns"], C_GOLD, "7.63 $\\mu$s\nFAIL"),
         ("d=5 Std\nFP32\n(309 KB)", m4["d5_standalone_fp32_ns"], C_RED, "20.04 $\\mu$s\nFAIL"),
     ]
@@ -295,7 +266,7 @@ def make_fig4():
     ax2.set_yscale("log")
     ax2.set_ylim(70.0, 95000.0)
     ax2.axhline(1000.0, color=C_RED, ls="--", lw=1.8, zorder=4)
-    ax2.text(-0.32, 2300.0, r"$1{,}000\text{ ns}$ ($1.0\ \mu\text{s}$) Willow Deadline $\downarrow$",
+    ax2.text(-0.32, 2300.0, r"$1{,}000\text{ ns}$ ($1.0\ \mu\text{s}$) cycle budget $\downarrow$",
              color=C_RED, fontsize=7.0, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.20", fc="#fef2f2", ec=C_RED, lw=0.65))
 
@@ -310,7 +281,7 @@ def make_fig4():
     ax2.set_xticks(xb)
     ax2.set_xticklabels([it[0] for it in items], fontsize=7.3)
     ax2.set_ylabel("End-to-End Cycle Latency (ns, log scale)")
-    ax2.set_title(r"(b) Real-Time $1{,}000\text{ ns}$ Willow Wall ($1\mathrm{M}$ Cycles, $22.4\times$ Speedup)")
+    ax2.set_title(r"(b) Latency (FP32 bars here: scalar loops)")
 
     save_fig(fig, "fig4_d5_willow_qec_and_1us_deadline")
 
