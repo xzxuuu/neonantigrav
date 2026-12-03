@@ -153,11 +153,16 @@ def make_fig2():
     ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=6.6)
 
     # Panel (b): Bare-Metal C++17 10,000,000-Gate Throughput (log scale to show 2.14M vs 858M cleanly!)
+    # One re-measurement session (research/rebenchmark_fp32.py): ternary engine against vectorized NEON FP32
+    rb = {r["case"]: r for r in json.loads((RES / "fp32_rebenchmark.json").read_text())["results"]}
+    ours = [1e3 / rb[q]["ours_ns"] for q in ("q1", "q2")]
+    fp = [1e3 / rb[q]["fp32_neon_ns"] for q in ("q1", "q2")]
+    ratio = [rb[q]["speedup_neon"] for q in ("q1", "q2")]
     bars = [
-        ("1Q $B_3^+$\n1.58b\n(12 B)", m4["q1"]["mgates_s"], C_WIN, f"{m4['q1']['mgates_s']:.1f}M/s\n(4.1× vec.)"),
-        ("1Q $\\mathrm{SO}(3)$\nFP32\n(180 B)", m4["q1"]["fp32_mgates_s"], C_GOLD, f"{m4['q1']['fp32_mgates_s']:.1f}M/s\n(base)"),
-        ("2Q $B_{15}^+$\n1.58b\n(282 B)", m4["q2"]["mgates_s"], C_BLUE, f"{m4['q2']['mgates_s']:.1f}M/s\n(15.7× vec.)"),
-        ("2Q $\\mathrm{SO}(15)$\nFP32\n(4.5 KB)", m4["q2"]["fp32_mgates_s"], C_RED, f"{m4['q2']['fp32_mgates_s']:.2f}M/s\n(base)"),
+        ("1Q $B_3^+$\n1.58b\n(12 B)", ours[0], C_WIN, f"{ours[0]:,.0f}M/s\n({ratio[0]:.1f}×)"),
+        ("1Q $\\mathrm{SO}(3)$\nFP32 vec.\n(180 B)", fp[0], C_GOLD, f"{fp[0]:.0f}M/s\n(base)"),
+        ("2Q $B_{15}^+$\n1.58b\n(282 B)", ours[1], C_BLUE, f"{ours[1]:.0f}M/s\n({ratio[1]:.1f}×)"),
+        ("2Q $\\mathrm{SO}(15)$\nFP32 vec.\n(4.5 KB)", fp[1], C_RED, f"{fp[1]:.1f}M/s\n(base)"),
     ]
     xb = np.arange(len(bars))
     vals = [b[1] for b in bars]
@@ -172,7 +177,7 @@ def make_fig2():
     ax2.set_xticks(xb)
     ax2.set_xticklabels([b[0] for b in bars], fontsize=7.6)
     ax2.set_ylabel("Throughput (Million Gates / sec, log scale)")
-    ax2.set_title(r"(b) C++17 Throughput (FP32 bars here: scalar loops)")
+    ax2.set_title(r"(b) C++17 Throughput, Re-Measured (Vectorized FP32)")
 
     save_fig(fig, "fig2_neural_clifford_tec_and_10m_cpp")
 
