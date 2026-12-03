@@ -120,14 +120,13 @@
   
 
   <ul style="margin:12px 0;padding-left:20px"><li>Stored-table argmax: 99.97–100% @ N=4,096 (3.3 µs; 4.1× vs vectorized FP32)</li><li>12 B CRT: 370M steps/s exact by construction (4 B counter: 1,100M/s); grid RNN snap lands 4 of 12 seeds</li><li>Flow net 99.2–99.7% &lt; 99.83–99.92% for snapping its own noisy clue</li></ul>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">1. Exponential Memory Capacity &amp; 64× Superposition (Lab #48 × #45 × #51)</div>
-          <div class="card-sub" id="sub1">d=64, 20% query corruption: 1.58b TL1 Hopfield-⊙ matches FP32 all the way to N=4,096 (464× past α_c)</div>
+          <div class="card-title">1. Recall from a Stored Table of Patterns (Lab #48 × #45 × #51)</div>
+          <div class="card-sub" id="sub1">d=64, 20% query corruption: an argmax over all stored patterns (nothing is superposed, so α_c does not apply); same as FP32 softmax, below plain L2 nearest neighbour</div>
         </div>
         <div class="toggle-grp">
           <button class="tbtn active" id="btnCap">Recall Acc</button>
@@ -141,7 +140,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. Entorhinal Grid-Cell OOD Dead Reckoning (L=6 Noisy → T=100,000)</div>
-          <div class="card-sub">16,667× OOD extrapolation: FP32 suffers spatial amnesia (11.7%) while 1.58b B₇⁺ Crystal holds 100.0%</div>
+          <div class="card-sub">FP32 RNN 11.7%; the rounded crystal is exact by construction, and the rounding lands in 4 of 12 seeds</div>
         </div>
       </div>
       <canvas id="c2"></canvas>
@@ -150,8 +149,8 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">3. Bare-Metal 1-Core C++17 ARM64 NEON Hopfield-⊙ Speedup (N=4,096, d=64)</div>
-          <div class="card-sub">64 KB L1D-resident TL1 (vqtbl1q_s8) vs 1,024 KB FP32 Modern Hopfield Self-Attention</div>
+          <div class="card-title">3. Bare-Metal 1-Core C++17 ARM64 NEON Hopfield-⊙ Timing (N=4,096, d=64)</div>
+          <div class="card-sub">3.3 µs per query, 4.1× vectorized FP32; the 43.98 µs bar is a scalar FP32 loop. A 4 B counter does the CRT steps 3× faster</div>
         </div>
       </div>
       <canvas id="c3"></canvas>
@@ -161,7 +160,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Rectified Flow-Matching World Model (Lab #99) vs 1-Step ⊙-Flow Snap</div>
-          <div class="card-sub">Continuous FP32 ODE discretization error vs 1-step ⊙-Flow A₂ crystal projection (14.4×–20.0× lower MSE)</div>
+          <div class="card-sub">Continuous FP32 ODE discretization error vs 1-step ⊙-Flow with A₂ snap. Snapping the noisy clue itself (99.83–99.92%) beats the net (99.2–99.7%)</div>
         </div>
       </div>
       <canvas id="c4"></canvas>
@@ -171,7 +170,7 @@
   <div class="tables">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Superposition Capacity Sweep (d = 64 · 20% Corrupted Queries)</div>
+        <div class="card-title">Stored-Pattern Sweep (d = 64 · 20% Corrupted Queries)</div>
         <div class="card-sub">Classical Hopfield (α_c=0.138) vs FP32 Modern Hopfield vs Zero-Float 1.58b TL1</div>
       </div>
       <div style="overflow-x:auto;">
@@ -196,7 +195,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Bare-Metal C++17 NEON + Lattice Packing Summary</div>
-        <div class="card-sub">1,000/1,000 Bit-Exact Hopfield-⊙ · 1,000,000-Step CRT Exact</div>
+        <div class="card-sub">Hopfield-⊙ checked against a numpy copy · CRT exact by construction</div>
       </div>
       <div style="overflow-x:auto;">
         <table id="tblSys">
@@ -205,7 +204,7 @@
               <th>Engine / Lattice</th>
               <th>Latency / Rate</th>
               <th>Footprint</th>
-              <th>Verified Metric</th>
+              <th>Metric</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -220,7 +219,7 @@
 
   <div class="foot">
     <span>NeonAntigrav Observatory · Discovery #45 · <code>research/crystal_hippocampus_discovery.py</code> + <code>crystal_hippocampus_cpu.cpp</code></span>
-    <span>Local Apple M4 ARM64 NEON · $0 Cloud Spend · 53/100 Observatory Labs Cited · Seal <code>14b9b66e9c3d3bc6</code></span>
+    <span>Local Apple M4 ARM64 NEON · 53/100 Observatory Labs Cited · Seal <code>14b9b66e9c3d3bc6</code></span>
   </div>
 </div>
 
@@ -254,8 +253,8 @@ const DATA = {
     {nfe:20, fp:0.048101, sn:0.011166, acc:98.08}
   ],
   sys: [
-    {name:'1.58b TL1 Hopfield-⊙', rate:'4.00 µs (250.2K q/s)', mem:'64.0 KB', met:'11.01× faster · 1K/1K exact', cls:'good'},
-    {name:'FP32 Modern Hopfield', rate:'43.98 µs (22.7K q/s)', mem:'1,024 KB', met:'16× larger · float exp()', cls:'bad'},
+    {name:'1.58b TL1 Hopfield-⊙', rate:'4.00 µs (250.2K q/s)', mem:'64.0 KB', met:'4.1× vs vectorized FP32', cls:'good'},
+    {name:'FP32 Modern Hopfield', rate:'43.98 µs (22.7K q/s)', mem:'1,024 KB', met:'scalar loop', cls:'bad'},
     {name:'12 B CRT Grid Crystal', rate:'2.70 ms (370.3M/s)', mem:'12 B', met:'0.000000 drift @ 1M steps', cls:'good'},
     {name:'FP32 SO(2) Phase Grid', rate:'5.46 ms (183.1M/s)', mem:'24 B', met:'0.005351 norm drift @ 1M', cls:'warn'},
     {name:'Hexagonal A₂ / 4D D₄', rate:'1.155× / 2.000× ρ', mem:'Unit cell', met:'−3.77% / −8.06% MSE vs ℤⁿ', cls:'cy'}
@@ -300,7 +299,7 @@ function drawChart1() {
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(xc, pad.t); ctx.lineTo(xc, H - pad.b); ctx.stroke(); ctx.restore();
     ctx.fillStyle = '#fbbf24'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
-    ctx.fillText('α_c = 0.138 Cliff', xc + 5, pad.t + 70);
+    ctx.fillText('α_c = 0.138 (classical)', xc + 5, pad.t + 70);
 
     [['cl', '#fb7185', [], 'Classical Hopfield'], ['fp', '#38bdf8', [6,4], 'FP32 Modern Hopfield'], ['tl', '#34d399', [], '1.58b TL1 Hopfield-⊙']].forEach(([k, col, dsh, lbl], idx) => {
       ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = dsh.length ? 2.0 : 2.8; ctx.setLineDash(dsh);
@@ -331,7 +330,7 @@ function drawChart1() {
     ctx.stroke();
     h.forEach((r, i) => { ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(xOf(i), yOf(r.cos), 3.4, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = '#ddd6fe'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
-    ctx.fillText('Max Pairwise |cos(θ)| on S⁶³ (Superposition Packing)', pad.l + 10, pad.t + 16);
+    ctx.fillText('Max Pairwise |cos(θ)| on S⁶³', pad.l + 10, pad.t + 16);
   }
 }
 
@@ -377,8 +376,8 @@ function drawChart3() {
   const pad = { l: 162, r: 80, t: 24, b: 36 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const items = [
-    { lbl: '1.58b TL1 Hopfield-⊙', val: 4.00,  col: '#34d399', txt: '4.00 µs (11.0×!)' },
-    { lbl: 'FP32 Modern Hopfield', val: 43.98, col: '#fb7185', txt: '43.98 µs' },
+    { lbl: '1.58b TL1 Hopfield-⊙', val: 4.00,  col: '#34d399', txt: '4.00 µs' },
+    { lbl: 'FP32 Hopfield (scalar)', val: 43.98, col: '#fb7185', txt: '43.98 µs' },
     { lbl: '12 B CRT (1M steps)',  val: 2.70,  col: '#38bdf8', txt: '2.70 ms (370M/s)' },
     { lbl: 'FP32 SO(2) (1M steps)',val: 5.46,  col: '#fbbf24', txt: '5.46 ms (drifts)' }
   ];
@@ -466,7 +465,7 @@ document.getElementById('btnCap').onclick = () => {
   mode1 = 'cap';
   document.getElementById('btnCap').classList.add('active');
   document.getElementById('btnCos').classList.remove('active');
-  document.getElementById('sub1').textContent = 'd=64, 20% query corruption: 1.58b TL1 Hopfield-⊙ matches FP32 all the way to N=4,096 (464× past α_c)';
+  document.getElementById('sub1').textContent = 'd=64, 20% query corruption: an argmax over all stored patterns (nothing is superposed, so α_c does not apply); same as FP32 softmax, below plain L2 nearest neighbour';
   drawChart1();
 };
 document.getElementById('btnCos').onclick = () => {
