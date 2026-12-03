@@ -2498,6 +2498,13 @@ def d24_block_size_guessing_floors_head_sum_recall_and_reruns():
     assert got("mqar8", "so", 2, 2400) == [11.75, 13.16] and got("mqar8", "so", 4, 2400) == [45.71, 60.13]
     print("[E599] diagonal 2x16 at 480 steps: 99.3 / 91.2% MQAR-8, 48.9 / 47.1% overwrite")
 
+    # E827-E828: longer budgets for Cartan-Delta SO(8) (#24) and the Pure SO(16) passkey arm (#26)
+    assert got("mqar8", "cartan_delta", 8, 2400) == [92.29, 97.23] and got("overwrite", "cartan_delta", 8, 2400) == [87.3, 97.38]
+    long26 = json.loads((Path(__file__).resolve().parent / "d26_pure_longer.json").read_text())
+    arm26 = long26["models"]["Pure Cartan-SO(16) (0% KV)"]
+    assert long26["steps"] == 4200 and max(arm26["tok_acc"].values()) < 4 and set(arm26["exact_acc"].values()) == {0.0}
+    print("[E827-E828] Cartan-Delta 92.3 / 97.2% MQAR-8, 87.3 / 97.4% overwrite at 2,400 steps; Pure SO(16) passkey still at chance at 4,200")
+
     # E600: equal parameters for the SO(k) arms only; the state grows 8x
     assert {m1[n]["params"] for n in so} == {336320}
     assert (m1["DeltaNet (4×8)"]["params"], m1["Diag-SSM (4×8)"]["params"]) == (320968, 319936)
