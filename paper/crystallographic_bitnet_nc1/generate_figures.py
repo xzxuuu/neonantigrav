@@ -125,7 +125,7 @@ def make_fig1():
 
     ax2.set_xticks(xl)
     ax2.set_xticklabels(xlbls, fontsize=7.6)
-    ax2.set_ylim(-5, 114)
+    ax2.set_ylim(-48, 114); ax2.set_yticks(range(0, 101, 20))
     ax2.set_ylabel("Exact Group State Accuracy (%)")
     ax2.set_xlabel("Evaluation Horizon $T$ (Trained Strictly at $L_{\\mathrm{train}} = 6$)")
     ax2.set_title("(b) Before and After the Snap")
@@ -168,7 +168,7 @@ def make_fig2():
         "$k=5$\n$|B_5|=3{,}840$\n($2^8\\cdot 3\\cdot 5$)",
         "$k=6$\n$|B_6|=46{,}080$\n(non-solv.)",
     ], fontsize=7.5)
-    ax1.set_ylim(0, 120)
+    ax1.set_ylim(0, 170)
     ax1.set_yticks([0, 50, 100])
     ax1.set_yticklabels(["Blocked", "Partial", "Exact"])
     ax1.set_ylabel("Self-Reproducing Commutator Discovery")
@@ -178,7 +178,7 @@ def make_fig2():
         Patch(facecolor=C_WIN,  alpha=0.92, label="1.58b Crystal Exact ($\\mathrm{err}=0.0$)"),
         Patch(facecolor=C_RED,  alpha=0.92, label="Burnside $p^a q^b$ Solvable (Blocked)"),
     ]
-    ax1.legend(handles=leg_h2, loc="center left", bbox_to_anchor=(0.01, 0.34), frameon=True, framealpha=0.95, fontsize=6.5)
+    ax1.legend(handles=leg_h2, loc="upper left", frameon=True, framealpha=0.95, fontsize=6.5)
 
     # Panel (b): Hardware FP32 Exponential O(4^D) Error Blowup vs 19-Byte Crystal (D = 2 .. 11)
     k3 = cpp["fp32_cpp17_head_to_head"]["fp32_golden_k3"]
@@ -233,11 +233,11 @@ def make_fig3():
 
     ax1.set_xticks(xs)
     ax1.set_xticklabels(xlbls, fontsize=7.6)
-    ax1.set_ylim(-5, 114)
+    ax1.set_ylim(-62, 114); ax1.set_yticks(range(0, 101, 20))
     ax1.set_ylabel("Unseen-Paraphrase World-State Accuracy (%)")
     ax1.set_xlabel("Noisy English Story Length $L$ (Trained Strictly at $L=8$)")
     ax1.set_title("(a) 20 Templated Test Phrases ($A_5$; 5 of 13 seeds)")
-    ax1.legend(loc="center left", bbox_to_anchor=(0.01, 0.36), frameon=True, framealpha=0.95, fontsize=6.6)
+    ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=6.6)
 
     # Panel (b): Liquid -> Crystal Phase Progression across lambda_Q
     pts = m3["liquid_to_crystal_phase_diagram"]
