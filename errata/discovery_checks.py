@@ -4392,6 +4392,107 @@ def d48_oam_one_line_estimator_beats_net_winding_baseline_breaks_yee_roundoff_ke
     assert "E800-E807" in app and "E800-E807" in src and "E800&ndash;E807" in html
 
 
+def d49_ising_baseline_refit_beats_net_timing_bytes_wolff_one_seed_fig8_ic_rule110_entropy_and_trivial_ns_checks():
+    """E808-E814: (|m|,E) refitted at the test noise beats the net; no-training Onsager rule; timing and bytes; Wolff is one seed; Figure-8 return error is the initial data; Rule 110 entropy is not special; NS/Chladni controls."""
+    root = ROOT
+    import re
+    CL = json.loads((root / "errata" / "d49_rerun_clf.json").read_text())
+    C, Fl = CL["ternary_seeds"], CL["float_seeds"]
+    P = json.loads((root / "errata" / "d49_rerun_phys.json").read_text())
+    K = json.loads((root / "errata" / "d49_rerun_kaufman.json").read_text())
+    txt = (root / "errata" / "d49_rerun_cpp.txt").read_text()
+    sv = json.loads((root / "research" / "ising_turbulence_chaos_data.json").read_text())
+    src = (root / "research" / "ising_turbulence_chaos_discovery.py").read_text()
+    cpp = (root / "research" / "ising_turbulence_chaos_cpu.cpp").read_text()
+    html = (root / "research" / "ising_turbulence_chaos_explorer.html").read_text()
+    assert len(C) == 12 and len(Fl) == 4 and all(len(c["levels"]) == 14 for c in C)
+    # seed 49 reproduces the saved sweep (all 16 numbers)
+    assert [(a["naive_acc"], a["tl1_acc"]) for a in C[0]["script_sweep"]] == [(a["naive_acc"], a["tl1_acc"]) for a in sv["ising_tl1_sweep"]]
+    rg = lambda i, k: (min(c["levels"][i][k] for c in C) * 100, max(c["levels"][i][k] for c in C) * 100)
+    # E808
+    noisy = range(1, 8)
+    assert sum(c["levels"][i]["centroid_refit_me"] > c["levels"][i]["net"] for c in C for i in noisy) == 84
+    assert sum(c["levels"][i]["qda_refit_me"] > c["levels"][i]["net"] for c in C for i in noisy) == 84
+    assert sum(c["levels"][i]["qda_refit_me"] > c["levels"][i]["net"] for c in C for i in range(14)) == 168
+    assert sum(c["levels"][i]["centroid_refit_me"] > c["levels"][i]["net"] for c in C for i in range(14)) == 151
+    assert sum(c["levels"][i]["qda_refit_5"] > c["levels"][i]["net"] for c in C for i in range(14)) == 163
+    assert sum(c["levels"][i]["onsager_energy_told_noise"] > c["levels"][i]["net"] for c in C for i in noisy) == 11
+    assert sum(c["levels"][i]["onsager_energy_told_noise"] > c["levels"][i]["net"] for c in C for i in range(14)) == 75
+    mean = lambda i, k: sum(c["levels"][i][k] for c in C) / 12 * 100
+    assert [round(mean(i, "centroid_refit_me"), 1) for i in noisy] == [85.4, 83.7, 81.8, 79.4, 76.7, 72.8, 66.9]
+    assert [round(mean(i, "net"), 1) for i in noisy] == [82.0, 80.6, 79.2, 77.7, 74.3, 65.7, 52.6]
+    gaps = [(c["levels"][i]["centroid_refit_me"] - c["levels"][i]["net"]) * 100 for c in C for i in noisy]; assert 0.48 < min(gaps) < 0.5 and 17.9 < max(gaps) < 18.1
+    lo, hi = rg(2, "net"); assert 79.0 < lo and hi < 81.7
+    lo, hi = rg(2, "naive_clean_centroids"); assert 35.3 < lo and hi < 36.2
+    lo, hi = rg(2, "centroid_refit_me"); assert 83.3 < lo and hi < 84.4
+    lo, hi = rg(2, "qda_refit_me"); assert 84.7 < lo and hi < 85.9
+    lo, hi = rg(0, "net"); assert 90.5 < lo and hi < 93.0
+    lo, hi = rg(0, "qda_refit_me"); assert 92.9 < lo and hi < 93.7
+    lo, hi = rg(0, "onsager_energy_told_noise"); assert 94.0 < lo and hi < 94.9
+    assert all(c["levels"][i]["naive_clean_centroids"] < 0.3338 for c in C for i in (4, 5, 6, 7)) and all(0.3333 <= s["naive_acc"] <= 0.3337 for c in C for s in c["script_sweep"][4:])
+    gain = [c["script_sweep"][2]["gain_pts"] for c in C]; assert 41.4 < min(gain) and max(gain) < 46.9 and gain[0] == 44.9
+    fg = [(c["levels"][i]["net"] - c["levels"][i]["naive_clean_centroids"]) * 100 for c in C for i in range(8)]; assert min(fg) > 1.9 and max(fg) < 47.1 and len(fg) == 96 and all(v > 0 for v in fg)
+    lo, hi = rg(12, "net"); assert 54.1 < lo and hi < 61.6
+    lo, hi = rg(13, "net"); assert 50.7 < lo and hi < 57.5
+    assert 83.9 < mean(12, "centroid_refit_me") < 84.1 and 80.7 < mean(13, "centroid_refit_me") < 80.9
+    dif = [sum(f["levels"][i]["net"] for f in Fl) / 4 - sum(c["levels"][i]["net"] for c in C[:4]) / 4 for i in range(8)]; assert -0.018 < min(dif) and max(dif) < 0.029
+    print("[E808] (|m|,E) refitted at the test noise beats the net at 84/84 (level, seed) pairs (QDA 168/168 over 14 levels); no-training Onsager-energy rule 94.4% on clean lattices vs net 92.1; net falls to 54-61% at 50% occlusion; float net within 3 points")
+    # E809
+    f = lambda pat: [float(x) for x in re.findall(pat, txt)]
+    tl1 = f(r"ISING_NS run \d tl1 ([0-9.]+)"); assert len(tl1) == 10 and 365 < min(tl1) and max(tl1) < 376.1 and sv["cpp_suite"]["tl1_ns"] == 376.59
+    sc = f(r"fp32_scalar ([0-9.]+)"); assert 5293 < min(sc) and max(sc) < 5324 and sv["cpp_suite"]["ising_speedup"] == 14.17
+    ff = f(r"fp32_fast ([0-9.]+)"); assert 594 < min(ff) and max(ff) < 683
+    rt = f(r"fast/tl1 ([0-9.]+)"); assert 1.59 <= min(rt) and max(rt) < 1.87
+    sr = f(r"scalar/tl1 ([0-9.]+)"); assert 14.0 < min(sr) and max(sr) < 14.6
+    pl = f(r"plain_int8 ([0-9.]+)"); assert 12260 < min(pl) and max(pl) < 12436
+    one = f(r"tl1_1input ([0-9.]+)"); assert 360 < min(one) and max(one) < 372
+    ms = re.findall(r"ISING n (\d+) expected_label_hist (\d+) (\d+) (\d+) parity tl1 (\d+) plain (\d+) fp32scalar (\d+) fp32fast (\d+) zero_input_frac ([0-9.]+)", txt)
+    assert len(ms) == 2 and all(m[:4] == ("2000", "1226", "675", "99") and m[4:6] == ("2000", "2000") and m[6:8] == ("1971", "1971") and 0.074 < float(m[8]) < 0.076 for m in ms)
+    b = re.search(r"ISING_BYTES packed (\d+) head_2bit (\d+) biases (\d+) mul_q16 12 -> script_formula (\d+) ; true_int8_head_bytes (\d+) fp32 (\d+)", txt)
+    assert int(b[1]) + int(b[2]) + int(b[3]) == 5692 == int(b[4]) == sv["cpp_suite"]["tl1_bytes"] and int(b[6]) == 83212 == sv["cpp_suite"]["fp32_bytes"] and int(b[1]) + int(b[5]) + int(b[3]) + 12 == 5848
+    assert "S_te, y_te = generate_ising_16x16_bank(1000" in src and "export_x = xi[:2000]" in src and "S = np.concatenate([s0, s1, s2], axis=0)" in src
+    print("[E809] TL1 365-376 ns over ten runs, scalar FP32 5,293-5,323 (14.1-14.5x), vectorized 594-683 (1.59-1.86x), plain int8 12.3-12.4 us; parity 2,000/2,000 on two integer kernels, 1,971 on the float kernels; the 2,000 frames have no disordered lattice; 5,692 B omits 12 B (5,848)")
+    # E810
+    w = re.findall(r"WOLFF_SCRIPT run \d ms ([0-9.]+) cv@2.27 2.0078 chi@2.32 63.32 chi@1.50 0.0257", txt); assert len(w) == 5 and 664 < min(map(float, w)) and max(map(float, w)) < 676.1 and sv["cpp_suite"]["wolff_ms"] == 671.1
+    pts = {p["T"]: p for p in sv["cpp_suite"]["wolff_curve"]}; assert pts[2.27]["cv"] == 2.0078 and pts[2.32]["chi"] == 63.32 and pts[1.5]["chi"] == 0.03 and abs(63.32 / 0.03 - 2110.7) < 0.1 and 2460 < 63.32 / 0.0257 < 2470
+    s27 = re.search(r"SCRIPT_SETTINGS_8SEEDS T 2.27 m [0-9.]+ \+- [0-9.]+ chi ([0-9.]+) \+- [0-9.]+ cv ([0-9.]+) \+- ([0-9.]+)", txt); assert 46.0 < float(s27[1]) < 46.2 and abs(float(s27[2]) - 2.1646) < 1e-4 and abs(float(s27[3]) - 0.1153) < 1e-4
+    s32 = re.search(r"SCRIPT_SETTINGS_8SEEDS T 2.32 m [0-9.]+ \+- [0-9.]+ chi ([0-9.]+) \+- ([0-9.]+)", txt); assert abs(float(s32[1]) - 65.13) < 0.01 and abs(float(s32[2]) - 2.46) < 0.01
+    assert abs(K["L64"]["2.27"][1] - 2.1994) < 1e-4 and abs(2.0078 / K["L64"]["2.27"][1] - 1 + 0.087) < 0.001 and abs(K["L64_cv_peak"][0] - 2.2512) < 1e-3 and abs(K["L64_cv_peak"][1] - 2.28) < 1e-9
+    assert abs(K["check_4x4_T2.5"]["kaufman"][1] - K["check_4x4_T2.5"]["brute"][1]) < 1e-12 and abs(K["check_4x4_T2.5"]["kaufman"][0] - K["check_4x4_T2.5"]["brute"][0]) < 1e-12
+    fp = {m[0]: (float(m[1]), float(m[2])) for m in re.findall(r"FINE_PEAK L (\d+) chi_peak ([0-9.]+) at T [0-9.]+ cv_peak ([0-9.]+) at T [0-9.]+", txt)}
+    assert fp["64"][0] == 70.50 and fp["32"][0] == 20.78 and fp["64"][1] == 2.2696 and fp["32"][1] == 1.8902 and fp["16"][1] == 1.5503 and 1.75 < math.log2(70.50 / 20.78) < 1.77
+    assert re.search(r"FINE_PEAK L 64 chi_peak 70.50 at T 2.30 cv_peak 2.2696 at T 2.28", txt) and re.search(r"LOWT T 1.50 m 0.98650 chi 0.02701", txt)
+    print("[E810] Wolff 664-676 ms and deterministic; C_v(2.27) 2.0078 vs 2.16 +- 0.12 (8 seeds) vs 2.199 exact (Kaufman = brute force on 4x4); chi peak 70.5 at T = 2.30; 2,110x is 63.32 / rounded 0.03 (2,464x unrounded); C_v peak grows ln L, chi peak L^1.76")
+    # E811
+    fg8 = {(m[0], int(m[1]), int(m[2])): (float(m[3]), float(m[4]), float(m[5])) for m in re.findall(r"FIG8 (\w+) steps_per_period (\d+) periods (\d+) max_relE ([0-9.e+-]+) return_err_period1 ([0-9.e+-]+) return_err_end ([0-9.e+-]+)", txt)}
+    assert fg8[("yoshida4", 4000, 10)][0] == 1.219e-11 and fg8[("yoshida4", 4000, 10)][1] == 2.743e-08 and sv["cpp_suite"]["fig8_max_dE"] == 1.219e-11 and sv["cpp_suite"]["fig8_return1_err"] == 2.743e-08
+    assert [fg8[("yoshida4", n, 10)][1] for n in (8000, 16000, 32000)] == [2.736e-08] * 3 and fg8[("rk4", 4000, 10)][1] == 2.734e-08 and fg8[("rk4", 16000, 10)][1] == 2.736e-08
+    assert 4.6 < fg8[("yoshida4", 4000, 10)][0] / fg8[("rk4", 4000, 10)][0] < 4.8 and 2.0 < fg8[("rk4", 4000, 100)][0] / fg8[("yoshida4", 4000, 100)][0] < 2.2
+    assert 2.64e-7 < fg8[("yoshida4", 4000, 10)][2] < 2.67e-7 and 2.66e-6 < fg8[("yoshida4", 4000, 100)][2] < 2.68e-6 and fg8[("verlet", 4000, 10)][0] > 1.4e-6
+    print("[E811] Figure-8 return error 2.743e-8 -> 2.736e-8 as dt shrinks, RK4 the same: it is the 8-digit initial data; grows 10x per 10x periods; RK4's energy is 4.7x smaller at 10 periods and 2.1x larger at 100")
+    # E812
+    er = P["feigenbaum_err_by_n"]; assert abs(er[-1] - 1.06e-5) < 1e-7 and er[-2] > 4e-5 and abs(P["feigenbaum_R"][-1] - 3.5699388) < 1e-7 and sv["feigenbaum_rule90"]["feigenbaum_err"] == 1.06e-5
+    assert all(P["rule90_equals_3_pow_k"].values()) and len(P["rule90_equals_3_pow_k"]) == 10 and P["rule90_cumulative_at_powers_of_2"]["256"] == 6561
+    assert P["eca_rank_of_110_from_top"] == 26 and P["eca_n_rules_above_0_95"] == 26 and P["eca_n_rules_in_0.93_0.97"] == 12
+    h = P["eca_h_named"]; assert abs(h["110"][0] - 0.9508) < 1e-3 and h["90"][0] == 0.0 and h["30"][0] > 0.9999 and abs(sv["cpp_suite"]["eca_H_rule110"] - 0.9527) < 1e-9
+    assert sum(v > 0.9999 for v in P["eca_all_rules_h_mean20"].values()) == 10
+    print("[E812] Feigenbaum errors fall ~4x a step; Rule 90's count is 3^k for k = 0..9; 26 of 256 rules have block entropy above 0.95 (Rule 110 0.951 +- 0.005, rank 26), ten at 0.9999-1.0000, Rule 90 reads 0 on a 256-cell ring")
+    # E813
+    tg = P["taylor_green_linf"]; assert tg["script"] == tg["advection_off"] and abs(tg["script"] - 1.33e-15) < 1e-17 and tg["dt_x4"] < 1e-15 and P["advection_matters_for_two_mode_field_linf"] > 0.12
+    ic = P["inverse_cascade_controls"]; assert len(ic) == 6 and abs(ic[0]["nonlinear"]["dk_pct"] + 2.31) < 0.01
+    assert all(-2.35 < r["nonlinear"]["dk_pct"] < -2.1 and -2.0 < r["linear_viscous_only"]["dk_pct"] < -1.8 and -0.34 < r["inviscid_nonlinear"]["dk_pct"] < -0.24 for r in ic)
+    assert all(0.83 <= r["linear_viscous_only"]["dk_pct"] / r["nonlinear"]["dk_pct"] <= 0.86 for r in ic) and all(0.626 < r["nonlinear"]["E_ret"] < 0.636 for r in ic)
+    assert all(abs(v) < 1.5e-17 for v in P["chladni_orthogonality_other_pairs"].values()) and abs(P["turing_J0_eigs"][0][0] + 0.1) < 1e-12
+    assert "adv = np.fft.fft2(u * wx + v * wy) * dealias" in src and "w_tg = 2.0 * np.sin(X) * np.sin(Y)" in src
+    print("[E813] Taylor-Green 1.33e-15 with and without advection; k_E shift -2.1..-2.3% with advection, -1.8..-2.0% without (83-86%), -0.25..-0.33% without viscosity; Chladni 2.6e-18..1.4e-17 for any pair; Re lambda(0) = trace/2")
+    # E814 scope + corrections reached the files
+    assert "(1.45, 1.95)" in src or "T in [1.45, 1.95]" in src and "T in [2.18, 2.38]" in src and "T in [2.75, 3.60]" in src and "for _ in range(90):" in src
+    assert "{ p: 0.10, n: 35.3, t: 80.2, g: 44.9 }" in html and "63.3 (2,110×)" in html
+    app = (root / "app.js").read_text()
+    assert "E808-E814" in app and "E808-E814" in src and "E808&ndash;E814" in html
+    print("[E814] windows, 90 sweeps, typed explorer numbers, and the correction notes are in place")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4443,4 +4544,5 @@ if __name__ == "__main__":
     d46_chern_baseline_is_unwrapped_template_matching_beats_net_sle_schramm_cherry_pick_gff_slope_timing_and_bytes()
     d47_modular_baseline_is_fixed_threshold_likelihood_ratio_and_template_beat_net_identity_tree_prolate_is_two_increasing_sequences_timing_and_bytes()
     d48_oam_one_line_estimator_beats_net_winding_baseline_breaks_yee_roundoff_kepler_ratio_grows_gr_quantised_timing_and_bytes()
+    d49_ising_baseline_refit_beats_net_timing_bytes_wolff_one_seed_fig8_ic_rule110_entropy_and_trivial_ns_checks()
     print("\nAll discovery checks hold.")

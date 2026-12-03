@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E808-E814; reruns errata/d49_rerun.py, errata/d49_bench.cpp, errata/d49_kaufman.py): the "+44.9 points" is over (|m|,E) centroids fitted on clean lattices and not refitted at the test
+noise; the same two features refitted at each noise level beat the net at 84 of 84 (level, seed) pairs over 12 seeds (a QDA at 168 of 168 over 14 levels), and a no-training Onsager-energy rule told the noise gets 94.4% on clean
+lattices against the net's 92.1% (E808). 376.59 ns repeats (365-376 ns), 14.17x is the scalar FP32 loop (1.59-1.86x vectorized), the 2,000 parity frames hold no disordered lattice, 5.56 KB omits 12 B of multipliers (E809).
+Wolff is one seed on a 12-point grid (C_v 2.01 against 2.20 exact; chi peaks at T = 2.30; the 2,110x divides by a rounded 0.03) (E810); the Figure-8 return error is the 8-digit initial data (E811); Rule 90's log2(3) is a count
+identity and 26 of 256 rules have a higher block entropy than Rule 110 (E812); the Taylor-Green 1.3e-15 holds with the advection term removed, 83-86% of the k_E shift is viscosity and the Chladni 6.9e-18 is grid symmetry (E813).
+Feigenbaum, the Onsager scaling and the Schnakenberg stability are textbook and reproduce.
+
 Discovery #49 — The Criticality, Turbulence & 1.58-Bit Edge-of-Chaos Singularity (Ising-⊙)
 ==========================================================================================
 Unifies Bare-Metal Wolff 2D Ising Criticality, Exact Feigenbaum Universality, Chenciner-Montgomery
