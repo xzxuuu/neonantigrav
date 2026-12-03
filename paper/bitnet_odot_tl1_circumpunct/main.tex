@@ -24,7 +24,7 @@
 \newcommand{\SO}{\mathrm{SO}}
 \newcommand{\E}{\mathbb{E}}
 
-\title{\textbf{The 5-Zero Architecture: Sub-1 MB $1.58$-Bit Cartan-$\mathrm{SO}(16)$ Language Models, Coxeter Root Resonance, Zero-Multiplier \texttt{TL1} NEON, and the Fast-Weight Recovery Law}}
+\title{\textbf{Ternary Cartan-$\mathrm{SO}(16)$ Language Models in a Small Lossless Coder:\\\texttt{TL1} NEON Lookup Kernels and Measurements on Short Slices of \texttt{enwik8}}\\[4pt]\large Claims narrowed after audit (2026-12-03)}
 
 \author{
   NeonAntigrav Research Observatory\\
@@ -37,13 +37,15 @@
 \maketitle
 
 \begin{abstract}
-Modern sequence modeling relies on five expensive architectural primitives: linear weight multiplications, nonlinear activation functions, quadratic self-attention, $O(T)$ KV-caches, and positional encodings. We introduce \textbf{\texttt{BitNet-$\odot$}}---a \textbf{5-Zero Architecture} that eliminates all five simultaneously by combining $1.58$-bit ternary \texttt{BitLinear} weights $W \in \{-1, 0, +1\}$ \citep{ma2024era}, zero-activation Hadamard (\texttt{Pure-$\odot$}) MLPs, and $O(1)$ L1-cache-resident Cartan--Dieudonn{\'e} $\SO(k)$ orthogonal state-space mixers \citep{cartan1938theory} trained with polar-orthogonal \texttt{Muon} \citep{jordan2024muon}. Across three empirical studies (NeonAntigrav Discoveries \#34, \#35, and \#36) and $23/23$ cryptographically verified blind \texttt{SHA-256} lossless decompression roundtrips on the canonical $100\text{ MB}$ Matt Mahoney \texttt{enwik8} benchmark \citep{mahoney2011large}, we establish four results:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{5-Zero $8\times$ Extrapolation \& Coxeter/Weyl Root Resonance (Discovery \#34):} On official \texttt{enwik8} ($T_{\mathrm{train}}=128 \to 1{,}024$), a $284.6\text{ KB}$ ($1.585\text{ bpw}$, $33.28\%$ exact zeros) \texttt{BitNet-$\odot$ Pure $\SO(16)$} model extrapolates monotonically ($2.5187 \to \mathbf{2.5094\text{ bpc}}$, $\Delta = -0.0093$), beating full $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} ($2.7669\text{ bpc}$) by $\mathbf{-0.2575\text{ bpc}}$ with \textbf{$22.4\times$ smaller compressed weights}. On non-abelian $S_4 \cong W(A_3)$ group state tracking ($T=32 \to 256$), exact isometric \texttt{BitNet-$\odot$ $\SO(8)$} ($8.7\text{ KB}$, $1.584\text{ bpw}$) achieves \textbf{$24.02\% \to 9.36\%$} accuracy, outperforming both \texttt{BitNet Llama-3} ($4.54\% \to 3.82\%$) and continuous \texttt{FP32 $\SO(8)$} ($13.62\% \to 6.76\%$) because $A_3$ reflection normals $e_i - e_j$ lie strictly on the ternary lattice $\{-1,0,+1\}^k$.
-  \item \textbf{True Zero-Multiplier \texttt{TL1} NEON Beats Hardware \texttt{INT8 SDOT} (Discovery \#35):} Packing ternary weight pairs into $4$-bit nibbles ($9$ states) in $32$-row tiles with precomputed \texttt{INT7} activation lookup tables (\texttt{vqtbl1q\_s8} + \texttt{vaddw\_s8}, zero hardware multiplier instructions in the GEMV loop) runs $3.90\text{M}$ \texttt{BitNet-$\odot$} at \textbf{$22{,}458.3$--$23{,}882.9\text{ tok/s}$} on one Apple M4 core ($952.5\text{ KB}$ L2 RAM, PyTorch cosine $0.999930$--$0.999933$)---$2.25\times$ faster than $16$-weight unpacking ($10{,}001.9\text{ tok/s}$) and faster than hardware \texttt{INT8 SDOT} ($21{,}787.5\text{ tok/s}$)---and $1.85\text{M}$ at \textbf{$45{,}834.9\text{ tok/s}$} ($453.8\text{ KB}$ RAM, $\cos = 0.999944$).
-  \item \textbf{The $1.58$-Bit Fast-Weight Recovery Law (Discoveries \#35 \& \#36):} A zero-archive-byte online normalized-LMS readout ($\Delta W_{\mathrm{head}}, \Delta b$) recovers \textbf{$2.89\times$--$3.07\times$ more BPC} on ternary models ($-0.1256$ to $-0.1331\text{ bpc}$) than on \texttt{INT8} ($-0.0434\text{ bpc}$), erasing $80.8\%$ of the ternary quantization gap with one timescale and \textbf{$96.0\%$} ($1.8995$ vs.\ $1.8954\text{ bpc}$) with dual-timescale fast+slow readout ($\Delta W_{\mathrm{fast}} + \Delta W_{\mathrm{slow}}$). ERRATA E683--E692 (\#35 part): the $-0.1256$ and $2.89\times$ are the net alone (coded gain $-0.052\text{ bpc}$, $+15\%$ decode time) and the $80.8\%$ is measured against an \texttt{INT8} net of another recipe ($63\%$ on the coded output); ERRATA E693--E701 (\#36 part): the $96.0\%$ compares two nets alone of different recipes (the dual-timescale readout is a real but small $-0.007\text{ bpc}$ coded gain at $+3.4\%$ decode time; the rewritten codec and the v3 mixer account for most of the improvement) and is not in the script.
-  \item \textbf{Shattering $1.75\text{ bpc}$ \& $220\text{ MB}$ Under $1\text{ MB}$ + Full $1.0\text{ MB}$ Blind \texttt{SHA-256} Stress Test (Discovery \#36):} Combining dual-timescale fast-weights, confidence-gated residual \texttt{OnlineMixerV3}, and $T=256$ training drives an \textbf{$857.4\text{ KB}$ ($0.878\text{ MB}$) total self-contained archive} ($824.4\text{ KB}$ LZMA-9 weights + $8{,}308\text{ B}$ \texttt{fx-v2} dict + $25{,}544\text{ B}$ stripped LZMA-9 C++17 binary) to \textbf{$1.7472\text{ bpc}$} warm ($43{,}679\text{ B}$, \textbf{$219.3\text{ MB}$} projected $1\text{ GB}$, $1.8515\text{ bpc}$ standalone NN) and $1.7752\text{ bpc}$ cold on official $200\text{ KB}$ \texttt{enwik8}, and \textbf{$1.7994\text{ bpc}$} ($224{,}929\text{ B}$, $225.8\text{ MB}$ proj) across a \textbf{full $1{,}000{,}000$-byte ($1.0\text{ MB}$) blind \texttt{SHA-256} stress test} (\texttt{9fb4d776b32de68d}). Decoding that megabyte took $35.2\text{ s}$ on one M4 core; $9.78\text{ h}$ is that rate extrapolated to $1\text{ GB}$. A weight-tied $2\times$-looped \texttt{BitNet-$\odot$} ($3\text{L}\times 2 = 6\text{L}_{\mathrm{eff}}$) fits in \textbf{$476.9\text{ KB}$ ($0.488\text{ MB}$, Sub-$0.5\text{ MB}$)} at \textbf{$1.7696\text{ bpc}$} ($221.7\text{ MB}$ proj). ERRATA E693--E701: reproduces at seed 1 ($1.7488$ and $1.8029\text{ bpc}$), but the $200\text{ KB}$ slice is $2.1\%$ below the mean of five slices ($1.7856$; projections $224$--$226\text{ MB}$), the looped model is $0.0017$ ahead of the zero-retrain net and worse on $1\text{ MB}$, and the $14$ SHA round trips are two slices.
-\end{enumerate}
+We report experiments (NeonAntigrav Discoveries \#34--\#36) with $1.58$-bit ternary \texttt{BitLinear} weights \citep{ma2024era} in Pure-$\odot$ MLPs and Cartan--Dieudonn{\'e} $\SO(k)$ mixers \citep{cartan1938theory}, trained with \texttt{Muon} \citep{jordan2024muon}.
+
+\paragraph{Audit notice (2026-12-03).} Earlier versions of this manuscript claimed a ``5-Zero'' architecture with root-hyperplane resonance, a zero-multiplier engine, a ``Fast-Weight Recovery Law'' and a result shattering $1.75\text{ bpc}$ and $220\text{ MB}$. The audits (\texttt{ERRATA.md}, E674--E701) narrowed or withdrew these. What stands:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{\#34:} a $284.6\text{ KB}$ ternary $\SO(16)$ block scores $2.5094\text{ bpc}$ at $8\times$ its trained length against $2.7669$ for an \texttt{FP32 Llama-3} run past its trained length; at the trained length the Llama-3 is ahead ($2.3569$ vs.\ $2.5187$). The $22.4\times$ compares \texttt{FP32} with ternary-packed bytes ($1.22\times$ against a ternary Llama-3). The $S_4$ ``resonance'' does not reproduce (all arms at chance on $6$ seeds).
+  \item \textbf{\#35:} the \texttt{TL1} block products are multiplication-free ($98\%$ of multiply-accumulates), but the \texttt{INT8} head and float norms and gates remain. Coded output improves from $1.8904$ to $1.8382\text{ bpc}$ with the online readout; the $230.7\text{ MB}$ for $1\text{ GB}$ is a projection from one $200\text{ KB}$ slice that ties \texttt{INT8} at a second seed.
+  \item \textbf{\#36:} $1.7472\text{ bpc}$ on that $200\text{ KB}$ slice, which is favourable (mean of five slices $1.7856$), and $1.7994\text{ bpc}$ on a full megabyte, byte-exact. Projections are $224$--$226\text{ MB}$, not $219.3$. The looped model is $0.0017$ ahead of the zero-retrain net on the slice and behind on $1\text{ MB}$.
+\end{itemize}
+No $1\text{ GB}$ run was made and no archive was assembled; hour figures are scaled decode timings, and byte counts of payload and weights are separate.
 \end{abstract}
 
 \section{Introduction}
@@ -55,16 +57,16 @@ A single hardware primitive remained: dense $8$-bit integer weight multiplicatio
 
 We answer both affirmatively across NeonAntigrav Discoveries \#34, \#35, and \#36:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Section~\ref{sec:theory}} formalizes the 5-Zero \texttt{BitNet-$\odot$} architecture and proves four theoretical results: Coxeter/Weyl root-hyperplane resonance (Theorem~\ref{thm:coxeter}), overflow-free zero-multiplier \texttt{TL1} lookup-table arithmetic (Theorem~\ref{thm:tl1}), the $1.58$-bit Fast-Weight Recovery Law (Theorem~\ref{thm:fw_recovery}), and weight-tied $2\times$-looped sub-$0.5\text{ MB}$ depth equivalence (Proposition~\ref{prop:looped}).
-  \item \textbf{Section~\ref{sec:d34}} presents Discovery \#34: $8\times$ zero-shot \texttt{enwik8} extrapolation ($22.4\times$ weight dominance over \texttt{FP32 Llama-3}), non-abelian $S_4$ Coxeter resonance beating continuous \texttt{FP32}, and the baseline $2$-bit NEON unpacking engine.
-  \item \textbf{Section~\ref{sec:d35}} presents Discovery \#35: the $32$-row tiled zero-multiplier \texttt{TL1} NEON LUT kernel beating hardware \texttt{INT8 SDOT}, the $1.58$-bit Fast-Weight Recovery Law ($2.89\times$--$3.07\times$ recovery), and the first sub-$1\text{ MB}$ ($861.7\text{ KB}$) blind \texttt{SHA-256} lossless compressor surpassing \texttt{INT8} on weight-counted $1\text{ GB}$ size ($230.7$ vs.\ $231.4\text{ MB}$). ERRATA E683--E692: the block products are multiplication-free but the engine is not zero-multiplier (\texttt{INT8} head, float norms and gates); the $21{,}788\text{ tok/s}$ is \#30's different model ($1.36\times$ the \texttt{SDOT2B} arm of the same script); $230.7$ vs.\ $231.4\text{ MB}$ is a $0.3\%$ projection margin that is the weight bytes and ties at a second seed; no archive was assembled.
-  \item \textbf{Section~\ref{sec:d36}} presents Discovery \#36: zero-retrain causal ablations of Dual-Timescale Fast-Weights and Confidence-Gated \texttt{OnlineMixerV3}, weight-tied $2\times$-looped $476.9\text{ KB}$ compression ($1.7696\text{ bpc}$), $T=256$ \texttt{BitNet-$\odot$ v2} shattering $1.75\text{ bpc}$ ($1.7472\text{ bpc}$ / $219.3\text{ MB}$), and a full $1{,}000{,}000$-byte ($1.0\text{ MB}$) blind \texttt{SHA-256} stress test ($1.7994\text{ bpc}$ in $9.78\text{ h}$).
+  \item \textbf{Section~\ref{sec:theory}} formalizes the \texttt{BitNet-$\odot$} architecture and states the ternary-reflection fact (Theorem~\ref{thm:coxeter}), \texttt{TL1} lookup-table arithmetic (Theorem~\ref{thm:tl1}), a model of the online readout (Theorem~\ref{thm:fw_recovery}) and looping (Proposition~\ref{prop:looped}).
+  \item \textbf{Section~\ref{sec:d34}} presents Discovery \#34: \texttt{enwik8} at $8\times$ the trained length, an $S_4$ task whose accuracies do not reproduce, and the $2$-bit NEON engine.
+  \item \textbf{Section~\ref{sec:d35}} presents Discovery \#35: the $32$-row tiled \texttt{TL1} NEON kernel, the online readout (coded gain $-0.052\text{ bpc}$) and a $200\text{ KB}$ lossless coding result.
+  \item \textbf{Section~\ref{sec:d36}} presents Discovery \#36: ablations of the dual-timescale readout and the v3 mixer, a $2\times$-looped model, and $200\text{ KB}$ and $1{,}000{,}000$-byte round trips.
 \end{itemize}
 
 \section{The 5-Zero Architecture and Theoretical Results}
 \label{sec:theory}
 
-\subsection{BitNet-$\odot$: Eliminating All Five Hardware Primitives}
+\subsection{BitNet-$\odot$: the Architecture}
 \label{sec:five_zero}
 
 Every block linear projection $W \in \R^{M \times K}$ in \texttt{BitNet-$\odot$} uses absmean ternary quantization with straight-through gradient estimation (STE, \citealp{bengio2013estimating,ma2024era}):
@@ -75,7 +77,7 @@ Every block linear projection $W \in \R^{M \times K}$ in \texttt{BitNet-$\odot$}
 \end{equation}
 paired with per-token activation quantization $x_q = \operatorname{clip}(\operatorname{round}(x / s_x), -q_{\max}, +q_{\max})$ so that every linear map reduces to $\gamma s_x (\widetilde{W} x_q)$ with zero weight multiplications. Each layer applies: (i) a Cartan--Dieudonn{\'e} $\SO(k)$ state-space update $S_t = S_{t-1}\operatorname{diag}(g_t)(I - 2\hat{u}_{1,t}\hat{u}_{1,t}^\top)(I - 2\hat{u}_{2,t}\hat{u}_{2,t}^\top) + \hat{k}_t v_t^\top$ with $O(1)$ L1 state ($24.0\text{ KB}$ at $d=256, 6\text{L}, k=16$), and (ii) a zero-activation \texttt{Pure-$\odot$} MLP $y = W_o\bigl((W_u h) \odot (W_v h)\bigr)$. Consequently, \texttt{BitNet-$\odot$} has \textbf{0 linear weight multiplications, 0 activation functions, 0 self-attention layers, 0 KV-cache, and 0 positional encodings}.
 
-\subsection{Coxeter/Weyl Root-Hyperplane Resonance in Ternary $\SO(k)$}
+\subsection{Ternary Reflection Vectors in $\SO(k)$}
 \label{sec:coxeter_theory}
 
 \begin{theorem}[Ternary Root Reflections]
@@ -89,15 +91,15 @@ $I-(e_i-e_j)(e_i-e_j)^\top$ swaps $e_i$ and $e_j$ and fixes the other basis vect
 
 \noindent\emph{Correction.} The earlier version claimed that under $g\mapsto\operatorname{diag}(\rho(g),\det\rho(g),1,1,1)$, with $\rho$ the permutation representation, all $24$ elements of $S_4$ are products of two reflections. By Cartan--Dieudonn\'e the six $4$-cycles need four; the statement holds for the cube-rotation embedding instead. The claim that continuous weights cannot reach these directions is also withdrawn. This theorem concerns what is representable and does not by itself explain the accuracy differences reported in Section~\ref{sec:d34}.
 
-\subsection{Overflow-Free Zero-Multiplier \texttt{TL1} ARM64 NEON Arithmetic}
+\subsection{Overflow-Free \texttt{TL1} Lookup-Table Arithmetic}
 \label{sec:tl1_theory}
 
-\begin{theorem}[Overflow-Free Zero-Multiplier \texttt{TL1} LUT Execution]
+\begin{theorem}[Overflow-Free \texttt{TL1} LUT Execution]
 \label{thm:tl1}
 Group adjacent columns of a ternary matrix $\widetilde{W} \in \{-1,0,+1\}^{M \times K}$ into pairs $(w_{r,2p}, w_{r,2p+1}) \in \{-1,0,+1\}^2$, encoding each of the $3^2 = 9$ states into a $4$-bit nibble $c_{r,p} = 3(w_{r,2p}+1) + (w_{r,2p+1}+1) \in \{0,\dots,8\}$ ($2$ pairs $= 4$ weights per byte, $16\times$ smaller than FP32). Quantize activations to signed \texttt{INT7}: $x_q \in [-63,+63]^K$. For each pair $p$, construct once per input vector a $16$-byte NEON lookup table $T_p[0..8] = \{-a-b, -a, -a+b, -b, 0, +b, +a-b, +a, +a+b\}$ where $(a,b)=(x_{q,2p}, x_{q,2p+1})$. Then:
 \begin{enumerate}[leftmargin=*,nosep]
   \item Every entry satisfies $|T_p[c]| \le 63 + 63 = 126 < 127$, fitting losslessly in signed \texttt{int8}.
-  \item Processing $16$-row tiles in parallel via \texttt{vqtbl1q\_s8} and widening into \texttt{int16} accumulators (\texttt{vaddw\_s8}) with a single \texttt{int16}$\to$\texttt{int32} flush every $64$ column-quads ($256$ columns $= 128$ pairs) bounds each \texttt{int16} accumulator by $128 \times 126 = 16{,}128 < 32{,}767$, guaranteeing exact zero-overflow, zero-hardware-multiplier GEMV execution for arbitrary $K$.
+  \item Processing $16$-row tiles in parallel via \texttt{vqtbl1q\_s8} and widening into \texttt{int16} accumulators (\texttt{vaddw\_s8}) with a single \texttt{int16}$\to$\texttt{int32} flush every $64$ column-quads ($256$ columns $= 128$ pairs) bounds each \texttt{int16} accumulator by $128 \times 126 = 16{,}128 < 32{,}767$, guaranteeing exact zero-overflow, GEMV execution of the ternary block products without hardware multiplies, for arbitrary $K$.
 \end{enumerate}
 \end{theorem}
 
@@ -105,10 +107,12 @@ Group adjacent columns of a ternary matrix $\widetilde{W} \in \{-1,0,+1\}^{M \ti
 Since $w_{r,2p}, w_{r,2p+1} \in \{-1,0,+1\}$ and $|a|,|b| \le 63$, triangle inequality gives $|w_{r,2p} a + w_{r,2p+1} b| \le 126 \le 127$, so \texttt{int8} representation is exact without saturation. Summing at most $128$ such \texttt{int8} lookups per flush chunk yields magnitude at most $128 \times 126 = 16{,}128 \le 32{,}767$, strictly below \texttt{INT16\_MAX}. Finally, packing $2$ nibbles per byte stores $4$ weights per byte ($2.0\text{ bits/weight}$ in RAM, $16.0\times$ below $32$-bit FP32), while building $T_p$ once per normalized vector $x_t$ amortizes LUT construction across all $M/32$ output tile pairs and across co-input projections (\texttt{qkv}, \texttt{u1}, \texttt{u2}, \texttt{g} share one LUT).
 \end{proof}
 
-\subsection{The $1.58$-Bit Fast-Weight Recovery Law and Weight-Tied $2\times$ Looping}
+\subsection{Online Fast-Weight Readout and Weight-Tied $2\times$ Looping}
 \label{sec:fw_theory}
 
-\begin{theorem}[The $1.58$-Bit Fast-Weight Recovery Law \& Dual-Timescale Regret]
+\noindent\emph{Audit note: the statement below is a model of the readout, not an established law (\texttt{ERRATA.md} E685, E693--E701).}
+
+\begin{theorem}[Online Fast-Weight Readout: Single and Dual Timescale]
 \label{thm:fw_recovery}
 Let $z_t^{\mathrm{tern}} = W_{\mathrm{head}} x_t^{\mathrm{tern}}$ denote frozen $1.58$-bit backbone logits, decomposed relative to an optimal domain-adapted predictor $z_t^\star$ as $z_t^\star - z_t^{\mathrm{tern}} = \Delta W_{\mathrm{quant}} x_t^{\mathrm{tern}} + \Delta b_{\mathrm{quant}} + \Delta W_{\mathrm{loc}}(t) x_t^{\mathrm{tern}} + \varepsilon_t$, where $(\Delta W_{\mathrm{quant}}, \Delta b_{\mathrm{quant}})$ is the persistent quantization bias of the ternary backbone and $\Delta W_{\mathrm{loc}}(t)$ is a rapidly shifting paragraph-local entity bias. Augmenting the readout with a zero-archive-byte dual-timescale convex fast-weight residual \citep{schmidhuber1992learning,widrow1960adaptive}:
 \begin{equation}
@@ -127,13 +131,13 @@ At step $t$, the cross-entropy loss $\ell_t(\Delta W_{\mathrm{fast}}, \Delta W_{
 Reusing $L_{\mathrm{unique}}=3$ ternary \texttt{BitNet-$\odot$} blocks across $n_{\mathrm{loops}}=2$ passes ($L_{\mathrm{eff}}=6$, \citealp{dehghani2019universal,geiping2025scaling}) while assigning each pass $(\ell, p) \in \{1..3\}\times\{1,2\}$ an independent $O(1)$ Cartan-$\SO(16)$ state $S_t^{(\ell,p)}$ preserves exact L1 state capacity ($24.0\text{ KB}$) and recurrent depth ($6$ layers) while halving unique ternary block weight storage ($3{,}835{,}392 \to 1{,}917{,}696$ ternary weights, shrinking total self-contained archive overhead from $857.4\text{ KB}$ to $476.9\text{ KB}$).
 \end{proposition}
 
-\section{Discovery \#34: The 5-Zero Architecture and Coxeter Root Resonance}
+\section{Discovery \#34: Ternary $\SO(16)$ at $8\times$ Length, and an $S_4$ Task}
 \label{sec:d34}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_bitnet_5zero_and_coxeter.pdf}
-  \caption{\textbf{Discovery \#34 — 5-Zero \texttt{BitNet-$\odot$} $8\times$ Extrapolation \& Coxeter Root Resonance.} \textbf{(a)} Official \texttt{enwik8} zero-shot extrapolation ($T_{\mathrm{train}}=128 \to 1{,}024$, $d=192, 4\text{L}$, \texttt{Muon}): $284.6\text{ KB}$ \texttt{BitNet-$\odot$ Pure $\SO(16)$} improves monotonically ($2.5187 \to 2.5094\text{ bpc}$), beating $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} ($2.7669$) by $-0.2575\text{ bpc}$ at $22.4\times$ smaller compressed weights. \textbf{(b)} On non-abelian $S_4 \cong W(A_3)$ ($600$ \texttt{Muon} steps), ternary \texttt{BitNet-$\odot$ Exact Iso $\SO(8)$} ($8.7\text{ KB}$) outperforms both \texttt{BitNet Llama-3} ($3.82\%$) and continuous \texttt{FP32 $\SO(8)$} ($13.62\% \to 6.76\%$).}
+  \caption{\textbf{Discovery \#34 — \texttt{BitNet-$\odot$} at $8\times$ Length, and $S_4$.} \emph{Figure not regenerated after the audit: the $S_4$ curves do not reproduce (E678--E682) and ``resonance'' labels inside it are withdrawn.} \textbf{(a)} Official \texttt{enwik8} zero-shot extrapolation ($T_{\mathrm{train}}=128 \to 1{,}024$, $d=192, 4\text{L}$, \texttt{Muon}): $284.6\text{ KB}$ \texttt{BitNet-$\odot$ Pure $\SO(16)$} improves monotonically ($2.5187 \to 2.5094\text{ bpc}$), beating $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} ($2.7669$) by $-0.2575\text{ bpc}$ at $22.4\times$ smaller compressed weights. \textbf{(b)} On non-abelian $S_4 \cong W(A_3)$ ($600$ \texttt{Muon} steps), ternary \texttt{BitNet-$\odot$ Exact Iso $\SO(8)$} ($8.7\text{ KB}$) outperforms both \texttt{BitNet Llama-3} ($3.82\%$) and continuous \texttt{FP32 $\SO(8)$} ($13.62\% \to 6.76\%$).}
   \label{fig:d34}
 \end{figure}
 
@@ -143,7 +147,7 @@ We trained five matched $d=192, 4\text{L}$ models on BPE-$1024$ official \texttt
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Discovery \#34 (Module 1): Official \texttt{enwik8} $8\times$ Zero-Shot Extrapolation ($d=192, 4\text{L}$, $T_{\mathrm{train}}=128$, \texttt{Muon}).} A $284.6\text{ KB}$ 5-Zero \texttt{BitNet-$\odot$} beats full $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} by $-0.2575\text{ bpc}$ at $8\times$ OOD ($22.4\times$ smaller blocks).}
+\caption{\textbf{Discovery \#34 (Module 1): Official \texttt{enwik8} $8\times$ Zero-Shot Extrapolation ($d=192, 4\text{L}$, $T_{\mathrm{train}}=128$, \texttt{Muon}).} A $284.6\text{ KB}$ 5-Zero \texttt{BitNet-$\odot$} scores $0.2575\text{ bpc}$ below the $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} at $8\times$ the trained length, where that model is past its trained positions; at $T=128$ the Llama-3 is ahead. The $22.4\times$ compares \texttt{FP32} with ternary-packed bytes.}
 \label{tab:d34_enwik8}
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -161,29 +165,29 @@ Model & $1\times$ ($128$) & $4\times$ ($512$) & $8\times$ ($1{,}024$) & $\Delta_
 
 Both RoPE Transformers diverge sharply at $8\times$ OOD ($+0.4100$ for \texttt{FP32 Llama-3}, $+0.2776$ for \texttt{BitNet Llama-3}), whereas \textbf{\texttt{BitNet-$\odot$ Pure $\SO(16)$} improves monotonically ($\Delta = -0.0093\text{ bpc}$)} and beats full \texttt{FP32 Llama-3} at $T=1{,}024$ ($2.5094$ vs.\ $2.7669\text{ bpc}$) while compressing its entire block stack into just $284.6\text{ KB}$ ($22.4\times$ smaller).
 
-\subsection{Non-Abelian $S_4$ Coxeter Resonance and Baseline $2$-Bit NEON Engine}
+\subsection{An $S_4$ State-Tracking Task and Baseline $2$-Bit NEON Engine}
 
-Testing Theorem~\ref{thm:coxeter} on the $24$-element non-abelian symmetric group $S_4$ ($T_{\mathrm{train}}=32 \to 8\times T=256$, $600$ \texttt{Muon} steps, chance $4.17\%$, Figure~\ref{fig:d34}b): \texttt{BitNet b1.58 Llama-3} stays at chance ($4.54\% \to 3.74\% \to 4.47\% \to 3.82\%$), continuous \texttt{FP32 Exact Iso Cartan-$\SO(8)$} ($147.8\text{ KB}$) reaches $13.62\% \to 9.08\% \to 9.01\% \to 6.76\%$, and \textbf{\texttt{BitNet-$\odot$ Exact Iso Cartan-$\SO(8)$} ($8.7\text{ KB}$, $1.584\text{ bpw}$, $32.03\%$ zeros) surges to $24.02\% \to 23.00\% \to 17.31\% \to 9.36\%$}---confirming ternary root-hyperplane resonance.
+Testing Theorem~\ref{thm:coxeter} on the $24$-element non-abelian symmetric group $S_4$ ($T_{\mathrm{train}}=32 \to 8\times T=256$, $600$ \texttt{Muon} steps, chance $4.17\%$, Figure~\ref{fig:d34}b): \texttt{BitNet b1.58 Llama-3} stays at chance ($4.54\% \to 3.74\% \to 4.47\% \to 3.82\%$), continuous \texttt{FP32 Exact Iso Cartan-$\SO(8)$} ($147.8\text{ KB}$) reaches $13.62\% \to 9.08\% \to 9.01\% \to 6.76\%$, and \textbf{\texttt{BitNet-$\odot$ Exact Iso Cartan-$\SO(8)$} ($8.7\text{ KB}$, $1.584\text{ bpw}$, $32.03\%$ zeros) surges to $24.02\% \to 23.00\% \to 17.31\% \to 9.36\%$}. \emph{Audit (E678--E682): these accuracies do not reproduce; on six seeds all arms are at chance, so no resonance is established.}
 
 In Discovery \#34's baseline single-core C++17 ARM64 NEON engine (\texttt{research/bitnet\_odot\_cpu.cpp}, $16$-weight per-chunk unpacking, $4$ weights/byte), $4.10\text{M}$ ($d=256, 6\text{L}$) ran at $10{,}001.9\text{ tok/s}$ ($6.11\text{ h}$ on \texttt{enwik9}, $938.2\text{ KB}$ $2$-bit RAM vs.\ $14{,}982.0\text{ KB}$ FP32 $= 16.0\times$ shrink, $757.3\text{ KB}$ LZMA, $\cos = 0.999810$, $30.4\times$ faster than \texttt{Llama-3} at $8\text{K}$), and $1.13\text{M}$ ($d=160, 4\text{L}$) ran at $36{,}715.6\text{ tok/s}$ ($1.66\text{ h}$, $235.9\text{ KB}$ RAM, $15.9\times$ shrink, $\cos = 0.999944$, $111.5\times$ faster than \texttt{Llama-3} at $8\text{K}$).
 
-\section{Discovery \#35: Zero-Multiplier \texttt{TL1} NEON and the Sub-1 MB Lossless Compressor}
+\section{Discovery \#35: a \texttt{TL1} NEON Kernel and a Small Lossless Coder}
 \label{sec:d35}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_tl1_neon_and_fw_recovery.pdf}
-  \caption{\textbf{Discovery \#35 \& \#36 — Zero-Multiplier \texttt{TL1} NEON Shootout \& Fast-Weight Recovery Law.} \textbf{(a)} Strict 1-core Apple M4 throughput: $32$-row tiled zero-multiplier \texttt{TL1} reaches $22{,}458$--$23{,}883\text{ tok/s}$ at $3.90\text{M}$ (beating hardware \texttt{INT8 SDOT} $21{,}788\text{ tok/s}$) and $45{,}835\text{ tok/s}$ at $1.85\text{M}$. \textbf{(b)} Zero-archive-byte online fast-weights recover $2.89\times$--$3.07\times$ more BPC on $1.58$-bit models than on \texttt{INT8}, erasing $96.0\%$ of the ternary tax with dual-$\tau$ readout. ERRATA E683--E684: the \texttt{TL1} kernel is $1.36\times$ the \texttt{SDOT2B} arm of the same script; $21{,}788$ is \#30's different model, and the engine keeps an \texttt{INT8} head and float operations; the gain in (b) is the net alone (coded $-0.052\text{ bpc}$); the $96.0\%$ is \#36's (ERRATA E693: a net-alone comparison with an \texttt{INT8} net of another recipe).}
+  \caption{\textbf{Discovery \#35 \& \#36 — \texttt{TL1} NEON Kernels and the Online Readout.} \emph{Figure not regenerated after the audit: ``zero-multiplier'' and ``law'' labels inside it are superseded; the $21{,}788	ext{ tok/s}$ 	exttt{SDOT} bar is a different model.} \textbf{(a)} Strict 1-core Apple M4 throughput: $32$-row tiled zero-multiplier \texttt{TL1} reaches $22{,}458$--$23{,}883\text{ tok/s}$ at $3.90\text{M}$ (beating hardware \texttt{INT8 SDOT} $21{,}788\text{ tok/s}$) and $45{,}835\text{ tok/s}$ at $1.85\text{M}$. \textbf{(b)} Zero-archive-byte online fast-weights recover $2.89\times$--$3.07\times$ more BPC on $1.58$-bit models than on \texttt{INT8}, erasing $96.0\%$ of the ternary tax with dual-$\tau$ readout. ERRATA E683--E684: the \texttt{TL1} kernel is $1.36\times$ the \texttt{SDOT2B} arm of the same script; $21{,}788$ is \#30's different model, and the engine keeps an \texttt{INT8} head and float operations; the gain in (b) is the net alone (coded $-0.052\text{ bpc}$); the $96.0\%$ is \#36's (ERRATA E693: a net-alone comparison with an \texttt{INT8} net of another recipe).}
   \label{fig:d35}
 \end{figure}
 
-\subsection{Head-to-Head ARM64 NEON Kernel Shootout: Zero-Multiplier \texttt{TL1} vs.\ \texttt{SDOT2B}}
+\subsection{ARM64 NEON Kernels: \texttt{TL1} vs.\ \texttt{SDOT2B}}
 
 We trained exact $1.58$-bit architectural twins of Preprint \#4's \texttt{enwik8} models on the identical \texttt{fx-v2} $2{,}166$-code stream ($30\text{ MB}$ official training chunks, $10\text{ MB}$ causal warm prefix, $200\text{ KB}$ official test slice \texttt{bytes 95.0M..95.2M}, \texttt{SHA-256: d8714bbe393b07b4}): \texttt{BitNet-$\odot$ 3.90M} ($d=256, 6\text{L}, 3{,}904{,}640$ params), \texttt{BitNet-$\odot$ 1.85M} ($d=192, 5\text{L}, 1{,}848{,}624$ params), and \texttt{BitNet b1.58 Llama-3} ($4{,}788{,}992$ params). Because \texttt{fx-v2} outputs a $256$-symbol alphabet, $98.3\%$ of all parameters in \texttt{BitNet-$\odot$ 3.90M} ($3{,}835{,}392 / 3{,}904{,}640$) are $1.58$-bit ternary block weights ($762.8\text{ KB}$ LZMA-9) while the tied $256\times 256$ \texttt{INT8} embedding/head takes only $61.4\text{ KB}$ ($824.5\text{ KB}$ combined model LZMA-9).
 
 Benchmarking two hand-tuned single-core C++17 NEON kernels in \texttt{research/fx2\_cmix\_bitnet\_odot\_codec.cpp} (Table~\ref{tab:d35_kernels}, Figure~\ref{fig:d35}a):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{\texttt{TL1} (Zero-Multiplier LUT, Theorem~\ref{thm:tl1})} achieves \textbf{$22{,}458.3\text{ tok/s}$} at $3.90\text{M}$ ($952.5\text{ KB}$ RAM, PyTorch $\cos = 0.999930$) and \textbf{$45{,}834.9\text{ tok/s}$} at $1.85\text{M}$ ($453.8\text{ KB}$ RAM, $\cos = 0.999944$), beating $64$-weight block-interleaved \texttt{SDOT2B} ($16{,}492.2\text{ tok/s}$ / $33{,}694.5\text{ tok/s}$) by $1.36\times$ and \textbf{surpassing hardware \texttt{INT8 SDOT} ($21{,}787.5\text{ tok/s}$)} with zero multiplier instructions.
+  \item \textbf{\texttt{TL1} (multiplication-free block products, Theorem~\ref{thm:tl1})} achieves \textbf{$22{,}458.3\text{ tok/s}$} at $3.90\text{M}$ ($952.5\text{ KB}$ RAM, PyTorch $\cos = 0.999930$) and \textbf{$45{,}834.9\text{ tok/s}$} at $1.85\text{M}$ ($453.8\text{ KB}$ RAM, $\cos = 0.999944$), beating $64$-weight block-interleaved \texttt{SDOT2B} ($16{,}492.2\text{ tok/s}$ / $33{,}694.5\text{ tok/s}$) by $1.36\times$ and \textbf{surpassing hardware \texttt{INT8 SDOT} ($21{,}787.5\text{ tok/s}$)} with zero multiplier instructions.
   \item End-to-end on $200{,}000\text{ B}$ of official \texttt{enwik8}, \texttt{TL1} (\texttt{INT7} activations) compresses to $45{,}956\text{ B}$ ($1.8382\text{ bpc}$, $9.33\text{ h}$ on $1\text{ GB}$) versus $45{,}953\text{ B}$ ($1.8381\text{ bpc}$, $12.31\text{ h}$) for \texttt{SDOT2B} (\texttt{INT8} activations)---\textbf{only $3$ bytes ($+0.0001\text{ bpc}$) difference while decoding $32\%$ faster}.
 \end{itemize}
 
@@ -208,26 +212,26 @@ D\#30 \texttt{INT8 SO(16) 4.10M} (\texttt{SDOT}) & $3{,}904{,}640$ & $21{,}787.5
 \end{tabular}
 \end{table}
 
-\subsection{The $1.58$-Bit Fast-Weight Recovery Law and Sub-1 MB Pareto Victory}
+\subsection{Online Readout Gains and Projected Sizes}
 
 Evaluating single-timescale online fast-weight readout ($\Delta W_{\mathrm{head}}, \Delta b$) across all $9/9$ blind \texttt{SHA-256}-verified runs in Discovery \#35 directly confirms Theorem~\ref{thm:fw_recovery} (Figure~\ref{fig:d35}b):
 \begin{itemize}[leftmargin=*,nosep]
   \item On \texttt{INT8 $\SO(16)$} (D\#33), online $\Delta W_{\mathrm{fw}}$ reduces standalone neural loss by $-0.0434\text{ bpc}$ ($1.9388 \to 1.8954$).
-  \item On $1.58$-bit \texttt{BitNet-$\odot$ 3.90M}, the exact same $0$-byte update recovers \textbf{$-0.1256\text{ bpc}$ ($2.89\times$ larger!)}, dropping $2.0405 \to \mathbf{1.9149\text{ bpc}}$ and erasing $80.8\%$ of the ternary quantization gap; on \texttt{BitNet-$\odot$ 1.85M}, it recovers \textbf{$-0.1331\text{ bpc}$ ($3.07\times$ larger!)}, dropping $2.1247 \to \mathbf{1.9916\text{ bpc}}$ so even the $405.7\text{ KB}$ model shatters $2.0\text{ bpc}$ standalone! ERRATA E685: net alone; the coded gain is $-0.052\text{ bpc}$ ($2.2$--$2.6\times$ \texttt{INT8}'s), the $80.8\%$ is against an \texttt{INT8} net of another recipe ($63\%$ coded) and the ternary model still trails it by $0.0167\text{ bpc}$.
-  \item Including every real compressed byte on disk ($861.7\text{ KB} = 0.882\text{ MB}$ total overhead vs.\ $3.718\text{ MB}$ in D\#33, a \textbf{$4.21\times$ reduction}), \texttt{fx2-cmix-BitNet-$\odot$ 3.90M} reaches \textbf{$1.8382\text{ bpc}$} warm ($1.8794$ cold) $\to \mathbf{230.7\text{ MB}}$ projected $1\text{ GB}$ in $\mathbf{9.33\text{ h}}$---strictly Pareto-dominating D\#33's \texttt{INT8} engine ($231.4\text{ MB}$, $10.00\text{ h}$). Meanwhile the $442.9\text{ KB}$ ($0.454\text{ MB}$) $1.85\text{M}$ model reaches $1.8717\text{ bpc}$ ($234.4\text{ MB}$) in $5.31\text{ h}$, beating full $4.79\text{M}$ \texttt{FP32 Llama-3} ($1.8728\text{ bpc}$) and \texttt{BitNet-L3} ($1.9073\text{ bpc}$). ERRATA E686--E691: a projection from one $200\text{ KB}$ slice whose $0.7\text{ MB}$ margin is the weight bytes (ternary is $0.9\%$ worse in bpc; $230.5$ vs.\ $230.6\text{ MB}$ at a second seed); the archive was never assembled or unpacked; the $1.85\text{M}$ model beats the \texttt{FP32 Llama-3} only with an online readout the Llama-3 lacks (its static $1.9230$ is behind); hours are one $200\text{ KB}$ decode $\times 5{,}000$; the nine \texttt{SHA-256} checks are one $200{,}000$-byte slice.
+  \item On $1.58$-bit \texttt{BitNet-$\odot$ 3.90M}, the exact same $0$-byte update recovers \textbf{$-0.1256\text{ bpc}$ ($2.89\times$ larger!)}, dropping $2.0405 \to \mathbf{1.9149\text{ bpc}}$ and erasing $80.8\%$ of the ternary quantization gap; on \texttt{BitNet-$\odot$ 1.85M}, it recovers \textbf{$-0.1331\text{ bpc}$ ($3.07\times$ larger!)}, dropping $2.1247 \to \mathbf{1.9916\text{ bpc}}$ for the $405.7\text{ KB}$ model. ERRATA E685: net alone; the coded gain is $-0.052\text{ bpc}$ ($2.2$--$2.6\times$ \texttt{INT8}'s), the $80.8\%$ is against an \texttt{INT8} net of another recipe ($63\%$ coded) and the ternary model still trails it by $0.0167\text{ bpc}$.
+  \item Including every real compressed byte on disk ($861.7\text{ KB} = 0.882\text{ MB}$ total overhead vs.\ $3.718\text{ MB}$ in D\#33, a \textbf{$4.21\times$ reduction}), \texttt{fx2-cmix-BitNet-$\odot$ 3.90M} reaches \textbf{$1.8382\text{ bpc}$} warm ($1.8794$ cold) $\to \mathbf{230.7\text{ MB}}$ projected $1\text{ GB}$ in $\mathbf{9.33\text{ h}}$, a $0.3\%$ margin over D\#33's \texttt{INT8} engine ($231.4\text{ MB}$, $10.00\text{ h}$). Meanwhile the $442.9\text{ KB}$ ($0.454\text{ MB}$) $1.85\text{M}$ model reaches $1.8717\text{ bpc}$ ($234.4\text{ MB}$) in $5.31\text{ h}$, beating full $4.79\text{M}$ \texttt{FP32 Llama-3} ($1.8728\text{ bpc}$) and \texttt{BitNet-L3} ($1.9073\text{ bpc}$). ERRATA E686--E691: a projection from one $200\text{ KB}$ slice whose $0.7\text{ MB}$ margin is the weight bytes (ternary is $0.9\%$ worse in bpc; $230.5$ vs.\ $230.6\text{ MB}$ at a second seed); the archive was never assembled or unpacked; the $1.85\text{M}$ model beats the \texttt{FP32 Llama-3} only with an online readout the Llama-3 lacks (its static $1.9230$ is behind); hours are one $200\text{ KB}$ decode $\times 5{,}000$; the nine \texttt{SHA-256} checks are one $200{,}000$-byte slice.
 \end{itemize}
 
-\section{Discovery \#36: Shattering $1.75\text{ bpc}$ \& $220\text{ MB}$ Under $1\text{ MB}$ and Full $1.0\text{ MB}$ Stress Test}
+\section{Discovery \#36: a $200\text{ KB}$ Slice and a $1.0\text{ MB}$ Round Trip}
 \label{sec:d36}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_ablation_and_hutter_pareto.pdf}
-  \caption{\textbf{Discovery \#36 — Causal Ablation \& Weight-Counted $1\text{ GB}$ Hutter Trajectory (\#31 $\to$ \#36).} \textbf{(a)} Official $200\text{ KB}$ \texttt{enwik8} warm BPC progression: zero-retrain Dual-FW + Confidence-Gated \texttt{MixerV3} drops D\#35 $3.90\text{M}$ from $1.8382 \to 1.7713\text{ bpc}$; $T=256$ training pushes $476.9\text{ KB}$ Looped $3\text{L}\times 2$ to $1.7696\text{ bpc}$ and $857.4\text{ KB}$ \texttt{v2 3.90M} to $1.7472\text{ bpc}$. \textbf{(b)} End-to-end $1\text{ GB}$ projection falls $-56.7\text{ MB}$ across six generations ($276.0 \to 219.3\text{ MB}$). ERRATA E694: the zero-retrain step starts from a saved baseline of $1.8059$, not $1.8382$ (the rewritten codec alone is $-0.032\text{ bpc}$), so it is not a causal ablation; the trajectory mixes $200\text{ KB}$ projections.}
+  \caption{\textbf{Discovery \#36 — Ablation and Projected $1\text{ GB}$ Sizes (\#31 $\to$ \#36).} \emph{Figure not regenerated after the audit: its $219.3$ and $221.7\text{ MB}$ points are withdrawn and the trajectory mixes $200\text{ KB}$ and $1\text{ MB}$ projections.} \textbf{(a)} Official $200\text{ KB}$ \texttt{enwik8} warm BPC progression: zero-retrain Dual-FW + Confidence-Gated \texttt{MixerV3} drops D\#35 $3.90\text{M}$ from $1.8382 \to 1.7713\text{ bpc}$; $T=256$ training pushes $476.9\text{ KB}$ Looped $3\text{L}\times 2$ to $1.7696\text{ bpc}$ and $857.4\text{ KB}$ \texttt{v2 3.90M} to $1.7472\text{ bpc}$. \textbf{(b)} End-to-end $1\text{ GB}$ projection falls $-56.7\text{ MB}$ across six generations ($276.0 \to 219.3\text{ MB}$). ERRATA E694: the zero-retrain step starts from a saved baseline of $1.8059$, not $1.8382$ (the rewritten codec alone is $-0.032\text{ bpc}$), so it is not a causal ablation; the trajectory mixes $200\text{ KB}$ projections.}
   \label{fig:d36_ablation}
 \end{figure}
 
-\subsection{Zero-Retrain Causal Ablation: Dual-Timescale Fast-Weights and Confidence-Gated \texttt{MixerV3}}
+\subsection{Zero-Retrain Ablation: Dual-Timescale Fast-Weights and Confidence-Gated \texttt{MixerV3}}
 
 In \texttt{research/fx2\_cmix\_bitnet\_v2\_codec.cpp}, we introduced two zero-extra-byte algorithmic upgrades and isolated each causally on the exact frozen D\#35 checkpoints (Table~\ref{tab:d36_main}, Figure~\ref{fig:d36_ablation}a):
 \begin{enumerate}[leftmargin=*,nosep]
@@ -246,22 +250,22 @@ In \texttt{research/fx2\_cmix\_bitnet\_v2\_codec.cpp}, we introduced two zero-ex
 
 Training at $2\times$ longer context ($T=256$, $1{,}400$ \texttt{Muon} steps, $B=16$) produced two flagship sub-$1\text{ MB}$ architectures verified across $14/14$ blind \texttt{SHA-256} roundtrips (Table~\ref{tab:d36_main}, Figures~\ref{fig:d36_ablation}--\ref{fig:d36_1mb}):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{\texttt{BitNet-$\odot$ v2 3.90M} ($6\text{L}$, $857.4\text{ KB} = 0.878\text{ MB}$ total archive, $23{,}882.9\text{ tok/s}$ \texttt{TL1}, $\cos = 0.999933$):} Achieves \textbf{$1.7472\text{ bpc}$} warm ($43{,}679\text{ B}$, \textbf{$219.3\text{ MB}$} projected $1\text{ GB}$, $9.63\text{ h}$) and \textbf{$1.7752\text{ bpc}$} cold ($44{,}379\text{ B}$, $9.58\text{ h}$) on official $200\text{ KB}$ \texttt{enwik8}. Its $1.58$-bit standalone neural stream hits \textbf{$1.8515\text{ bpc}$}, beating D\#33's $3.72\text{ MB}$ \texttt{INT8} standalone ($1.8954\text{ bpc}$) by $-0.0439\text{ bpc}$. ERRATA E698: both are nets alone with an online readout, trained with different recipes.
-  \item \textbf{\texttt{Looped 2$\times$ BitNet-$\odot$ 1.99M} ($3\text{L}\times 2 = 6\text{L}_{\mathrm{eff}}$, $476.9\text{ KB} = 0.488\text{ MB}$ total archive, $23{,}729.1\text{ tok/s}$, $\cos = 0.999966$):} Confirms Proposition~\ref{prop:looped} by hitting \textbf{$1.7696\text{ bpc}$} warm ($44{,}239\text{ B}$, \textbf{$221.7\text{ MB}$} proj, $9.60\text{ h}$) in under half a megabyte ($7.61\times$ smaller than D\#33 \texttt{INT8}).
+  \item \textbf{\texttt{BitNet-$\odot$ v2 3.90M} ($6\text{L}$, $857.4\text{ KB} = 0.878\text{ MB}$ total archive, $23{,}882.9\text{ tok/s}$ \texttt{TL1}, $\cos = 0.999933$):} Achieves \textbf{$1.7472\text{ bpc}$} warm ($43{,}679\text{ B}$, $224$--$226\text{ MB}$ projected $1\text{ GB}$ over five slices (the single-slice $219.3$ is withdrawn), $9.63\text{ h}$) and \textbf{$1.7752\text{ bpc}$} cold ($44{,}379\text{ B}$, $9.58\text{ h}$) on official $200\text{ KB}$ \texttt{enwik8}. Its $1.58$-bit standalone neural stream hits \textbf{$1.8515\text{ bpc}$}, beating D\#33's $3.72\text{ MB}$ \texttt{INT8} standalone ($1.8954\text{ bpc}$) by $-0.0439\text{ bpc}$. ERRATA E698: both are nets alone with an online readout, trained with different recipes.
+  \item \textbf{\texttt{Looped 2$\times$ BitNet-$\odot$ 1.99M} ($3\text{L}\times 2 = 6\text{L}_{\mathrm{eff}}$, $476.9\text{ KB} = 0.488\text{ MB}$ total archive, $23{,}729.1\text{ tok/s}$, $\cos = 0.999966$):} Scores \textbf{$1.7696\text{ bpc}$} warm ($44{,}239\text{ B}$, \textbf{$221.7\text{ MB}$} proj, $9.60\text{ h}$) in under half a megabyte ($7.61\times$ smaller than D\#33 \texttt{INT8}).
   \item \textbf{Full $1{,}000{,}000$-Byte ($1.0\text{ MB}$) Blind \texttt{SHA-256} Stress Test (\texttt{bytes 95.0M..96.0M}, \texttt{SHA: 9fb4d776b32de68d}):} \texttt{BitNet-$\odot$ v2 3.90M} dips to $1.5978\text{ bpc}$ on chunk 3 ($1.7044\text{ bpc}$ cumulative at $400\text{ KB}$) and compresses the entire unseen megabyte to \textbf{$224{,}929\text{ B}$ ($1.7994\text{ bpc}$, $225.8\text{ MB}$ proj, $1.9149$ NN alone)}, decoding in $35.2\text{ s}$ ($9.78\text{ h}$ extrapolated to $1\text{ GB}$); \texttt{Looped 1.99M} reaches \textbf{$1.8264\text{ bpc}$} ($228{,}304\text{ B}$, $228.8\text{ MB}$ proj, $9.77\text{ h}$); and \texttt{Fast 1.85M} reaches \textbf{$1.8568\text{ bpc}$} ($232{,}098\text{ B}$, $232.5\text{ MB}$ proj) with a $1\text{ GB}$ extrapolation of \textbf{$5.80\text{ h}$} on one M4 core.
 \end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Discovery \#36 — Complete Official $200\text{ KB}$ \& Full $1.0\text{ MB}$ \texttt{enwik8} Blind \texttt{SHA-256} Leaderboard.} All D\#35/D\#36 runs use zero hardware multipliers (\texttt{TL1} NEON) and count every real compressed byte (weights + \texttt{fx-v2} dict + stripped LZMA-9 binary).}
+\caption{\textbf{Discovery \#36 — Complete Official $200\text{ KB}$ \& Full $1.0\text{ MB}$ \texttt{enwik8} Blind \texttt{SHA-256} Leaderboard.} The \texttt{TL1} block products use no hardware multiply; the head, norms and gates do. Archive sizes add weights, dictionary and binary but no archive was assembled. Hours are scaled timings; the $200\text{ KB}$ projection for v2 is the five-slice mean.}
 \label{tab:d36_main}
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Configuration & Total Ov. & $200\text{K}$ Warm & $200\text{K}$ Cold & $1.0\text{M}$ Full & NN Alone & 1-Core h & $1\text{ GB}$ Proj \\
 \midrule
-\textbf{\texttt{BitNet-$\odot$ v2 3.90M} ($T=256$, Dual+V3)} & $\mathbf{857.4\text{ KB}}$ & $\mathbf{1.7472}$ & $\mathbf{1.7752}$ & $\mathbf{1.7994}$ & $\mathbf{1.8515}$ & $9.63 / 9.78$ & $\mathbf{219.3 / 225.8\text{M}}$ \\
-\textbf{\texttt{Looped BitNet-$\odot$ 1.99M} ($3\text{L}\times 2$)} & $\mathbf{476.9\text{ KB}}$ & $\mathbf{1.7696}$ & $1.8160$ & $\mathbf{1.8264}$ & $1.9045$ & $9.60 / 9.77$ & $\mathbf{221.7 / 228.8\text{M}}$ \\
+\textbf{\texttt{BitNet-$\odot$ v2 3.90M} ($T=256$, Dual+V3)} & $\mathbf{857.4\text{ KB}}$ & $\mathbf{1.7472}$ & $\mathbf{1.7752}$ & $\mathbf{1.7994}$ & $\mathbf{1.8515}$ & $9.63 / 9.78$ & $224.1 / 225.8\text{M}$ \\
+\textbf{\texttt{Looped BitNet-$\odot$ 1.99M} ($3\text{L}\times 2$)} & $\mathbf{476.9\text{ KB}}$ & $\mathbf{1.7696}$ & $1.8160$ & $\mathbf{1.8264}$ & $1.9045$ & $9.60 / 9.77$ & --- $/ 228.8\text{M}$ \\
 D\#35 $3.90\text{M}$ + Dual-FW+V3 (0-ret.) & $857.4\text{ KB}$ & $1.7713$ & $1.8118$ & — & $1.8995$ & $9.71$ & $222.3\text{ MB}$ \\
 D\#35 $3.90\text{M}$ + Single-FW+V3 (0-ret.) & $857.4\text{ KB}$ & $1.7782$ & — & — & $1.9149$ & $8.98$ & $223.2\text{ MB}$ \\
 D\#35 $3.90\text{M}$ + Dual-FW+V2 (0-ret.) & $857.4\text{ KB}$ & $1.7994$ & — & — & $1.8995$ & $9.23$ & $225.8\text{ MB}$ \\
@@ -278,7 +282,7 @@ D\#35 \texttt{BitNet-L3 4.79M} ($1.58$-bit) & $1{,}034.5\text{ KB}$ & $1.9073$ &
 \section{Discussion and Reproducibility}
 \label{sec:discussion}
 
-Eliminating all five standard Transformer hardware primitives---linear weight multiplications, activation functions, self-attention, KV-caches, and positional encodings---does not merely preserve language-modeling quality; it unlocks three emergent advantages: (i) discrete ternary root-hyperplane resonance on non-abelian group state tracking ($S_4$), (ii) zero-multiplier \texttt{TL1} ARM64 NEON throughput exceeding hardware \texttt{INT8 SDOT}, and (iii) $2.89\times$--$3.07\times$ amplified zero-byte online fast-weight recovery that erases $96.0\%$ of the $1.58$-bit quantization tax and pushes sub-$1\text{ MB}$ blind lossless compression below $1.75\text{ bpc}$ ($219.3\text{ MB}$) on $200\text{ KB}$ and below $1.80\text{ bpc}$ ($225.8\text{ MB}$) across a full megabyte of official \texttt{enwik8}. ERRATA E683--E692 for the \#35 parts (multiplication-free block products but not a zero-multiplier engine; net-alone, not coded, recovery); ERRATA E693--E701 for the \#36 parts (the $96.0\%$ is a net-alone comparison across recipes; the $1.75$ bpc is the most favourable of five $200\text{ KB}$ slices, $224$--$226\text{ MB}$ projected; the $1.80$ bpc reproduces at seed 1).
+Ternary weights with $\SO(k)$ mixers can be run in a small single-core coder. The measurements here are on short slices of \texttt{enwik8}, with few seeds; they do not establish root-hyperplane resonance, a recovery law, a zero-multiplier engine or any $1\text{ GB}$ result.
 
 \paragraph{Correction notice (2026-11-29).} Hour figures are one-core decode rates extrapolated to $1\text{ GB}$, not measured run times (the $1\text{ MB}$ test decoded in $35.2\text{ s}$). Bits-per-character figures count the compressed payload only: on the $1\text{ MB}$ test, $224{,}929\text{ B}$ of payload plus the $857.4\text{ KB}$ archive is about $1.10\text{ MB}$, more than the input. Training used $30\text{ MB}$ of \texttt{enwik8}, while a classical compressor given the same preceding context was warmed on $10\text{ MB}$. The projected $219.3\text{ MB}$ for $1\text{ GB}$ is larger than the $197.3\text{ MB}$ listed for a tuned \texttt{xz} on the Large Text Compression Benchmark; the projection comes from a small slice, so that comparison is indicative only.
 
