@@ -125,7 +125,6 @@
 
   <ul style="margin:12px 0;padding-left:20px"><li>d=5 ⊙-Hybrid: 898–923 ns &lt; 1 µs (1.5× vectorized FP32 same net; 22.4× was a scalar loop)</li><li>d=3 1.58b TL1: 192 ns, 0.9–2.2% above exact ML (a 64 B table is exact ML)</li><li>Beats Y-blind MWPM 10/10 (d=5: 1.0–1.1×) · 11.2 KB with biases · 388 scale muls</li></ul>
 <div hidden id="k1"></div><div hidden id="k2"></div><div hidden id="k3"></div><div hidden id="k4"></div><div hidden id="k5"></div><div hidden id="k6"></div>
-<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <!-- Chart 1: d=3 Exact Spin-Glass ML vs 1.58b BitNet-⊙ vs MWPM -->
@@ -135,10 +134,10 @@
           <div class="card-title">1. d = 3 Rotated Surface Code: Exact 2D ±J Spin-Glass ML vs 1.58b vs MWPM</div>
           <div class="card-sub">9 data qubits, 8 stabilizers · Correlated depolarizing noise (10,000 shots/pt)</div>
         </div>
-        <span class="badge">10/10 Beat MWPM · Matches Exact ML!</span>
+        <span class="badge">0.9–2.2% above exact ML (one seed)</span>
       </div>
       <canvas id="c1"></canvas>
-      <div class="note" id="n1">Our 1.2 KB zero-float 1.58-bit TL1 BitNet-⊙ (192.7 ns/cycle) sits right on top of the Exact 2D ±J Spin-Glass Maximum-Likelihood ceiling (all 262,144 Paulis summed!) and beats Y-blind Independent MWPM at all 10 noise levels!</div>
+      <div class="note" id="n1">Our 1.2 KB zero-float 1.58-bit TL1 BitNet-⊙ (192.7 ns/cycle) is 0.9–2.2% above exact maximum likelihood (a 64 B lookup table is exact ML) and beats the Y-blind independent MWPM at all 10 noise levels.</div>
     </div>
 
     <!-- Chart 2: d=5 Willow (16.78M Syndromes) Correlated Depolarizing Sweep -->
@@ -154,7 +153,7 @@
         </div>
       </div>
       <canvas id="c2"></canvas>
-      <div class="note" id="n2">Cryogenic ⊙-Hybrid (• 512 B crystal + ○ 9.15 KB 1.58b TL1) beats exact MWPM on all 10/10 noise levels (1.22× lower error at p=0.03: 0.37% vs 0.45%) while slashing latency 22.4× vs FP32!</div>
+      <div class="note" id="n2">Cryogenic ⊙-Hybrid (• 512 B crystal + ○ 9.15 KB 1.58b TL1) beats the Y-blind independent MWPM, usually only by 1.0–1.1× (the 1.22× at p=0.03 is one 8,000-shot sample). Vectorized FP32 of the same shape is 1.5× slower; the 22.4× was a scalar loop.</div>
     </div>
 
     <!-- Chart 3: Real-Time Superconducting 1,000 ns Deadline (Pareto Latency Chart) -->
@@ -162,12 +161,12 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Real-Time Superconducting 1,000 ns (1.0 µs) Willow Deadline (1 Core)</div>
-          <div class="card-sub">Measured bare-metal C++17 latency across 1,000,000 consecutive QEC cycles (log scale!)</div>
+          <div class="card-sub">Measured bare-metal C++17 latency across 1,000,000 consecutive QEC cycles (log scale; FP32 bars are scalar loops)</div>
         </div>
         <span class="badge">d=3: 193 ns · d=5: 895 ns &lt; 1,000 ns!</span>
       </div>
       <canvas id="c3"></canvas>
-      <div class="note" id="n3">Both d = 5 FP32 baselines violate the 1,000 ns Willow superconducting deadline (7,627 ns &amp; 20,039 ns — exponential backlog!). Zero-float TL1 BitNet-⊙ passes on BOTH d = 3 (192.7 ns) and d = 5 (894.9 ns)!</div>
+      <div class="note" id="n3">The d = 5 FP32 bars (7,627 and 20,039 ns) are scalar loops; a vectorized FP32 net of the same shape runs at about 1.5× the TL1 time. TL1 takes 192.7 ns (d = 3) and 894.9 ns (d = 5; 898–923 on reruns).</div>
     </div>
 
     <!-- Chart 4: Cryogenic Memory Footprint & Hardware Multiplier Elimination -->
@@ -175,12 +174,12 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Cryogenic 4 K Controller Footprint (KB) &amp; 0-Multiplier Compression</div>
-          <div class="card-sub">2-bit TL1 nibble packing (0.25 B/weight) fits 100% inside L1D cache &amp; tiny FPGA BRAM!</div>
+          <div class="card-sub">2-bit TL1 packing (0.25 B/weight); 11.2 KB with biases. No FPGA run</div>
         </div>
         <span class="badge">9.45 KB vs 316.4 KB (32.7×) · 61% Sparse</span>
       </div>
       <canvas id="c4"></canvas>
-      <div class="note" id="n4">Total d = 5 Cryogenic ⊙-Hybrid fits in 9,676 bytes (512 B marginal crystal + 9,152 B TL1 ternary weights + 12 B B₃⁺ Pauli frame) with 61.0% zero weights, 0 floats, and 0 hardware weight multipliers!</div>
+      <div class="note" id="n4">Total d = 5 Cryogenic ⊙-Hybrid fits in 9,676 bytes (512 B marginal crystal + 9,152 B TL1 ternary weights + 12 B B₃⁺ Pauli frame) with 61.0% zero weights, no weight multiplies (388 scale multiplies remain).</div>
     </div>
   </div>
 
@@ -188,7 +187,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table A. Correlated Depolarizing Logical Error Rates (d = 3 &amp; d = 5)</div>
-        <span class="badge">10/10 Points Beat MWPM on Both d=3 &amp; d=5</span>
+        <span class="badge">vs Y-blind independent MWPM</span>
       </div>
       <table id="tblA">
         <thead>
@@ -209,7 +208,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table B. Bare-Metal 1-Core C++17 Cryogenic Audit (1,000,000 Cycles)</div>
-        <span class="badge">2,000/2,000 Bit-Exact · 0 Floats</span>
+        <span class="badge">2,000/2,000 bit-exact</span>
       </div>
       <table id="tblB">
         <thead>
@@ -228,7 +227,7 @@
   </div>
 
   <div class="foot">
-    <span>Verified locally on Apple M4 ($0 cloud spend) · Script: <code>research/cryo_bitnet_qec_discovery.py</code> · C++17 TL1: <code>research/cryo_bitnet_qec_cpu.cpp</code></span>
+    <span>Run on one Apple M4 · Script: <code>research/cryo_bitnet_qec_discovery.py</code> · C++17 TL1: <code>research/cryo_bitnet_qec_cpu.cpp</code></span>
     <span>Circumpunct Principle ⊙: Exact Marginal Crystal &amp; B₃⁺ Pauli Frame (•, 524 B) ⊥ Zero-Float 1.58-Bit TL1 Correlated-Y Ring (○, 9.15 KB)</span>
   </div>
 </div>
@@ -334,7 +333,7 @@ function drawC2() {
     const series = [
       { name: 'd=5 MWPM', key: 'mwpm', col: C.rose, w: 2.3, dash: [5, 4] },
       { name: 'd=5 ⊙-1.58b (895 ns)', key: 'odot_hybrid_158b', col: C.emerald, w: 3.0, dash: [] },
-      { name: 'd=5 FP32 (20,039 ns)', key: 'fp32_standalone', col: C.cyan, w: 2.0, dash: [2, 3] },
+      { name: 'd=5 FP32 (scalar 20,039 ns)', key: 'fp32_standalone', col: C.cyan, w: 2.0, dash: [2, 3] },
     ];
     series.forEach(s => {
       ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.setLineDash(s.dash);
@@ -404,11 +403,11 @@ function drawC3() {
   const { ctx, w, h } = setupCanvas('c3');
   const m4 = DATA.module4_cpp17_1m_cycles;
   const bars = [
-    { lbl: 'd=3 1.58b TL1\n(1.2 KB, 0 muls)', val: m4.d3.bitnet_ns, col: C.emerald, sub: 'PASS (5.2× margin)' },
+    { lbl: 'd=3 1.58b TL1\n(1.2 KB)', val: m4.d3.bitnet_ns, col: C.emerald, sub: 'PASS (5.2× margin)' },
     { lbl: 'd=3 FP32\n(19.5 KB dense)', val: m4.d3.fp32_ns, col: C.cyan, sub: 'PASS' },
-    { lbl: 'd=5 ⊙-1.58b TL1\n(9.45 KB, 0 muls)', val: m4.d5_odot.bitnet_ns, col: C.emerald, sub: 'PASS (<1 µs!)' },
-    { lbl: 'd=5 ⊙-FP32\n(147 KB dense)', val: m4.d5_odot.fp32_ns, col: C.amber, sub: 'FAIL (7.6× over!)' },
-    { lbl: 'd=5 Std FP32\n(316 KB dense)', val: m4.d5_standalone_fp32_ns, col: C.rose, sub: 'FAIL (20.0× over!)' },
+    { lbl: 'd=5 ⊙-1.58b TL1\n(9.45 KB)', val: m4.d5_odot.bitnet_ns, col: C.emerald, sub: '< 1 µs' },
+    { lbl: 'd=5 ⊙-FP32\n(147 KB dense)', val: m4.d5_odot.fp32_ns, col: C.amber, sub: 'scalar loop' },
+    { lbl: 'd=5 Std FP32\n(316 KB dense)', val: m4.d5_standalone_fp32_ns, col: C.rose, sub: 'scalar loop' },
   ];
 
   const pad = { l: 58, r: 22, t: 30, b: 56 };
@@ -459,9 +458,9 @@ function drawC4() {
   const { ctx, w, h } = setupCanvas('c4');
   const hw = DATA.module3_cryogenic_hardware_audit;
   const bars = [
-    { lbl: 'd=3 1.58b\n(0 muls)', kb: hw[1].bytes / 1024, col: C.emerald, sub: '1.2 KB' },
+    { lbl: 'd=3 1.58b\n(no wt muls)', kb: hw[1].bytes / 1024, col: C.emerald, sub: '1.2 KB' },
     { lbl: 'd=3 FP32\n(4.9K muls)', kb: hw[0].bytes / 1024, col: C.cyan, sub: '19.0 KB' },
-    { lbl: 'd=5 ⊙-1.58b\n(0 muls!)', kb: hw[4].bytes / 1024, col: C.emerald, sub: '9.45 KB (32.7×!)' },
+    { lbl: 'd=5 ⊙-1.58b\n(no wt muls)', kb: hw[4].bytes / 1024, col: C.emerald, sub: '9.45 KB' },
     { lbl: 'd=5 ⊙-FP32\n(36.6K muls)', kb: hw[3].bytes / 1024, col: C.amber, sub: '143.5 KB' },
     { lbl: 'd=5 Std FP32\n(79.1K muls)', kb: hw[2].bytes / 1024, col: C.rose, sub: '309.0 KB' },
   ];
@@ -542,7 +541,7 @@ function populateTables() {
       <td>${kb}</td>
       <td>${r.hw_weight_muls === 0 ? '0 ★' : r.hw_weight_muls.toLocaleString()}</td>
       <td>${lat}</td>
-      <td>${r.under_1us_willow_deadline ? 'PASS ★' : 'FAIL'}</td>
+      <td>${r.under_1us_willow_deadline ? 'yes' : 'no (scalar FP32 loop)'}</td>
       <td>${(r.err_p05 * 100).toFixed(2)}%</td>
     `;
     tbB.appendChild(tr);
