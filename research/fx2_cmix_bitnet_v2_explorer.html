@@ -130,8 +130,8 @@
       <div class="kpi-lbl">200 KB Warm (43,679 B · Cold 1.7752; 5-slice mean 1.7856)</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val cyan">219.3 MB</div>
-      <div class="kpi-lbl">1 GB Proj from 200K (225.8 MB on 1.0 MB; 224 on 5 slices)</div>
+      <div class="kpi-val cyan">224–226 MB</div>
+      <div class="kpi-lbl">1 GB projection (5 slices; 1.0 MB). The one-slice 219.3 MB is withdrawn</div>
     </div>
     <div class="kpi">
       <div class="kpi-val">1.7994 bpc</div>
@@ -164,7 +164,7 @@
         </div>
       </div>
       <canvas id="c1"></canvas>
-      <div class="note" id="n1">Warm progression: D#35 (1.8382) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!</div>
+      <div class="note" id="n1">Warm progression: D#35 (1.8382) → rewritten codec (1.8059) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!</div>
     </div>
 
     <div class="card">
@@ -323,7 +323,7 @@ const D = {
     { name: "D#35 3.90M + Dual-FW+V2 (Zero-Retrain)", w: "1.7994", c: "—", m: "—", nn: "1.8995", h: "9.23 h", p: "225.8 MB", cls: "" },
     { name: "Fast BitNet-⊙ 1.85M (439 KB, Dual-FW+V3)", w: "1.8035", c: "1.8688", m: "1.8568", nn: "1.9753", h: "5.50 / 5.80", p: "225.9 / 232.5M", cls: "" },
     { name: "D#33 INT8 SO(16) 3.90M (3.72 MB ov)", w: "1.8215", c: "1.8392", m: "—", nn: "1.8954", h: "10.00 h", p: "231.4 MB", cls: "" },
-    { name: "D#35 BitNet-⊙ 3.90M (Single-FW + V2)", w: "1.8382", c: "1.8794", m: "—", nn: "1.9149", h: "9.33 h", p: "230.7 MB", cls: "" }
+    { name: "D#35 BitNet-⊙ 3.90M (as published, #35 codec)", w: "1.8382", c: "1.8794", m: "—", nn: "1.9149", h: "9.33 h", p: "230.7 MB", cls: "" }
   ],
   tableB: [
     { name: "BitNet-⊙ v2 3.90M (6L, n_loops=1) ★", p: "3,904,640", m: "824.4 KB", ov: "857.4 KB", t: "23,882.9", ram: "952.5 KB", cos: "0.999933", cls: "hi" },
@@ -561,7 +561,7 @@ function fillTables() {
   document.querySelector("#tblB tbody").innerHTML = D.tableB.map(r => `<tr class="${r.cls}"><td>${r.name}</td><td>${r.p}</td><td>${r.m}</td><td>${r.ov}</td><td>${r.t}</td><td>${r.ram}</td><td>${r.cos}</td></tr>`).join("");
 }
 
-document.getElementById("btnC1Warm").onclick = () => { c1Mode = "warm"; btnC1Warm.classList.add("active"); btnC1Cold.classList.remove("active"); n1.textContent = "Warm progression: D#35 (1.8382) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!"; drawC1(); };
+document.getElementById("btnC1Warm").onclick = () => { c1Mode = "warm"; btnC1Warm.classList.add("active"); btnC1Cold.classList.remove("active"); n1.textContent = "Warm progression: D#35 (1.8382) → rewritten codec (1.8059) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!"; drawC1(); };
 document.getElementById("btnC1Cold").onclick = () => { c1Mode = "cold"; btnC1Cold.classList.add("active"); btnC1Warm.classList.remove("active"); n1.textContent = "Cold-start 200 KB (zero prior cmix history!): BitNet-⊙ v2 3.90M 1.7752 bpc (D#33 INT8 1.8392, FP32 Llama-3 1.9233; recipes differ, ERRATA E693–E701)"; drawC1(); };
 document.getElementById("btnC2Cum").onclick = () => { c2Mode = "cum"; btnC2Cum.classList.add("active"); btnC2Chunk.classList.remove("active"); n2.textContent = "BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B), decoded in 35 s (9.78 h is that rate scaled to 1 GB)"; drawC2(); };
 document.getElementById("btnC2Chunk").onclick = () => { c2Mode = "chunk"; btnC2Chunk.classList.add("active"); btnC2Cum.classList.remove("active"); n2.textContent = "Per-100KB rolling chunks across 1,000,000 unseen Wikipedia bytes: minimum 1.5978 bpc on chunk 3"; drawC2(); };

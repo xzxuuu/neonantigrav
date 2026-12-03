@@ -34,6 +34,7 @@ CORRECTION NOTE (2026-12-02, ERRATA E666-E673; the saved numbers are this script
   * One retrain at seed 1 (errata/d33_rerun.py): online warm 1.8149, cold 1.8278.
 """
 
+import os
 import bz2
 import hashlib
 import json
@@ -59,7 +60,7 @@ from fx_cmix_so16_discovery import eval_neural_logprobs
 from fx2_cmix_so16_v2_discovery import FxV2Codec
 
 ROOT = Path(__file__).resolve().parent
-SCRATCH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch")
+SCRATCH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch"
 ENWIK8_100M = SCRATCH / "enwik8"
 CPP_SRC = ROOT / "fx2_cmix_so16_v3_enwik8_codec.cpp"
 BIN_PATH = Path("/tmp/fx2_cmix_so16_v3_enwik8_codec")

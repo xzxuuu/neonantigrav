@@ -46,7 +46,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from scipy.optimize import linear_sum_assignment
 
-ROOT = Path("/Users/m/Desktop/neonantigrav")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "research" / "crystallographic_lm_data.json"
 CPP_SRC = ROOT / "research" / "crystallographic_lm_cpu.cpp"
 CPP_BIN = Path("/tmp/crystallographic_lm_cpu")

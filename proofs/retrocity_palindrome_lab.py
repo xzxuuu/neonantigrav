@@ -83,11 +83,12 @@ def verify_transpalindromes_and_252():
                 mirror_squares.append((n, rn, n * n, rn * rn))
     assert mirror_squares == [(12, 21, 144, 441), (13, 31, 169, 961)]
 
-    # 5-way Observatory convergence of John Dee's Magisterial 252
+    # Five expressions that equal 252. These are arithmetic identities only; the traditions named
+    # in the comments are not derived or checked here (ERRATA E310).
     assert 12 * 21 == 252
     assert math.comb(10, 5) == 252               # Dee Theorem XXIV / Tetractys
     assert 3 * 7 * 12 == 252                     # Sefer Yetzirah 3 Mother x 7 Double x 12 Simple
-    assert 3 * math.comb(9, 3) == 252            # Ramon Llull Quarta Figura cyclic triads
+    assert 3 * math.comb(9, 3) == 252            # not Llull's cyclic triads: 9 letters give 168 (E308)
     assert 7 * (1**3 + 2**3 + 3**3) == 252       # 7 planets x 36
 
     return {

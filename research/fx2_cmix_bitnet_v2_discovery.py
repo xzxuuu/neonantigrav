@@ -34,6 +34,7 @@ Modules:
 Exports verified telemetry -> research/fx2_cmix_bitnet_v2_data.json
 """
 
+import os
 import hashlib
 import json
 import lzma
@@ -57,7 +58,7 @@ from bitnet_odot_discovery import BitBlock, export_bitnet_bin
 from fx2_cmix_bitnet_odot_discovery import measure_real_archive_bytes
 
 ROOT = Path(__file__).resolve().parent
-SCRATCH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch")
+SCRATCH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch"
 ENWIK8_100M = SCRATCH / "enwik8"
 CPP_SRC = ROOT / "fx2_cmix_bitnet_v2_codec.cpp"
 BIN_PATH = Path("/tmp/fx2_cmix_bitnet_v2_codec")

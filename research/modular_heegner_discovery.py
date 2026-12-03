@@ -38,7 +38,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-ROOT = Path("/Users/m/Desktop/neonantigrav")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "research" / "modular_heegner_data.json"
 CPP_SRC = ROOT / "research" / "modular_heegner_cpu.cpp"
 CPP_BIN = Path("/tmp/modular_heegner_cpu")

@@ -22,6 +22,7 @@ participation ratio, and the penalty acts on the first sequence of each batch.
 Writes research/circumpunct_transformer_data.json (overwrites the saved record).
 """
 
+import os
 import itertools
 import json
 import math
@@ -37,7 +38,7 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "research"
 OUT_JSON = RES / "circumpunct_transformer_data.json"
-ENWIK_PATH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/enwik2m.bin")
+ENWIK_PATH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik2m.bin"
 
 sys.path.insert(0, str(RES))
 import grand_unification_grokking_discovery as gu  # noqa: E402

@@ -1,9 +1,12 @@
+import os
 import json
 import math
 import numpy as np
 
+RESULTS = os.path.join(os.environ.get("NEONANTIGRAV_CORPUS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "corpus")), "scratch", "prolate_lorentz_results.json")
+
 # Load previous results and add Geodesic Hyperbolic Distance Attention (-d_H^2)
-with open("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/prolate_lorentz_results.json") as f:
+with open(RESULTS) as f:
     res = json.load(f)
 
 rng = np.random.default_rng(42)
@@ -86,7 +89,7 @@ res["geodesic_H2_radius_by_depth"] = depth_radii_geo
 res["viz"]["geo_h2"] = [round(geo_losses[i], 4) for i in range(0, 900, 18)]
 res["viz"]["poincare_geo"] = poincare_geo
 
-with open("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch/prolate_lorentz_results.json", "w") as f:
+with open(RESULTS, "w") as f:
     json.dump(res, f)
 
 print(json.dumps({

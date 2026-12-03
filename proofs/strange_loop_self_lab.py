@@ -35,7 +35,7 @@ quine_exact_match = (ns["result"] == (quine_src % quine_src))
 # ============================================================
 # The corpus lives outside the repository; give its folder as the first argument to use another copy.
 # The published figures are for the 34 files created first (more were added there later).
-base_dir = sys.argv[1] if len(sys.argv) > 1 else "/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0"
+base_dir = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NEONANTIGRAV_CORPUS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "corpus"))
 found = glob.glob(f"{base_dir}/*.html") + glob.glob(f"{base_dir}/scratch/*.py")
 files = sorted(sorted(found, key=lambda f: getattr(os.stat(f), "st_birthtime", os.stat(f).st_mtime))[:34])
 HAVE_CORPUS = len(files) == 34

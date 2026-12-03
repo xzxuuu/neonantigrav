@@ -40,6 +40,7 @@ CORRECTION NOTE (2026-12-02, ERRATA E674-E682; the saved numbers are this script
     forward pass only); speedup divides by 329.4 tok/s (#27's PyTorch Llama-3). Speed (10.0k / 36.8k tok/s) and parity (0.99999 on trained models) repeat.
 """
 
+import os
 import json
 import lzma
 import math
@@ -61,7 +62,7 @@ from hutter_prize_feasibility_discovery import (
 )
 
 ROOT = Path(__file__).resolve().parent
-SCRATCH = Path("/Users/m/.gemini/antigravity/brain/7b1edf7f-4800-4cce-bc12-f565433ca6b0/scratch")
+SCRATCH = Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch"
 ENWIK8_100M = SCRATCH / "enwik8"
 CPP_SRC = ROOT / "bitnet_odot_cpu.cpp"
 BIN_PATH = Path("/tmp/bitnet_odot_cpu")

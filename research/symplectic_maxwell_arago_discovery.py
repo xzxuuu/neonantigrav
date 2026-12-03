@@ -37,7 +37,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-ROOT = Path("/Users/m/Desktop/neonantigrav")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "research" / "symplectic_maxwell_arago_data.json"
 CPP_SRC = ROOT / "research" / "symplectic_maxwell_arago_cpu.cpp"
 CPP_BIN = Path("/tmp/symplectic_maxwell_arago_cpu")
