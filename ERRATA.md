@@ -2182,6 +2182,7 @@ A read of further `research/*.py` files for faults that change a claim. Checks u
 | E840 | #46: `ginibre.frac_in_unit_disk` = 0.9961 | **It counts radius at most 1.05, not 1.** The same draw has 0.9727 of its eigenvalues in the unit disk. The explorer does not use the field | Recorded here |
 | E841 | #31: online test-time adaptation, SO(16) against Llama-3 | **The online Llama-3 arm loses its context at every chunk.** `eval_neural_online_logprobs` gives it only the current 128 tokens, without the 64-token overlap its static arm gets, while the SO(16) arm carries its state across chunks. This affects the saved online pairs (warm100 2.2503 against 2.2158, cold50 2.4829 against 2.3669, E654). The size of the effect was not measured | Recorded here |
 | E842 | #31: projected enwik9 sizes | The script adds typed binary sizes, 60,000 B for the neural arms and 40,000 B for `fx_cmix_0`, which it does not measure (as E837, E673) | Recorded here |
+| E843 | #41: the row “d=5 ⊙-Hybrid FP32 (128x3)” of the saved hardware audit (36,608 weights, 146,944 B, 7,627 ns) | **Its error rates belong to a larger net.** `err_p05`, `err_p09` and `err_p15` (0.01213, 0.05937, 0.1945) are copied from the sweep's `fp32_hybrid`, which is the 192×3 FP32 teacher `m5_hyb_fp_teacher`; the weights, bytes and latency are the 128×3 export of the ternary student (see E834). No 128×3 FP32 net is trained or scored | Recorded here |
 
 ## Still open
 
