@@ -2,7 +2,7 @@
 """
 Runnable evidence for corrections to the research discoveries (ERRATA.md, "Discovery audit").
 
-    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s, #24 about 3 s, #25 about 2 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes in ~/neonantigrav-artifacts-2026-11-29 and are skipped without them)
+    python3 -B errata/discovery_checks.py        # NumPy, PyTorch (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25), SciPy and mpmath (#14), about ten minutes on 10 cores (#08 adds about 4 s, #09 about 12 s, #10 about 1 s, #11 about 10 s, #12 about 55 s, #13 about 23 s, #14 about 5 s, #15 about 15 s, #16 about 10 s, #17 about 20 s, #18 about 8 s, #19 about 15 s, #20 about 12 s, #21 about 5 s, #22 about 4 s, #23 about 3 s, #24 about 3 s, #25 about 2 s; two #16 parts, one #18 part, one #19 part, one #20 part, one #21 part and one #22 part need the enwik8 bytes at $NEONANTIGRAV_CORPUS/scratch/enwik2m.bin (default corpus/ in the repository) and are skipped, with a message, without them)
 
 Reads the repository, writes nothing. Each check ends in assertions.
 """
@@ -18,6 +18,7 @@ import numpy as np
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "research"))
+ENWIK2M = Path(os.environ.get("NEONANTIGRAV_CORPUS", ROOT / "corpus")) / "scratch" / "enwik2m.bin"
 
 # The sieving primes of Discovery #01, one per associate class: 1+i, 2±i, 3, 3±2i.
 SIEVE = [(2, 1), (2, -1), (3, 0), (3, 2), (3, -2)]
@@ -1680,7 +1681,7 @@ def d16_init_scale_penalty_collapse_and_group_control():
     assert ce > 40
 
     # An order-2 byte count model beats every saved arm (needs the enwik8 bytes, kept outside the repository).
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if path.exists():
         raw = path.read_bytes()
         train, val = raw[:1_800_000], raw[1_800_000:1_808_193]
@@ -1859,7 +1860,7 @@ def d18_two_reflections_init_counts_and_unconstrained_control():
     assert ce > 40
 
     # Byte count models on the 8,192 bytes actually scored (the bytes are kept outside the repository).
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if path.exists():
         raw = path.read_bytes()
         train, val = raw[:1_800_000], raw[1_800_000:1_808_192]
@@ -1970,7 +1971,7 @@ def d19_window_counts_causality_and_diagonal_recall():
         assert torch.allclose(scores(tokens)[..., 12, 5], scores(changed)[..., 12, 5])
 
     # Byte count models on the 8,192 bytes actually scored (the bytes are kept outside the repository).
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if path.exists():
         raw = path.read_bytes()
         train, val = raw[:1_800_000], raw[1_800_000:1_808_192]
@@ -2056,7 +2057,7 @@ def d20_scored_bytes_random_angles_and_untrained_rank():
     print(f"[E570] #20 untrained last-layer r_eff: attention {last['attn']:.1f}, diagonal {last['diag']:.1f}")
     assert last["attn"] < 10 and last["diag"] > 40
 
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if not path.exists():
         print("[E567/E568/E573] #20 enwik8 bytes not found; skipped")
         return
@@ -2214,7 +2215,7 @@ def d21_polar_set_vacuous_bound_and_tuned_adamw():
     for r in d["module3_enwik8_thermo"].values():
         assert r["curve_seed42"][0]["val_bpb"] > 100
 
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if not path.exists():
         print("[E581] #21 enwik8 bytes not found; count-model comparison skipped")
         return
@@ -2311,7 +2312,7 @@ def d22_built_in_permutation_baselines_at_chance_and_depth_controls():
     assert geo["in_dist_T128_D4"] < tri["in_dist_T128_D4"]
     assert round(2 ** (naive["joint_32x_T1024_D16"] - tri["joint_32x_T1024_D16"]), 2) == 4.36
 
-    path = Path.home() / "neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin"
+    path = ENWIK2M
     if not path.exists():
         print("[E589] #22 enwik8 bytes not found; count-model comparison skipped")
         return

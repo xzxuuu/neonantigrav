@@ -8,7 +8,8 @@ AdamW, seeds 1 and 2. Scored on the SAME first 16,384 validation bytes at T in {
 D=16 and the mean gate alpha. Tests: does the delta cut come with better depth scaling, and how much does delta depend on alpha.
 The Triton SO(16) arms cannot run here and are not rerun.
 """
-import sys, json, re
+import os, sys, json, re
+from pathlib import Path
 src = open('research/looped_30m_2d_gpu.py').read()
 body = src[src.index('class RMSNorm'):src.index('def newton_schulz_5')].rsplit('@torch.no_grad()', 1)[0]
 import numpy as np, torch, torch.nn as nn, torch.nn.functional as F, math
@@ -16,7 +17,7 @@ torch.set_num_threads(3)
 g = {'torch': torch, 'nn': nn, 'F': F, 'np': np, 'math': math, 'TritonCartanSOkScan': None}
 exec(body, g)
 Looped2DLM = g['Looped2DLM']
-raw = np.frombuffer(open('/Users/m/neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik2m.bin', 'rb').read(), dtype=np.uint8).astype(np.int64)
+raw = np.frombuffer((Path(os.environ.get("NEONANTIGRAV_CORPUS", "corpus")) / "scratch" / "enwik2m.bin").read_bytes(), dtype=np.uint8).astype(np.int64)
 tr, va = raw[:1_800_000], raw[1_800_000:1_950_000]
 D_MODEL, T_TR, STEPS, B = 128, 128, 400, 16
 

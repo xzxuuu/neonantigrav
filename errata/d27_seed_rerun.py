@@ -2,7 +2,7 @@
 (no INT8, no online adaptation).  Llama-3 is scored two ways: the script's non-overlapping 128-token chunks (context 0..127,
 mean ~64) and a 256-window / stride-128 scheme where every scored token has >=128 tokens of context.
 Run: python3 errata/d27_seed_rerun.py SEED   (writes errata/d27_seed_rerun_SEED.json)"""
-import sys, json, math, time, importlib.util, hashlib
+import os, sys, json, math, time, importlib.util, hashlib
 from pathlib import Path
 import numpy as np, torch, torch.nn.functional as F
 HERE = Path(__file__).resolve().parent
@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("h27", HERE.parent / "research" / 
 h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
 h.DEV = torch.device("cpu"); torch.set_num_threads(4)
 seed = int(sys.argv[1])
-raw = Path("/Users/m/neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik8").read_bytes()[:2_000_000]
+raw = (Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik8").read_bytes()[:2_000_000]
 tr, te = raw[:1_900_000], raw[1_900_000:1_950_000]
 ids = np.frombuffer(raw, dtype=np.uint8)
 merges, vocab = h.train_bpe(ids)
