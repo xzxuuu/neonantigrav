@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate all 4 publication-grade vector PDF + high-DPI PNG figures for Preprint #5:
-"The 5-Zero Architecture: Sub-1 MB 1.58-Bit Cartan-SO(16) Language Models,
-Coxeter Root Resonance, Zero-Multiplier TL1 NEON, and the Fast-Weight Recovery Law"
+"Ternary Cartan-SO(16) Language Models (Discoveries #34-#36)"
 """
 
 import json
@@ -70,7 +69,7 @@ def make_fig1():
     curves = [
         ("FP32 Llama-3 (100% KV)",              C_L3,   "--o", "FP32 Llama-3 (6,375 KB, 100% KV)"),
         ("BitNet b1.58 Llama-3 (100% KV)",      C_BL3,  ":s",  "BitNet Llama-3 (348 KB, 1.58b)"),
-        ("BitNet-⊙ Pure SO(16) (5 Zeros!)",     C_WIN,  "-D",  "BitNet-⊙ Pure SO(16) (285 KB, 5×0!)"),
+        ("BitNet-⊙ Pure SO(16) (5 Zeros!)",     C_WIN,  "-D",  "BitNet-⊙ Pure SO(16) (285 KB)"),
         ("BitNet-⊙ 3:1 SO(16)+NoPE (25% KV)",   C_GOLD, "-.^", "BitNet-⊙ 3:1 SO(16)+NoPE (301 KB)"),
         ("FP32 Pure SO(16) (0% KV)",            C_SO16, "-v",  "FP32 Pure SO(16) (5,174 KB, 0% KV)"),
     ]
@@ -82,7 +81,7 @@ def make_fig1():
     ax1.annotate("2.767 bpc\n(6,375 KB)", xy=(3, 2.7669), xytext=(2.18, 2.79),
                  fontsize=7.3, fontweight="bold", color=C_L3,
                  arrowprops=dict(arrowstyle="->", color=C_L3, lw=0.9))
-    ax1.annotate("2.509 bpc (−0.258 vs L3!)\n284.6 KB (22.4× smaller)", xy=(3, 2.5094), xytext=(0.05, 2.71),
+    ax1.annotate("2.509 bpc at 8× (2.519 at 128)\n284.6 KB ternary-packed", xy=(3, 2.5094), xytext=(0.05, 2.71),
                  fontsize=7.3, fontweight="bold", color="#046c4e",
                  bbox=dict(boxstyle="round,pad=0.22", fc="#ecfdf5", ec=C_WIN, lw=0.7),
                  arrowprops=dict(arrowstyle="->", color=C_WIN, lw=1.0))
@@ -94,7 +93,7 @@ def make_fig1():
     ax1.set_xlim(-0.18, 3.22)
     ax1.set_ylabel("Official enwik8 Zero-Shot BPC (↓)")
     ax1.set_xlabel("Context Length $T$ (Trained Strictly at $T_{\\mathrm{train}}=128$)")
-    ax1.set_title("(a) 5-Zero BitNet-⊙: 8× Extrapolation & 22.4× Weight Dominance")
+    ax1.set_title("(a) enwik8 Past the Trained Length (one seed shown)")
     ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=6.9)
 
     slens = ["32", "64", "128", "256"]
@@ -108,17 +107,13 @@ def make_fig1():
     ax2.axhline(100.0 / 24.0, color=C_GRAY, ls="--", lw=1.2)
     ax2.text(0.05, 5.1, "Chance ($1/24 = 4.17\\%$)", fontsize=7.3, color=C_GRAY)
 
-    ax2.plot(sx, y_bl3, "--o", color=C_L3, lw=1.9, ms=4.8, label="BitNet b1.58 Llama-3 (RoPE, 26.6 KB)")
-    ax2.plot(sx, y_fso, "-^", color=C_SO16, lw=2.0, ms=5.0, label="FP32 Exact Iso Cartan-SO(8) (147.8 KB)")
-    ax2.plot(sx, y_bso, "-D", color=C_WIN, lw=2.6, ms=5.4, label="BitNet-⊙ Exact Iso Cartan-SO(8) (8.7 KB, 1.58b)")
+    ax2.plot(sx, y_bl3, "--o", color=C_L3, lw=1.9, ms=4.8, label="saved: BitNet b1.58 Llama-3 (RoPE, 26.6 KB)")
+    ax2.plot(sx, y_fso, "-^", color=C_SO16, lw=2.0, ms=5.0, label="saved: FP32 Exact Iso Cartan-SO(8) (147.8 KB)")
+    ax2.plot(sx, y_bso, "-D", color=C_WIN, lw=2.6, ms=5.4, label="saved: BitNet-⊙ Exact Iso Cartan-SO(8) (8.7 KB, 1.58b)")
 
     for i, v in enumerate(y_bso):
         ax2.text(sx[i], v + 1.15, f"{v:.1f}%", ha="center", fontsize=7.4, fontweight="bold", color="#046c4e")
-    ax2.annotate("Coxeter $W(A_3)$ Root Resonance:\nTernary $\\{-1,0,+1\\}$ beats FP32!",
-                 xy=(1, 22.8), xytext=(0.15, 16.0),
-                 fontsize=7.2, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.22", fc="#ecfdf5", ec=C_WIN, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=1.0))
+    ax2.axhspan(3.37, 4.79, color=C_GRAY, alpha=0.18, label="Rerun: 6 seeds, all 3 arms (3.37–4.79%)")
 
     ax2.set_xticks(sx)
     ax2.set_xticklabels(slbls)
@@ -126,7 +121,7 @@ def make_fig1():
     ax2.set_xlim(-0.20, 3.22)
     ax2.set_ylabel("Exact $S_4$ Group State Accuracy (% ↑)")
     ax2.set_xlabel("Sequence Length $T$ (600 Muon Steps, $T_{\\mathrm{train}}=32$)")
-    ax2.set_title("(b) Coxeter/Weyl Resonance on Non-Abelian $S_4 \\cong W(A_3)$")
+    ax2.set_title("(b) $S_4$ Task: Saved Curves Do Not Reproduce")
     ax2.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=6.9)
 
     save_fig(fig, "fig1_bitnet_5zero_and_coxeter")
@@ -142,7 +137,7 @@ def make_fig2():
     names = [
         "D#34\n16-Wt\n(4.1M)",
         "D#35\nSDOT2B\n(3.9M)",
-        "D#30\nINT8\n(4.1M)",
+        "D#30\nINT8†\n(other\nmodel)",
         "D#35\nTL1*\n(3.9M)",
         "D#36\nTL1*\n(3.9M v2)",
         "D#35\nSDOT2B\n(1.85M)",
@@ -163,17 +158,11 @@ def make_fig2():
     for b, v in zip(bars, vals):
         ax1.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.0, f"{v/1000:.1f}k",
                  ha="center", va="bottom", fontsize=7.4, fontweight="bold")
-    ax1.axhline(21.7875, color=C_SO16, ls=":", lw=1.2)
-    ax1.annotate("Hardware INT8 SDOT (21.8k)\n(beaten by 0-mul TL1*!)",
-                 xy=(2, 22.0), xytext=(0.05, 34.5),
-                 fontsize=7.2, fontweight="bold", color=C_SO16,
-                 bbox=dict(boxstyle="round,pad=0.22", fc="#eff6ff", ec=C_SO16, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_SO16, lw=0.95))
     ax1.set_xticks(xs)
     ax1.set_xticklabels(names, fontsize=7.2)
     ax1.set_ylim(0, 53)
     ax1.set_ylabel("Strict 1-Core Apple M4 Throughput (k tok/s ↑)")
-    ax1.set_title("(a) Zero-Multiplier TL1* NEON LUT Beats Hardware INT8 SDOT")
+    ax1.set_title("(a) One-Core Kernel Speed (*TL1 blocks; † not like for like)")
 
     groups = [
         "INT8 SO(16)\n3.90M (D#33)",
@@ -217,24 +206,11 @@ def make_fig2():
                     label="+Dual-τ ΔW_fast+ΔW_slow (0 B)" if i == 1 else None)
             ax2.text(x_pos, fw2_vals[i] + 0.008, f"{fw2_vals[i]:.3f}", ha="center", fontsize=6.9, fontweight="bold", color="#046c4e")
 
-    ax2.axhline(2.00, color=C_GOLD, ls="--", lw=1.2)
-    ax2.text(-0.45, 2.009, "2.00 bpc standalone", fontsize=7.1, color=C_GOLD, fontweight="bold")
-    ax2.annotate("−0.1256 bpc (2.89× vs INT8!)\n96.0% tax erased w/ Dual-τ",
-                 xy=(1 + w, 1.915), xytext=(-0.44, 2.135),
-                 fontsize=7.0, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.22", fc="#ecfdf5", ec=C_WIN, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=0.95))
-    ax2.annotate("1.8515 bpc\n(beats INT8 1.895!)",
-                 xy=(3, 1.862), xytext=(2.46, 1.925),
-                 fontsize=7.0, fontweight="bold", color="#046c4e",
-                 bbox=dict(boxstyle="round,pad=0.20", fc="#ecfdf5", ec=C_WIN, lw=0.7),
-                 arrowprops=dict(arrowstyle="->", color=C_WIN, lw=0.95))
-
     ax2.set_xticks(gx)
     ax2.set_xticklabels(groups, fontsize=7.1)
     ax2.set_ylim(1.78, 2.23)
     ax2.set_ylabel("Standalone Neural enwik8 BPC (↓, Zero cmix)")
-    ax2.set_title("(b) The 1.58-Bit Fast-Weight Recovery Law (0 Extra Bytes)")
+    ax2.set_title("(b) Net Alone, With and Without Online Readout")
     ax2.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=6.7)
 
     save_fig(fig, "fig2_tl1_neon_and_fw_recovery")
@@ -261,8 +237,6 @@ def make_fig3():
     ]
     ys = np.arange(len(items))
     bars = ax1.barh(ys, [it[1] for it in items], height=0.66, color=[it[2] for it in items], edgecolor="#1e293b", lw=0.5)
-    ax1.axvline(1.80, color=C_GOLD, ls="--", lw=1.2)
-    ax1.text(1.804, 8.95, "1.80 bpc\nbarrier", fontsize=7.2, color=C_GOLD, fontweight="bold", va="center")
     for b, it in zip(bars, items):
         ax1.text(it[1] + 0.003, b.get_y() + b.get_height() / 2, f"{it[1]:.4f}",
                  va="center", fontsize=7.2, fontweight="bold" if "*" in it[0] else "normal")
@@ -270,34 +244,23 @@ def make_fig3():
     ax1.set_yticklabels([it[0] for it in items], fontsize=7.3)
     ax1.invert_yaxis()
     ax1.set_xlim(1.70, 1.945)
-    ax1.set_xlabel("Official 200 KB enwik8 Warm BPC (↓, Blind SHA-256 Verified)")
-    ax1.set_title("(a) Causal Ablation & Sub-1.75 bpc Breakthrough")
+    ax1.set_xlabel("Official 200 KB enwik8 Warm BPC (↓, byte-exact)")
+    ax1.set_title("(a) 200 KB Slice (most favourable of five)")
 
-    gen_lbls = [
-        "D#31\nv1 INT8\n(940K)",
-        "D#32\nv2 INT8\n(1.7M)",
-        "D#33\nv3 INT8\n(3.7M)",
-        "D#35\nBitNet\n(862K)",
-        "D#36 1M\nv2 3.9M\n(857K)",
-        "D#36\nLooped\n(477K)",
-        "D#36\nv2 3.9M*\n(857K)",
-    ]
-    proj_mb = [276.0, 273.3, 231.4, 230.7, 225.8, 221.7, 219.3]
-    gcols = [C_GRAY, C_GRAY, C_SO16, "#6366f1", "#0ea5e9", C_GOLD, C_WIN]
+    gen_lbls = ["D#31\nv1 INT8", "D#32\nv2 INT8", "D#33\nv3 INT8", "D#35\nBitNet",
+                "D#36\nv2 3.9M\n1 MB", "D#36\nv2 3.9M\n5×200 KB"]
+    proj_mb = [276.0, 273.3, 231.4, 230.7, 225.8, 224.1]
+    gcols = [C_GRAY, C_GRAY, C_SO16, "#6366f1", "#0ea5e9", C_WIN]
     gx = np.arange(len(gen_lbls))
     gb = ax2.bar(gx, proj_mb, width=0.58, color=gcols, edgecolor="#1e293b", lw=0.6)
     for b, v in zip(gb, proj_mb):
         ax2.text(b.get_x() + b.get_width() / 2, v + 1.2, f"{v:.1f}",
                  ha="center", va="bottom", fontsize=7.5, fontweight="bold")
-    ax2.axhline(220.0, color=C_WIN, ls="--", lw=1.3)
-    ax2.text(6.35, 268.0, "--- 220 MB Hutter barrier\n(Real bytes: stream + LZMA\nweights + dict + 25.5 KB bin)",
-             ha="right", va="top", fontsize=7.1, color="#046c4e",
-             bbox=dict(boxstyle="round,pad=0.3", fc="#ecfdf5", ec=C_WIN, lw=0.8))
     ax2.set_xticks(gx)
     ax2.set_xticklabels(gen_lbls, fontsize=7.0)
     ax2.set_ylim(205, 287)
-    ax2.set_ylabel("Weight-Counted 1 GB enwik9 Projection (MB ↓)")
-    ax2.set_title("(b) End-to-End 1 GB Hutter Trajectory (#31 → #36)")
+    ax2.set_ylabel("Projected 1 GB Size (MB ↓), not measured")
+    ax2.set_title("(b) Projections From Short Samples (#31 → #36)")
 
     save_fig(fig, "fig3_ablation_and_hutter_pareto")
 
@@ -308,9 +271,6 @@ def make_fig4():
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.05), gridspec_kw={"wspace": 0.28})
     xs = [c["raw_kb_end"] for c in s1["v2_390m"]["chunks"]]
-
-    ax1.axhline(1.80, color=C_GOLD, ls="--", lw=1.2)
-    ax1.text(500, 1.804, "1.80 bpc barrier", ha="center", fontsize=7.2, color=C_GOLD, fontweight="bold")
 
     ax1.plot(xs, [c["cum_bpc"] for c in s1["fast_185m"]["chunks"]],   "-^", color=C_PURP, lw=1.9, ms=4.5,
              label="Fast BitNet-⊙ 1.85M (439 KB, 5.80 h → 1.8568)")
@@ -330,8 +290,8 @@ def make_fig4():
     ax1.set_xticklabels([f"{k}K" if k < 1000 else "1.0M" for k in xs], fontsize=7.4)
     ax1.set_ylim(1.66, 1.92)
     ax1.set_xlabel("Cumulative Unseen Official enwik8 Stream (bytes 95.0M..96.0M)")
-    ax1.set_ylabel("Cumulative Blind Lossless BPC (↓)")
-    ax1.set_title("(a) Full 1.0 MB Blind SHA-256 Stress Test (Cumulative)")
+    ax1.set_ylabel("Cumulative Lossless BPC (↓)")
+    ax1.set_title("(a) 1.0 MB Byte-Exact Round Trip (Cumulative)")
     ax1.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=6.8)
 
     ax2.plot(xs, [c["chunk_nn_bpc"] for c in s1["v2_390m"]["chunks"]], "--o", color=C_SO16, lw=1.8, ms=4.4,
@@ -351,7 +311,7 @@ def make_fig4():
     ax2.set_ylim(1.54, 2.08)
     ax2.set_xlabel("100 KB Held-Out Wikipedia Chunk Boundary (SHA 9fb4d776b32de68d)")
     ax2.set_ylabel("Per-100 KB Chunk BPC (↓)")
-    ax2.set_title("(b) Zero-Drift Rolling 100 KB Chunk Dynamics (1.0 MB)")
+    ax2.set_title("(b) Per-Chunk BPC (nominal 100 KB chunks)")
     ax2.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=6.8)
 
     save_fig(fig, "fig4_stress_1mb_blind_sha256")
