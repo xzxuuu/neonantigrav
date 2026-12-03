@@ -236,7 +236,7 @@ def make_fig3():
                  fontweight="bold", color="#046c4e")
     ax2.set_xticks(xg)
     ax2.set_xticklabels(groups, fontsize=8.2)
-    ax2.set_ylim(1.70, 2.14)
+    ax2.set_ylim(1.58, 2.14)
     ax2.set_ylabel("Lossless Compression (bpc, ↓ Better)")
     ax2.set_title("(b) Same slice: Llama-3 (no online step) vs SO(16)")
     ax2.legend(loc="lower left", frameon=True, framealpha=0.94, fontsize=7.2)

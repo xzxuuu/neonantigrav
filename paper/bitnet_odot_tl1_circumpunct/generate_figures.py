@@ -89,7 +89,7 @@ def make_fig1():
 
     ax1.set_xticks(xs)
     ax1.set_xticklabels(xlbls)
-    ax1.set_ylim(2.24, 2.86)
+    ax1.set_ylim(2.12, 2.86)
     ax1.set_xlim(-0.18, 3.22)
     ax1.set_ylabel("Official enwik8 Zero-Shot BPC (↓)")
     ax1.set_xlabel("Context Length $T$ (Trained Strictly at $T_{\\mathrm{train}}=128$)")

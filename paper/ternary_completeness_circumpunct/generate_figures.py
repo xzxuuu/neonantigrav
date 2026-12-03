@@ -124,13 +124,13 @@ def make_fig2():
     ax2.set_xticks(ks)
     ax2.set_xlabel("Dimension $k$")
     ax2.set_ylabel(r"Exact Integer Orthogonal Matrices $|\mathrm{O}(k)\cap \mathcal{A}_b^{k\times k}|$")
-    ax2.set_ylim(0.2, 1.5e5)
+    ax2.set_ylim(0.002, 1.5e5)
     ax2.annotate(r"$46{,}080$ at $k=6$" "\n(+0 above $b=3$!)",
                  xy=(6, 46080), xytext=(3.1, 14000),
                  arrowprops=dict(arrowstyle="->", color=C_EM, lw=1.4),
                  fontsize=8.5, fontweight="bold", color=C_EM)
     ax2.set_title("(b) Integer Orthogonal Matrices (unscaled)")
-    ax2.legend(loc="center left", frameon=True)
+    ax2.legend(loc="lower right", frameon=True)
 
     fig.tight_layout()
     save_fig(fig, "fig2_landauer_ortho_wall")

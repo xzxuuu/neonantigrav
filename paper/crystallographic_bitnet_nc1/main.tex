@@ -39,6 +39,8 @@
 
 \date{\today}
 
+\setlength{\belowcaptionskip}{6pt}
+
 \begin{document}
 \maketitle
 
@@ -62,7 +64,7 @@ In our preceding studies (Preprints \#2, \#4, and \#5), we introduced the \textb
 
 This paper reports NeonAntigrav Discoveries \#37, \#38, and \#39 (Centennial Seal \texttt{14b9b66e9c3d3bc6}):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Section~\ref{sec:theory}} states three elementary results and one design aim: Lagrange's $1.58$-Bit Dimension Theorem (Theorem~\ref{thm:lagrange}), Burnside--Barrington $k=5$ Birth of Universal $1.58$-Bit Computing (Theorem~\ref{thm:burnside_barrington}), Quartimax Topological Error Correction (Theorem~\ref{thm:quartimax_tec}), and the design aim for sparse crystal heads (Proposition~\ref{prop:sparse_lie}, not proven).
+  \item \textbf{Section~\ref{sec:theory}} states three elementary results and one design aim: Lagrange's condition (Theorem~\ref{thm:lagrange}), the Burnside--Barrington condition $k\ge5$ (Theorem~\ref{thm:burnside_barrington}), the quartimax characterisation of $B_k$ (Theorem~\ref{thm:quartimax_tec}), and the design aim for sparse crystal heads (Proposition~\ref{prop:sparse_lie}, not proven).
   \item \textbf{Section~\ref{sec:d37}} presents Discovery \#37: the $A_5$ dimension gap ($k=3$ vs.\ $k=5$), exact snapped execution when the snap succeeds ($2$--$3$ of $12$ seeds), and character spectra of the snapped matrices.
   \item \textbf{Section~\ref{sec:d38}} presents Discovery \#38: the $k=5$ condition for Barrington triples, a $19$-byte textbook cell found by training, and a small hybrid.
   \item \textbf{Section~\ref{sec:d39}} presents Discovery \#39: a ternary recurrent language model with two $B_5$ heads (exact tracking in $1$ of $12$ seeds).
@@ -92,12 +94,12 @@ For any $M \in \mathcal{M}_k^{1.58}$, orthogonality requires every row $r_i \in 
 
 \begin{theorem}[Burnside--Barrington condition]
 \label{thm:burnside_barrington}
-A finite orthogonal ternary matrix group $\mathcal{M}_k^{1.58} = B_k$ supports constant-width universal $\NC$ Boolean circuit evaluation via Barrington's commutator construction \citep{barrington1989bounded}---i.e., admits a nontrivial self-reproducing triple $(\sigma, U, V) \in (B_k^+)^3$ satisfying
+A finite orthogonal ternary matrix group $\mathcal{M}_k^{1.58} = B_k$ supports constant-width universal $\NC$ Boolean circuit evaluation via Barrington's commutator construction \citep{barrington1989bounded}, that is, admits a nontrivial self-reproducing triple $(\sigma, U, V) \in (B_k^+)^3$ satisfying
 \begin{equation}
   [U\sigma U^\top,\, V\sigma V^\top] \;=\; (U\sigma U^\top)(V\sigma V^\top)(U\sigma^\top U^\top)(V\sigma^\top V^\top) \;=\; \sigma \neq I_k
   \label{eq:barrington_fp}
 \end{equation}
----if and only if $k \ge 5$. Thus $k_{\min}^{1.58\mathrm{b}}(\NC) = 5$, whereas continuous \texttt{FP32} satisfies~\eqref{eq:barrington_fp} already at $k_{\min}^{\mathrm{FP32}}(\NC) = 3$.
+if and only if $k \ge 5$. Thus $k_{\min}^{1.58\mathrm{b}}(\NC) = 5$, whereas continuous \texttt{FP32} satisfies~\eqref{eq:barrington_fp} already at $k_{\min}^{\mathrm{FP32}}(\NC) = 3$.
 \end{theorem}
 
 \begin{proof}
@@ -180,18 +182,18 @@ Discovery \#37 supervised explicit group elements. We next remove all group labe
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_burnside_wall_and_fp32_explosion.pdf}
-  \caption{\textbf{Discovery \#38 (Barrington cell):} (a) Solutions by dimension ($k \in \{3, 4, 5, 6\}$): \texttt{FP32} solves~\eqref{eq:barrington_fp} at $k=3$ ($\mathrm{err}=2.1\times 10^{-6}$), while $1.58$-bit is blocked on solvable $B_3, B_4$ and has solutions from $k=5$ ($19\text{ B}$, $\mathrm{err}=0.0$) and $k=6$ ($27\text{ B}$). (b) Bare-metal C++17 head-to-head on balanced depth-$D$ Boolean formulas up to $D=11$ ($7{,}002{,}142$ steps/formula): the learned, slightly non-orthogonal \texttt{FP32} cells grow in norm, to $1.50 \times 10^9$ ($k=3$) and $4.78 \times 10^7$ ($k=5$), while our $19$-byte $1.58$-bit crystal stays at $0.000000$ at $133.6\text{M}\text{ ops/s}$ ($1.7\times$ the vectorized $k=5$ \texttt{FP32} evaluator; a signed-permutation vector loop is faster still) and solves a $512/512$ $4$-bit Full Adder in $1.212\text{ ms}$.}
+  \caption{\textbf{Discovery \#38 (Barrington cell):} (a) Solutions by dimension ($k \in \{3, 4, 5, 6\}$): \texttt{FP32} solves~\eqref{eq:barrington_fp} at $k=3$ ($\mathrm{err}=2.1\times 10^{-6}$), while $1.58$-bit is blocked on solvable $B_3, B_4$ and has solutions from $k=5$ ($19\text{ B}$, $\mathrm{err}=0.0$) and $k=6$ ($27\text{ B}$). (b) Bare-metal C++17 head-to-head on balanced depth-$D$ Boolean formulas up to $D=11$ ($7{,}002{,}142$ steps/formula): the learned, slightly non-orthogonal \texttt{FP32} cells grow in norm, to $1.50 \times 10^9$ ($k=3$) and $4.78 \times 10^7$ ($k=5$; $1.95\times10^{6}$ on a rerun), while our $19$-byte $1.58$-bit crystal stays at $0.000000$ at $133.6\text{M}\text{ ops/s}$ ($1.7\times$ the vectorized $k=5$ \texttt{FP32} evaluator; a signed-permutation vector loop is faster still) and solves a $512/512$ $4$-bit Full Adder in $1.212\text{ ms}$.}
   \label{fig:d38_barrington}
 \end{figure}
 
 \paragraph{Training Finds the Textbook $19$-Byte Cell.}
 Training $(\sigma, U, V) \in \SO(k)^3$ strictly on \texttt{AND} closure $[U\sigma U^\top, V\sigma V^\top] = \sigma$ with zero group supervision matches Theorem~\ref{thm:burnside_barrington} (Figure~\ref{fig:d38_barrington}a): \texttt{FP32} solves at all $k \in \{3, 4, 5, 6\}$ ($\mathrm{err} = 1.6\times 10^{-6}$--$2.3\times 10^{-6}$), whereas $1.58$-bit is algebraically blocked on Burnside-solvable $B_3, B_4$ ($\mathrm{err} = 1.0$) and finds a solution at $k=5$ ($\mathrm{err}=0.0$, $\mathrm{ord}(\sigma)=5$, $75$ ternary weights $= \mathbf{19\text{ B}}$ packed) and $k=6$ ($\mathrm{err}=0.0$, $27\text{ B}$). The loss is the Barrington commutator identity itself, the result is a textbook signed-permutation triple, and training finds one in $1$ of $16$ restarts ($0$ of $12$ independent seeds; E711--E713).
 
-Compiling circuits directly onto that $19$-byte cell in bare-metal zero-float C++17 (Table~\ref{tab:d38_cpp} and Figure~\ref{fig:d38_barrington}b) yields: (i) dense zero-multiplier commutator verification \texttt{DENSE\_COMM\_EXACT=1}, (ii) a complete \textbf{$4$-bit Ripple-Carry Full Adder} achieving \textbf{$512/512$ ($100.0\%$)} exact addition across all $(A, B, C_{\mathrm{in}})$ in $1.212\text{ ms}$ ($155{,}648$ ops), and (iii) balanced random Boolean formulas up to \textbf{Depth $D=11$ ($7{,}002{,}142$ nested steps/formula)} executing with $0.000000$ error at \textbf{$132.3\text{M}$--$133.6\text{M}\text{ ops/s}$}. On the exact same formulas, hardware \texttt{FP32} with learned, slightly non-orthogonal cells shows norm growth, reaching $95.81$ ($D=10$) and \textbf{$1.50 \times 10^9$} ($D=11$) on \texttt{FP32 Golden $k=3$} (per step $0.72\times$ the crystal's cost when vectorized) and \textbf{$4.78 \times 10^7$} ($D=11$) on \texttt{FP32 Pre-Snap $k=5$} ($1.7\times$ when vectorized). Neural baselines trained on $D \in \{1, 2, 3\}$ formulas collapse to chance by $D=7$ (Transformer $\TC$: $48.44\%$; GRU-2L: $50.39\%$). Exactness is by construction (reference: native addition). The speed reproduces ($135$--$138$M ops/s; the adder takes $0.49$--$0.55$ ms), but a signed-permutation vector loop does $260$M steps/s. The $1.50\times10^9$ reproduces and comes from the non-orthogonality of the learned float32 cell, not from \texttt{FP32}: orthogonalised it ends at $0.65$ and the exact golden cell at $0.08$ at $D=11$, and every decision is correct (E714--E716).
+Compiling circuits directly onto that $19$-byte cell in bare-metal zero-float C++17 (Table~\ref{tab:d38_cpp} and Figure~\ref{fig:d38_barrington}b) yields: (i) dense zero-multiplier commutator verification \texttt{DENSE\_COMM\_EXACT=1}, (ii) a complete \textbf{$4$-bit Ripple-Carry Full Adder} achieving \textbf{$512/512$ ($100.0\%$)} exact addition across all $(A, B, C_{\mathrm{in}})$ in $1.212\text{ ms}$ ($155{,}648$ ops), and (iii) balanced random Boolean formulas up to \textbf{Depth $D=11$ ($7{,}002{,}142$ nested steps/formula)} executing with $0.000000$ error at \textbf{$132.3\text{M}$--$133.6\text{M}\text{ ops/s}$}. On the exact same formulas, hardware \texttt{FP32} with learned, slightly non-orthogonal cells shows norm growth, reaching $95.81$ ($D=10$) and \textbf{$1.50 \times 10^9$} ($D=11$) on \texttt{FP32 Golden $k=3$} (per step $0.72\times$ the crystal's cost when vectorized) and \textbf{$4.78 \times 10^7$} ($D=11$) on \texttt{FP32 Pre-Snap $k=5$} ($1.7\times$ when vectorized; the $4.78\times10^7$ does not reproduce, a rerun giving $1.95\times10^6$, E715). Neural baselines trained on $D \in \{1, 2, 3\}$ formulas collapse to chance by $D=7$ (Transformer $\TC$: $48.44\%$; GRU-2L: $50.39\%$). Exactness is by construction (reference: native addition). The speed reproduces ($135$--$138$M ops/s; the adder takes $0.49$--$0.55$ ms), but a signed-permutation vector loop does $260$M steps/s. The $1.50\times10^9$ reproduces and comes from the non-orthogonality of the learned float32 cell, not from \texttt{FP32}: orthogonalised it ends at $0.65$ and the exact golden cell at $0.08$ at $D=11$, and every decision is correct (E714--E716).
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Discovery \#38 C++17 Comparison} (a signed-permutation loop is faster still): the $19$-byte cell vs.\ Hardware \texttt{FP32} on Constant-Width Balanced Boolean Formulas ($D = 2 \dots 11$).}
+\caption{\textbf{Discovery \#38 C++17 Comparison} (a signed-permutation loop is faster still): the $19$-byte cell vs.\ Hardware \texttt{FP32} on Constant-Width Balanced Boolean Formulas ($D = 2 \dots 11$). Speedups for $D\le10$ are the saved ratios against a scalar \texttt{FP32} loop; against a vectorized loop the $D=11$ ratio is $1.7\times$. The saved \texttt{FP32} $k=5$ error at $D=11$ ($4.78\times10^{7}$) does not reproduce: a rerun gives $1.95\times10^{6}$ (E715, E716).}
 \label{tab:d38_cpp}
 \footnotesize
 \begin{adjustbox}{max width=\linewidth}
