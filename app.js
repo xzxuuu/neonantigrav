@@ -1443,7 +1443,7 @@
       badge: 'DISCOVERY #40 · Quantum Crystal ⊙',
       color: '#a78bfa',
       bridges: 'Lab #07 × #09 × #12 × #18 × #54 × #96 × #100',
-      title: 'The Quantum Crystallographic Singularity: Quartimax ≡ Quantum Magic, 1.58-Bit Entangling B₁₅⁺ & Zero-Float Execution',
+      title: 'Quartimax Energy as a Definition of Magic, Ternary-Snapped Clifford Matrices & Zero-Float Execution',
       desc: 'Defines Quartimax energy L_Q as quantum magic M₂ on Pauli Transfer Matrices (M₂ = −log₂(1 − L_Q/d), a definition; the published Choi-state entropy uses d+1; L_Q(R_Z(θ)) = sin²(2θ) is a trigonometric identity and the Anti-Quartimax |T⟩ state log₂(3/2) bits is the closed-form maximiser). Trained on noisy L=6 tomography with the gate index as input, the Quartimax term snaps 1Q B₃⁺ (12 B, five generators) in 6 of 12 seeds and 2Q entangling B₁₅⁺ (282 B) in 1 of 12 (the script’s seed 40) to a signed-permutation representation, after which 100.0% at T=100,000 is exact by construction (FP32 0.0% at 2Q only; 1Q FP32 stays at 65.6–100%); the Fibonacci “barrier” at p=1.0 is one gate repeated; 10,000,000 zero-float C++17 gates run at 243.7M (2Q, 250–260M reruns) to 858.1M (1Q, 1,056–1,078M reruns) gates/s, 15.7× and 4.1× vectorized FP32 (a plain signed-permutation loop: 311–322M and 1,100M)!',
       metrics: ['Quartimax L_Q ≡ Magic M₂: a definition (2e-15 is rounding); |T⟩ 0.585 b is the closed-form maximiser', '2Q B₁₅⁺: 100.0% @ 100K exact by construction, snap lands in 1 of 12 seeds (1Q 6 of 12; FP32 0.0% at 2Q only)', '10M Zero-Float Gates: 243.7M/s one run (250–260M reruns; 15.7× vectorized FP32, signed-perm loop 311–322M)'],
       html: 'research/quantum_crystallographic_explorer.html',
@@ -2311,7 +2311,7 @@
     el.proofFileName.textContent = `proofs/${lab.py}`;
     el.proofLineCount.textContent = `${lab.pyLoc} lines`;
     el.proofRunCmd.textContent = `python3 proofs/${lab.py}`;
-    el.proofCode.textContent = 'Loading verified Python source...';
+    el.proofCode.textContent = 'Loading Python source...';
 
     let src = state.proofCache[lab.py];
     if (!src) {
@@ -2342,7 +2342,7 @@
     el.proofDrawer.classList.remove('hidden');
     el.proofFileName.textContent = relPath;
     el.proofRunCmd.textContent = `python3 ${relPath}`;
-    el.proofCode.textContent = 'Loading verified Python source...';
+    el.proofCode.textContent = 'Loading Python source...';
 
     let src = state.proofCache[relPath];
     if (!src) {
@@ -2775,6 +2775,19 @@
       else if (ev.key === '?') el.helpModal.classList.toggle('hidden');
       else if (ev.key === 'ArrowLeft') stepLab(-1);
       else if (ev.key === 'ArrowRight') stepLab(+1);
+    });
+
+    // Follow hand-edited or back/forward hashes (syncHash uses replaceState, which does not fire this).
+    window.addEventListener('hashchange', () => {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      if (!params.get('disc') && state.activeDiscoveryId) {
+        state.activeDiscoveryId = null;
+        if (el.discoveryReaderWrap) el.discoveryReaderWrap.classList.add('hidden');
+      }
+      readHash();
+      updateInspector();
+      renderStageList();
+      setView(state.view);
     });
 
     window.addEventListener('resize', () => {

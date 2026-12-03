@@ -117,14 +117,12 @@
 <div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-11-29.</strong> Hour figures are extrapolations to 1 GB, and bits-per-character figures exclude the model archive (ERRATA.md E12, E13). The text below is the original.</div>
 <div class="wrap">
 <div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-12-02 (ERRATA E693&ndash;E701).</strong> The numbers reproduce on a seed-1 retrain (1.7488 on the 200 KB slice, 1.8029 on the full megabyte), but: the &ldquo;96.0% of the tax erased&rdquo; compares two nets alone of different recipes and is not in the script (the mixer and codec rewrite, not the readout, account for it); the &ldquo;zero-retrain&rdquo; 1.8382 &rarr; 1.7713 starts from a baseline the saved JSON itself puts at 1.8059 (the rewritten codec alone is &minus;0.032; dual readout &minus;0.007, v3 mixer &minus;0.029, at +3.4% decode time) and is not a causal ablation; the 200 KB slice is 2.1% better than the mean of five slices (1.7856), so the projections are 224&ndash;226 MB, not 219.3; 1.8515 is a net alone with a readout against an INT8 net of another recipe; the looped 1.7696 is 0.0017 better than the zero-retrain net and worse on 1 MB; the 14 SHA round trips are two slices; hours are 200 KB &times; 5,000; the archive was never assembled. The original text follows.</div>
-  <div class="kicker">NEONANTIGRAV DISCOVERY #36 · SUB-1.75 bpc &amp; SUB-220 MB · FULL 1.0 MB BLIND SHA-256 · ZERO-MUL TL1</div>
+  <div class="kicker">NEONANTIGRAV DISCOVERY #36 · SHORT-SLICE MEASUREMENTS · 1.0 MB SHA-256 ROUND TRIP · TL1 KERNEL</div>
   <h1>Looped 2× BitNet-⊙ with Dual-Timescale Fast Weights &amp; a 1 MB Test</h1>
   <p class="subtitle sub">A dual-timescale readout (real, −0.007 coded, +3.4% decode time) and a v3 mixer (−0.029) on a rewritten codec give the 857.4 KB ternary BitNet-⊙ v2 3.90M 1.7472 bpc on the 200 KB slice (1.7488 on a seed-1 retrain; mean of five slices 1.7856) and 1.7994 on a full megabyte (1.8029): projections 224–226 MB, not 219.3. The 1.8515 is a net alone with a readout against an INT8 net of another recipe; the 476.9 KB looped model (1.7696) is 0.0017 ahead of the zero-retrain net and behind on 1 MB; the 14 SHA round trips are two slices.</p>
+  <p class="subtitle">On the #35 weights without retraining, the saved ablation goes 1.8382 → 1.7713 bpc, but its single fast-weight arm on the rewritten codec is already 1.8059, so about half of that step is the codec rewrite (ERRATA E694).</p>
 
-  <div class="banner">
-    <strong>SHATTERING 1.75 bpc &amp; 220 MB UNDER 1 MB (14/14 BLIND SHA-256 PASS):</strong>
-    On exact D#35 weights with <strong>zero retraining</strong>, <code>Dual-FW + Confidence MixerV3</code> drops <code>1.8382 → 1.7713 bpc</code> (<code>−0.0669 bpc</code> free!; E694: the saved single-FW arm is 1.8059, the rewritten codec alone is −0.032). Training at <code>T=256</code> drives <strong>BitNet-⊙ v2 3.90M</strong> (<code>857.4 KB</code> TOTAL self-contained archive, <code>23,883 tok/s</code> zero-mul <code>TL1</code>) to <strong>1.7472 bpc</strong> warm (<code>43,679 B</code> → <strong>219.3 MB</strong> 1 GB proj, <strong>1.8515 bpc standalone NN</strong> — beating D#33's 3.72 MB INT8 standalone <code>1.8954</code> by <code>−0.0439 bpc</code> at 1.58 bits/wt!) and <strong>1.7994 bpc across a full 1,000,000-byte megabyte</strong> (<code>224,929 B</code>, <code>9.78 h</code>). Meanwhile our <strong>476.9 KB Sub-0.5 MB Looped 2× BitNet-⊙</strong> (<code>3L×2 = 6L_eff</code>) hits <strong>1.7696 bpc</strong> (<code>221.7 MB</code>) — beating unlooped D#35 3.90M &amp; D#33 INT8 with <code>7.6×</code> smaller archive!
-  </div>
+  
 
   <div class="kpis">
     <div class="kpi">
@@ -208,7 +206,7 @@
         </div>
       </div>
       <canvas id="c4"></canvas>
-      <div class="note" id="n4">Real LZMA-9 total overhead: D#33 INT8 SO(16) = 3,631 KB → D#36 v2 3.90M = 857 KB (4.23×) → Looped 3L×2 = 477 KB (7.61×) → Fast 1.85M = 439 KB!</div>
+      <div class="note" id="n4">Real LZMA-9 total overhead: D#33 INT8 SO(16) = 3,631 KB → D#36 v2 3.90M = 857 KB (4.23×) → Looped 3L×2 = 477 KB (7.61×) → Fast 1.85M = 439 KB (bytes counted, archive not assembled)</div>
     </div>
   </div>
 
@@ -564,11 +562,11 @@ function fillTables() {
 }
 
 document.getElementById("btnC1Warm").onclick = () => { c1Mode = "warm"; btnC1Warm.classList.add("active"); btnC1Cold.classList.remove("active"); n1.textContent = "Warm progression: D#35 (1.8382) → Dual-FW (1.7994) → Conf-MixerV3 (1.7713) → 477 KB Looped 3L×2 (1.7696) → 857 KB v2 3.90M (1.7472 bpc)!"; drawC1(); };
-document.getElementById("btnC1Cold").onclick = () => { c1Mode = "cold"; btnC1Cold.classList.add("active"); btnC1Warm.classList.remove("active"); n1.textContent = "Cold-start 200 KB (zero prior cmix history!): BitNet-⊙ v2 3.90M shatters 1.78 bpc (1.7752 bpc vs D#33 INT8 1.8392 & FP32 Llama-3 1.9233)!"; drawC1(); };
+document.getElementById("btnC1Cold").onclick = () => { c1Mode = "cold"; btnC1Cold.classList.add("active"); btnC1Warm.classList.remove("active"); n1.textContent = "Cold-start 200 KB (zero prior cmix history!): BitNet-⊙ v2 3.90M 1.7752 bpc (D#33 INT8 1.8392, FP32 Llama-3 1.9233; recipes differ, ERRATA E693–E701)"; drawC1(); };
 document.getElementById("btnC2Cum").onclick = () => { c2Mode = "cum"; btnC2Cum.classList.add("active"); btnC2Chunk.classList.remove("active"); n2.textContent = "BitNet-⊙ v2 3.90M dips to 1.7044 cum bpc at 400 KB (1.5978 on chunk 3) and finishes the full 1.0 MB at 1.7994 bpc (224,929 B), decoded in 35 s (9.78 h is that rate scaled to 1 GB)"; drawC2(); };
-document.getElementById("btnC2Chunk").onclick = () => { c2Mode = "chunk"; btnC2Chunk.classList.add("active"); btnC2Cum.classList.remove("active"); n2.textContent = "Per-100KB rolling chunks across 1,000,000 unseen Wikipedia bytes: tracks domain entropy cleanly with zero drift (min 1.5978 bpc on chunk 3)!"; drawC2(); };
-document.getElementById("btnC4Arch").onclick = () => { c4Mode = "arch"; btnC4Arch.classList.add("active"); btnC4NN.classList.remove("active"); n4.textContent = "Real LZMA-9 total overhead: D#33 INT8 SO(16) = 3,626 KB → D#36 v2 3.90M = 857 KB (4.23×) → Looped 3L×2 = 477 KB (7.61×) → Fast 1.85M = 439 KB!"; drawC4(); };
-document.getElementById("btnC4NN").onclick = () => { c4Mode = "nn"; btnC4NN.classList.add("active"); btnC4Arch.classList.remove("active"); n4.textContent = "Standalone neural bpc (zero cmix!): 857 KB 1.58-bit BitNet-⊙ v2 hits 1.8515 bpc — beating 3.72 MB INT8 SO(16) (1.8954) by −0.0439 bpc!"; drawC4(); };
+document.getElementById("btnC2Chunk").onclick = () => { c2Mode = "chunk"; btnC2Chunk.classList.add("active"); btnC2Cum.classList.remove("active"); n2.textContent = "Per-100KB rolling chunks across 1,000,000 unseen Wikipedia bytes: minimum 1.5978 bpc on chunk 3"; drawC2(); };
+document.getElementById("btnC4Arch").onclick = () => { c4Mode = "arch"; btnC4Arch.classList.add("active"); btnC4NN.classList.remove("active"); n4.textContent = "Real LZMA-9 total overhead: D#33 INT8 SO(16) = 3,626 KB → D#36 v2 3.90M = 857 KB (4.23×) → Looped 3L×2 = 477 KB (7.61×) → Fast 1.85M = 439 KB (bytes counted, archive not assembled)"; drawC4(); };
+document.getElementById("btnC4NN").onclick = () => { c4Mode = "nn"; btnC4NN.classList.add("active"); btnC4Arch.classList.remove("active"); n4.textContent = "Standalone neural bpc (zero cmix!): 857 KB 1.58-bit BitNet-⊙ v2 hits 1.8515 bpc with an online dual readout; the INT8 SO(16) 1.8954 is another recipe, so the two are not a like-for-like comparison"; drawC4(); };
 
 function renderAll() { drawC1(); drawC2(); drawC3(); drawC4(); }
 fillTables();

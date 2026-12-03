@@ -3,7 +3,7 @@
 > **Rewritten for the discovery audit.** The summary lines, Phase IV and Phase V were rewritten after all fifty discoveries were audited (errata E416–E820 in [ERRATA.md](ERRATA.md); scores in [errata/DISCOVERY_AUDIT_SUMMARY.md](errata/DISCOVERY_AUDIT_SUMMARY.md)). The earlier text is in the git history. The Phase I–III lab list is a record of what was built, not of what was verified; lab corrections are in ERRATA.md. Speedups over FP32 quoted before the audit were usually measured against scalar loops (E8).
 
 **Observatory state:**
-- **100-Lab Centennial Observatory *(built; immutable seal `14b9b66e9c3d3bc6`)*:** 100 live simulations (`71,415` HTML/JS LOC) · 102 Python proof and synthesis scripts (`22,956` Python LOC) · 8 constellations · 5 spines · 494 cross-domain bridges (`558` total edges · Fiedler λ₂ = 0.28488 · diameter 4 · mean path 2.2752 hops · modularity 0.3091).
+- **100-Lab Centennial Observatory *(built; seal `14b9b66e9c3d3bc6` is of the original snapshot and no longer matches the audited proofs)*:** 100 live simulations (`71,415` HTML/JS LOC) · 102 Python proof and synthesis scripts (`22,956` Python LOC) · 8 constellations · 5 spines · 494 cross-domain bridges (`558` total edges · Fiedler λ₂ = 0.28488 · diameter 4 · mean path 2.2752 hops · modularity 0.3091).
 - **Research archive:** 50 studies, all audited. Of 150 headline claims (three per card), 21 held as worded, 78 were narrowed and 51 withdrawn (one reader's judgment, not independently checked). `77/100` labs cited across `318` links · `21` C++17 engines · `52` JSON data files.
 - **Preprints:** 8 LaTeX manuscripts in `paper/`, none submitted. Their old check counts compared text with saved data, not whether the claims were right, and are not quoted here.
 
