@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #30 — The Tricennial Milestone ⊙: Grand Unified 47M 3:1 SO(16)+NoPE (64× to 32K) &amp; Native ARM64 NEON INT8 Engine</title>
+<title>Discovery #30: The Tricennial Capstone: Grand Unified 47M 3:1 SO(16)+NoPE (64× to 32K) &amp; Native ARM64 NEON INT8 Engine</title>
 <style>
   :root {
     --bg: #070b14;
@@ -112,26 +112,25 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #30 · THE TRICENNIAL MILESTONE ⊙ · NVIDIA A40 + APPLE M4 ARM64 NEON INT8</div>
-  <h1>The Tricennial Capstone: Grand Unified 47M 3:1 Cartan-SO(16)+NoPE (64× to 32K) &amp; Native 1-Core ARM64 NEON INT8 Engine</h1>
-  <p class="subtitle">
-    Unifies every winning mechanism from Discoveries #16–#28 — <strong>Pure-⊙ MLP</strong> (zero nonlinearities),
-    <strong>Cartan-Dieudonné SO(16)</strong>, <strong>Fused Triton Zero-SHIST Kernel</strong>, <strong>3:1 Induction Sandwich</strong>,
-    <strong>Zero Positional Encodings (NoPE-SSMax, 25% KV)</strong>, and <strong>Muon</strong> — into one <strong>47.11M</strong> flagship
-    trained under the exact D#26 protocol (<code>32.77M</code> WikiText-103 tokens, <code>T_train=512</code>) and tested zero-shot out to
-    <strong>64× (T = 32,768)</strong> on NVIDIA A40, paired with a standalone C++17 / ARM64 NEON <code>SDOT</code> <code>INT8</code>
-    single-core CPU engine verified on real trained <code>enwik8</code> weights.
-  </p>
+  <h1>The Tricennial Capstone: Grand Unified 47M 3:1 SO(16)+NoPE (64× to 32K) &amp; Native ARM64 NEON INT8 Engine</h1>
+  <p class="subtitle sub">Grand Unified 47.11M 3:1 SO(16)+NoPE-SSMax (zero positional encodings, ⊙ MLP, 25% KV, Muon) trained 2,000 steps (32.77M WikiText-103 tokens) on an A40, seed 42, and scored zero-shot at T=512…32,768. On the one text the lengths 512–4K and 16K share it is flat (56.81, 56.14, 55.95, 56.00, 56.32 PPL); the 8K (52.92) and 32K (53.38) scores use other, shorter or longer windows of two sequences. The 1.82× over Llama-3 is #26’s baseline at 8K (1.40× at 512). Passkey and C++ NEON INT8 results come from other, much smaller models (0.76M-parameter passkey models; an untrained 4.1M and a trained 1.13M Pure SO(16) for the engine).</p>
 
-  <div class="banner" id="headlineBanner">Loading verified Tricennial GPU + NEON INT8 telemetry...</div>
+  <div class="banner" style="border-color:#fbbf24">
+    <strong>Corrected 2026-12-02 (ERRATA E642–E649).</strong> The saved numbers are as shown; what they support is narrower. The lengths do not score the same text: 512–4K and 16K score the first 32,768 validation tokens (56.81, 56.14, 55.95, 56.00, 56.32: flat), 8K scores 16,384 (52.92, 2 sequences) and 32K 65,536 (53.38, 2 sequences). The 1.82× against Llama-3 (#26's, one seed, unwindowed) is 1.40× at 512 and 1.61× at 4K, and the flagship does not beat #26's Pure SO(16) (56.07 / 50.84). The passkey models are 0.76M-parameter, 4-layer models (not the 47M), 192 easy sequences per length, one seed; a Llama-3 with NoPE scores 74% at 16K on a CPU rerun, so the 0% is RoPE. The 21,788 tok/s is an untrained 4.1M model timed once (reproduced, ±10%), the 66.1× is against #27's PyTorch FP32 Llama-3, the 60,263 tok/s is another (1.13M, trained) model, and the enwik9 hours use 220M tokens where 458M are measured (5.84 h and 2.11 h; the chart and table below are rescaled).
+  </div>
 
-  <div class="kpis" id="kpiRow"></div>
+  
+
+  <ul style="margin:12px 0;padding-left:20px"><li>47M, first 32,768 val tokens: 56.1–56.8 PPL at 512–4K and 16K (flat); 8K 52.92 (1.82× vs #26 Llama-3; 1.40× at 512) is other text</li><li>16K passkey, 0.76M model: 192/192 vs RoPE 0.0% (NoPE Llama-3 74%, CPU rerun); one seed, easy task</li><li>NEON INT8 (untrained 4.1M, 1 core): 21.8k tok/s, 5.84 h on 458M-token enwik9 (not 2.80 h); trained 1.13M: 60.3k tok/s, 2.11 h</li></ul>
+<div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">1. Grand Unified 47M Flagship — 64× Zero-Shot WikiText-103 (T = 512 → 32,768)</div>
-          <div class="card-sub">Same 32.77M-tok seed-42 protocol as D#26 · Zero pos enc · Zero MLP nonlinearities · 25% KV</div>
+          <div class="card-sub">Same 32.77M-tok seed-42 protocol as D#26 · 512–4K and 16K score the same 32,768 tokens (flat); 8K and 32K score other text</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC1Extrap">64× Extrap (512→32K)</button>
@@ -146,7 +145,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. 64× (16,384-Token) GPU Passkey Retrieval Showdown (Train T ≤ 256)</div>
-          <div class="card-sub">192 unseen 4-digit needles per length on NVIDIA A40 · Zero positional encodings beat RoPE 100% vs 0%</div>
+          <div class="card-sub">192 sequences per length, 0.76M-parameter models, one seed · no position code vs RoPE (a NoPE Llama-3 scores 74% at 16K on a CPU rerun)</div>
         </div>
         <div class="controls">
           <button class="pill active" id="btnC2Exact">Exact 4-Digit %</button>
@@ -176,7 +175,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Zero-SHIST Triton SO(16)+NoPE GPU VRAM &amp; Prefill Scaling (512 → 32,768)</div>
-          <div class="card-sub">47.11M flagship on NVIDIA A40 · Peak VRAM stays 1.36 GB at 32,768 tokens with ~156k–168k tok/s</div>
+          <div class="card-sub">47.11M flagship on NVIDIA A40 · Peak 1.36 GiB at 32,768 tokens (hidden-state forward, batch 1, no logits) at ~156k–168k tok/s</div>
         </div>
         <div class="controls">
           <span class="pill active" style="cursor:default;">Parity: 1.43e-6</span>
@@ -201,7 +200,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">Table B — Native C++17 ARM64 NEON INT8 Single-Core CPU Telemetry (Apple M4)</div>
-        <div class="card-sub">Strict 1 thread · Hutter Prize limit: 50–100 hrs on enwik9 (~220M BPE toks)</div>
+        <div class="card-sub">Strict 1 thread · Hutter Prize limit: 50–100 hrs on enwik9; hours rescaled here to 458M BPE tokens (the saved JSON used 220M)</div>
       </div>
       <div style="overflow-x:auto;">
         <table id="tblCpu"></table>
@@ -564,19 +563,19 @@ function renderTables() {
 function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
-    <strong>TRICENNIAL CAPSTONE VERIFIED (NVIDIA A40 + Apple M4 ARM64 NEON):</strong>
+    <strong>TRICENNIAL CAPSTONE, AS SAVED (NVIDIA A40 + Apple M4 ARM64 NEON; see the correction above):</strong>
     Our single <strong>47.11M</strong> Grand Unified <strong>3:1 Cartan-SO(16) + NoPE-SSMax</strong> (zero positional encodings, zero MLP nonlinearities, 25% KV)
-    extrapolates <strong>64× zero-shot</strong> on real WikiText-103 from <strong>${h.unified_47m_512_ppl} PPL (512) → ${h.unified_47m_32k_ppl} PPL (32,768!)</strong>
-    in just <strong>${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GB VRAM</strong>; hits <strong>${h.passkey_64x_16k_nope_exact.toFixed(1)}% exact passkey at 16,384 (64×)</strong> vs. Llama-3's <strong>${h.passkey_64x_16k_llama3_exact.toFixed(1)}%</strong>;
-    and our native 1-core C++17 NEON <code>INT8 SDOT</code> engine runs <code>Pure SO(16)</code> at <strong>${h.neon_int8_d256_so16_tok_s.toLocaleString()} tok/s</strong> (<code>2.80 h</code> on <code>enwik9</code>) and <strong>${h.neon_int8_trained_enwik8_stream_tok_s.toLocaleString()} tok/s</strong> (<code>1.01 h</code> incl. softmax) on real trained <code>enwik8</code>!
+    scores <strong>${h.unified_47m_512_ppl} PPL (512) and ${h.unified_47m_32k_ppl} PPL (32,768, a different 65,536-token window)</strong> zero-shot on WikiText-103
+    in <strong>${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GiB VRAM</strong> (hidden-state forward only); a 0.76M-parameter 3:1 model hits <strong>${h.passkey_64x_16k_nope_exact.toFixed(1)}% exact passkey at 16,384</strong> vs. RoPE Llama-3's <strong>${h.passkey_64x_16k_llama3_exact.toFixed(1)}%</strong> (NoPE Llama-3: 74%, CPU rerun);
+    and our native 1-core C++17 NEON <code>INT8 SDOT</code> engine runs <code>Pure SO(16)</code> at <strong>${h.neon_int8_d256_so16_tok_s.toLocaleString()} tok/s</strong> (an untrained 4.1M model; <code>5.84 h</code> on <code>enwik9</code> at 458M tokens) and <strong>${h.neon_int8_trained_enwik8_stream_tok_s.toLocaleString()} tok/s</strong> (<code>2.11 h</code> incl. softmax, a different 1.13M trained model) on <code>enwik8</code>
   `;
   const kpis = [
-    { val: `${h.unified_47m_32k_ppl} PPL`, cls: '', lbl: '47M Unified @ 32,768 (64× OOD)' },
-    { val: `${h.unified_47m_vs_llama3_8k_ratio}×`, cls: 'cyan', lbl: 'Lower PPL vs Tuned Llama-3 @ 8K' },
-    { val: `${h.passkey_64x_16k_nope_exact.toFixed(1)}%`, cls: 'amber', lbl: 'Exact Passkey @ 16,384 (64×) vs 0%' },
-    { val: `${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GB`, cls: 'violet', lbl: 'Peak GPU VRAM @ 32,768 Tokens' },
-    { val: `${(h.neon_int8_d256_so16_tok_s / 1000).toFixed(1)}k/s`, cls: '', lbl: '1-Core NEON INT8 (6L, 2.80h enwik9)' },
-    { val: `${h.neon_int8_trained_enwik8_enwik9_hrs} h`, cls: 'cyan', lbl: 'Trained enwik8 (+Softmax, 60.3k/s)' },
+    { val: `${h.unified_47m_32k_ppl} PPL`, cls: '', lbl: '47M Unified @ 32,768 (65,536-token window)' },
+    { val: `${h.unified_47m_vs_llama3_8k_ratio}×`, cls: 'cyan', lbl: 'vs #26 Llama-3 @ 8K (1.40× at 512)' },
+    { val: `${h.passkey_64x_16k_nope_exact.toFixed(1)}%`, cls: 'amber', lbl: 'Exact Passkey @ 16K, 0.76M model (RoPE 0%, NoPE Llama 74%)' },
+    { val: `${(h.unified_47m_32k_vram_mb / 1024).toFixed(2)} GB`, cls: 'violet', lbl: 'Peak GPU memory, 32K forward (no logits)' },
+    { val: `${(h.neon_int8_d256_so16_tok_s / 1000).toFixed(1)}k/s`, cls: '', lbl: '1-Core NEON INT8 (untrained 4.1M, 6L; 458M-token enwik9)' },
+    { val: `${h.neon_int8_trained_enwik8_enwik9_hrs} h`, cls: 'cyan', lbl: 'enwik9 hours, 1.13M trained (+Softmax, 60.3k/s)' },
   ];
   document.getElementById('kpiRow').innerHTML = kpis.map(k =>
     `<div class="kpi"><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`
@@ -593,7 +592,9 @@ document.getElementById('btnC3Hrs').onclick = e => { c3Mode = 'hrs'; e.target.cl
 
 window.addEventListener('resize', () => { if (DATA) { drawC1(); drawC2(); drawC3(); drawC4(); } });
 
-fetch('tricennial_unified_50m_data.json').then(r => r.json()).then(d => { DATA = d; renderAll(); });
+// ERRATA E648: the saved hours use 220M tokens; 50,000 B = 22,922 tokens gives 458.4M for enwik9
+function rescaleHours(o) { const f = 458.44 / 220; for (const k in o) { if (o[k] && typeof o[k] === 'object') rescaleHours(o[k]); else if (/hrs/.test(k) && typeof o[k] === 'number') o[k] = +(o[k] * f).toFixed(2); } }
+fetch('tricennial_unified_50m_data.json').then(r => r.json()).then(d => { rescaleHours(d.module3_neon_int8_cpu); rescaleHours(d.headline); DATA = d; renderAll(); });
 </script>
 </body>
 </html>

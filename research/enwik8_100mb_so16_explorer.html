@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #33 — Shattering the 2.0 bpc Barrier on Official 100 MB enwik8 (1.8215 bpc, 10.00h 1-Core NEON INT8)</title>
+<title>Discovery #33: 1.8215 bpc on a 200 KB Slice of enwik8 in 1-Core C++17 NEON</title>
 <style>
   :root {
     --bg: #070b14;
@@ -112,19 +112,21 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #33 · OFFICIAL 100 MB enwik8 BENCHMARK ⊙ · SUB-2.0 bpc SHATTERED</div>
-  <h1>Shattering the 2.0 bpc Barrier on Official 100 MB enwik8: 1.8215 bpc in Bare-Metal 1-Core C++17 NEON</h1>
+  <h1>1.8215 bpc on a 200 KB Slice of enwik8 in 1-Core C++17 NEON</h1>
   <p class="subtitle">
     Directly validates Discovery #32's data-ceiling diagnosis on the canonical <strong>100,000,000-byte Matt Mahoney <code>enwik8</code></strong>
     benchmark (<code>SHA-256: 2b49720ec4d78c3c</code>, official held-out test split <code>bytes 95.0M..95.2M</code>): scaling training to
-    the <code>90 MB</code> official split with a <code>20-bit</code> (<code>1M</code>-slot/table, <code>2M</code> match slots)
+    <code>30 MB</code> of the <code>90 MB</code> official split with a <code>20-bit</code> (<code>1M</code>-slot/table, <code>2M</code> match slots)
     <code>cmix-v3</code> engine + <code>d=256, 6L</code> <code>Pure Cartan-SO(16)</code> (<code>3.90M</code> params, <code>0%</code> KV,
     <code>24 KB</code> L1) + byte-by-byte C++ NEON online fast-weight readout (<code>ΔW_head</code>) shatters <code>2.00 bpc</code>
-    <strong>both standalone (1.8953 bpc!) and mixed (1.8215 bpc!)</strong> — decoding <code>1 GB enwik9</code> in <strong>10.00 hours</strong> on 1 CPU core!
+    <strong>both standalone (1.8953 bpc, online-adapted net) and mixed (1.8215 bpc)</strong> on a 200 KB slice — <strong>10.00 hours</strong> scaled from a 200 KB timing (1 GB enwik9 not run)
   </p>
 
-  <div class="banner" id="headlineBanner">Loading verified 100 MB enwik8 telemetry...</div>
+  
 
-  <div class="kpis" id="kpiRow"></div>
+  <ul style="margin:12px 0;padding-left:20px"><li>200 KB test slice: 1.8215 bpc (lzma primed 2.0194, −0.198; cold −0.710)</li><li>Online SO(16) net 1.8953 vs static Llama-3 2.0330; coded output ahead 2.7%</li><li>10.00h = 200 KB timing ×5,000 (not run); 3.73 MB with weights; 6/6 SHA on one byte set</li></ul>
+<div hidden id="headlineBanner"></div><div hidden id="kpiRow"></div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
@@ -160,7 +162,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">3. Data-Scaling Trajectory: D#27 → D#31 → D#32 (1.9 MB) → D#33 (Official 100 MB enwik8)</div>
-          <div class="card-sub">Confirming D#32's data-ceiling hypothesis: scaling onto official 100 MB enwik8 drops −0.351 bpc!</div>
+          <div class="card-sub">Different text, a 3.9M against a 1.85M net, 2× the steps: −0.351 bpc, of which about 0.15 is the slice (E668); not a clean data-scaling test</div>
         </div>
         <div class="controls">
           <span class="pill active" style="cursor:default;">2.00 bpc Barrier Shattered</span>
@@ -174,7 +176,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">4. Strict Single-Core Apple M4 Blind Decompression Hours on 1 GB enwik9 (vs. 50h Limit)</div>
-          <div class="card-sub">Full 20-bit cmix-v3 + 3.90M Pure SO(16) INT8 + Online ΔW_head + 32-bit Arithmetic Decode = 10.00h!</div>
+          <div class="card-sub">Full 20-bit cmix-v3 + 3.90M Pure SO(16) INT8 + Online ΔW_head + 32-bit Arithmetic Decode = 10.00h (scaled, not run)</div>
         </div>
         <div class="controls">
           <span class="pill active" style="cursor:default;">SHA-256: d8714bbe393b07b4</span>
@@ -371,7 +373,7 @@ function drawC3() {
     ctx.fillText(lines[0], x, h - pad.b + 13);
     if (lines[1]) { ctx.fillStyle = '#64748b'; ctx.font = '9.2px ui-monospace, monospace'; ctx.fillText(lines[1], x, h - pad.b + 25); }
   });
-  document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#34d399"></span>Scaling from 1.9 MB (D#32: 2.172) → Official 100 MB enwik8 (D#33: 1.822) drops −0.351 bpc in one leap!</span>`;
+  document.getElementById('leg3').innerHTML = `<span><span class="dot" style="background:#34d399"></span>D#32 (1.9 MB, other text, 1.85M net: 2.172) → D#33 (30 MB, bytes 95.0M–95.2M, 3.9M net: 1.822): −0.351 bpc, text and model size not separated</span>`;
 }
 
 function drawC4() {
@@ -409,7 +411,7 @@ function drawC4() {
     ctx.fillStyle = '#64748b'; ctx.font = '9.5px ui-monospace, monospace';
     ctx.fillText(it.sub, cx, h - pad.b + 26);
   });
-  document.getElementById('leg4').innerHTML = `<span><span class="dot" style="background:#34d399"></span>Full 3.90M Pure SO(16) + 20-bit cmix-v3 + Online ΔW_head: 10.00h on 1 GB enwik9 (5.0× under 50h limit!)</span>`;
+  document.getElementById('leg4').innerHTML = `<span><span class="dot" style="background:#34d399"></span>Full 3.90M Pure SO(16) + 20-bit cmix-v3 + Online ΔW_head: 10.00h = 200 KB timing scaled 5,000× (not run; 50 h ÷ 10.00 h = 5.0×)</span>`;
 }
 
 function renderTables() {
@@ -444,18 +446,19 @@ function renderTables() {
 function renderAll() {
   const h = DATA.headline;
   document.getElementById('headlineBanner').innerHTML = `
-    <strong>2.00 bpc BARRIER SHATTERED ON OFFICIAL 100 MB enwik8 (BOTH STANDALONE &amp; MIXED, SHA-256 VERIFIED):</strong>
+    <strong>2.00 bpc BARRIER PASSED ON A 200 KB SLICE OF OFFICIAL enwik8 (BOTH STANDALONE &amp; MIXED, SHA-256 VERIFIED):</strong>
     On the canonical held-out <code>enwik8</code> test split (<code>bytes 95.0M..95.2M</code>), our <code>3.90M</code>-param <code>Pure Cartan-SO(16)</code>
-    with bare-metal C++17 NEON Online Fast-Weight <code>ΔW_head</code> hits <strong>1.8953 bpc standalone</strong> (beating <code>Llama-3</code> 2.0330 by −0.138 bpc!)
+    with bare-metal C++17 NEON Online Fast-Weight <code>ΔW_head</code> hits <strong>1.8953 bpc standalone</strong> (online-adapted net against a Llama-3 without an online arm, 2.0330; static against static −0.094)
     and <strong>${h.warm10m_so16_online_bpc} bpc mixed</strong> (45,537 B = 22.8% of raw!) — crushing <code>gzip -9</code> (−1.027), <code>lzma -9</code> (−0.710),
-    <code>bzip2 -9</code> (−0.636), and <code>fx2-cmix-T</code> (−0.051 warm / −0.084 cold) while blindly decoding <code>1 GB enwik9</code> in <strong>${h.warm10m_enwik9_hrs.toFixed(2)} hours</strong> on 1 CPU core!
+    <code>bzip2 -9</code> (−0.636), and <code>fx2-cmix-T</code> (−0.051 warm / −0.084 cold); <strong>${h.warm10m_enwik9_hrs.toFixed(2)} hours</strong> for 1 GB is a 200 KB timing scaled 5,000× (not run).
+    <br><em style="color:#fbbf24">Corrected 2026-12-02 (ERRATA E666–E673): the gzip/bzip2/lzma columns are cold-start; lzma primed with the 10 MB warm prefix scores 2.0194, so 1.8215 is 9.8% better, not 28%, and the 13-model engine alone (2.1033) is worse than primed lzma. Only 30 MB of the 90 MB split is encoded (the 1,200 steps sample ~9% of it); the scored slice is 200 KB. The 45,537 B excludes 3.68 MB of weights and the dictionary (3.73 MB, 149 bpc; the 231.4 MB projection counts them and is 2.3× the 100.42 MB record). The readout is worth 0.0434 on the net alone but 0.012–0.023 on the coded output. “−0.351” compares other text (about 0.15 of it) and a net twice the size. “61.8% shrink” is a 38.2% shrink. SHA covers all 200,000 bytes of one byte set. SO(16) leads Llama-3 by 2.7% (warm), 1.8149 against 1.8783 on a retrain.</em>
   `;
   const kpis = [
-    { val: `${h.warm10m_so16_online_bpc} bpc`, cls: '', lbl: 'Official 100MB enwik8 Test (Warm)' },
+    { val: `${h.warm10m_so16_online_bpc} bpc`, cls: '', lbl: '200 KB test slice of official enwik8 (warm)' },
     { val: '1.8953 bpc', cls: 'cyan', lbl: 'Pure SO(16) STANDALONE (vs 2.033 L3)' },
-    { val: '−0.710 bpc', cls: 'amber', lbl: 'Ahead of lzma -9 (−1.027 vs gzip)' },
-    { val: `${h.warm10m_enwik9_hrs.toFixed(2)} h`, cls: 'violet', lbl: '1-Core enwik9 Blind Decode (5× < 50h)' },
-    { val: `${h.enwik9_proj_mb} MB`, cls: '', lbl: 'Weight-Counted 1 GB enwik9 Proj.' },
+    { val: '−0.710 bpc', cls: 'amber', lbl: 'Ahead of cold lzma -9 (primed 10 MB: −0.198)' },
+    { val: `${h.warm10m_enwik9_hrs.toFixed(2)} h`, cls: 'violet', lbl: '1-Core enwik9 (200 KB timing ×5,000, not run)' },
+    { val: `${h.enwik9_proj_mb} MB`, cls: '', lbl: 'Weight-Counted 1 GB Proj. (2.3× the 100.42 MB record)' },
     { val: '6/6 PASS', cls: 'cyan', lbl: 'Cryptographic SHA-256 Verified' },
   ];
   document.getElementById('kpiRow').innerHTML = kpis.map(k =>

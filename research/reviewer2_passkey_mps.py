@@ -11,6 +11,11 @@ Compares four architectures under identical 4-stage curriculum (T = 32 -> 64 -> 
 
 Appends verified results under `module3_passkey_curriculum` in
 `research/reviewer2_stress_data.json` without altering the NVIDIA A40 GPU modules.
+
+Corrected 2026-12-02 (ERRATA E614-E617). One seed (42), 192 passkeys per length (96 at 4K for the RoPE arms); keys come from 32
+symbols (chance 3.1% per token). The "2.97x at 4K" is a per-token accuracy ratio (98 vs 33 of 384 tokens); exact 4-token
+recall at 4K is 0.0% for both, Llama-3 is ahead at 512 and 1K, and CPU seeds 1 and 2 (errata/d26_passkey_rerun.py) give
+ratios of 1.64 and 1.47. The Pure SO(16) arms are at chance at every length, including 256: they did not train.
 """
 
 import json

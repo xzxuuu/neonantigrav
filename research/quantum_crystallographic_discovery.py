@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E728-E737; reruns errata/d40_rerun.py): "L_Q <=> M_2" is the definition used in gate_stabilizer_renyi2_magic (M_2 = -log2((1/d) sum R^4)); the
+published stabilizer Renyi-2 entropy of a gate's Choi state is -log2(1 - L_Q/(d+1)), so this M_2 is 1.1-1.5x it (T: 0.585 vs 0.415). L_Q(R_Z) = sin^2(2 theta) is a trigonometric
+identity (2e-15 is rounding) and the Anti-Quartimax state is the closed-form maximiser of sum r^4 on S^2 (2,000 of 2,000 random starts reach it). Clifford gates are signed-permutation PTMs
+by definition (24 and 11,520 = |C_2|/phase elements, 5e-13 of B_15^+), so the 100.0% at T = 100,000 is exact by construction once the snap is a faithful representation of the five
+generators, and it is in 6 of 12 seeds (1Q, lam 0.10; seeds 40, 7, 3, 4, 5, 9) and 1 of 12 (2Q, lam 0.05; seed 40, the first of the loop below; the lam = 0 twins snap in 2 and 1 of 12);
+the others score 0-12.5%. The gate index of every step is a model input and the Quartimax term is the Clifford prior; the frame P_bk is read with the true Q_env. "FP32 0.0%" is the same net
+before its snap evaluated in float64: 2Q 0.0% in 12 of 12 seeds, but 1Q lam = 0 FP32 keeps 65.6-100% at 100K (mean 84.4%). 12 B / 282 B are the five generators (5x9, 5x225 trits) and omit
+the FP32 observation gauge; the 11,520 states are the group. At p = 1.0 the Module-3 circuits are the single gate T^32 = T^8 = I or sigma_2^32 = sigma_2^2 (0.901 bits; T has order 8, sigma_2 order 10
+in the PTM). Module 4: 2Q 250-260M gates/s on reruns, 1Q 1,056-1,078M, 4.0x / 15.3-17.0x vectorized FP32 (7.28x / 114.01x are the saved scalar-loop ratios); a plain signed-permutation loop
+repeated 20 times does 1,100M (1Q) and 311-322M (2Q), a Cayley-table loop 441M and 266-277M; the check is one final matrix of one stream. The text below is the original.
+"""
+"""
 Discovery #40 (Quadragintennial Milestone) — The Quantum Crystallographic Singularity
 =====================================================================================
 Establishes an EXACT mathematical equivalence between 1.58-bit Neural Crystallography

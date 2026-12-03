@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
 """
+NOTE (2026-12-02, ERRATA E642-E649): the saved numbers are this script's, but the text below overstates them. The eval windows differ by
+length (B_ev = max(1, 8192 // T), 2 or 4 batches): 512-4K and 16K score the first 32,768 validation tokens (56.81 ... 56.32, flat), 8K the
+first 16,384 and 32K the first 65,536 (2 sequences each), so 52.92 and 53.38 are other text, not a gain from context. "1.82x" is 96.49 (#26's
+Llama-3, one seed, unwindowed) over 52.92; it is 1.40x at 512, and the flagship is 4% worse than #26's Pure SO(16) at 8K. The passkey models
+(module 2) are 0.76M-parameter, 4-layer, d=128 models, one seed, 192 easy-task sequences per length, not the 47M flagship; a Llama-3 with NoPE
+scores 74% at 16K on a CPU rerun (errata/d30_passkey_cpu.py), so "0.0%" is RoPE. The 1.36 GB is a batch-1 hidden-state forward (no logits).
+The NEON timings (tricennial_neon_int8_bench.py) are an untrained 4.1M model, enwik9 hours use 220M tokens (458M measured: 5.84 h and 2.11 h).
+
 NeonAntigrav Discovery #30 (Part A) — The Tricennial Milestone (NVIDIA A40):
 Grand Unified 47M-Param 3:1 Cartan-SO(16) + NoPE-SSMax Flagship (64x OOD to 32K)
 & 64x (16,384-Token) Zero-Shot Passkey Retrieval Showdown

@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E784-E791; reruns errata/d46_rerun.py, errata/d46_bench.cpp): the "+45.6 points" are over a naive sum that does not wrap the flux; the +/-2pi "vortices" are added after the Berry
+phase is formed, while the physical Wilson plaquette wraps into (-pi, pi] (see the comment in make_disordered_chern_batch). Wrapped, the same sum is 97.5-98.1% at sigma = 0.08 against the net's 97.6-98.3%, the net is
+0.6-0.2 points below it at sigma = 0.04 and at most 10.5 above at 0.14-0.45 (12 seeds), and the nearest of the 90 clean maps beats the net at 84 of 84 (level, seed) pairs (E784-E785). The engine is exact
+(20,000/20,000 equal to numpy and a plain C++ loop), 511-514 ns, 10.1x is the scalar FP32 loop (1.13-1.36x vectorized, a plain int8 loop 11.7 us); the docstring's ~200 ns, 5.7 KB, 25% missing plaquettes and 200
+tilings are 512 ns, 5.56 KiB, a 20% dropout and 1,000 tilings (E786-E787, E791). The Schramm error 0.0002 holds for kappa = 2 and 6 only (0.013-0.022 at 8/3, 3, 4) and the box dimensions 1.15-1.27 do not match Beffara's
+1.25-1.75 (E788); SSH edge weight at W = 0.55 is 90.4-94.2% over six draws (E789). The Aztec shuffler is exactly uniform and the GFF slope is -0.0517 over 48,000 tilings (E790). The text below is the original.
+
 Discovery #46 — The Topological Chern & Arctic-Circle Singularity (Chern-⊙)
 ===========================================================================
 Unifies 1.58-Bit Ternary Topological Phases (Chern C in {-1, 0, +1}), Disorder-Immune

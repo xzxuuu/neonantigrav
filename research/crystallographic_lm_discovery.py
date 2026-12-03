@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E720-E727; reruns errata/d39_rerun.py): the 100.0% at L=100,000 is exact by construction once the snapped head matrices are a faithful
+signed-permutation representation (snap_to_bk always returns a signed permutation); the snap lands in 1 of 12 seeds (seed 101, the fourth of this script's four seeds; the loop
+below stops at the first seed that scores 100.0% on its own evaluation stream, 16 sequences at 100K), the other 11 reach 0-12.5% at 100K. "0 labels" means no label on which
+tokens mutate: the loss supervises the group-element id after each query (separate A5/S4 answer masks, weight 2.5), and the 7 tokens are model-free identifiable (0.54-0.69 bits
+of mutual information with the answer vs <= 0.08 for every other token); the saved 3 + 4 token sets with 0 false positives hold in 4 of 12 seeds. The -0.592 bpt is mostly the
+baseline's evaluation: "Llama-3" is a 2-layer nn.TransformerEncoder with a learned 2048-position table (131,072 of its 230,976 parameters) trained at L=44 for 900 steps and
+scored at L=64 (2.75-2.84 bpt at L=44 over 4 runs, 3.22-3.33 at L=64); without the table it has 99,904 parameters; a 3-gram count table scores 2.76; the hybrid is 2.72 +- 0.03
+over 12 seeds vs 2.75-2.79 for the pure liquid net. The 58 B is 44 B ternary weights + 14 B token map for 7 matrices and leaves out the FP32 readout (25,600 B), the embeddings
+and the 87,618-parameter network; the C++ never uses the readout and compares the final matrices of one stream (3 flags = A5, S4, their AND). 415.9M tok/s is one 0.24 ms run
+(reruns 252-437M sparse); a sparse signed-permutation loop repeated 2,000 times does 790-833M tok/s. Baselines and the lam=0 / pre-snap nets are never run beyond L=1,024 / are
+float64 evaluations of inexact learned rotations. The text below is the original.
+"""
+"""
 Discovery #39 — Crystallographic BitNet-⊙ Language Models (Dual-Phase ○ + •)
 =============================================================================
 Embeds a parallel bank of Sparse Lie-Crystal Heads (B_5 ⊕ B_3 -> A_5 × S_4 =

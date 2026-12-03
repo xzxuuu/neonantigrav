@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E757-E765; reruns errata/d43_rerun.py, errata/d43_bench.cpp): the C++ matching is exact (weight equal to NetworkX's in 5,000 of 5,000 shots), but it is the Y-blind
+independent MWPM (two single-sector matchings, integer weights 11/10) and "exact" means exact for that decoder. The networks have fewer errors than it at 12 of 12 noise levels in 12 of 12 seeds (100,000 shots per
+point, paired z >= 2 at 142-144 of 144 points); the 1.89x at p = 1% is one draw (mean 1.79x, 1.45-2.03). The Y-Wormhole (P(X|Z) = 1/2, w = 0) is one line of Bayes and is correlated matching (published); it does NOT lift
+matching above independent MWPM across the sweep: at d = 3 it has more errors at 6-7 of 12 points in every seed (0.63% vs 0.26% at p = 0.5%), at d = 5 it is worse at p = 0.5% and level at 1%. The thresholds repeat
+as crossings (MWPM 3.04-3.14%, stream 3.53-3.68%, per-round 5.25-5.42% / 5.74-5.97% with no crossing below 6% in 3 of 12 seeds) but each is the crossing of two different decoders (pure d = 3 net, d = 5 hybrid) at
+two distances, and the Y-Wormhole alone, without any network, crosses higher (3.86-4.06%, 12 of 12 seeds). Timing: d = 3 155-180 ns and d = 5 900-912 ns per round (seven runs, exact), on 2,000 repeated syndromes;
+the d = 5 figure is block time / 5 with the matching run once per 5-round block; the plain independent MWPM is 232-237 ns per round. The 45,166 ns / 45.2x / 51.49x is the scalar loop of a larger FP32 net (612 KB, random
+weights); the vectorized NEON loop is 6,636-7,259 ns (7.3-8.0x; 2.62x against Accelerate, E8). Bytes are right (biases included, KiB; the four 4 B scales, the 12 B frame constant and the solver code are not weights).
+2,000/2,000 compares the C++ with a numpy integer copy of the same weights (at d = 5 the matching comes from the same compiled header). Not tested: a Y-aware ML reference, d = 7, circuit-level noise. The text below is
+the original.
+
 Discovery #43 — 3D Space-Time Cryogenic BitNet-⊙ QEC Decoder (⊙-Stream)
 =======================================================================
 Real-Time Zero-Float 1.58-Bit Fault-Tolerant Quantum Error Correction under Full

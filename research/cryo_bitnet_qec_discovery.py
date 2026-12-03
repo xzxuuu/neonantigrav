@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E738-E746; reruns errata/d41_rerun.py): the d=3 net is not "on" the exact ML ceiling: its exact error (256 syndromes x 4^9 Pauli probabilities, no sampling) is 0.9-2.2% above ML
+for seed 41 (0.5-7.1% over 12 seeds; Y-blind MWPM 6-17% above); a 64 B table is exact ML and decides in 0.2-0.7 ns against 192 ns. d=5: the ternary hybrid beats the independent (Y-blind, unit-weight) MWPM at 120 of 120
+(seed, p) points on 100,000 shots (paired z >= 2 at 113) but by 1.0-1.1x (1.04-1.10x at p = 0.03, not 1.22x; 7 of 12 seeds win 10/10 on the 8,000-shot stream below); the FP32 standalone net is better than it
+everywhere (1.09-1.59x vs MWPM) and the ternary d=3/d=5 crossing (12.7-13.5%) is below MWPM's in 12 of 12 seeds. Timings: 192-194 ns (d=3; 0.88x the vectorized FP32 net) and 898-923 ns (d=5; 1.5x the same-shape,
+3.7-3.9x the standalone vectorized net); 22.39x / 8.52x are scalar-loop ratios (the 22.39x against a larger net). 1,228 B / 9,676 B leave out the int32 biases and scales (1,768 B / 11,244 B); 32.7x compares a
+different FP32 net (same shape 15.2x); "0 weight multipliers" has one int32 scale multiply per neuron (132 / 388 per cycle); the 12 B frame is a constant; 2,000/2,000 compares the C++ with a numpy integer copy
+of the same weights on 2,000 syndromes (re-used 500x in the 1M-cycle loop). The script trains one seed (41) with no best-of; training p is [0.04, 0.18] / [0.04, 0.19]. The text below is the original.
+"""
+"""
 Discovery #41 — The Cryogenic BitNet-⊙ Surface-Code Decoder
 ============================================================
 Real-Time Zero-Float 1.58-Bit Quantum Error Correction (d=3 & d=5 Rotated Surface Codes)

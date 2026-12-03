@@ -20,6 +20,18 @@ official enwik8 benchmark (standard 90M train / 5M val / 5M test split):
                   with cryptographic SHA-256 verification and exact 1 GB enwik9 hours!
 
 Exports verified telemetry -> research/enwik8_100mb_so16_data.json
+
+CORRECTION NOTE (2026-12-02, ERRATA E666-E673; the saved numbers are this script's and reproduce, what changes is what they mean):
+  * Only 30 MB (six 5 MB chunks) of the 90 MB split is encoded, and 1,200 steps x 32 x 128 sample ~9% of the split; the scored slice is
+    200,000 bytes (0.2% of the file); the file is the official enwik8 (SHA-256 2b49720e...), read from a hard-coded local path.
+  * gzip/bzip2/lzma are cold; lzma primed with the 10 MB warm prefix scores 2.0194 (9.8% behind 1.8215, not 28%); the 13-model engine alone
+    (2.1033) is worse than primed lzma. "-0.351 vs D#32" compares other text (~0.15 of it) and a net twice the size.
+  * .cso sizes exclude 3,679,539 B of weights and the 8,308 B dictionary (3.73 MB, 149 bpc for the slice); the 231.4 MB projection counts them
+    (70,000 B binary is an assumed constant) and is 2.30x the 100.42 MB record. "warm" needs the preceding 10 MB as a decoder input.
+  * 1.8953 is the online-adapted net alone vs Llama-3 without an online arm; on the coded output the readout gains 0.0144/0.0234 bpc, and
+    SO(16) leads Llama-3 by 2.7% (warm; seed 1: 1.8149 vs 1.8783). 10.00 h = 7.2 s decode of 200 KB scaled 5,000x; the timer leaves out
+    loading and the 10 MB warm replay. 6/6 SHA = every byte of one 200 KB set; "61.8% shrink" is a 38.2% shrink (len(fx)/len(raw)).
+  * One retrain at seed 1 (errata/d33_rerun.py): online warm 1.8149, cold 1.8278.
 """
 
 import bz2

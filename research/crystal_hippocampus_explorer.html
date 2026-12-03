@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #45 — The Crystallographic Hippocampus (Hopfield-⊙, Entorhinal Grid Crystals &amp; World Models)</title>
+<title>Discovery #45: Hopfield Lookup, Grid-Cell Counters &amp; a One-Step Flow Net</title>
 <style>
   :root {
     --bg: #070b14;
@@ -111,51 +111,16 @@
 </style>
 </head>
 <body>
+<div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-12-03 (ERRATA E775&ndash;E783; speed E8).</strong> The &ldquo;Hopfield-&odot;&rdquo; is an exhaustive argmax over a stored table of 4,096 random ternary patterns; nothing is superposed or learned. It recalls 99.97&ndash;100% (12 seeds; 99.8% is seed 45) with about 9 of 64 coordinates actually changed by the &ldquo;20% corruption&rdquo;, the FP32 softmax arm gets the same, plain L2 nearest neighbour is better, and &ldquo;464&times;&rdquo; is 64/0.138 against a Hebbian binary network. It repeats at 3.3 &micro;s; 11.0&times; is the scalar FP32 loop (4.1&times; vectorized, 1.9&ndash;2.0&times; a scalar int8 loop); 64 KB is the 2-bit scoring table and the output also reads a 262,144 B int8 table. The 12 B CRT is exact by construction (370M steps/s; a 4 B counter pair does 1,100M/s). The &ldquo;100% at T = 100,000&rdquo; belongs to a separate Z<sub>7</sub> grid RNN whose rounding lands in 4 of 12 seeds (7 give 12.5&ndash;19.5%, 1 aborts). The flow net (99.2&ndash;99.7%) is below snapping its own noisy clue to the nearest landmark (99.83&ndash;99.92%); 14.4&times;&ndash;20&times; is unsnapped ODE MSE over snapped MSE. The text below is the original.</div>
 <div class="wrap">
   <div class="kicker">DISCOVERY #45 · CRYSTALLOGRAPHIC HIPPOCAMPUS ⊙ (53/100 LABS CITED!) · LABS #45, #48, #50, #51, #99 (ALL 1ST!) × #77 × #100</div>
-  <h1>The Crystallographic Hippocampus: Hopfield-⊙, Entorhinal Grid Crystals &amp; Zero-Float World Models</h1>
-  <p class="subtitle">
-    Unifies mammalian spatial navigation (<strong>Entorhinal Hexagonal A<sub>2</sub> / CRT Torus</strong>, Lab #50),
-    exponential associative memory (<strong>Modern Hopfield ≡ Self-Attention</strong>, Lab #48),
-    <strong>64× Hyperspherical Superposition</strong> (Labs #45 &amp; #51), and <strong>Rectified Flow-Matching World Models</strong> (Lab #99)
-    via the Circumpunct Principle (<code>• ⊥ ○</code>) — crossing the historic <strong>50/100 Observatory citation milestone (53/100 labs!)</strong>.
-  </p>
+  <h1>Hopfield Lookup, Grid-Cell Counters &amp; a One-Step Flow Net</h1>
+  <p class="subtitle sub">An exhaustive argmax over a table of 4,096 stored random ternary patterns in d=64 (nothing is superposed): 99.97–100% recall under about 9 changed coordinates (12 seeds), the same as FP32 softmax and below plain L2 nearest neighbour; 3.3 µs per query (4.1× vectorized FP32, 11.0× the scalar FP32 loop, 1.9–2.0× a scalar int8 loop), 20,000/20,000 equal to a numpy copy. A 12 B integer CRT stepper runs at 370M steps/s (exact by construction; a 4 B counter does 1,100M/s); the grid RNN rounding that gives 100% at T=100,000 lands in 4 of 12 seeds; the flow net (99.2–99.7%) is below snapping its own noisy clue (99.83–99.92%).</p>
 
-  <div class="banner">
-    <strong>Zero-Float Exponential Memory + Zero-Drift Spatial Navigation Verified on 1 Apple M4 ARM64 Core:</strong>
-    <strong>1.58-Bit TL1 Hopfield-⊙</strong> preserves full exponential capacity up to <strong>N = 4,096 superposed memories in d = 64 dims</strong>
-    (<strong>64× superposition</strong> = <strong>464× past Classical Hopfield’s α<sub>c</sub>=0.138 cliff!</strong>), achieving <strong>99.8% exact pattern recall</strong>
-    (matching FP32!) in <strong>64 KB L1D</strong> (<strong>16× smaller</strong>) at <strong>4.00 µs/query</strong> (<strong>250.2K q/s = 11.01× faster than 44.0 µs FP32!</strong>,
-    <strong>1,000/1,000 bit-exact</strong>). Meanwhile, our <strong>12-Byte Entorhinal CRT Crystal</strong> (1,002,001 cells) executes
-    <strong>1,000,000 steps at 370.3M steps/s</strong> with <strong>0.000000 drift</strong> (100.0% @ T=100,000 vs 11.7% FP32 amnesia)!
-  </div>
+  
 
-  <div class="kpis">
-    <div class="kpi">
-      <div class="kpi-val emerald">99.8% @ 64×</div>
-      <div class="kpi-lbl">1.58b TL1 Hopfield-⊙ Recall (N=4,096, d=64, 20% noise)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-val">4.00 µs (11.0×)</div>
-      <div class="kpi-lbl">NEON TL1 Hopfield-⊙ vs 43.98 µs FP32 (64 KB vs 1 MB)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-val emerald">100.0% @ 100K</div>
-      <div class="kpi-lbl">Quartimax B₇⁺ Grid Crystal (L_Q=3e-5 vs 11.7% FP32)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-val amber">370.3M / s</div>
-      <div class="kpi-lbl">12-Byte CRT Grid Crystal (1M steps · 1,002,001 cells)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-val violet">99.60% (14.4×)</div>
-      <div class="kpi-lbl">1-Step ⊙-Flow Crystal Snap (MSE 0.0024 vs 0.0347)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-val emerald">1,000 / 1,000</div>
-      <div class="kpi-lbl">Bit-Exact Py↔C++17 · 0 Floats · 0 Weight Multipliers</div>
-    </div>
-  </div>
+  <ul style="margin:12px 0;padding-left:20px"><li>Stored-table argmax: 99.97–100% @ N=4,096 (3.3 µs; 4.1× vs vectorized FP32)</li><li>12 B CRT: 370M steps/s exact by construction (4 B counter: 1,100M/s); grid RNN snap lands 4 of 12 seeds</li><li>Flow net 99.2–99.7% &lt; 99.83–99.92% for snapping its own noisy clue</li></ul>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">

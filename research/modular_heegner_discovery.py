@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E792-E799; reruns errata/d47_rerun.py, errata/d47_bench.cpp): the "99.0% vs 50.0%" compares the net with fixed-threshold rules that are not told the noise level; a theory-only per-prime
+likelihood ratio with the known sigma gets 90.3-91.8% at sigma = 0.24 against the net's 97.8-99.0% (12 seeds), is above the net at sigma 0.04-0.12, and a no-learning nearest-template rule over the 9 CM + 160 training
+spectra gets 99.8-100% and beats the net in 60 of 96 (level, seed) pairs (E794-E795). The "exact SL(2,Z) tree" 100% at D = 60 is an identity on the bits each node is handed (no matrix is formed; the same Poincare walk in
+float64 fails from D = 20), and 0.712 ns is xor + count-trailing-zeros (E792-E793). TL1 247-285 ns, 4.69x is the scalar FP32 loop (0.88-1.05x vectorized), 2,600 B omits three 4 B multipliers (E796). The Connes "r = 0.99715"
+correlates two increasing sequences (E798); the Apollonian fit prints 1.2667 next to "exact ~1.3057" (E797). The Heegner census, j(-163), Euler polynomial, Sato-Tate for one curve and the explicit formula are true and
+textbook (E797, E799). The text below is the original.
+
 Discovery #47 — The Modular PSL(2,Z) & Heegner Singularity (Modular-⊙)
 =======================================================================
 Unifies Exact Integer PSL(2,Z) Hyperbolic Attention, Apollonian Z[i] Descartes Gaskets,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #29 — 30M-Param 2D Space–Depth Test-Time Thinking on Real WikiText-103 (NVIDIA A40)</title>
+<title>Discovery #29: Frontier 31M-Parameter 2D Space–Depth Test-Time Thinking on Real WikiText-103</title>
 <style>
   :root {
     --bg: #070b14;
@@ -113,27 +113,17 @@
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #29 · TRILOGY GPU FINALE ⊙ · NVIDIA A40 (48 GB) · 2D SPACE × DEPTH (32×)</div>
   <h1>Frontier 31M-Parameter 2D Space–Depth Test-Time Thinking on Real WikiText-103</h1>
-  <p class="subtitle">
-    Live-verified on an <strong>NVIDIA A40 (48 GB, Triton 3.4)</strong> scaling Discovery #22's 2D Space–Depth Extrapolation Law
-    from <code>258k</code> bytes to <strong>~31.4M–32.6M parameters</strong> on real <code>WikiText-103</code> (<code>GPT-2 50,257 BPE</code>,
-    <code>14.75M</code> tokens, weight-tied 2-block recurrent cores trained strictly at <code>T=512, D≤4</code>, evaluated zero-shot across
-    <code>T ∈ {512..4K} × D ∈ {2..16}</code> — up to <strong>32 effective layers &amp; 32× joint Space×Depth!</strong>):
-    <strong>Looped Pure SO(16)</strong> (<code>0% KV</code>, <code>31.37M</code>) dominates up to <code>16×</code> joint Space×Depth
-    (<code>386.65 PPL</code> @ <code>(4K, D4)</code> &amp; <strong>390.08 PPL @ (4K, D8)</strong> — <strong>1.70× lower PPL</strong> than
-    <code>Looped Llama-3 Naive</code> <code>662.43</code>!), while <strong>Looped 1:1 SO(16)+NoPE</strong> (<code>31.96M</code>, zero positional encodings)
-    wins the extreme <strong>32× corner (4K, D=16 = 32 layers)</strong> at <strong>529.52 PPL</strong> (<strong>1.47×</strong> better than
-    <code>Looped Llama-3 Naive</code> <code>777.28</code>) with <code>19.8×</code> tighter Banach contraction (<code>δ₁₆ = 0.00230</code> vs. <code>0.04553</code>)!
-  </p>
+  <p class="subtitle sub">Four weight-tied 2-block recurrent cores (~31.4M–32.6M params, trained at T=512 and D≤4 for 900 steps, one seed) evaluated zero-shot on T∈{512..4K} × D∈{1..16}, all on the same first 16,384 validation tokens. Naive looping degrades with depth (488.7 at D4, 592.8 at D16) and length (637.7 at 4K); the geodesic gate keeps the state from moving (δ₁₆ 0.0023) and so keeps Llama-3 flat in depth, but nothing improves beyond the trained D=4 and Pure SO(16) loses 47% at D16. Pure SO(16) is the best arm at 512 already (388 vs 489–540) and its length curve is flat (388.2 → 386.7).</p>
 
-  <div class="banner">
-    <strong>The 30M-Scale 2D Space × Depth Synthesis (Preprint #3 Pillar):</strong>
-    Naive looped Transformers fail <em>both</em> axes (<code>488.7 → 777.3 PPL</code>, <code>δ₁₆=0.0455</code>). Spherical Geodesic <code>⊙</code>-Gating
-    locks the Banach fixed point (<code>δ₁₆ = 0.0023</code>, <code>20×</code> tighter) across <em>every</em> architecture:
-    <strong>Looped Pure SO(16) (0% KV)</strong> owns <code>16×</code> Space×Depth (<code>390.08 PPL</code> @ <code>4K × 16L</code>, improving across <code>8×</code> Space!),
-    and <strong>Looped 1:1 SO(16)+NoPE</strong> owns the extreme <code>32×</code> corner (<code>529.52 PPL</code> @ <code>4K × 32L</code>)!
+  
+
+  <ul style="margin:12px 0;padding-left:20px"><li>4K×D8: Pure SO(16) 390.1 vs Naive 662.4 (1.70×; 1.45× vs geodesic Llama-3; 1.30× at 512); one seed</li><li>4K×D16: 1:1 NoPE 529.5 vs Naive 777.3 (1.47×; 1.06× vs geodesic 563.9; own D4 470.7)</li><li>Step δ₁₆: 0.0023 vs 0.0455 (19.8×); every arm best at trained D=4</li></ul>
+<div hidden id="kpiStrip"></div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
+
+  <div class="banner" style="border-color:#fbbf24">
+    <strong>Corrected 2026-12-02 (ERRATA E635–E641).</strong> The saved numbers are as shown; what they support is narrower. The 1.70× is Pure SO(16) against the Naive arm at D8 (1.30× of it is the in-distribution gap at 512; 1.45× against the geodesic Llama-3 at 564.4). The hybrid wins only the D16 column (its own D4 is 470.7, Pure SO(16)'s 386.7). The 19.8× is a ratio of relative step sizes and does not track quality: Pure SO(16) has δ₁₆ = 0.00285 and gets 47% worse from D8 to D16, and every arm is best at the trained D=4. One seed, 900 steps (14.75M tokens, PPL 390–540, unconverged), the first 16,384 validation tokens for every cell (4 sequences at 4K), SO(16) recipe unswept; “improves across 8× Space” is a 0.4% change.
   </div>
-
-  <div class="kpis" id="kpiStrip"></div>
 
   <div class="grid">
     <!-- CANVAS 1: 8x Space Extrapolation at D=4 & D=8 (T = 512 -> 4,096) -->
@@ -141,7 +131,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">1. 8× Zero-Shot Space Extrapolation on WikiText-103 (T = 512 → 4K)</div>
-          <div class="card-sub">Pure SO(16) (0% KV) improves 388.2 → 386.7 @ D4 &amp; 392.2 → 390.1 @ D8 (1.70× vs Looped Llama-3 Naive)!</div>
+          <div class="card-sub">Pure SO(16) (0% KV) improves 388.2 → 386.7 @ D4 &amp; 392.2 → 390.1 @ D8 (vs Naive 662.4 at 4K: 1.70×; at 512 the same D8 gap is 1.30×; a 0.4% change on 4 sequences)</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c1="8">D = 8 (16L · 16×)</button>
@@ -163,7 +153,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. 4× Zero-Shot Test-Time Depth Scaling at T = 4,096 (D = 2 → 16)</div>
-          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE wins (4K, D=16) at 529.5 vs Naive Llama-3 777.3 PPL!</div>
+          <div class="card-sub">Trained strictly D ≤ 4: Looped 1:1 SO(16)+NoPE is best of the four at (4K, D=16): 529.5 vs 777.3 Naive and 563.9 geodesic Llama-3, but every arm is best at D=4</div>
         </div>
         <div class="controls">
           <button class="pill active" data-c2="4096">T = 4,096 (8× Space)</button>
@@ -281,10 +271,10 @@ function renderKPIs() {
   const l3n = a['Looped Llama-3 (RoPE + Naive Depth)'];
   const items = [
     { v: p16.grid_ppl['4096']['8'].toFixed(1), cls: '', l: 'Pure SO(16) @ (4K, D8 · 16×)' },
-    { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 16×' },
+    { v: (l3n.grid_ppl['4096']['8'] / p16.grid_ppl['4096']['8']).toFixed(2) + '×', cls: 'cyan', l: 'Lower PPL vs Naive L3 @ 4K,D8 (1.45× vs geodesic L3)' },
     { v: h16.corners.joint_32x_4096_D16.toFixed(1), cls: 'cyan', l: '1:1 SO(16)+NoPE #1 @ 32× (4K,D16)' },
     { v: l3n.corners.joint_32x_4096_D16.toFixed(1), cls: 'rose', l: 'Looped Llama-3 Naive @ 32×' },
-    { v: '19.8×', cls: 'violet', l: 'Tighter Banach δ₁₆ (0.0023 vs 0.0455)' },
+    { v: '19.8×', cls: 'violet', l: 'Smaller step δ₁₆ (0.0023 vs 0.0455); not a quality measure' },
     { v: '31.4M', cls: 'amber', l: 'Weight-Tied Params (4× fewer block wts)' },
   ];
   document.getElementById('kpiStrip').innerHTML = items.map(x =>

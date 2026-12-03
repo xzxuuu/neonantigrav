@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E711-E719; reruns errata/d38_rerun.py): the Burnside/solvability argument is true and textbook. The "discovered" 19 B cell is the
+textbook signed-permutation Barrington cell: the loss is the commutator identity [U s U^T, V s V^T] = s itself, all such cells over a 5-cycle (160 pairs) can be enumerated
+in B5 in under a second, and the training finds one in 1 of its 16 restarts (0 of 12 independent seeds; the quartimax term keeps the commutator error near 0.1 otherwise).
+The adder (512/512 vs native addition) and the depth-11 runs are exact by construction; the speed reproduces (135-138M ops/s, adder 0.49-0.55 ms vs 1.21 ms) but a
+signed-permutation-vector loop does 260M steps/s. The 1.50e9 FP32 error is the 4e-7 non-orthogonality of the learned float32 cell (orthogonalised 0.65, exact golden 0.08 at
+D=11; the module-2 numpy curves are float64); the 14.3x/6.9x speed-ups are 1.7x/0.7x (E8). The 629 B = 592 B weights + 37 B biases, without the 6,000 B FP32 readout and the vocabulary;
+the 100.0% is on 20 test phrases made of training words (2,720 distinct sentences in 100K, a keyword rule gets 20/20), at 5 of 13 retrained seeds, best of 2 chosen on the test streams.
+The text below is the original.
+"""
+"""
 Discovery #38 — The Barrington-Circumpunct Computer (⊙-NC¹)
 ===========================================================
 Unifies our entire 37-discovery Circumpunct (⊙) program into ONE single

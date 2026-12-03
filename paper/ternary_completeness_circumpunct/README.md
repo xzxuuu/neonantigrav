@@ -21,3 +21,5 @@ To compile to PDF (when TeX Live / MacTeX is installed):
 cd paper/ternary_completeness_circumpunct
 pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 ```
+
+**Audit 2026-12-03:** see `ERRATA.md` E815–E820 (unbalanced test circuits, quinary above ternary with a tuned step, a 1-bit kernel computing another function, `{S,K}` not irreducible). The PDF, if built earlier, does not carry the notice; LaTeX was not compiled.

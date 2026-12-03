@@ -25,6 +25,19 @@ can drive exact Cartan-Dieudonné SO(k) orthogonal dynamics + Pure-⊙ MLPs unde
              RAM weight footprint (4x smaller than INT8, 16x smaller than FP32), & enwik9 hrs!
 
 Exports verified telemetry -> research/bitnet_odot_data.json
+
+CORRECTION NOTE (2026-12-02, ERRATA E674-E682; the saved numbers are this script's and the Module 1 and 3 numbers reproduce, what changes is what they mean):
+  * Module 1 trains on the first 3.5 MB of enwik8 (460 x 32 x 128 = 1.9M tokens, one seed) and scores 8,192 tokens (~19 KB) of a 120 KB slice at
+    byte 95.0M; the five lengths are windows over those same tokens. The 2.5094 beats the FP32 Llama-3 (2.7669) only at 8x the trained length;
+    at T=128 the Llama-3 is better (2.3569 vs 2.5187), FP32 SO(16) beats the ternary one by 0.19-0.20 at every length. Seeds 1, 2 (errata/d34_rerun.py)
+    repeat this; the -0.0093 "extrapolation" is a 0.4% gain that FP32 SO(16) shows too and is below the seed spread of the level.
+  * "22.4x smaller" = FP32 LZMA blocks / ternary-packed LZMA blocks (embedding excluded): the BitNet Llama-3 here is 348.4 KB (1.22x larger). 33.3% zeros is the
+    absmean quantiser's rate (30.9% on Gaussian weights). "0 multiplies / 0 activations" does not match the C++ engine (vdotq_s32, float norms, gates, u*v, expf).
+  * Module 2 (S4): reruns on 6 seeds put every arm at chance (1/24 = 4.17%; all accuracies 3.4-4.8%); the saved 24.02% / 13.62% / 3.82% did not reproduce.
+    "Coxeter/Weyl resonance" is a name for that number; the reflection vectors are continuous (normalize(BitLinear(x))).
+  * Module 3 times UNTRAINED random-weight models (seed 42), once; "16.0x" is 4 B / 0.25 B per weight by construction; 938.2 KB is the packed matrices only
+    (about 2.25 MB resident with the FP32 embedding and the INT8 head copy); enwik9 hours assume 220M tokens (the BPE-1024 here is 2.29 B/token: 437M, 12.1 h / 3.3 h,
+    forward pass only); speedup divides by 329.4 tok/s (#27's PyTorch Llama-3). Speed (10.0k / 36.8k tok/s) and parity (0.99999 on trained models) repeat.
 """
 
 import json

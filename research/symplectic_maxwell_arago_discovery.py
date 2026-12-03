@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E800-E807; reruns errata/d48_rerun.py, errata/d48_bench.cpp): the "99.8% vs 31.8%" is against a winding sum that breaks on missing pixels and pi speckle defects; the angle of the sum of
+the complex azimuthal links (one line, no training) scores 100.0% at sigma = 0.15 and 99.6-99.7% at 0.25 against the net's 99.5-99.9% and 96.8-98.5% (12 seeds) and beats the net at every noise level above 0.05 in 12 of 12
+seeds; the net beats the script's baseline at 84 of 84 (level, seed) pairs (E800). 484.6 ns repeats at 478-512 ns, 11.07x is the scalar FP32 loop (1.14-1.33x vectorized), 5,732 B omits 12 B of multipliers (E801). The
+Yee 5.28e-15 is round-off of the exactly conserved staggered energy (E802). The Yoshida-4 "47.7x" over RK4 is one run length and grows in proportion to it (0.6x at 6 orbits, 190x at 2,387); RK4 is 7.3x better on the
+Runge-Lenz vector (E803). The GR "99.58%" is grid quantisation: the simulated precession is 0.060409 rad = 102.5% of the first-order formula (E804). The FPUT recurrence holds (E805). Arago I(0) = 1, T_U = T_H are identities and the
+Casimir 2.38e-13 is the chosen cutoff eps = 1e-6 (E806). The text below is the original.
+
 Discovery #48 — The Symplectic Maxwell-SO(4) & Arago-Vacuum Singularity (Symplectic-⊙)
 ======================================================================================
 Unifies Symplectic 2D Maxwell Yee-FDTD, Hydrogen/Kepler Hidden SO(4) LRL Symmetry vs

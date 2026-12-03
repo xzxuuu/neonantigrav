@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #36 — Shattering 1.80 bpc Under 1 MB: Looped 2× BitNet-⊙ + Dual-FW + Confidence MixerV3</title>
+<title>Discovery #36: Looped 2× BitNet-⊙ with Dual-Timescale Fast Weights &amp; a 1 MB Test</title>
 <style>
   :root {
     --bg: #070b14;
@@ -116,46 +116,43 @@
 <body>
 <div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-11-29.</strong> Hour figures are extrapolations to 1 GB, and bits-per-character figures exclude the model archive (ERRATA.md E12, E13). The text below is the original.</div>
 <div class="wrap">
+<div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-12-02 (ERRATA E693&ndash;E701).</strong> The numbers reproduce on a seed-1 retrain (1.7488 on the 200 KB slice, 1.8029 on the full megabyte), but: the &ldquo;96.0% of the tax erased&rdquo; compares two nets alone of different recipes and is not in the script (the mixer and codec rewrite, not the readout, account for it); the &ldquo;zero-retrain&rdquo; 1.8382 &rarr; 1.7713 starts from a baseline the saved JSON itself puts at 1.8059 (the rewritten codec alone is &minus;0.032; dual readout &minus;0.007, v3 mixer &minus;0.029, at +3.4% decode time) and is not a causal ablation; the 200 KB slice is 2.1% better than the mean of five slices (1.7856), so the projections are 224&ndash;226 MB, not 219.3; 1.8515 is a net alone with a readout against an INT8 net of another recipe; the looped 1.7696 is 0.0017 better than the zero-retrain net and worse on 1 MB; the 14 SHA round trips are two slices; hours are 200 KB &times; 5,000; the archive was never assembled. The original text follows.</div>
   <div class="kicker">NEONANTIGRAV DISCOVERY #36 · SUB-1.75 bpc &amp; SUB-220 MB · FULL 1.0 MB BLIND SHA-256 · ZERO-MUL TL1</div>
-  <h1>Shattering 1.80 bpc Under 1 MB: Looped 2× BitNet-⊙ + Dual-Timescale Fast-Weights + Confidence MixerV3</h1>
-  <p class="subtitle">
-    Three orthogonal breakthroughs verified across <strong>14/14 blind SHA-256 lossless roundtrips</strong> on official 100 MB <code>enwik8</code> (both the 200 KB split <code>d8714bbe393b07b4</code> and a <strong>full 1,000,000-byte / 1.0 MB stress test</strong> <code>9fb4d776b32de68d</code>):
-    (1) Dual-timescale fast-weights (<code>ΔW_fast + ΔW_slow</code>) + confidence-gated residual <code>OnlineMixerV3</code>,
-    (2) Sub-<code>0.5 MB</code> weight-tied <code>2×</code>-Looped <code>BitNet-⊙</code> (<code>3L×2 = 6L_eff</code>, <strong>476.9 KB total archive</strong>), and
-    (3) Long-context <code>T=256</code> <code>BitNet-⊙ v2 3.90M</code> (<strong>857.4 KB total archive</strong>) hitting <strong>1.7472 bpc</strong> (<code>219.3 MB</code> projected 1 GB) and <strong>1.7994 bpc</strong> across a full megabyte in <strong>9.78 h</strong> on 1 Apple M4 core!
-  </p>
+  <h1>Looped 2× BitNet-⊙ with Dual-Timescale Fast Weights &amp; a 1 MB Test</h1>
+  <p class="subtitle sub">A dual-timescale readout (real, −0.007 coded, +3.4% decode time) and a v3 mixer (−0.029) on a rewritten codec give the 857.4 KB ternary BitNet-⊙ v2 3.90M 1.7472 bpc on the 200 KB slice (1.7488 on a seed-1 retrain; mean of five slices 1.7856) and 1.7994 on a full megabyte (1.8029): projections 224–226 MB, not 219.3. The 1.8515 is a net alone with a readout against an INT8 net of another recipe; the 476.9 KB looped model (1.7696) is 0.0017 ahead of the zero-retrain net and behind on 1 MB; the 14 SHA round trips are two slices.</p>
 
   <div class="banner">
     <strong>SHATTERING 1.75 bpc &amp; 220 MB UNDER 1 MB (14/14 BLIND SHA-256 PASS):</strong>
-    On exact D#35 weights with <strong>zero retraining</strong>, <code>Dual-FW + Confidence MixerV3</code> drops <code>1.8382 → 1.7713 bpc</code> (<code>−0.0669 bpc</code> free!). Training at <code>T=256</code> drives <strong>BitNet-⊙ v2 3.90M</strong> (<code>857.4 KB</code> TOTAL self-contained archive, <code>23,883 tok/s</code> zero-mul <code>TL1</code>) to <strong>1.7472 bpc</strong> warm (<code>43,679 B</code> → <strong>219.3 MB</strong> 1 GB proj, <strong>1.8515 bpc standalone NN</strong> — beating D#33's 3.72 MB INT8 standalone <code>1.8954</code> by <code>−0.0439 bpc</code> at 1.58 bits/wt!) and <strong>1.7994 bpc across a full 1,000,000-byte megabyte</strong> (<code>224,929 B</code>, <code>9.78 h</code>). Meanwhile our <strong>476.9 KB Sub-0.5 MB Looped 2× BitNet-⊙</strong> (<code>3L×2 = 6L_eff</code>) hits <strong>1.7696 bpc</strong> (<code>221.7 MB</code>) — beating unlooped D#35 3.90M &amp; D#33 INT8 with <code>7.6×</code> smaller archive!
+    On exact D#35 weights with <strong>zero retraining</strong>, <code>Dual-FW + Confidence MixerV3</code> drops <code>1.8382 → 1.7713 bpc</code> (<code>−0.0669 bpc</code> free!; E694: the saved single-FW arm is 1.8059, the rewritten codec alone is −0.032). Training at <code>T=256</code> drives <strong>BitNet-⊙ v2 3.90M</strong> (<code>857.4 KB</code> TOTAL self-contained archive, <code>23,883 tok/s</code> zero-mul <code>TL1</code>) to <strong>1.7472 bpc</strong> warm (<code>43,679 B</code> → <strong>219.3 MB</strong> 1 GB proj, <strong>1.8515 bpc standalone NN</strong> — beating D#33's 3.72 MB INT8 standalone <code>1.8954</code> by <code>−0.0439 bpc</code> at 1.58 bits/wt!) and <strong>1.7994 bpc across a full 1,000,000-byte megabyte</strong> (<code>224,929 B</code>, <code>9.78 h</code>). Meanwhile our <strong>476.9 KB Sub-0.5 MB Looped 2× BitNet-⊙</strong> (<code>3L×2 = 6L_eff</code>) hits <strong>1.7696 bpc</strong> (<code>221.7 MB</code>) — beating unlooped D#35 3.90M &amp; D#33 INT8 with <code>7.6×</code> smaller archive!
   </div>
 
   <div class="kpis">
     <div class="kpi">
       <div class="kpi-val">1.7472 bpc</div>
-      <div class="kpi-lbl">200 KB Warm (43,679 B · Cold 1.7752!)</div>
+      <div class="kpi-lbl">200 KB Warm (43,679 B · Cold 1.7752; 5-slice mean 1.7856)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val cyan">219.3 MB</div>
-      <div class="kpi-lbl">1 GB Proj (200K · 225.8 MB on 1.0 MB!)</div>
+      <div class="kpi-lbl">1 GB Proj from 200K (225.8 MB on 1.0 MB; 224 on 5 slices)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val">1.7994 bpc</div>
-      <div class="kpi-lbl">Full 1,000,000 B (1.0 MB) Blind SHA-256!</div>
+      <div class="kpi-lbl">Full 1,000,000 B (1.0 MB) Blind SHA-256 (1.8029 at seed 1)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val amber">476.9 KB</div>
-      <div class="kpi-lbl">Looped 2× (3L×2) TOTAL @ 1.7696 bpc!</div>
+      <div class="kpi-lbl">Looped 2× (3L×2) @ 1.7696 bpc (1.8264 on 1 MB)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val violet">1.8515 bpc</div>
-      <div class="kpi-lbl">1.58-Bit NN Alone (Beats INT8 1.895!)</div>
+      <div class="kpi-lbl">NN alone + readout (INT8 1.895: other recipe)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val cyan">23,883/s</div>
-      <div class="kpi-lbl">Zero-Mul TL1 1-Core (14/14 SHA PASS!)</div>
+      <div class="kpi-lbl">TL1 1-Core (INT8 head; 14 SHA = 2 slices)</div>
     </div>
   </div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">

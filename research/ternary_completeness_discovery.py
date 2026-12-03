@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
 CORRECTED 2026-11-29: several claims below are withdrawn; read ERRATA.md (E1-E3, E8, E14, E15) first.
+CORRECTED 2026-12-03 (audit, ERRATA.md E815-E820): the NAND circuits are not balanced (95% true at depth 7;
+127 gates, not 16,384); quinary beats ternary on Hopfield recall with a tuned step; the 1-bit benchmark arm
+computes a different function (91 of 2,000 same answers) on an untrained network; binary weights with a scale
+can be orthogonal at k = 2 and 4; dropping K gives relevance logic, not affine, and {S,K} is not irreducible.
+The text below is the original.
 
 Discovery #50 (The Golden Jubilee ⊙) — Why 1.58 Bits?:
 The Ternary Completeness & Landauer-Yoneda Theorem

@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-02 (ERRATA.md E693-E701; reruns errata/d36_rerun.py): reproduces on a seed-1 retrain (1.7488 on the 200 KB slice, 1.8029 on
+the 1 MB slice) but: "96.0% of the tax erased" compares nets alone of different recipes (no formula here); the "zero-retrain" 1.8382 ->
+1.7713 starts from a baseline this JSON puts at 1.8059 (the rewritten codec alone is -0.032; dual readout -0.007 at +3.4% decode time, v3
+mixer -0.029) and is not a causal ablation; the 200 KB slice is 2.1% below the mean of five slices (projections 224-226 MB, not 219.3);
+1.8515 is a net alone with a readout vs an INT8 net of another recipe; looped 1.7696 beats the zero-retrain net by 0.0017 and loses on 1 MB;
+14/14 SHA = two slices (11 + 3); hours = one 200 KB decode x 5,000; the archive was never assembled; /tmp/d35_bitnet_*.bin are not in the repo;
+lzma primed with the same 10 MB is 2.0194. The text below is the original.
+"""
+"""
 NeonAntigrav Discovery #36 — Shattering 1.80 bpc Under 1 MB:
 Looped 2× BitNet-⊙ (Sub-0.5 MB) + Dual-Timescale Online Fast-Weights (ΔW_fast + ΔW_slow)
 + Confidence-Gated Residual MixerV3 on Official 100 MB enwik8 (with Full 1.0 MB SHA-256 Stress Test)

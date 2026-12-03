@@ -59,9 +59,9 @@ for cpp in research/*.cpp; do clang++ -fsyntax-only -std=c++17 -mcpu=native "$cp
 | 2 | [paper/cartan_so4_circumpunct/](paper/cartan_so4_circumpunct/main.tex) — *Cartan–Dieudonné $\mathrm{SO}(k)$ SSMs, Fused Triton Kernels & $16\times$ Extrapolation* | `#16–#30` | `135/135` | `7` |
 | 3 | [paper/testtime_depth_circumpunct/](paper/testtime_depth_circumpunct/main.tex) — *Test-Time Depth Extrapolation, Looped $\mathrm{SO}(k)$ & Circumpunct Principle* | `#20–#26` | `58/58` | `4` |
 | 4 | [paper/hutter_neon_so16_circumpunct/](paper/hutter_neon_so16_circumpunct/main.tex) — *Hutter-Prize Neural Compression with $\mathrm{SO}(16)$ & ARM64 NEON Codecs* | `#30–#34` | `103/103` | `4` |
-| 5 | [paper/bitnet_odot_tl1_circumpunct/](paper/bitnet_odot_tl1_circumpunct/main.tex) — *Sub-1 MB Zero-Multiplier `BitNet-⊙` `TL1` Compression & 1.0 MB Blind SHA* | `#35–#36` | `122/122` | `4` |
+| 5 | [paper/bitnet_odot_tl1_circumpunct/](paper/bitnet_odot_tl1_circumpunct/main.tex) — *Sub-1 MB `BitNet-⊙` `TL1` Compression & 1.0 MB Blind SHA* (“zero-multiplier” is withdrawn, see [ERRATA.md](ERRATA.md)) | `#35–#36` | `122/122` | `4` |
 | 6 | [paper/crystallographic_bitnet_nc1/](paper/crystallographic_bitnet_nc1/main.tex) — *The Crystallographic Singularity: Lagrange–Burnside `1.58b` $\mathsf{NC}^1$ & Crystal LMs* | `#37–#39` | `126/126` | `4` |
-| 7 | [paper/quantum_crystallographic_qec/](paper/quantum_crystallographic_qec/main.tex) — *Quantum Magic Duality (`114×` $B_{15}^+$) & Sub-Microsecond Cryogenic QEC* | `#40–#41` | `118/118` | `4` |
+| 7 | [paper/quantum_crystallographic_qec/](paper/quantum_crystallographic_qec/main.tex) — *Quantum Magic as a Definition, Ternary Clifford Matrices & Sub-Microsecond Cryogenic QEC* (the `114×` speed and the “duality” are withdrawn, see [ERRATA.md](ERRATA.md)) | `#40–#41` | `118/118` | `4` |
 | 8 | [paper/ternary_completeness_circumpunct/](paper/ternary_completeness_circumpunct/main.tex) — *Why 1.58 Bits?* (central claim withdrawn, see [ERRATA.md](ERRATA.md)) | `#50` (`⊙`) | `114/114` | `4` |
 
 ---

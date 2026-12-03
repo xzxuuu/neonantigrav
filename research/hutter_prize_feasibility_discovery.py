@@ -22,11 +22,17 @@ next prize threshold < 99.42 MB / 0.795 bpc, strict single-core CPU, < 10 GB RAM
   Module 2: Strict Single-Core CPU (1 Thread) O(1) vs. O(T) Throughput (T = 128 -> 8,192)
             - Measures exact 1-core CPU autoregressive tok/s & state/KV memory (KB) for a
               Hutter-class d=256, 6L predictor (~2.5 MB INT4) across T = 128..8,192
-            - Projects single-core CPU hours on full enwik9 (~220M GPT-2 tokens) vs. 50-100 hr rule
+            - Projects single-core CPU hours on full enwik9 (assumes 220M tokens; 458M at the measured 2.18 B/token) vs. 50-100 hr rule
 
   Module 3: Weight-Counted INT4 Hutter Pareto Curve (d in {96, 160, 256})
             - Plots LZMA(INT4 Weights) vs. Lossless Stream bpc and Total Hutter Size (enwik8 100 MB
               & enwik9 1 GB projection) for Llama-3 vs. Pure SO(8) vs. Pure SO(16) vs. Looped SO(16)
+
+NOTE (2026-12-02 audit, ERRATA E619-E626): the models in Module 1 are d=128 (not d=160), the classical
+compressors start cold while the nets train on 1.9 MB of the same file (primed lzma/bzip2 beat the net),
+the SHA-256 check decodes only the first 500 tokens (~1.1 KB) of the INT8 stream, Module 2 times random
+weights once, enwik9 is 458M tokens at the measured 2.18 B/token (not 220M), and the d26_46m_projection
+applies WikiText-103 loss to enwik9. See errata/d27_audit_basics.py and d27_seed_rerun.py.
 
 Saves verified telemetry -> research/hutter_prize_feasibility_data.json
 """

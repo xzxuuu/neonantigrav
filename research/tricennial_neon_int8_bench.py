@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """
+NOTE (2026-12-02, ERRATA E647-E649): the timings below are of UNTRAINED seed-42 models (4.10M parameters at d=256/6L, not the 47M flagship); the 66.1x
+is against 329.4 tok/s of #27's PyTorch FP32 Llama-3; "60,263 tok/s" is the 1.13M d=160/4L model trained 340 steps; enwik9 hours use 220M tokens
+(458.4M measured at 2.1813 bytes/token: 5.84 h and 2.11 h); there is no round trip or SHA check here, only a bpc parity on 50,000 bytes.
+
 NeonAntigrav Discovery #30 (Part B) — Native C++17 / ARM64 NEON INT8 Single-Core CPU
 Parity Verification & Hutter-Prize Throughput Benchmark
 ====================================================================================

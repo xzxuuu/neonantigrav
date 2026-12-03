@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Discovery #35 — fx2-cmix-BitNet-⊙: Sub-1 MB 1.58-Bit Lossless Compressor & Zero-Multiplier TL1 NEON</title>
+<title>Discovery #35: fx2-cmix-BitNet-⊙: a Ternary Lossless Codec with a TL1 NEON Kernel</title>
 <style>
   :root {
     --bg: #070b14;
@@ -115,42 +115,44 @@
 <body>
 <div class="wrap">
   <div class="kicker">NEONANTIGRAV DISCOVERY #35 · OFFICIAL 100 MB ENWIK8 · ZERO-MULTIPLIER TL1 NEON · BLIND SHA-256 VERIFIED</div>
-  <h1>fx2-cmix-BitNet-⊙: The Sub-1 MB Self-Contained 1.58-Bit Lossless Compressor</h1>
+<div role="note" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid #f59e0b;background:#fff7e6;color:#1f2937;font:14px/1.5 system-ui,sans-serif"><strong>Correction 2026-12-02 (ERRATA E683&ndash;E692).</strong> The ternary block products are multiplication-free (98% of the multiply-accumulates), but the engine is not zero-multiplier: an INT8 <code>vdot</code> head, float norms, gate, SO(16) recurrence, output rescale and readout remain, and TL1 uses 6-bit activations. TL1 is 1.36&times; the SDOT2B arm of the same script (23.7k and 45.8k tok/s on a rerun); the 21,788 it &ldquo;beats&rdquo; is #30&rsquo;s different model (21.7k when re-timed). The &minus;0.1256 and 2.89&times; are the net alone; the coded gain is &minus;0.052, with +15% decode time, against an INT8 net of another recipe. The 230.7 MB is a projection from one 200 KB slice whose 0.3% margin over D#33 is the weight bytes (230.5 vs 230.6 MB at a second seed); the ternary model is 0.9% behind INT8 in bpc. 861.7 KB is real weight bytes but no archive was assembled. The 1.85M model beats the FP32 Llama-3 only with an online readout that Llama-3 lacks (static 1.923). Hours are one 200 KB timing &times; 5,000; 9/9 SHA is one 200,000-byte slice; the lzma/bzip2/gzip baselines are cold (primed lzma 2.0194). The headline text below is the original and is superseded by this note.</div>
+  <h1>fx2-cmix-BitNet-⊙: a Ternary Lossless Codec with a TL1 NEON Kernel</h1>
   <p class="subtitle">
-    A <strong>3.90M-parameter 5-Zero BitNet-⊙ Pure Cartan-SO(16)</strong> (<code>1.585 bpw</code>, <code>824.5 KB</code> LZMA weights + <code>8.1 KB</code> fx-v2 dict + <code>29.1 KB</code> stripped LZMA C++17 binary = <strong>861.7 KB / 0.882 MB total overhead</strong>) wired into 20-bit <code>cmix-v3</code> + online normalized-LMS <code>ΔW_fw</code> on official 100 MB <code>enwik8</code> — powered by a true <strong>zero-multiplier 32-row tiled ARM64 NEON <code>TL1</code> LUT kernel</strong>.
+    A <strong>3.90M-parameter 5-Zero BitNet-⊙ Pure Cartan-SO(16)</strong> (<code>1.585 bpw</code>, <code>824.5 KB</code> LZMA weights + <code>8.1 KB</code> fx-v2 dict + <code>29.1 KB</code> stripped LZMA C++17 binary = <strong>861.7 KB / 0.882 MB total overhead</strong>) wired into 20-bit <code>cmix-v3</code> + online normalized-LMS <code>ΔW_fw</code> on official 100 MB <code>enwik8</code> — powered by a 32-row tiled ARM64 NEON <code>TL1</code> LUT kernel (multiplication-free block products; INT8 head and float ops remain).
   </p>
 
   <div class="banner">
-    <strong>NEW WEIGHT-COUNTED HUTTER RECORD (230.7 MB · 9/9 BLIND SHA-256 PASS):</strong>
-    Our true zero-multiplier <code>TL1</code> NEON LUT hits <strong>22,458 tok/s</strong> at <code>3.90M</code> (beating hardware <code>INT8 SDOT</code> <code>21,788 tok/s</code> with zero multipliers!) and <strong>45,835 tok/s</strong> at <code>1.85M</code>. Online <code>ΔW_fw</code> unlocks a <strong>2.89× bigger free recovery</strong> on 1.58-bit weights (<code>−0.1256 bpc</code>, erasing <strong>80.8%</strong> of the ternary tax for 0 extra bytes!), reaching <strong>1.8382 bpc</strong> warm (<strong>230.7 MB</strong> projected 1 GB in <strong>9.33 h</strong> — beating D#33's 3.72 MB INT8 engine <code>231.4 MB / 10.00 h</code>!). Even our <strong>442.9 KB</strong> <code>1.85M</code> model hits <strong>1.8717 bpc</strong> in <strong>5.31 h</strong> — beating full 4.79M FP32 Llama-3 (<code>1.8728 bpc</code>)!
+    <strong>PROJECTED WEIGHT-COUNTED 1 GB SIZE (230.7 MB from a 200 KB slice · 9 decodes of one slice, SHA-256 match):</strong>
+    Our <code>TL1</code> NEON LUT (INT8 head, not zero-multiplier) hits <strong>22,458 tok/s</strong> at <code>3.90M</code> (1.36&times; the SDOT2B arm; #30&rsquo;s INT8 engine, a different model, is <code>21,788 tok/s</code> as saved, 21.7k re-timed) and <strong>45,835 tok/s</strong> at <code>1.85M</code>. Online <code>ΔW_fw</code> gives a <strong>2.89× bigger net-alone recovery</strong> on 1.58-bit weights (<code>−0.1256 bpc</code> net, <code>−0.052</code> coded, +15% decode time; 80.8% of the net-alone gap to an INT8 net of another recipe, 63% coded), reaching <strong>1.8382 bpc</strong> warm (<strong>230.7 MB</strong> projected 1 GB in <strong>9.33 h</strong> — against D#33's INT8 engine <code>231.4 MB / 10.00 h</code>: a 0.3% margin that is the weight bytes, a tie at a second seed). Even our <strong>442.9 KB</strong> <code>1.85M</code> model hits <strong>1.8717 bpc</strong> in <strong>5.31 h</strong> — ahead of the FP32 Llama-3 (<code>1.8728 bpc</code>, no online arm) only with the readout; its static 1.923 is behind
   </div>
 
   <div class="kpis">
     <div class="kpi">
       <div class="kpi-val">1.8382 bpc</div>
-      <div class="kpi-lbl">1.58-Bit Warm (vs 1.873 L3, 9/9 SHA)</div>
+      <div class="kpi-lbl">1.58-Bit Warm (INT8 SO(16) 1.8215; 9 decodes, one slice)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val amber">861.7 KB</div>
-      <div class="kpi-lbl">TOTAL Self-Contained Archive (4.21× &lt; D#33)</div>
+      <div class="kpi-lbl">Weights+dict+binary bytes (INT8 3.7 MB; no archive built)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val cyan">230.7 MB</div>
-      <div class="kpi-lbl">New 1 GB Hutter Proj (Beats D#33 231.4)</div>
+      <div class="kpi-lbl">1 GB Proj from 200 KB (D#33 231.4; tie at seed 1)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val violet">22,458/s</div>
-      <div class="kpi-lbl">Zero-Mul TL1 NEON (Beats INT8 SDOT!)</div>
+      <div class="kpi-lbl">TL1 NEON (1.36× SDOT2B; INT8 head)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val">−0.1256 bpc</div>
-      <div class="kpi-lbl">2.89× Bigger Online ΔW_fw Recovery!</div>
+      <div class="kpi-lbl">2.89× Net-alone ΔW_fw (coded −0.052)</div>
     </div>
     <div class="kpi">
       <div class="kpi-val amber">5.31 h</div>
-      <div class="kpi-lbl">443 KB 1.85M @ 1.8717 bpc (Beats FP32 L3!)</div>
+      <div class="kpi-lbl">443 KB 1.85M @ 1.8717 bpc (FP32 L3 1.8728 has no online arm)</div>
     </div>
   </div>
+<div role="note" style="margin:12px 0;padding:10px 14px;border:2px solid #f59e0b;background:#fff7e6;color:#1f2937;font:600 14px/1.5 system-ui,sans-serif">The charts, tables and captions below were not rewritten after the audit, and some claims in them may be narrowed or withdrawn. The corrections on this page and ERRATA.md take precedence.</div>
 
   <div class="grid">
     <div class="card">
@@ -172,12 +174,12 @@
       <div class="card-head">
         <div>
           <div class="card-title">2. The 1.58-Bit Fast-Weight Recovery Law (Standalone Neural bpc)</div>
-          <div class="card-sub">Zero-archive-byte ΔW_fw recovers 2.9–3.1× more bpc on ternary than INT8 — erasing 80.8% of the 1.58-bit tax!</div>
+          <div class="card-sub">Zero-archive-byte ΔW_fw recovers 2.9–3.1× more net-alone bpc on ternary than on an INT8 net of another recipe (80.8% of that net gap; 63% of the coded gap)</div>
         </div>
-        <div class="badge">80.8% Tax Erased · 0 Extra Bytes</div>
+        <div class="badge">Net alone · 0 extra bytes · +15% decode time</div>
       </div>
       <canvas id="c2"></canvas>
-      <div class="note">Both 3.90M (2.0405 → 1.9149) and 1.85M (2.1247 → 1.9916) shatter 2.0 bpc standalone at 1.58 bits/weight via bare-metal online ΔW_fw!</div>
+      <div class="note">Both 3.90M (2.0405 → 1.9149) and 1.85M (2.1247 → 1.9916) are below 2.0 bpc as nets alone with the online readout; the coded gain is −0.052 (3.90M).</div>
     </div>
 
     <div class="card">
@@ -189,7 +191,7 @@
         <div class="badge">230.7 MB in 9.33 h · 234.4 MB in 5.31 h</div>
       </div>
       <canvas id="c3"></canvas>
-      <div class="note">BitNet-⊙ 3.90M strictly Pareto-dominates D#33 INT8 SO(16) on BOTH size (230.7 vs 231.4 MB) AND 1-core speed (9.33 vs 10.00 h)!</div>
+      <div class="note">BitNet-⊙ 3.90M is 0.7 MB (0.3%) below D#33 INT8 SO(16) in the projection (230.5 vs 230.6 MB at a second seed) and 9.33 vs 10.00 h from one scaled 200 KB timing each; it is 0.9% worse in bpc.</div>
     </div>
 
     <div class="card">
@@ -204,7 +206,7 @@
         </div>
       </div>
       <canvas id="c4"></canvas>
-      <div class="note" id="n4">32-row tiled TL1 LUT hits 22,458 tok/s at 3.90M (2.25× vs D#34, faster than INT8 SDOT 21,788!) &amp; 45,835 tok/s at 1.85M (cos=0.999944)!</div>
+      <div class="note" id="n4">32-row tiled TL1 LUT hits 22,458 tok/s at 3.90M (2.25× vs D#34&rsquo;s untrained 4.10M; 1.36× the SDOT2B arm; #30&rsquo;s INT8 engine, a different model, 21,788 as saved) &amp; 45,835 tok/s at 1.85M (cos=0.999944); ERRATA E683&ndash;E684</div>
     </div>
   </div>
 
@@ -322,9 +324,9 @@ const D = {
     { name: "bzip2 -9 / lzma -9 / gzip -9", warm: "2.4578", cold: "2.5317", nn: "2.8488", hrs: "<0.1 h", ov: "—", proj: "307–356 MB", cls: "" }
   ],
   tableB: [
-    { name: "BitNet-⊙ 3.90M · TL1 (0-Mul LUT) ★", tps: "22,458.3", ram: "952.5 KB", lzma: "824.5 KB", cos: "0.999930", delta: "+0.0001", cls: "hi" },
+    { name: "BitNet-⊙ 3.90M · TL1 (LUT block products) ★", tps: "22,458.3", ram: "952.5 KB", lzma: "824.5 KB", cos: "0.999930", delta: "+0.0001", cls: "hi" },
     { name: "BitNet-⊙ 3.90M · SDOT2B (64-Wt)", tps: "16,492.2", ram: "944.2 KB", lzma: "824.5 KB", cos: "0.999997", delta: "ref (0)", cls: "" },
-    { name: "BitNet-⊙ 1.85M · TL1 (0-Mul LUT) ★", tps: "45,834.9", ram: "453.8 KB", lzma: "405.7 KB", cos: "0.999944", delta: "<0.001", cls: "hi2" },
+    { name: "BitNet-⊙ 1.85M · TL1 (LUT block products) ★", tps: "45,834.9", ram: "453.8 KB", lzma: "405.7 KB", cos: "0.999944", delta: "<0.001", cls: "hi2" },
     { name: "BitNet-⊙ 1.85M · SDOT2B (64-Wt)", tps: "33,694.5", ram: "442.5 KB", lzma: "405.7 KB", cos: "0.999996", delta: "ref (0)", cls: "" },
     { name: "D#34 BitNet-⊙ 4.10M · 16-Wt Unpack", tps: "10,001.9", ram: "938.2 KB", lzma: "757.3 KB*", cos: "0.999810", delta: "—", cls: "" },
     { name: "D#30 INT8 Pure SO(16) 4.10M · SDOT", tps: "21,787.5", ram: "3,745.5 KB", lzma: "3,593.3 KB", cos: "0.999999", delta: "—", cls: "" }
@@ -559,28 +561,28 @@ document.getElementById("btnC1Warm").onclick = () => {
   c1Mode = "warm";
   document.getElementById("btnC1Warm").classList.add("active");
   document.getElementById("btnC1Cold").classList.remove("active");
-  document.getElementById("n1").textContent = "Warm steady-state: 3.90M BitNet-⊙ (1.8382 bpc, 862 KB) beats FP32 Llama-3 (1.8728) & BitNet-L3 (1.9073) — and 1.85M (1.8717 bpc, 443 KB) ALSO beats FP32 Llama-3!";
+  document.getElementById("n1").textContent = "Warm steady-state: 3.90M BitNet-⊙ (1.8382 bpc, 862 KB) is ahead of FP32 Llama-3 (1.8728, no online arm) & BitNet-L3 (1.9073, static) — and 1.85M (1.8717 bpc, 443 KB) is ahead of the FP32 Llama-3 only with the online readout (its static 1.923 is 0.05 behind; ERRATA E688)";
   drawC1();
 };
 document.getElementById("btnC1Cold").onclick = () => {
   c1Mode = "cold";
   document.getElementById("btnC1Cold").classList.add("active");
   document.getElementById("btnC1Warm").classList.remove("active");
-  document.getElementById("n1").textContent = "Cold-start 200 KB: 3.90M BitNet-⊙ (1.8794 bpc) beats FP32 Llama-3 (1.9233) by −0.0439 bpc & BitNet-L3 (1.9646) by −0.0852 bpc!";
+  document.getElementById("n1").textContent = "Cold-start 200 KB: 3.90M BitNet-⊙ (1.8794 bpc) is ahead of FP32 Llama-3 (1.9233, no online arm) by −0.0439 bpc & BitNet-L3 (1.9646) by −0.0852 bpc (the online readout is included in the 1.8794)";
   drawC1();
 };
 document.getElementById("btnC4Speed").onclick = () => {
   c4Mode = "speed";
   document.getElementById("btnC4Speed").classList.add("active");
   document.getElementById("btnC4Overhead").classList.remove("active");
-  document.getElementById("n4").textContent = "32-row tiled TL1 LUT hits 22,458 tok/s at 3.90M (2.25× vs D#34, faster than INT8 SDOT 21,788!) & 45,835 tok/s at 1.85M (cos=0.999944)!";
+  document.getElementById("n4").textContent = "32-row tiled TL1 LUT hits 22,458 tok/s at 3.90M (2.25× vs D#34's untrained 4.10M; 1.36× the SDOT2B arm; #30's INT8 engine, a different model, 21,788 as saved) & 45,835 tok/s at 1.85M (cos=0.999944); ERRATA E683-E684";
   drawC4();
 };
 document.getElementById("btnC4Overhead").onclick = () => {
   c4Mode = "overhead";
   document.getElementById("btnC4Overhead").classList.add("active");
   document.getElementById("btnC4Speed").classList.remove("active");
-  document.getElementById("n4").textContent = "Exact real disk overhead (LZMA-9 weights + 8.1 KB fx-v2 dict + 29.1 KB stripped binary): 3.90M = 861.7 KB (4.21× < D#33), 1.85M = 442.9 KB!";
+  document.getElementById("n4").textContent = "Exact real disk overhead (LZMA-9 weights + 8.1 KB fx-v2 dict + 29.1 KB stripped binary): 3.90M = 861.7 KB (INT8 3.7 MB), 1.85M = 442.9 KB; bytes counted, archive not assembled (ERRATA E687)";
   drawC4();
 };
 
