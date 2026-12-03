@@ -80,12 +80,14 @@ def check_derived(texts):
     """Hand-written mappings: returns (number checked, failure lines)."""
     bad, total = [], 0
     for paper, table, pattern, cols in specs():
+        # (regex, k, n): the table repeats a label; require exactly n matching rows and take the k-th (from 0)
+        pattern, k, want = pattern if isinstance(pattern, tuple) else (pattern, 0, 1)
         hits = [(r, n) for i, r, n in rows(texts[paper]) if i == table and n and re.search(pattern, r)]
-        if len(hits) != 1:
+        if len(hits) != want:
             bad.append(f"{paper} table {table}: /{pattern}/ matches {len(hits)} rows")
             total += len(cols)
             continue
-        row, nums = hits[0]
+        row, nums = hits[k]
         for col, value in cols.items():
             total += 1
             try:

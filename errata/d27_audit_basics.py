@@ -1,11 +1,12 @@
 """Discovery #27 audit (E619+): checks that need no training.
 Run:  python3 errata/d27_audit_basics.py  [path to enwik8 or its first 2 MB]
+Default: $NEONANTIGRAV_CORPUS/scratch/enwik8.
 """
-import bz2, lzma, zlib, sys, json, importlib.util
+import bz2, lzma, zlib, os, sys, json, importlib.util
 from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent
-P = Path(sys.argv[1] if len(sys.argv) > 1 else "/Users/m/neonantigrav-artifacts-2026-11-29/gemini-scratch/enwik8")
+P = Path(sys.argv[1] if len(sys.argv) > 1 else Path(os.environ.get("NEONANTIGRAV_CORPUS", Path(__file__).resolve().parents[1] / "corpus")) / "scratch" / "enwik8")
 raw = P.read_bytes()[:2_000_000]
 tr, te = raw[:1_900_000], raw[1_900_000:1_950_000]
 out = {}
