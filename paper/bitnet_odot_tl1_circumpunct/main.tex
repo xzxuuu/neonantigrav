@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{adjustbox}
+\emergencystretch=3em
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -148,6 +150,7 @@ We trained five matched $d=192, 4\text{L}$ models on BPE-$1024$ official \texttt
 \caption{\textbf{Discovery \#34 (Module 1): Official \texttt{enwik8} $8\times$ Zero-Shot Extrapolation ($d=192, 4\text{L}$, $T_{\mathrm{train}}=128$, \texttt{Muon}).} A $284.6\text{ KB}$ 5-Zero \texttt{BitNet-$\odot$} scores $0.2575\text{ bpc}$ below the $6{,}374.6\text{ KB}$ \texttt{FP32 Llama-3} at $8\times$ the trained length, where that model is past its trained positions; at $T=128$ the Llama-3 is ahead. The $22.4\times$ compares \texttt{FP32} with ternary-packed bytes.}
 \label{tab:d34_enwik8}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Model & $1\times$ ($128$) & $4\times$ ($512$) & $8\times$ ($1{,}024$) & $\Delta_{1\times\to 8\times}$ & LZMA Blocks & Entropy & \% Zero \\
@@ -159,6 +162,7 @@ Model & $1\times$ ($128$) & $4\times$ ($512$) & $8\times$ ($1{,}024$) & $\Delta_
 \textbf{\texttt{BitNet-$\odot$ 3:1 $\SO(16)$+NoPE}} ($25\%$ KV) & $2.4936$ & $2.4933$ & $\mathbf{2.4960}$ & $+0.0024$ & $300.9\text{ KB}$ & $1.585$ & $33.25\%$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Both RoPE Transformers degrade past their trained length ($+0.4100$ for \texttt{FP32 Llama-3}, $+0.2776$ for \texttt{BitNet Llama-3}), whereas \texttt{BitNet-$\odot$ Pure $\SO(16)$} stays flat ($\Delta = -0.0093\text{ bpc}$, E676) and is below the \texttt{FP32 Llama-3}, which is past its trained length, at $T=1{,}024$ ($2.5094$ vs.\ $2.7669\text{ bpc}$) while compressing its entire block stack into just $284.6\text{ KB}$ ($22.4\times$ smaller).
@@ -167,7 +171,7 @@ Both RoPE Transformers degrade past their trained length ($+0.4100$ for \texttt{
 
 Testing Theorem~\ref{thm:coxeter} on the $24$-element non-abelian symmetric group $S_4$ ($T_{\mathrm{train}}=32 \to 8\times T=256$, $600$ \texttt{Muon} steps, chance $4.17\%$, Figure~\ref{fig:d34}b): \texttt{BitNet b1.58 Llama-3} stays at chance ($4.54\% \to 3.74\% \to 4.47\% \to 3.82\%$), continuous \texttt{FP32 Exact Iso Cartan-$\SO(8)$} ($147.8\text{ KB}$) reaches $13.62\% \to 9.08\% \to 9.01\% \to 6.76\%$, and \texttt{BitNet-$\odot$ Exact Iso Cartan-$\SO(8)$} ($8.7\text{ KB}$, $1.584\text{ bpw}$, $32.03\%$ zeros) was saved at $24.02\% \to 23.00\% \to 17.31\% \to 9.36\%$. These are single-seed values that do not reproduce: on six seeds all three arms lie between $3.37\%$ and $4.79\%$ (E679), and the reflection vectors are continuous, not roots (E680). No resonance is established.
 
-In Discovery \#34's baseline single-core C++17 ARM64 NEON engine (\texttt{research/bitnet\_odot\_cpu.cpp}, $16$-weight per-chunk unpacking, $4$ weights/byte), $4.10\text{M}$ ($d=256, 6\text{L}$) ran at $10{,}001.9\text{ tok/s}$ ($6.11\text{ h}$ on \texttt{enwik9}, $938.2\text{ KB}$ $2$-bit RAM vs.\ $14{,}982.0\text{ KB}$ FP32 $= 16.0\times$ shrink, $757.3\text{ KB}$ LZMA, $\cos = 0.999810$, compared with an untrained \texttt{Llama-3} timing at $8\text{K}$), and $1.13\text{M}$ ($d=160, 4\text{L}$) ran at $36{,}715.6\text{ tok/s}$ ($1.66\text{ h}$, $235.9\text{ KB}$ RAM, $15.9\times$ shrink, $\cos = 0.999944$).
+In Discovery \#34's baseline single-core C++17 ARM64 NEON engine (\path{research/bitnet_odot_cpu.cpp}, $16$-weight per-chunk unpacking, $4$ weights/byte), $4.10\text{M}$ ($d=256, 6\text{L}$) ran at $10{,}001.9\text{ tok/s}$ ($6.11\text{ h}$ on \texttt{enwik9}, $938.2\text{ KB}$ $2$-bit RAM vs.\ $14{,}982.0\text{ KB}$ FP32 $= 16.0\times$ shrink, $757.3\text{ KB}$ LZMA, $\cos = 0.999810$, compared with an untrained \texttt{Llama-3} timing at $8\text{K}$), and $1.13\text{M}$ ($d=160, 4\text{L}$) ran at $36{,}715.6\text{ tok/s}$ ($1.66\text{ h}$, $235.9\text{ KB}$ RAM, $15.9\times$ shrink, $\cos = 0.999944$).
 
 \section{Discovery \#35: a \texttt{TL1} NEON Kernel and a Small Lossless Coder}
 \label{sec:d35}
@@ -183,7 +187,7 @@ In Discovery \#34's baseline single-core C++17 ARM64 NEON engine (\texttt{resear
 
 We trained exact $1.58$-bit architectural twins of Preprint \#4's \texttt{enwik8} models on the identical \texttt{fx-v2} $2{,}166$-code stream ($30\text{ MB}$ official training chunks, $10\text{ MB}$ causal warm prefix, $200\text{ KB}$ official test slice \texttt{bytes 95.0M..95.2M}, \texttt{SHA-256: d8714bbe393b07b4}): \texttt{BitNet-$\odot$ 3.90M} ($d=256, 6\text{L}, 3{,}904{,}640$ params), \texttt{BitNet-$\odot$ 1.85M} ($d=192, 5\text{L}, 1{,}848{,}624$ params), and \texttt{BitNet b1.58 Llama-3} ($4{,}788{,}992$ params). Because \texttt{fx-v2} outputs a $256$-symbol alphabet, $98.3\%$ of all parameters in \texttt{BitNet-$\odot$ 3.90M} ($3{,}835{,}392 / 3{,}904{,}640$) are $1.58$-bit ternary block weights ($762.8\text{ KB}$ LZMA-9) while the tied $256\times 256$ \texttt{INT8} embedding/head takes only $61.4\text{ KB}$ ($824.5\text{ KB}$ combined model LZMA-9).
 
-Benchmarking two hand-tuned single-core C++17 NEON kernels in \texttt{research/fx2\_cmix\_bitnet\_odot\_codec.cpp} (Table~\ref{tab:d35_kernels}, Figure~\ref{fig:d35}a):
+Benchmarking two hand-tuned single-core C++17 NEON kernels in \path{research/fx2_cmix_bitnet_odot_codec.cpp} (Table~\ref{tab:d35_kernels}, Figure~\ref{fig:d35}a):
 \begin{itemize}[leftmargin=*,nosep]
   \item \textbf{\texttt{TL1} (multiplication-free block products, Theorem~\ref{thm:tl1})} achieves \textbf{$22{,}458.3\text{ tok/s}$} at $3.90\text{M}$ ($952.5\text{ KB}$ RAM, PyTorch $\cos = 0.999930$) and \textbf{$45{,}834.9\text{ tok/s}$} at $1.85\text{M}$ ($453.8\text{ KB}$ RAM, $\cos = 0.999944$), beating $64$-weight block-interleaved \texttt{SDOT2B} ($16{,}492.2\text{ tok/s}$ / $33{,}694.5\text{ tok/s}$) by $1.36\times$ with no multiply instructions in the ternary block products. (The $21{,}787.5\text{ tok/s}$ \texttt{INT8 SDOT} figure in Table~\ref{tab:d35_kernels} is a different model.)
   \item End-to-end on $200{,}000\text{ B}$ of official \texttt{enwik8}, \texttt{TL1} (\texttt{INT7} activations) compresses to $45{,}956\text{ B}$ ($1.8382\text{ bpc}$, $9.33\text{ h}$ on $1\text{ GB}$) versus $45{,}953\text{ B}$ ($1.8381\text{ bpc}$, $12.31\text{ h}$) for \texttt{SDOT2B} (\texttt{INT8} activations)---\textbf{only $3$ bytes ($+0.0001\text{ bpc}$) difference while decoding $32\%$ faster}.
@@ -194,6 +198,7 @@ Benchmarking two hand-tuned single-core C++17 NEON kernels in \texttt{research/f
 \caption{\textbf{Discovery \#35 \& \#36 — Strict 1-Core Apple M4 ARM64 NEON Kernel Timings \& Component Byte Counts.} (No archive was assembled.) Real stripped C++17 binaries compress to $29{,}812\text{ B}$ (D\#35) and $25{,}544\text{ B}$ (D\#36) with \texttt{lzma -9}; \texttt{fx-v2} dictionary is $8{,}308\text{ B}$.}
 \label{tab:d35_kernels}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Model \& Kernel (1 Thread, 0 BLAS) & Params & 1-Core tok/s & Packed RAM & LZMA Model & Total Overhead & PyTorch $\cos$ \\
@@ -206,8 +211,9 @@ D\#30 timing, D\#33 weights$^\ddagger$ (\texttt{SDOT}) & --- & $21{,}787.5$ & $3
 \textbf{D\#36 \texttt{Looped 1.99M} ($3\text{L}\times 2$, \texttt{TL1})} & $1{,}985{,}216$ & $\mathbf{23{,}729.1}$ & $\mathbf{476.2\text{ KB}}$ & $443.8\text{ KB}$ & $\mathbf{476.9\text{ KB}}$ & $0.999966$ \\
 \textbf{D\#35 \texttt{BitNet-$\odot$ 1.85M} (\texttt{TL1})} & $1{,}848{,}624$ & $\mathbf{45{,}834.9}$ & $\mathbf{453.8\text{ KB}}$ & $405.7\text{ KB}$ & $\mathbf{442.9\text{ KB}}$ & $0.999944$ \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$D\#34 reports ternary blocks only ($V=1{,}024$); all D\#35/D\#36 totals include blocks + \texttt{INT8} tied embed + \texttt{fx-v2} dict + stripped LZMA-9 binary. $^\ddagger$The speed is D\#30's $4.10\text{M}$ model and the byte counts are D\#33's (E684, E692).}
+\multicolumn{7}{l}{\parbox{\linewidth}{\footnotesize $^\dagger$D\#34 reports ternary blocks only ($V=1{,}024$); all D\#35/D\#36 totals include blocks + \texttt{INT8} tied embed + \texttt{fx-v2} dict + stripped LZMA-9 binary. $^\ddagger$The speed is D\#30's $4.10\text{M}$ model and the byte counts are D\#33's (E684, E692).}}
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Online Readout Gains and Projected Sizes}
@@ -259,6 +265,7 @@ Training at $2\times$ longer context ($T=256$, $1{,}400$ \texttt{Muon} steps, $B
 \caption{\textbf{Discovery \#36 — Complete Official $200\text{ KB}$ \& Full $1.0\text{ MB}$ \texttt{enwik8} Blind \texttt{SHA-256} Leaderboard.} The \texttt{TL1} block products use no hardware multiply; the head, norms and gates do. Archive sizes add weights, dictionary and binary but no archive was assembled. Hours are scaled timings; the $200\text{ KB}$ projection for v2 is the five-slice mean, and the other $200\text{ KB}$ projections come from the one favourable slice.}
 \label{tab:d36_main}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Configuration & Total Ov. & $200\text{K}$ Warm & $200\text{K}$ Cold & $1.0\text{M}$ Full & NN Alone & 1-Core h & $1\text{ GB}$ Proj \\
@@ -276,6 +283,7 @@ D\#35 \texttt{BitNet-L3 4.79M} ($1.58$-bit) & $1{,}034.5\text{ KB}$ & $1.9073$ &
 \texttt{fx2-cmix-0} ($20$-bit statistical only) & $37.2\text{ KB}$ & $2.1033$ & $2.5237$ & — & — & $0.66$ & $263.0\text{ MB}$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Discussion and Reproducibility}

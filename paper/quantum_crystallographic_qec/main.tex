@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{adjustbox}
+\emergencystretch=3em
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -131,6 +133,7 @@ We evaluated exact PTMs, $\mathcal{L}_Q(\mathcal{R}_U)$, Stabilizer Magic $M_2$,
 \caption{Discovery \#40 Quantum Gate Zoo: Quartimax Energy $\mathcal{L}_Q$, the $M_2$ defined here, and $1.58$-Bit Crystallizability across $1\mathrm{Q}$ ($d=3$) and $2\mathrm{Q}$ ($d=15$) Gates.}
 \label{tab:gate_zoo}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccccc}
 \toprule
 Quantum Gate & PTM Dim $d$ & Class & $\mathcal{L}_Q(\mathcal{R}_U)$ & Magic $M_2$ (bits) & $B_d^+$ Snap Err \\
@@ -147,6 +150,7 @@ Controlled-$T$ ($2\mathrm{Q}$ Magic) & $15 \times 15$ & Magic & 5.25000 & 0.6214
 $\sqrt{\mathrm{SWAP}}$ ($2\mathrm{Q}$ Magic) & $15 \times 15$ & Magic & 9.00000 & 1.32193 & 0.8944 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Snapping Learned Clifford Generators, and $10{,}000{,}000$-Gate C++17 Execution}
@@ -155,7 +159,7 @@ To test Corollary~\ref{cor:quantum_tec}, we trained continuous $\SO(d)$ neural P
 
 In the script's seed ($40$; the two-qubit snap succeeds in $1$ of $12$ seeds), as shown in Fig.~\ref{fig:d40_tec}a and Table~\ref{tab:d40_synthesis}, unconstrained continuous \texttt{FP32} ($\lambda_Q = 0$) fits $L=6$ cleanly ($100.0\%$) but accumulates finite-shot gate errors over deep circuits, collapsing to $65.62\%$ ($1\mathrm{Q}$, $\mathrm{err}=0.6109$) and \textbf{$0.0\%$} ($2\mathrm{Q}$ entangling, $\mathrm{err}=1.2651$) at $T = 100{,}000$ gates. With Quartimax regularization, aligned Quartimax energy drops to $Q = 0.000092$ ($1\mathrm{Q}$) and $Q = 0.002665$ ($2\mathrm{Q}$); snapping onto $B_3^+$ ($12\text{ B}$) and $B_{15}^+$ ($282\text{ B}$) achieves $\mathrm{hom\_max} = 0.0$ and $M_2 = 0.000000$, taking $T = 100{,}000$ accuracy from $6.25\%$ / $0.0\%$ (Pre-Snap \texttt{FP32}) to $100.0\%$ ($16{,}667\times$ the trained length). This holds by construction once the snapped generators are a faithful signed-permutation representation (Cliffords are signed permutations of the Paulis). The snap lands in $6$ of $12$ seeds for $1\mathrm{Q}$ and $1$ of $12$ for $2\mathrm{Q}$ ($\lambda_Q=0$ twins: $2$ and $1$ of $12$), the other seeds scoring $0$--$12.5\%$. The \texttt{FP32} comparison is the same net before its snap, evaluated in float64: it scores $0.0\%$ for $2\mathrm{Q}$ in $12$ of $12$ seeds, but the $1\mathrm{Q}$ $\lambda_Q=0$ net keeps $65.6$--$100\%$ (E731--E733).
 
-Exporting the snapped matrices into bare-metal $1$-core C++17 (\texttt{research/quantum\_crystallographic\_cpu.cpp}, integer only) runs \textbf{$10{,}000{,}000$ consecutive gates} with $2/2$ exact gauge-conjugated match (Fig.~\ref{fig:d40_tec}b): $1\mathrm{Q}$ $B_3^+$ ($12\text{ B}$, $45$ weights) executes in $0.0117\text{ s}$ at $858.084\text{M}$ gates/s ($4.1\times$ a vectorized \texttt{FP32} loop), while $2\mathrm{Q}$ entangling $B_{15}^+$ ($282\text{ B}$, $1{,}125$ weights) executes in $0.0410\text{ s}$ at $243.723\text{M}$ gates/s ($15.7\times$ vectorized \texttt{FP32}). The ratios first reported ($7.2805\times$ and $114.014\times$) used scalar loops.
+Exporting the snapped matrices into bare-metal $1$-core C++17 (\path{research/quantum_crystallographic_cpu.cpp}, integer only) runs \textbf{$10{,}000{,}000$ consecutive gates} with $2/2$ exact gauge-conjugated match (Fig.~\ref{fig:d40_tec}b): $1\mathrm{Q}$ $B_3^+$ ($12\text{ B}$, $45$ weights) executes in $0.0117\text{ s}$ at $858.084\text{M}$ gates/s ($4.1\times$ a vectorized \texttt{FP32} loop), while $2\mathrm{Q}$ entangling $B_{15}^+$ ($282\text{ B}$, $1{,}125$ weights) executes in $0.0410\text{ s}$ at $243.723\text{M}$ gates/s ($15.7\times$ vectorized \texttt{FP32}). The ratios first reported ($7.2805\times$ and $114.014\times$) used scalar loops.
 
 The $12\text{ B}$ and $282\text{ B}$ are the five generator matrices ($5\times 9$ and $5\times 225$ trits) and omit the \texttt{FP32} observation gauge; the $11{,}520$ elements are the group they generate. Reruns give $250$--$260\text{M}$ gates/s ($2\mathrm{Q}$) and $1{,}056$--$1{,}078\text{M}$ ($1\mathrm{Q}$), and a plain signed-permutation loop does $311$--$322\text{M}$ and $1{,}100\text{M}$ (E734, E736).
 
@@ -171,6 +175,7 @@ The $12\text{ B}$ and $282\text{ B}$ are the five generator matrices ($5\times 9
 \caption{Discovery \#40 Neural Clifford Synthesis ($L_{\mathrm{train}}=6 \to T=100{,}000$ Gates, $\sigma_{\mathrm{shot}}=0.15$) and Bare-Metal $1$-Core C++17 $10{,}000{,}000$-Gate Verification (Apple M4).}
 \label{tab:d40_synthesis}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lcccccc}
 \toprule
 Quantum Model / Engine & Bytes & Aligned $Q$ & \texttt{FP32} @ $100\mathrm{K}$ & $1.58\mathrm{b}$ @ $100\mathrm{K}$ & $10\mathrm{M}$-Gate Speed & Speedup \\
@@ -182,6 +187,7 @@ $2\mathrm{Q}$ Entangling (\texttt{FP32} $\lambda_Q=0$) & $4{,}500\text{ B}$ & $1
 \textbf{$2\mathrm{Q}$ Entangling Crystal ($B_{15}^+$)} & \textbf{282 B} & \textbf{0.002665} & $0.00\%$ & \textbf{100.0\%} & \textbf{243.723M/s} & 15.7$\times$ (was 114.01) \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Random Circuits with $T$ Gates and a Repeated Fibonacci Gate}
@@ -226,7 +232,7 @@ A hybrid splits the work (table, ternary refiner, frame):
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_d5_willow_qec_and_1us_deadline.pdf}
-  \caption{\textbf{Discovery \#41 ($d=5$):} Here MWPM ignores $Y$ correlations. (a) Across $16.78\mathrm{M}$ syndromes ($8{,}000$ shots/pt), the $9.45\text{ KB}$ hybrid is below the $Y$-blind MWPM on all $10/10$ noise levels of this stream, by a small margin ($0.37\%$ vs.\ $0.45\%$ at $p=0.03$, $1.22\times$ lower error), but has the lower threshold ($12.73\%$ vs.\ $13.59\%$). (b) One-core C++17 latency: both $d=5$ \texttt{FP32} decoders exceed $1{,}000\text{ ns}$ even when vectorized ($1.34$ and $3.06\,\mu\text{s}$), whereas \texttt{TL1} passes on both $d=3$ ($192.7\text{ ns}$) and $d=5$ ($894.9\text{ ns}$; $3.6\times$ faster than the vectorized standalone net).}
+  \caption{\textbf{Discovery \#41 ($d=5$):} Here MWPM ignores $Y$ correlations. (a) Across $16.78\mathrm{M}$ syndromes ($8{,}000$ shots/pt), the $9.45\text{ KB}$ hybrid is below the $Y$-blind MWPM on all $10/10$ noise levels of this stream, by a small margin ($0.37\%$ vs.\ $0.45\%$ at $p=0.03$, $1.22\times$ lower error), but has the lower threshold ($12.73\%$ vs.\ $13.59\%$). (b) One-core C++17 latency (bars: original run; black diamonds: vectorized \texttt{FP32}): both $d=5$ \texttt{FP32} decoders exceed $1{,}000\text{ ns}$ even when vectorized ($1.34$ and $3.06\,\mu\text{s}$), whereas \texttt{TL1} passes on both $d=3$ ($192.7\text{ ns}$) and $d=5$ ($894.9\text{ ns}$; $3.6\times$ faster than the vectorized standalone net).}
   \label{fig:d41_willow}
 \end{figure}
 
@@ -239,6 +245,7 @@ In the audit's longer test ($100{,}000$ shots per $p$, $12$ seeds) the hybrid is
 \caption{Discovery \#41 Bare-Metal $1$-Core C++17 Timing Check across $1{,}000{,}000$ Consecutive QEC Cycles (Apple M4; $1{,}000\text{ ns}$ Superconducting Willow Deadline).}
 \label{tab:d41_qec}
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lcccccc}
 \toprule
 QEC Decoder Engine & Footprint & Weight Muls & Latency / Cycle & $<1\,\mu\text{s}$ Wall & Err @ $p=0.05$ & Bit-Exact \\
@@ -251,6 +258,7 @@ $d=5$ $\odot$-Hybrid \texttt{FP32} ($128\times 3$) & $146{,}944\text{ B}$ & $36{
 \textbf{$d=5$ Cryogenic $\odot$-Hybrid $1.58\mathrm{b}$ \texttt{TL1}} & \textbf{9,676 B} & \textbf{0} & \textbf{894.9 ns} & \textbf{PASS} & \textbf{1.56\%} & \textbf{2,000/2,000} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \paragraph{Speed baselines.} The \texttt{FP32} latencies in the table above, and the ratios first derived from them, used scalar loops. Re-measured against the faster of hand-written NEON and Apple Accelerate (medians of seven runs; \texttt{research/rebenchmark\_fp32.py}): the $d=3$ \texttt{FP32} net takes $166\text{ ns}$, so the ternary $d=3$ decoder ($181\text{ ns}$) is \emph{not} faster than it ($0.92\times$, first reported as $3.98\times$); the $d=5$ \texttt{FP32} hybrid takes $1.34\,\mu\text{s}$ ($1.6\times$ the ternary hybrid) and the standalone net $3.06\,\mu\text{s}$ ($3.6\times$).

@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{adjustbox}
+\emergencystretch=3em
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -129,8 +131,10 @@ The Hessian of $\ell_t$ with respect to the logit vector $z_t$ is $\nabla_{z_t}^
 
 Following \texttt{cmix} \citep{knoll2019cmix}, our C++17 codec combines $E=5$ distinct log-probability experts at every byte $t$---(i) multi-order PPM-D \citep{cleary1984data} (\texttt{Order 0..7}), (ii) word/previous-word and sparse skip-$1$/skip-$2$ hash contexts, (iii) multi-length exact longest-match (\texttt{Match-4/6/9}), (iv) fast-decay local article recency (\texttt{Order 1..2}), and (v) our \texttt{Pure Cartan-$\SO(16)$} neural engine---via a $32$-context online log-linear mixer:
 \begin{equation}
-  P_{\mathrm{mix},t}(v) = \mathrm{softmax}\!\left(\sum_{e=1}^{5} w_{c_t, e}\, \log P_{e,t}(v)\right), \qquad
+  \begin{gathered}
+  P_{\mathrm{mix},t}(v) = \mathrm{softmax}\!\left(\sum_{e=1}^{5} w_{c_t, e}\, \log P_{e,t}(v)\right), \\
   w_{c_t, e} \leftarrow \mathrm{clip}_{[0,2]}\!\left(w_{c_t,e} - \eta_{\mathrm{mix}}\Bigl(\E_{P_{\mathrm{mix},t}}[\log P_{e,t}] - \log P_{e,t}(y_t)\Bigr)\right),
+  \end{gathered}
   \label{eq:convex_mixer}
 \end{equation}
 where $c_t \in \{0,\dots,31\}$ encodes the active match-length tier and preceding byte class. The loss is convex in $w_{c_t}$; this does not guarantee that the mixture beats its best expert.
@@ -152,7 +156,8 @@ We first combine the mechanisms of the earlier studies in one $47.11\text{M}$-pa
   \caption{\textbf{Grand Unified $47.11\text{M}$ Flagship vs.\ Discovery \#26 Baselines on \texttt{WikiText-103}} ($32.77\text{M}$ GPT-2 tokens, $T_{\mathrm{train}}=512$, NVIDIA A40, seed $42$). Lower PPL is better. The $512$, $4\text{K}$ and $16\text{K}$ columns of the flagship score the first $32{,}768$ validation tokens; its $8\text{K}$ column scores the first $16{,}384$ (the window of the Discovery \#26 rows) and its $32\text{K}$ column the first $65{,}536$ (ERRATA E642--E643). VRAM is a batch-$1$ forward without logits.}
   \label{tab:unified47m}
   \small
-  \begin{tabular}{@{}lccccccccc@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lccccccccc@{}}
     \toprule
     Model ($32.77\text{M}$ Toks) & Params & KV & Pos Enc & $512$ ($1\times$) & $4\text{K}$ ($8\times$) & $8\text{K}$ ($16\times$) & $16\text{K}$ ($32\times$) & $32\text{K}$ ($64\times$) & VRAM @$32\text{K}$ \\
     \midrule
@@ -162,6 +167,7 @@ We first combine the mechanisms of the earlier studies in one $47.11\text{M}$-pa
     \textbf{Grand Unified \texttt{3:1+NoPE} (D\#30)} & $\mathbf{47.11\text{M}}$ & $\mathbf{25\%}$ & \textbf{None} & $\mathbf{56.81}$ & $\mathbf{56.00}$ & $\mathbf{52.92}$ & $\mathbf{56.32}$ & $\mathbf{53.38}$ & $\mathbf{1.36\text{ GiB}}$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:unified47m} and Figure~\ref{fig:unified64x} show (one seed each):
@@ -190,7 +196,8 @@ To avoid PyTorch's dispatch overhead and use integer SIMD, we implemented a stan
   \caption{\textbf{Strict Single-Core Apple M4 CPU Throughput \& Exact Parity} (Discovery \#30 Part B, zero threads/BLAS).}
   \label{tab:neon_speed}
   \small
-  \begin{tabular}{@{}lrrrrrrr@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrrrrrr@{}}
     \toprule
     Configuration (1 Core, Apple M4) & State & PyTorch FP32 & C++ FP32 & \textbf{C++ NEON \texttt{INT8}} & \texttt{enwik9} (220M tok; $\times 2.08$ at the measured 458M) & vs.\ PT & vs.\ L3 $8\text{K}$ \\
     \midrule
@@ -202,6 +209,7 @@ To avoid PyTorch's dispatch overhead and use integer SIMD, we implemented a stan
     \textbf{Trained \texttt{enwik8} \texttt{SO(16)} (+Softmax)} & $\mathbf{8.0\text{ KB}}$ & $2{,}260.0\text{ /s}$ & $18{,}752.9\text{ /s}$ & $\mathbf{60{,}263.2\text{ /s}}$ & $\mathbf{1.01\text{ h}}$ & $\mathbf{26.7\times}$ & $\mathbf{183.0\times}$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 As shown in Table~\ref{tab:neon_speed} and Figure~\ref{fig:neon_speed}, on real trained \texttt{enwik8} weights evaluated across $22{,}922$ held-out BPE tokens ($50{,}000\text{ B}$), C++ NEON FP32 reproduces PyTorch FP32 to \textbf{$4$ decimal places} ($2.6654$ vs.\ $2.6654\text{ bpc}$, last-logit $\max|\Delta| = 6.68 \times 10^{-6}$), while C++ NEON \texttt{INT8 SDOT} adds only \textbf{$\Delta = +0.0062\text{ bpc}$} ($2.6716\text{ bpc}$, cosine $0.999733$) at \textbf{$60{,}263.2\text{ tok/s}$ including full $1{,}024$-way softmax}---$1.01\text{ hours}$ on $1\text{ GB}$ \texttt{enwik9} at an assumed $220$M tokens ($2.11\text{ hours}$ at the $458$M tokens that this tokenizer's $2.1813$ bytes per token implies), for one model and one $50{,}000$-byte slice; no round trip or checksum is run in Discovery \#30.
@@ -240,7 +248,8 @@ Discovery \#33 uses more training text from the $100{,}000{,}000$-byte \texttt{e
   \caption{\textbf{A $200\text{ KB}$ Slice of the \texttt{enwik8} Test Split} (\texttt{bytes 95.0M..95.2M}, $200{,}000\text{ B}$, \texttt{SHA-256: d8714bbe393b07b4}). The C++17 NEON runs pass $6/6$ decode checks on one byte set. Classical rows are cold-start (primed \texttt{lzma}: $2.0194$ warm). The time column scales a $200\text{ KB}$ timing $5{,}000\times$; weights are not in the byte column.}
   \label{tab:enwik8_100m}
   \small
-  \begin{tabular}{@{}lrrrrrr@{}}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrrrrr@{}}
     \toprule
     Lossless Codec Stack & Cold bpc & Warm $10\text{M}$ & NN Only & Warm Bytes & \texttt{INT8} Weights & $1\text{ GB}$ Time \\
     \midrule
@@ -253,6 +262,7 @@ Discovery \#33 uses more training text from the $100{,}000{,}000$-byte \texttt{e
     \textbf{\texttt{fx2-cmix-SO16 + Online $\Delta W_{\mathrm{fw}}$}} & $\mathbf{1.8392}$ & $\mathbf{1.8215}$ & $\mathbf{1.8953}$ & $\mathbf{45{,}537\text{ B}}$ & $\mathbf{3{,}593.3\text{ KB}}$ & $\mathbf{10.00\text{ h}}$ \\
     \bottomrule
   \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:enwik8_100m} and Figures~\ref{fig:enwik8_100m}--\ref{fig:scaling} give three observations on this slice:

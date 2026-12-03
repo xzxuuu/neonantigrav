@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{adjustbox}
+\emergencystretch=3em
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -21,6 +23,7 @@
 \newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\R}{\mathbb{R}}
+\newcommand{\Orth}{\mathrm{O}}
 \newcommand{\SO}{\mathrm{SO}}
 \newcommand{\GL}{\mathrm{GL}}
 \newcommand{\NC}{\mathsf{NC}^1}
@@ -117,6 +120,7 @@ Discovery \#22 uses two synthetic tasks trained \emph{strictly} on shallow depth
 \label{tab:regime1}
 \vspace{4pt}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
 Task & Looped Architecture (Trained $D \le 4$) & $D=4$ & $D=16$ & $D=64$ & $D=256$ ($64\times$) & Norm Ratio @ $256$ \\
@@ -133,6 +137,7 @@ Task & Looped Architecture (Trained $D \le 4$) & $D=4$ & $D=16$ & $D=64$ & $D=25
   & Looped Residual MLP                                       & $23.83\%$ & $5.53\%$  & $2.08\%$  & $1.95\%$  & not recorded \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
@@ -155,6 +160,7 @@ We train four ultra-compact weight-tied 1-block models ($\sim 226\text{k}$--$295
 \label{tab:enwik8_2d}
 \vspace{4pt}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 1-Block Weight-Tied Model & Params & $(128, D4)$ & $(128, D16)$ & $(1\text{K}, D4)$ & $(1\text{K}, D16)$ $32\times$ & $\Delta_{2\mathrm{D}}$ & $\delta_{16}$ \\
@@ -165,6 +171,7 @@ We train four ultra-compact weight-tied 1-block models ($\sim 226\text{k}$--$295
 \texttt{Looped Triple-$\odot$} ($\SO(4)$+Geo) & $258\text{k}$ & $2.9094$ & $2.9092$ & $2.8886$ & $2.8883$ & $-0.0211$ & $0.0026$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
@@ -178,6 +185,7 @@ In Table~\ref{tab:enwik8_2d} (plotted in Figure~\ref{fig:enwik8_2d}) the gated a
 
 \paragraph{Controls (2 seeds; audit runs, scripts not archived).} With the embedding initialised at standard deviation $0.02$ (first loss $7.9$ bpb instead of about $140$), bpb at $(T,D)$ for gated models supervised at every depth:
 \begin{center}\footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Model & $(128,4)$ & $(128,16)$ & $(1024,4)$ & $(1024,16)$ \\
@@ -187,6 +195,7 @@ Attention, 128-key window & $2.43$ & $2.52$ & $2.38$ & $2.47$ \\
 $\SO(4)$ & $2.60$ & $2.63$ & $2.57$ & $2.59$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{center}
 At the saved initialisation, rerun gated attention with the window scores $2.85$ at $(1024,16)$, against $2.89$ saved for \texttt{Triple-$\odot$}. The gate, not the supervision, gives depth stability: from standard deviation $0.02$, gated models drift by $0.03$--$0.11$ bpb from $D=4$ to $D=16$ with either supervision, and ungated ones by $0.72$--$1.37$. Renormalisation without a gate was not tried. An order-5 byte count model (Witten--Bell, same training bytes) scores $2.19$ bpb on the same bytes, below every network.
 
@@ -201,6 +210,7 @@ To look at looped models at realistic vocabulary ($V = 50{,}257$ GPT-2 BPE) and 
 \label{tab:gpu31m}
 \vspace{4pt}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 Weight-Tied 2-Block Core ($14.75\text{M}$ Toks) & Params & KV & $(512, D4)$ & $(4\text{K}, D4)$ $8\times$ & $(4\text{K}, D8)$ $16\times$ & $(4\text{K}, D16)$ $32\times$ & $\delta_{16}$ \\
@@ -211,6 +221,7 @@ Weight-Tied 2-Block Core ($14.75\text{M}$ Toks) & Params & KV & $(512, D4)$ & $(
 \texttt{Looped Llama-3} (\texttt{RoPE} + Naive)                 & $32.03\text{M}$ & $100\%$ & $488.66$ & $637.71$ & $662.43$ & $777.28$ & $0.04553$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
