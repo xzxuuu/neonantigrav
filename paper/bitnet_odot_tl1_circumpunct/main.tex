@@ -121,17 +121,19 @@ Let $z_t^{\mathrm{tern}} = W_{\mathrm{head}} x_t^{\mathrm{tern}}$ denote frozen 
   z_t = W_{\mathrm{head}}^{\mathrm{INT8}} x_t + \bigl(\Delta W_{\mathrm{fast},t-1} + \Delta W_{\mathrm{slow},t-1}\bigr) x_t + \Delta b_{\mathrm{fast},t-1} + \Delta b_{\mathrm{slow},t-1},
   \label{eq:dual_fw}
 \end{equation}
-updated causally after symbol $y_t$ via normalized-LMS steps with decay $\rho_{\mathrm{fast}} < \rho_{\mathrm{slow}} < 1$ ($\rho_{\mathrm{fast}}=0.9955$, $\rho_{\mathrm{slow}}=0.99985$), has: (i) joint convexity in $(\Delta W_{\mathrm{fast}}, \Delta W_{\mathrm{slow}})$ with $0$ extra serialized archive bytes, and (ii) in the runs of Discovery \#35, a larger loss reduction for the ternary net alone than for the \texttt{INT8} net. Point (ii) is an observation about one slice and nets alone (E685); it does not follow from $\|\Delta W_{\mathrm{quant}}\|_F>0$, and the decomposition of $z_t^\star$ above is a model, not an established law.
+updated causally after symbol $y_t$ via normalized-LMS steps with decay $\rho_{\mathrm{fast}} < \rho_{\mathrm{slow}} < 1$ ($\rho_{\mathrm{fast}}=0.9955$, $\rho_{\mathrm{slow}}=0.99985$), has a per-step cross-entropy that is jointly convex in $(\Delta W_{\mathrm{fast}}, \Delta W_{\mathrm{slow}}, \Delta b_{\mathrm{fast}}, \Delta b_{\mathrm{slow}})$, and the update adds $0$ serialized archive bytes.
 \end{theorem}
 
 \begin{proof}
-At step $t$, the cross-entropy loss $\ell_t(\Delta W_{\mathrm{fast}}, \Delta W_{\mathrm{slow}}, \Delta b_{\mathrm{fast}}, \Delta b_{\mathrm{slow}})$ depends only on the linear sum $\Delta W_{\mathrm{eff}} = \Delta W_{\mathrm{fast}} + \Delta W_{\mathrm{slow}}$ and $\Delta b_{\mathrm{eff}} = \Delta b_{\mathrm{fast}} + \Delta b_{\mathrm{slow}}$, inheriting the PSD Hessian $\nabla_z^2 \ell_t = \operatorname{diag}(P_t) - P_t P_t^\top \succeq 0$. This proves convexity only.
+At step $t$, the cross-entropy loss $\ell_t(\Delta W_{\mathrm{fast}}, \Delta W_{\mathrm{slow}}, \Delta b_{\mathrm{fast}}, \Delta b_{\mathrm{slow}})$ depends only on the linear sum $\Delta W_{\mathrm{eff}} = \Delta W_{\mathrm{fast}} + \Delta W_{\mathrm{slow}}$ and $\Delta b_{\mathrm{eff}} = \Delta b_{\mathrm{fast}} + \Delta b_{\mathrm{slow}}$, inheriting the PSD Hessian $\nabla_z^2 \ell_t = \operatorname{diag}(P_t) - P_t P_t^\top \succeq 0$. The update starts at zero and uses only decoded symbols, so nothing is serialized.
 \end{proof}
 
-\begin{proposition}[Weight-Tied $2\times$ Looped Sub-$0.5\text{ MB}$ Storage]
+\noindent\emph{Observation (not part of the theorem).} In the runs of Discovery \#35 the ternary net alone reduced its loss more than the \texttt{INT8} net did. This is one slice and nets alone (E685); it does not follow from $\|\Delta W_{\mathrm{quant}}\|_F>0$, and the decomposition of $z_t^\star$ above is a model, not an established law. No recovery guarantee is proved.
+
+\begin{remark}[Weight-Tied $2\times$ Looped Sub-$0.5\text{ MB}$ Storage]
 \label{prop:looped}
 Reusing $L_{\mathrm{unique}}=3$ ternary \texttt{BitNet-$\odot$} blocks across $n_{\mathrm{loops}}=2$ passes ($L_{\mathrm{eff}}=6$, \citealp{dehghani2019universal,geiping2025scaling}) while assigning each pass $(\ell, p) \in \{1..3\}\times\{1,2\}$ an independent $O(1)$ Cartan-$\SO(16)$ state $S_t^{(\ell,p)}$ keeps the recurrent state size ($24.0\text{ KB}$) and the number of layer passes ($6$; this says nothing about equal accuracy) while halving unique ternary block weight storage ($3{,}835{,}392 \to 1{,}917{,}696$ ternary weights, shrinking total self-contained archive overhead from $857.4\text{ KB}$ to $476.9\text{ KB}$).
-\end{proposition}
+\end{remark}
 
 \section{Discovery \#34: Ternary $\SO(16)$ at $8\times$ Length, and an $S_4$ Task}
 \label{sec:d34}
