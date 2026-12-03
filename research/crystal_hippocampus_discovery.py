@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """
+CORRECTED 2026-12-03 (ERRATA.md E775-E783; reruns errata/d45_rerun.py, errata/d45_bench.cpp): the "Hopfield-⊙" is an exhaustive argmax over a stored table of 4,096 random ternary patterns, nothing is
+superposed or learned: 99.97-100% lookup over 12 seeds (99.8% is seed 45), only ~9 of 64 coordinates change under the "20% corruption", FP32 softmax gets the same, L2 nearest neighbour is better, and
+464x = 64/0.138 against a Hebbian binary network (E775); max|cos| is measured on 256 Gaussian vectors, not the ternary patterns (E776). 3.3 us repeats; 11.0x is the scalar FP32 loop, 4.1x vectorized,
+1.9-2.0x a scalar int8 loop (E777); 64 KB is the 2-bit scoring table, the output also reads a 262,144 B int8 table (E778); 20,000/20,000 bit-exact (E779). The 12 B CRT is exact by construction, a 4 B
+counter pair is 3x faster, cells/bytes/G(D4) are typed (E780). The grid RNN rounding (100% at T=100,000) lands in 4 of 12 seeds, 7 give 12.5-19.5%, seed 52 trips the assert (E781). The flow net
+(99.2-99.7%) is below snapping its own noisy clue (99.83-99.92%); the "0.000000 / 100.0% exact" in pillar 3 is false (0.0024, 99.6%) (E782). The text below is the original.
+
 Discovery #45 — The Crystallographic Hippocampus: Hopfield-⊙, Entorhinal Grid Crystals & Zero-Float World Models
 =================================================================================================================
 Unifies Mammalian Spatial Navigation, Exponential Associative Memory, Superposition & Flow-Matching World Models

@@ -4091,6 +4091,73 @@ def d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding
     print("[E774] the card, explorer and script carry the correction")
 
 
+def d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_the_clue_timing_and_bytes():
+    """E775-E783: exhaustive argmax over a stored table, 12 B CRT = 4 B counter, grid snap 4/12 seeds, flow net worse than snapping its own clue, 11.0x scalar, bytes, typed constants."""
+    root = ROOT
+    import numpy as np
+
+    full = json.loads((root / "errata" / "d45_rerun_full.json").read_text())
+    hx = json.loads((root / "errata" / "d45_rerun_hopx.json").read_text())
+    cp = json.loads((root / "errata" / "d45_rerun_cpp.json").read_text())
+    sv = json.loads((root / "research" / "crystal_hippocampus_data.json").read_text())
+    src = (root / "research" / "crystal_hippocampus_discovery.py").read_text()
+    cpp = (root / "research" / "crystal_hippocampus_cpu.cpp").read_text()
+    runs = full["runs"]
+    r45 = [r for r in runs if r["seed"] == 45][0]
+
+    # seed 45 reproduces the saved JSON (sweep and flow exactly; the grid net up to the L_Q digit)
+    assert r45["sweep"] == sv["hopfield_sweep"] and r45["flow"] == sv["flow_matching"]
+    assert r45["neural"]["crystal_158b"]["ood_acc"] == sv["entorhinal"]["neural_dead_reckoning"]["crystal_158b"]["ood_acc"]
+    assert r45["neural"]["fp32"]["ood_acc"] == sv["entorhinal"]["neural_dead_reckoning"]["fp32"]["ood_acc"]
+    # E775: recall is an argmax over a stored table; the readout never beats the lookup; plain L2 nearest neighbour is at least as good
+    n4 = [h["N4096"] for h in hx]
+    assert all(h["readout_vs_lookup_equal"] >= 0.998 for h in hx)
+    assert sum(h["readout_fixes_wrong_argmax"] for h in hx) == 0
+    assert min(x["dot_idx"] for x in n4) >= 0.9997 and min(x["l2_idx"] for x in n4) >= 0.9999 and all(8.5 < x["changed"] < 8.8 for x in n4)
+    assert min(h["N262144"]["dot_idx"] for h in hx) >= 0.99 and min(h["nc26"] for h in hx) > 0.90 - 0.01 and max(h["nc32"] for h in hx) < 0.72
+    assert all(r["sweep"][-1]["classical_acc"] == 0.0 for r in runs) and min(r["sweep"][-1]["tl1_158b_acc"] for r in runs) >= 0.998
+    assert min(r["sweep"][-1]["fp32_modern_acc"] for r in runs) >= 0.998 and sv["hopfield_sweep"][-1]["tl1_158b_acc"] == 0.998
+    print("[E775] N=4,096: argmax lookup 99.97-100% (4,000 queries x 12 seeds), 8.6-8.7 of 64 coordinates actually change, the readout equals the lookup and never repairs a wrong argmax, L2 nearest neighbour >= 99.99%, N=262,144 >= 99.25%; 99.8% is seed 45 (2 misses in 1,000); classical 0.0%")
+    # E776: max|cos| over 256 of 4,096 Gaussian vectors; the ternary patterns reach 0.60-0.66
+    assert "sample_m = min(N, 256)" in src and min(h["max_cos_ternary_all"] for h in hx) > 0.60 and sv["hopfield_sweep"][-1]["max_sphere_cos"] == 0.5562
+    assert "diff <= 10" in cpp and "1 << (10 - diff)" in cpp and "1 << max(0, 12 - (s_max - s_i) >> 1)" in cpp
+    print("[E776] max|cos| = 0.556 from 256 Gaussian vectors; all 4,096 ternary patterns reach 0.60-0.66; the comment's 12 - gap/2 weights are the code's 10 - gap")
+    # E777: timing
+    us = lambda k: [r["us"][k] for r in cp["runs"]]
+    assert len(cp["runs"]) == 7 and all(r["parity"] == [20000, 20000, 20000, 20000] for r in cp["runs"])
+    assert 3.2 < min(us("tl1_1000q")) and max(us("tl1_1000q")) < 3.5 and 43 < min(us("fp32_scalar")) and max(us("fp32_scalar")) < 45 and 13.5 < min(us("fp32_fast")) and max(us("fp32_fast")) < 14.2
+    assert 6.3 < min(us("plain_1000q")) and max(us("plain_1000q")) < 6.8 and 2.9 < min(us("tl1_1q")) and max(us("tl1_all")) < 3.5
+    assert abs(sv["cpp_benchmark"]["hopfield_speedup"] - 11.01) < 1e-9 and sv["cpp_benchmark"]["fp32_us"] == 43.98
+    print("[E777, E779] 20,000/20,000 equal (numpy copy, NEON and plain C++ loop); TL1 3.31-3.37 us (1,000 queries; 2.94-2.97 for one repeated query); FP32 scalar 43.5-44.4 (= the 11.0x), vectorized 13.7-14.1 (4.1x), plain scalar int8 loop 6.5-6.7 us (1.9-2.0x)")
+    # E778: bytes
+    assert all(r["bytes"] == [65536, 262144, 1048576] for r in cp["runs"]) and "std::vector<int8_t> pats_row" in cpp and "const int8_t* __restrict__ p = &pats_row" in cpp
+    assert 51_900 < 262144 * math.log2(3) / 8 < 51_950
+    print("[E778] 65,536 B is the 2-bit packed scoring table; the readout also reads the 262,144 B int8 table (4x, not 16x, smaller than FP32's 1,048,576 B); ternary entropy 51.9 KB")
+    # E779/E780: CRT
+    c = [r["crt"] for r in cp["runs"]]
+    assert all(x["agree"] == 1 for x in c) and 369 < min(x["b12"] for x in c) and max(x["b12"] for x in c) < 372 and min(x["b4"] for x in c) > 1099 and min(x["b8"] for x in c) > 4200
+    assert len({(x % 7, x % 11, x % 13) for x in range(1001)}) == 1001 and 7 * 11 * 13 == 1001
+    assert "crt_unique_cells=1001 * 1001, crt_state_bytes=12" in src and "g_d4 = 0.076603" in src and "ratio_d4_z4=2.0" in src
+    print("[E780] CRT 369.7-371.2M steps/s (exact); the same residues from a 4-byte (u,v) mod 1001 counter at 1,099-1,108M/s and an int32 pair at 4,208-4,435M/s; cells, bytes and G(D4) are typed constants")
+    # E781: grid net snap
+    ok = [r["seed"] for r in runs if r["neural"]["crystal_158b"]["ood_acc"]["100000"] == 1.0]
+    bad = [r["neural"]["crystal_158b"]["ood_acc"]["100000"] for r in runs if r["neural"]["crystal_158b"]["ood_acc"]["100000"] < 1.0]
+    assert ok == [45, 47, 51, 56] and len(bad) == 7 and 0.11 < min(bad) and max(bad) < 0.20 and full["crash_seeds"] == [52] and len(runs) == 11
+    assert 'assert np.allclose(Ms_eval[g] @ Ms_eval[g].T, np.eye(m_mod)), f"Snap {g} non-orthogonal!"' in src
+    assert all(r["neural"]["fp32"]["ood_acc"]["100000"] < 0.25 for r in runs) and max(r["neural"]["fp32"]["ood_acc"]["10000"] for r in runs) > 0.8
+    print("[E781] grid net: the snap lands (100% to T=100,000) in 4 of 12 seeds (45, 47, 51, 56), 7 give 12.5-19.5% (chance 14%), 1 (seed 52) trips the script's own orthogonality assert")
+    # E782: flow
+    f1 = [r["flow"][0]["odot_snap_acc"] for r in runs]; b = [r["base"]["acc"] for r in runs]
+    assert min(f1) >= 0.99 and max(f1) < 0.997 and min(b) > 0.998 and all(x < y for x, y in zip(f1, b))
+    assert all(r["base"]["mse"] < r["flow"][0]["odot_snap_mse"] for r in runs) and all(r["base"]["mse_raw"] < r["flow"][0]["fp32_ode_mse"] for r in runs)
+    assert sv["flow_matching"][0]["odot_snap_acc"] == 0.996 and abs(sv["flow_matching"][0]["fp32_ode_mse"] / sv["flow_matching"][0]["odot_snap_mse"] - 14.44) < 0.01
+    print("[E782] flow net at NFE=1 99.18-99.67% vs 99.83-99.92% for snapping the noisy clue to the nearest landmark (11 of 11 seeds); its raw MSE 0.033-0.039 is worse than the clue's 0.025-0.026; 14.4x = unsnapped ODE MSE / snapped MSE")
+    # E783: A2 Monte Carlo and docstring
+    pk = sv["entorhinal"]["packing"]
+    assert abs((pk["g2_a2_mc"] / pk["g2_z2_mc"] - 1) * 100 + 3.30) < 0.01 and pk["mse_drop_d4_pct"] == 8.08 and "-8.06% MSE" in src
+    print("[E783] A2 Monte Carlo is -3.30% against the quoted -3.77% (theory); D4 -8.08% against the docstring's -8.06%")
+
+
 if __name__ == "__main__":
     d01_symmetry_not_sieve()
     d01_lattice_quantization()
@@ -4138,4 +4205,5 @@ if __name__ == "__main__":
     d42_f4_theorem_trace_obstruction_snap_without_regulariser_engine_quantiser_and_sinkhorn()
     d43_spacetime_decoder_y_blind_baseline_crossing_of_two_decoders_wormhole_scope_timing_and_bytes()
     d44_stark_conjectured_query_bound_verifier_takes_queries_from_proof_grinding_assumed_constraint_constants_and_timing()
+    d45_hopfield_is_lookup_crt_is_a_counter_snap_lands_in_4_of_12_flow_loses_to_the_clue_timing_and_bytes()
     print("\nAll discovery checks hold.")
